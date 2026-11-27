@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createHudChoice, createHudHoldGate, createHudStepper, createSettingsMenu, createUIRegistry } from "../../src/ui";
-import { DEFAULT_SETTINGS, effectiveDifficulty, loadSettings, resetProgress, saveSettings, setSetting, stepSetting } from "../../src/ui/state/settings";
+import { DEFAULT_SETTINGS, detectLanguage, effectiveDifficulty, loadSettings, loadStartupSettings, resetProgress, saveSettings, setSetting, stepSetting } from "../../src/ui/state/settings";
 import { fireDomEvent, installDomShim } from "./helpers/dom-shim";
 
 function memoryStorage(): Storage {
@@ -17,6 +17,33 @@ function memoryStorage(): Storage {
 }
 
 describe("settings state", () => {
+  it("suggests the first supported browser language in order", () => {
+    expect(detectLanguage(["es-CO", "en"])).toBe("es");
+    expect(detectLanguage(["fr", "en-GB"])).toBe("en");
+    expect(detectLanguage(["fr"])).toBe("en");
+    expect(detectLanguage([])).toBe("en");
+    expect(detectLanguage(["en", "es"])).toBe("en");
+  });
+
+  it("prompts without a valid saved language and does not remember the suggestion", () => {
+    const storage = memoryStorage();
+    expect(loadStartupSettings(storage, "", ["es-CO"])).toMatchObject({ chooseLanguage: true, settings: { language: "es" } });
+    expect(storage.length).toBe(0);
+    storage.setItem("colonia.settings.v1", '{"voice":2,"language":"fr"}');
+    expect(loadStartupSettings(storage, "?lang=es-CO", ["en"])).toMatchObject({ chooseLanguage: true, settings: { language: "en", voice: 2 } });
+  });
+
+  it("remembers legacy choices unless a supported URL override replaces them", () => {
+    const storage = memoryStorage();
+    storage.setItem("colonia.settings.v1", '{"language":"en","music":0}');
+    expect(loadStartupSettings(storage, "", ["es"])).toMatchObject({ chooseLanguage: false, settings: { language: "en", music: 0 } });
+    expect(loadStartupSettings(storage, "?lang=es", ["en"])).toMatchObject({ chooseLanguage: false, settings: { language: "es", music: 0 } });
+    expect(loadSettings(storage)).toMatchObject({ language: "es", music: 0 });
+    storage.clear();
+    expect(loadStartupSettings(storage, "?lang=en", ["es"])).toMatchObject({ chooseLanguage: false, settings: { language: "en" } });
+    expect(loadStartupSettings(storage, "", ["es"])).toMatchObject({ chooseLanguage: false, settings: { language: "en" } });
+  });
+
   it("bounds volume steps without mutating the state", () => {
     expect(stepSetting(DEFAULT_SETTINGS, "voice", 1)).toEqual(DEFAULT_SETTINGS);
     expect(stepSetting(DEFAULT_SETTINGS, "music", -9)).toMatchObject({ music: 0 });

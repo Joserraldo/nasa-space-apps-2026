@@ -1,12 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installDomShim } from "./helpers/dom-shim";
 import { createChapterCard, createLoading, createMainMenu, createUIRegistry } from "../../src/ui";
+import { getUiStrings, type UILanguage } from "../../src/ui/i18n";
+import { createLanguageScreen } from "../../src/ui/organisms/language-screen";
 import { CHAPTERS, readSavedChapter } from "../../src/ui/content/chapters";
 import { MARS_FACTS } from "../../src/ui/content/mars-facts";
 
 beforeEach(() => { installDomShim(); });
 
 describe("Phase 1 screens", () => {
+  it("offers two first-run actions with their own pronunciation, without committing the suggestion", () => {
+    const choose = vi.fn();
+    const { dialog } = createLanguageScreen("es", choose);
+    const buttons = Array.from(dialog.querySelectorAll("button"));
+    expect(buttons.map(button => [button.textContent, button.getAttribute("lang"), button.hasAttribute("autofocus")]))
+      .toEqual([["English", "en", false], ["Español", "es", true]]);
+    expect(choose).not.toHaveBeenCalled();
+    buttons[0].click();
+    expect(choose).toHaveBeenCalledWith("en");
+  });
+
+  it("changes the menu copy and marks the language selected through its controls", () => {
+    const render = (language: UILanguage) => createMainMenu(undefined, { language: { current: language, onChange: repaint } }, getUiStrings(language));
+    const repaint = (language: UILanguage) => { menu = render(language); };
+    let menu = render("en");
+    const languages = () => Array.from(menu.dialog.querySelectorAll(".ui-main-menu__language-option"));
+    expect(languages().map(button => button.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
+    (languages()[1] as HTMLButtonElement).click();
+    expect(languages().map(button => button.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+    expect(menu.dialog.querySelector(".ui-main-menu__title")?.textContent).toBe("COLONIA MARTE");
+  });
+
   it("accepts only a known saved chapter and exposes Continue only for valid progress", () => {
     const storage = { getItem: vi.fn() };
     storage.getItem.mockReturnValue("C9");

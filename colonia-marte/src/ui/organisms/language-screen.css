@@ -1,0 +1,45 @@
+.ui-language-screen {
+  inline-size: min(34rem, calc(100% - 2rem));
+  max-block-size: calc(100% - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  background: transparent;
+}
+
+.ui-language-screen::backdrop { background: var(--ui-hud-panel-solid); }
+
+.ui-language-screen .ui-language-screen__slab {
+  position: relative;
+  --ui-hud-line: var(--ui-hud-accent);
+}
+
+.ui-language-screen__slab .ui-hud-frame__content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 3vw, 20px);
+  padding: clamp(20px, 5vw, 40px);
+}
+
+.ui-language-screen__option {
+  min-inline-size: 44px;
+  min-block-size: 76px;
+  padding: 8px;
+  border: 1px solid var(--ui-hud-ink-dim);
+  background: var(--ui-hud-panel-solid);
+  color: var(--ui-hud-ink);
+  font: 700 var(--ui-hud-text-title)/1.4 var(--ui-hud-font-display);
+  cursor: pointer;
+}
+
+.ui-language-screen__option:hover { border-color: var(--ui-hud-accent); }
+.ui-language-screen__option:focus {
+  border-color: var(--ui-hud-accent);
+  background: var(--ui-hud-ink);
+  color: var(--ui-hud-panel-solid);
+}
+.ui-language-screen__option:focus-visible {
+  outline: 2px solid var(--ui-hud-accent);
+  outline-offset: 3px;
+}

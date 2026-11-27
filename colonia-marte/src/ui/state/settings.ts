@@ -22,6 +22,18 @@ export const DEFAULT_SETTINGS: Readonly<SettingsState> = Object.freeze({
   music: 2, voice: 4, sound: 2, readAloud: false, difficulty: "easy", hardcore: false, bigText: false, joystickSide: "left", language: "en",
 });
 
+function isLanguage(value: unknown): value is UILanguage {
+  return value === "en" || value === "es";
+}
+
+export function detectLanguage(languages: readonly string[]): UILanguage {
+  for (const tag of languages) {
+    const language = tag.toLowerCase().split("-")[0];
+    if (isLanguage(language)) return language;
+  }
+  return DEFAULT_SETTINGS.language;
+}
+
 export function effectiveDifficulty(state: SettingsState): SettingsState["difficulty"] | "hardcore" {
   return state.hardcore ? "hardcore" : state.difficulty;
 }
@@ -45,7 +57,7 @@ export function setSetting(state: SettingsState, key: keyof SettingsState, value
       if (value === "left" || value === "right") return { ...state, joystickSide: value };
       break;
     case "language":
-      if (value === "en" || value === "es") return { ...state, language: value };
+      if (isLanguage(value)) return { ...state, language: value };
       break;
     case "hardcore":
     case "bigText":
@@ -55,17 +67,37 @@ export function setSetting(state: SettingsState, key: keyof SettingsState, value
   return { ...state };
 }
 
-export function loadSettings(storage: Storage): SettingsState {
-  const defaults = { ...DEFAULT_SETTINGS };
+function readSettings(storage: Storage): Record<string, unknown> {
   try {
     const data: unknown = JSON.parse(storage.getItem(SETTINGS_KEY) ?? "null");
-    if (!data || typeof data !== "object" || Array.isArray(data)) return defaults;
-    const record = data as Record<string, unknown>;
-    return (Object.keys(defaults) as (keyof SettingsState)[])
-      .reduce((state, key) => setSetting(state, key, record[key]), defaults);
+    if (data && typeof data === "object" && !Array.isArray(data)) return data as Record<string, unknown>;
   } catch {
-    return defaults;
+    // An unavailable or malformed store behaves like an empty one.
   }
+  return {};
+}
+
+function settingsFrom(record: Record<string, unknown>): SettingsState {
+  return (Object.keys(DEFAULT_SETTINGS) as (keyof SettingsState)[])
+    .reduce((state, key) => setSetting(state, key, record[key]), { ...DEFAULT_SETTINGS });
+}
+
+export function loadSettings(storage: Storage): SettingsState {
+  return settingsFrom(readSettings(storage));
+}
+
+export function loadStartupSettings(storage: Storage, search: string, languages: readonly string[]) {
+  const record = readSettings(storage);
+  const settings = settingsFrom(record);
+  const override = new URLSearchParams(search).get("lang");
+  if (isLanguage(override)) {
+    settings.language = override;
+    saveSettings(storage, settings);
+    return { settings, chooseLanguage: false };
+  }
+  if (isLanguage(record.language)) return { settings, chooseLanguage: false };
+  settings.language = detectLanguage(languages);
+  return { settings, chooseLanguage: true };
 }
 
 export function saveSettings(storage: Storage, state: SettingsState): void {

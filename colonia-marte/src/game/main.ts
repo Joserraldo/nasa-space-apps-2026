@@ -6,12 +6,14 @@ import "./juego.css";
 import { crearMezclador } from "../audio/mezclador";
 import { conectarVoz } from "../audio/voz";
 import { isChapterId, type ChapterId } from "../ui/content/chapters";
+import type { UILanguage } from "../ui/i18n";
 import { createCrewDialogue, createHudReply } from "../ui/organisms/crew-dialogue";
 import { createGameHud } from "../ui/organisms/game-hud";
+import { createLanguageScreen } from "../ui/organisms/language-screen";
 import { createMainMenu } from "../ui/organisms/main-menu";
 import { createPauseMenu } from "../ui/organisms/pause-menu";
 import { createSettingsMenu } from "../ui/organisms/settings-menu";
-import { loadSettings, resetProgress, saveSettings, SETTINGS_KEY, type SettingsState } from "../ui/state/settings";
+import { loadStartupSettings, resetProgress, saveSettings, SETTINGS_KEY, type SettingsState } from "../ui/state/settings";
 import { estadoDialogo, estadoHud, estadoPausa, estadoTarjeta } from "./adaptador";
 import { crearEscenario3d } from "./escenario3d";
 import {
@@ -45,7 +47,9 @@ function crear<K extends keyof HTMLElementTagNameMap>(tag: K, clase: string, tex
 
 export function mountJuego(): void {
   const almacen = almacenSeguro();
-  let ajustes: SettingsState = loadSettings(almacen);
+  const arranque = loadStartupSettings(almacen, location.search, navigator.languages);
+  let ajustes = arranque.settings;
+  let idiomaElegido = !arranque.chooseLanguage;
   const t = (clave: string) => traducir(idiomaDe(ajustes), clave);
   /** Textos fijos de los componentes de la vista, en el idioma elegido. */
   const textos = () => textosDeComponentes(idiomaDe(ajustes));
@@ -59,7 +63,7 @@ export function mountJuego(): void {
 
   const mezclador = crearMezclador(ajustes);
   conectarVoz(raiz, mezclador.voz, () => ajustes.readAloud);
-  const desbloquear = () => mezclador.desbloquear();
+  const desbloquear = () => { if (idiomaElegido) mezclador.desbloquear(); };
   raiz.addEventListener("pointerdown", desbloquear, { capture: true });
   raiz.addEventListener("keydown", desbloquear, { capture: true });
   document.addEventListener("visibilitychange", () => mezclador.ocultar(document.hidden));
@@ -77,25 +81,44 @@ export function mountJuego(): void {
     mezclador.ajustar(ajustes);
   }
 
+  function cambiarAjustes(nuevos: SettingsState): void {
+    if (nuevos.language !== ajustes.language) mezclador.voz.callar();
+    ajustes = nuevos;
+    saveSettings(almacen, nuevos);
+    aplicarAjustes();
+  }
+
   /** Ajustes de la vista. `alCerrar` recibe si cambió el idioma, porque la pantalla debe repintarse. */
   function crearAjustes(alCerrar: (cambioIdioma: boolean) => void) {
-    let idiomaAntes = ajustes.language;
-    const menu = createSettingsMenu(ajustes, {
-      onChange: (nuevos) => {
-        ajustes = nuevos;
-        saveSettings(almacen, nuevos);
-        aplicarAjustes();
+    let idiomaAlAbrir = ajustes.language;
+    let menu = construirMenu();
+    function construirMenu() {
+      return createSettingsMenu(ajustes, {
+        onChange: (nuevos) => {
+          const cambioIdioma = nuevos.language !== ajustes.language;
+          cambiarAjustes(nuevos);
+          if (cambioIdioma) {
+            const anterior = menu.dialog;
+            menu = construirMenu();
+            anterior.replaceWith(menu.dialog);
+            menu.open("play");
+          }
+        },
+        onPreview: (canal) => mezclador.probar(canal),
+        onResetProgress: () => { resetProgress(almacen); juego = null; },
+        onBack: () => {
+          mezclador.detenerPrueba();
+          alCerrar(ajustes.language !== idiomaAlAbrir);
+        },
+      }, textos());
+    }
+    return {
+      get dialog() { return menu.dialog; },
+      open: () => {
+        idiomaAlAbrir = ajustes.language;
+        menu.open();
       },
-      onPreview: (canal) => mezclador.probar(canal),
-      onResetProgress: () => { resetProgress(almacen); juego = null; },
-      onBack: () => {
-        mezclador.detenerPrueba();
-        const cambio = ajustes.language !== idiomaAntes;
-        idiomaAntes = ajustes.language;
-        alCerrar(cambio);
-      },
-    }, textos());
-    return menu;
+    };
   }
 
   function limpiar(): void {
@@ -136,7 +159,7 @@ export function mountJuego(): void {
     } catch (error) { errorDeCarga(error); }
   }
 
-  function inicio(): void {
+  function inicio(enfocarIdioma?: UILanguage): void {
     limpiar();
     mezclador.musica("calma");
     escenario.mostrar("space", "AMB-01");
@@ -156,9 +179,14 @@ export function mountJuego(): void {
         void iniciarIntro(intro, escenario, verIntro).catch(errorDeCarga);
       },
       onSettings: () => ajustesMenu.open(),
+      language: { current: ajustes.language, onChange: language => {
+        cambiarAjustes({ ...ajustes, language });
+        inicio(language);
+      } },
     }, textos());
     capa.append(portada.dialog, ajustesMenu.dialog);
     portada.dialog.showModal();
+    if (enfocarIdioma) portada.dialog.querySelector<HTMLElement>(`.ui-main-menu__language-option[lang="${enfocarIdioma}"]`)?.focus();
   }
 
   function capituloDe(partida: Juego): ChapterId {
@@ -311,7 +339,7 @@ export function mountJuego(): void {
     capa.append(panel);
   }
 
-  function escena(): void {
+  function escena(paginaDialogo?: number): void {
     const actual = juego!;
     const datos = escenaActual(actual);
     const idioma = idiomaDe(ajustes);
@@ -329,15 +357,19 @@ export function mountJuego(): void {
 
     /** El aviso de cierre llega después: así sabe a dónde ir. */
     let irAlMenu = false;
+    let dialogo: ReturnType<typeof createCrewDialogue> | undefined;
     const menu = createPauseMenu(estadoPausa(vistaDe(actual), idioma), (id) => {
       if (id === "settings") ajustesMenu.open();
       if (id === "menu") { irAlMenu = true; menu.close(); }
     }, textos());
     // Con idioma nuevo se cierra la pausa para repintar toda la pantalla.
-    const ajustesMenu = crearAjustes((cambioIdioma) => { if (cambioIdioma) menu.close(); });
+    const ajustesMenu = crearAjustes((cambioIdioma) => { if (cambioIdioma || !juego) menu.close(); });
     menu.dialog.addEventListener("close", () => {
       mezclador.pausar(false);
-      if (juego && !irAlMenu) mostrar(); else inicio();
+      if (juego && !irAlMenu) {
+        limpiar();
+        escena(dialogo?.page);
+      } else inicio();
     });
 
     const hud = createGameHud(vista, () => hablar(), () => { mezclador.pausar(true); menu.open(); }, textos(),
@@ -346,17 +378,18 @@ export function mountJuego(): void {
     // Los diálogos nativos van junto al HUD y se quitan al cambiar de pantalla.
     salir = () => { menu.dialog.remove(); ajustesMenu.dialog.remove(); };
     requestAnimationFrame(() => hud.placeInteraction({ x: hud.layer.clientWidth / 2, y: hud.layer.clientHeight / 2 }));
+    if (paginaDialogo !== undefined) hablar(paginaDialogo);
 
-    function hablar(): void {
-      if (hud.layer.querySelector(".ui-crew-dialogue")) return;
-      const dialogo = createCrewDialogue(estadoDialogo(datos, idioma), (id) => {
+    function hablar(initialPage = 0): void {
+      if (dialogo) return;
+      dialogo = createCrewDialogue(estadoDialogo(datos, idioma), (id) => {
         const paso = responder(juego!, id);
         if (paso.rechazada) return;
         mezclador.voz.callar();
         paso.sonidos.forEach((s) => mezclador.efecto(s));
         juego = paso.juego;
         mostrar();
-      }, textos(), { onNextPage: clicDeDialogo, onReplay: (linea) => mezclador.voz.decir(linea, datos.hablante) });
+      }, textos(), { initialPage, onNextPage: clicDeDialogo, onReplay: (linea) => mezclador.voz.decir(linea, datos.hablante) });
       dialogo.root.dataset.hablante = datos.hablante;
       hud.setMode("dialogue");
       hud.layer.append(dialogo.root);
@@ -392,5 +425,15 @@ export function mountJuego(): void {
   }
 
   aplicarAjustes();
-  void conCarga("space", inicio);
+  if (idiomaElegido) void conCarga("space", inicio);
+  else {
+    const { dialog } = createLanguageScreen(ajustes.language, language => {
+      cambiarAjustes({ ...ajustes, language });
+      idiomaElegido = true;
+      desbloquear();
+      void conCarga("space", inicio);
+    });
+    capa.append(dialog);
+    dialog.showModal();
+  }
 }

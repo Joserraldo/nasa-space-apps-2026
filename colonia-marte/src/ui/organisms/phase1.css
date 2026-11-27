@@ -6,6 +6,33 @@ body.menu-preview .preview-column > footer { display: none; }
 .ui-main-menu .ui-pause__item { line-height: 1.4; min-inline-size: var(--ui-hud-target); }
 .ui-main-menu__title { line-height: 1.4; }
 .ui-main-menu__lines { display: grid; justify-items: start; }
+.ui-main-menu .ui-pause__list li { --step: 0; }
+.ui-main-menu .ui-pause__list li:nth-child(2) { --step: 1; }
+.ui-main-menu .ui-pause__list li:nth-child(3) { --step: 2; }
+.ui-main-menu__language {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  margin-block-start: clamp(12px, 3vh, 26px);
+  border: 1px solid var(--ui-hud-panel-solid);
+}
+.ui-main-menu__language-option {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-hud-panel-solid);
+  font: 700 var(--ui-hud-text-label)/1.4 var(--ui-hud-font-display);
+  cursor: pointer;
+}
+.ui-main-menu__language-option + .ui-main-menu__language-option { border-inline-start: 1px solid var(--ui-hud-panel-solid); }
+.ui-main-menu__language-option:hover { text-decoration: underline; }
+.ui-main-menu__language-option[aria-pressed="true"] {
+  background: var(--ui-hud-panel-solid);
+  color: var(--ui-hud-ink);
+}
+.ui-main-menu__language-option:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 .ui-main-menu__subtitle {
   font: 600 var(--ui-hud-text-label)/1.4 var(--ui-hud-font-body);
   letter-spacing: normal;
@@ -19,6 +46,14 @@ body.menu-preview .preview-column > footer { display: none; }
   font: 600 var(--ui-hud-text-title)/1.4 var(--ui-hud-font-body);
 }
 .ui-main-menu .ui-hud-tab, .ui-chapter-card .ui-hud-tab { line-height: 1.4; }
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .ui-main-menu[open] { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .ui-main-menu__slab { padding-inline: 24px 19%; }
+  .ui-main-menu__title { font-size: var(--ui-hud-text-pause-title-compact); }
+  .ui-main-menu .ui-pause__item { min-block-size: 56px; font-size: var(--ui-hud-text-body); }
+  .ui-main-menu .ui-pause__side { padding: 16px 24px max(24px, env(safe-area-inset-bottom)); }
+}
 
 .ui-pause.ui-chapter-stage[open] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
 .ui-chapter-stage > .ui-chapter-card { width: min(620px, calc(100% - 48px)); }

@@ -37,9 +37,10 @@ export interface CrewDialogueState {
   voiceLine: string;
   replies: { id: string; label: string; glyph: UIHudReplyParams["glyph"]; voiceLine: string }[];
 }
-interface CrewDialogueAudio {
+interface CrewDialogueOptions {
   onNextPage?: () => void;
   onReplay?: (line: string) => void;
+  initialPage?: number;
 }
 
 /**
@@ -61,7 +62,7 @@ export function paginateLine(text: string, maxChars = 96): string[] {
 
 import { uiText, type UIStrings } from "../i18n";
 
-export function createCrewDialogue(state: CrewDialogueState, onReply: (id: string) => void = () => {}, strings?: UIStrings, audio: CrewDialogueAudio = {}) {
+export function createCrewDialogue(state: CrewDialogueState, onReply: (id: string) => void = () => {}, strings?: UIStrings, options: CrewDialogueOptions = {}) {
   const text = uiText(strings);
   const root = document.createElement("section");
   root.className = "ui-crew-dialogue";
@@ -99,8 +100,8 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
   const pages = paginateLine(state.line);
   const line = voiceText("p", "ui-crew-dialogue__line", "", pages[0]);
   line.setAttribute("aria-live", "polite");
-  if (audio.onReplay) {
-    const replay = createHudReplay(text("componente.dialogo.repetir"), () => audio.onReplay?.(line.dataset.voiceLine!));
+  if (options.onReplay) {
+    const replay = createHudReplay(text("componente.dialogo.repetir"), () => options.onReplay?.(line.dataset.voiceLine!));
     head.append(replay);
   }
   const renderPage = (index: number) => {
@@ -113,13 +114,11 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
       line.append(span);
     }
   };
-  renderPage(0);
-
   const replies = document.createElement("div");
   replies.className = "ui-crew-dialogue__replies";
-  const options = state.replies.slice(0, 3);
-  replies.style.setProperty("--count", String(Math.max(1, options.length)));
-  options.forEach(reply => {
+  const availableReplies = state.replies.slice(0, 3);
+  replies.style.setProperty("--count", String(Math.max(1, availableReplies.length)));
+  availableReplies.forEach(reply => {
     const button = createHudReply({ glyph: reply.glyph, label: reply.label, voiceLine: reply.voiceLine });
     button.addEventListener("click", () => onReply(reply.id));
     replies.append(button);
@@ -147,11 +146,11 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
   };
   next.addEventListener("click", () => {
     if (current >= pages.length - 1) return;
-    audio.onNextPage?.();
+    options.onNextPage?.();
     showPage(current + 1);
     focusFirst();
   });
-  showPage(0);
+  showPage(Math.max(0, Math.min(options.initialPage ?? 0, pages.length - 1)));
 
   body.append(head, line, pager, replies);
   hudFrameContent(panel).append(portrait, body);
@@ -161,6 +160,7 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
     root,
     focusFirstReply: focusFirst,
     pageCount: pages.length,
+    get page() { return current; },
   };
 }
 

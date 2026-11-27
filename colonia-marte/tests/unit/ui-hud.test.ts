@@ -206,6 +206,16 @@ describe("UI v3 crew dialogue", () => {
     expect(heard).toEqual(["First. Second.", "advance 1/2", "Third."]);
   });
 
+  it("restores the dialogue page on repaint and clamps it to the translated length", async () => {
+    const { createCrewDialogue, TESS_DISPENSER_DIALOGUE } = await import("../../src/ui");
+    const state = { ...TESS_DISPENSER_DIALOGUE, line: "Primera. Segunda. Tercera." };
+    const restored = createCrewDialogue(state, undefined, undefined, { initialPage: 1 });
+    expect(restored.page).toBe(1);
+    expect(restored.root.querySelector<HTMLElement>(".ui-crew-dialogue__line")?.dataset.voiceLine).toBe("Tercera.");
+    const shorter = createCrewDialogue(TESS_DISPENSER_DIALOGUE, undefined, undefined, { initialPage: restored.page });
+    expect(shorter.page).toBe(0);
+  });
+
   it("replays the current objective after an update", async () => {
     const { createHudObjective } = await import("../../src/ui");
     const { getUiStrings } = await import("../../src/ui/i18n");
