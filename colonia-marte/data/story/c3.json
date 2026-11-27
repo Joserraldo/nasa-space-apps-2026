@@ -1,0 +1,100 @@
+{
+  "capitulo": 3,
+  "mision": "jezero-cultivo",
+  "escenas": [
+    {
+      "id": "c3-mapa", "paso": 1, "sala": "colonia-mapa", "hablante": "tess", "linea": "c3.mapa",
+      "respuestas": [{ "id": "mapa", "texto": "c3.accion.mapa", "icono": "map", "hace": { "tipo": "seguir" } }]
+    },
+    {
+      "id": "c3-teo", "paso": 1, "sala": "colonia-mapa", "hablante": "teo", "linea": "c3.teo",
+      "respuestas": [
+        { "id": "ok", "texto": "historia.listo", "icono": "next", "hace": { "tipo": "seguir" }, "irA": "c3-reciclar" },
+        { "id": "nasa", "texto": "c3.accion.nasa", "icono": "objective", "hace": { "tipo": "seguir" } }
+      ]
+    },
+    {
+      "id": "c3-nasa-dias", "paso": 1, "sala": "colonia-mapa", "hablante": "teo", "linea": "c3.nasa.dias",
+      "fuente": "c3.nasa.fuente", "urlFuente": "https://osdr.nasa.gov/osdr/data/osd/meta/772",
+      "respuestas": [
+        { "id": "ok", "texto": "juego.accion.seguir", "icono": "next", "hace": { "tipo": "seguir" } },
+        { "id": "cerrar", "texto": "c3.accion.cerrar", "icono": "back", "hace": { "tipo": "seguir" }, "irA": "c3-reciclar" }
+      ]
+    },
+    {
+      "id": "c3-nasa-chiles", "paso": 1, "sala": "colonia-mapa", "hablante": "teo", "linea": "c3.nasa.chiles",
+      "fuente": "c3.nasa.fuente", "urlFuente": "https://osdr.nasa.gov/osdr/data/osd/meta/772",
+      "respuestas": [{ "id": "cerrar", "texto": "c3.accion.cerrar", "icono": "back", "hace": { "tipo": "seguir" } }]
+    },
+    {
+      "id": "c3-reciclar", "paso": 2, "sala": "colonia-reciclador", "hablante": "tess", "linea": "c3.reciclar", "si": "con-reciclador",
+      "respuestas": [{ "id": "reciclar", "texto": "c3.accion.reciclar", "icono": "soup", "hace": { "tipo": "cultivo", "accion": "reciclar" } }]
+    },
+    {
+      "id": "c3-conectar", "paso": 2, "sala": "colonia-reciclador", "hablante": "tess", "linea": "c3.conectar", "si": "sin-reciclador",
+      "respuestas": [{ "id": "conectar", "texto": "c3.accion.conectar", "icono": "soup", "hace": { "tipo": "cultivo", "accion": "conectar" }, "irA": "c3-invernadero-nuevo" }]
+    },
+    {
+      "id": "c3-invernadero-nuevo", "paso": 3, "sala": "colonia-invernadero", "hablante": "tess", "linea": "c3.invernadero.nuevo", "si": "sin-invernadero",
+      "respuestas": [{ "id": "ok", "texto": "historia.listo", "icono": "next", "hace": { "tipo": "seguir" } }]
+    },
+    {
+      "id": "c3-invernadero-reactivado", "paso": 3, "sala": "colonia-invernadero", "hablante": "tess", "linea": "c3.invernadero.reactiva", "si": "reactivar-invernadero",
+      "respuestas": [{ "id": "ok", "texto": "historia.listo", "icono": "next", "hace": { "tipo": "seguir" } }]
+    },
+    {
+      "id": "c3-iris-reparada", "paso": 3, "sala": "colonia-invernadero", "hablante": "iris", "linea": "c3.iris.reparada", "si": "iris-reparada",
+      "respuestas": [{ "id": "sembrar", "texto": "c3.accion.sembrar", "icono": "tap", "hace": { "tipo": "cultivo", "accion": "sembrar" }, "irA": "c3-riego" }]
+    },
+    {
+      "id": "c3-iris-estable", "paso": 3, "sala": "colonia-invernadero", "hablante": "iris", "linea": "c3.iris.estable", "si": "iris-estable",
+      "respuestas": [{ "id": "sembrar", "texto": "c3.accion.sembrar", "icono": "tap", "hace": { "tipo": "cultivo", "accion": "sembrar" } }]
+    },
+    {
+      "id": "c3-riego", "paso": 4, "sala": "colonia-invernadero", "hablante": "nia", "linea": "c3.riego",
+      "respuestas": [
+        { "id": "regar", "texto": "c3.accion.regar", "icono": "soup", "hace": { "tipo": "cultivo", "accion": "regar" }, "irA": "c3-luz" },
+        { "id": "revisar", "texto": "c3.accion.revisar", "icono": "objective", "hace": { "tipo": "seguir" } }
+      ]
+    },
+    {
+      "id": "c3-sin-agua", "paso": 4, "sala": "colonia-invernadero", "hablante": "iris", "linea": "c3.falta.agua",
+      "respuestas": [{ "id": "volver", "texto": "c3.accion.volver", "icono": "back", "hace": { "tipo": "seguir" }, "irA": "c3-riego" }]
+    },
+    {
+      "id": "c3-luz", "paso": 5, "sala": "colonia-invernadero", "hablante": "tess", "linea": "c3.luz",
+      "respuestas": [
+        { "id": "intensa", "texto": "c3.accion.intensa", "icono": "battery", "hace": { "tipo": "cultivo", "accion": "intensa" }, "irA": "c3-cosecha" },
+        { "id": "suave", "texto": "c3.accion.suave", "icono": "battery", "hace": { "tipo": "cultivo", "accion": "suave" } },
+        { "id": "revisar", "texto": "c3.accion.revisar", "icono": "objective", "hace": { "tipo": "seguir" }, "irA": "c3-sin-luz" }
+      ]
+    },
+    {
+      "id": "c3-mantenimiento", "paso": 5, "sala": "colonia-invernadero", "hablante": "teo", "linea": "c3.mantenimiento",
+      "respuestas": [{ "id": "esperar", "texto": "c3.accion.esperar", "icono": "soup", "hace": { "tipo": "cultivo", "accion": "mantenimiento" }, "irA": "c3-cosecha" }]
+    },
+    {
+      "id": "c3-sin-luz", "paso": 5, "sala": "colonia-invernadero", "hablante": "iris", "linea": "c3.falta.luz",
+      "respuestas": [{ "id": "volver", "texto": "c3.accion.volver", "icono": "back", "hace": { "tipo": "seguir" }, "irA": "c3-luz" }]
+    },
+    {
+      "id": "c3-cosecha", "paso": 6, "sala": "colonia-invernadero", "hablante": "iris", "linea": "c3.cosecha",
+      "respuestas": [
+        { "id": "cosechar", "texto": "c3.accion.cosechar", "icono": "tap", "hace": { "tipo": "cultivo", "accion": "cosechar" }, "irA": "c3-despensa" },
+        { "id": "revisar", "texto": "c3.accion.revisar", "icono": "objective", "hace": { "tipo": "seguir" } }
+      ]
+    },
+    {
+      "id": "c3-controles", "paso": 6, "sala": "colonia-invernadero", "hablante": "iris", "linea": "c3.controles",
+      "respuestas": [
+        { "id": "volver", "texto": "c3.accion.volver", "icono": "back", "hace": { "tipo": "seguir" }, "irA": "c3-cosecha" },
+        { "id": "regar-otra-vez", "texto": "c3.accion.regarOtra", "icono": "soup", "hace": { "tipo": "cultivo", "accion": "regar-otra-vez" }, "irA": "c3-cosecha" },
+        { "id": "otro-ciclo", "texto": "c3.accion.otroCiclo", "icono": "battery", "hace": { "tipo": "cultivo", "accion": "otro-ciclo" }, "irA": "c3-cosecha" }
+      ]
+    },
+    {
+      "id": "c3-despensa", "paso": 7, "sala": "colonia-despensa", "hablante": "nia", "linea": "c3.despensa",
+      "respuestas": [{ "id": "guardar", "texto": "c3.accion.guardar", "icono": "soup", "hace": { "tipo": "cultivo", "accion": "guardar" } }]
+    }
+  ]
+}

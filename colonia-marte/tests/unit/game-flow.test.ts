@@ -59,12 +59,12 @@ describe("flujo del juego", () => {
     });
   }
 
-  it("al ganar pasa al capítulo siguiente y al final termina; al perder se repite con otra semilla", () => {
+  it("al ganar pasa al capítulo siguiente; al perder se repite con otra semilla", () => {
     const c2 = enCapitulo2(DEFAULT_SETTINGS);
     expect(c2).toMatchObject({ fase: "tarjeta", capitulo: 1, intento: 0, plan: null });
     const lista = rutas(c2);
     const exito = lista.find((r) => r.final.partida.resultado === "exito")!.final;
-    expect(continuar(exito, DEFAULT_SETTINGS).fase).toBe("terminado");
+    expect(continuar(exito, DEFAULT_SETTINGS)).toMatchObject({ fase: "tarjeta", capitulo: 2 });
     const fallo = lista.find((r) => r.final.partida.resultado === "fallo")!.final;
     const otra = continuar(fallo, DEFAULT_SETTINGS);
     expect(otra).toMatchObject({ fase: "tarjeta", capitulo: 1, intento: 1 });
@@ -126,6 +126,33 @@ describe("guardado", () => {
       clear: () => datos.clear(),
     };
   }
+
+  it("preserva el sitio y los módulos de C2", () => {
+    const ruta = rutas(enCapitulo2(DEFAULT_SETTINGS)).find(({ final }) => final.partida.resultado === "exito")!;
+    const decisiones = ruta.elegidas.map(e => e.split(":")[1]);
+    const a = almacen();
+    guardar(a, ruta.final);
+    expect(cargar(a)).toMatchObject({
+      colonia: {
+        sitio: { llanura: "llanura-central", rover: "cerca-de-perseverance", pared: "pie-de-la-pared-sur" }[decisiones[2]!],
+        modulos: decisiones.slice(3, 5),
+        decisionIris: decisiones[8], tormenta: decisiones[9],
+        irisC2: { nivel: ruta.final.partida.iaBase, equipo: ruta.final.partida.equipos.ia_base },
+      },
+    });
+  });
+
+  it("abre C3 desde una victoria guardada con el formato original de C2", () => {
+    const { final } = rutas(enCapitulo2(DEFAULT_SETTINGS)).find(({ final, elegidas }) =>
+      final.partida.resultado === "exito" && elegidas.includes("c2-sitio:rover") &&
+      elegidas.includes("c2-iris:reparar"))!;
+    const a = almacen();
+    const { colonia, ...anterior } = final;
+    a.setItem(CLAVE_PARTIDA, JSON.stringify({ ...anterior, fase: "terminado" }));
+    const siguiente = continuar(cargar(a)!, DEFAULT_SETTINGS);
+    expect(siguiente).toMatchObject({ capitulo: 2, fase: "tarjeta", colonia });
+    expect(siguiente.partida.iaBase).toBe("pistas");
+  });
 
   it("guarda y recupera la partida, pero no la intro", () => {
     const a = almacen();

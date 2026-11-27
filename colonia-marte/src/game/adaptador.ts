@@ -10,14 +10,15 @@ import type { UIHudResourceParams } from "../ui/molecules/hud-molecules";
 import type { SettingsState } from "../ui/state/settings";
 import { muestraNumeros } from "./dificultad";
 import { hablante, type HablanteId } from "./hablantes";
+import type { MisionHistoria } from "./historia";
 import { traducir, type Idioma, type Vars } from "./i18n";
-import { resumenPartida, type BaseAiLevel, type GameState, type Mision, type Resource } from "./motor";
+import { esMisionCultivo, resumenPartida, type BaseAiLevel, type GameState, type Resource } from "./motor";
 import { SALAS, type SalaId } from "./salas";
 
 /** Lo que el flujo del juego sabe y el motor no: capítulo, paso de la historia y sala. */
 export interface EstadoJuego {
   capitulo: number;
-  mision: Mision;
+  mision: MisionHistoria;
   partida: GameState;
   /** Número de paso de `mision.pasos` (1 a 8). */
   paso: number;
@@ -63,7 +64,7 @@ export function estadoHud(juego: EstadoJuego, idioma: Idioma, ajustes: SettingsS
       ringLevel: ANILLO[juego.partida.iaBase],
       resources: MEDIDORES.map(({ recurso, glyph, clave, tono }) => {
         const valor = juego.partida.recursos[recurso];
-        const nombre = t(clave);
+        const nombre = t(recurso === "soporte_vital" && esMisionCultivo(juego.mision) ? "c3.recurso.reservas" : clave);
         return {
           glyph,
           label: muestraNumeros(ajustes) ? `${nombre} ${Math.round(valor)}` : nombre,
@@ -147,8 +148,10 @@ export function estadoTarjeta(juego: EstadoJuego, idioma: Idioma): EstadoTarjeta
   const id = tipo === "inicio" ? "empezar" : tipo === "exito" ? "seguir" : "repetir";
   const capitulo = nombreCapitulo(juego, idioma);
   const motivo = motivoDe(juego.partida);
-  const base = traducir(idioma, `juego.capitulo.c${juego.capitulo}.${tipo}`);
-  const texto = motivo ? `${traducir(idioma, motivo)} ${base}` : base;
+  const clave = `juego.capitulo.c${juego.capitulo}.${tipo}`;
+  const texto = juego.capitulo === 3 && tipo === "fallo"
+    ? traducir(idioma, `${clave}.${juego.partida.recursos.energia === 0 ? "energia" : "soporte_vital"}`)
+    : motivo ? `${traducir(idioma, motivo)} ${traducir(idioma, clave)}` : traducir(idioma, clave);
   const label = traducir(idioma, `juego.accion.${id}`);
   return { tipo, capitulo, texto, accion: { id, label, voiceLine: label }, voiceLine: `${capitulo}. ${texto}` };
 }

@@ -1,7 +1,7 @@
 /** Dificultad de Ajustes hacia el motor, y las reglas que dependen de ella. */
 import type { SettingsState } from "../ui/state/settings";
 import { effectiveDifficulty } from "../ui/state/settings";
-import type { Difficulty, Mision } from "./motor";
+import type { Difficulty } from "./motor";
 
 const MOTOR = { easy: "facil", medium: "media", hard: "dificil", hardcore: "hardcore" } as const;
 
@@ -10,7 +10,7 @@ export function dificultadDe(ajustes: SettingsState): Difficulty {
 }
 
 /** La misión con la dificultad elegida; el motor no cambia. */
-export function misionPara(mision: Mision, ajustes: SettingsState): Mision {
+export function misionPara<T extends { dificultad: Difficulty }>(mision: T, ajustes: SettingsState): T {
   return { ...mision, dificultad: dificultadDe(ajustes) };
 }
 

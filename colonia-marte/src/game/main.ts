@@ -22,6 +22,7 @@ import { hablante, type HablanteId } from "./hablantes";
 import { idiomaDe, textosDeComponentes, traducir } from "./i18n";
 import { cargarIntro, type EscenarioId } from "./intro";
 import { crearReproductorIntro, iniciarIntro } from "./intro-reproductor";
+import { esMisionCultivo } from "./motor";
 import { SALAS } from "./salas";
 
 function almacenSeguro(): Storage {
@@ -318,14 +319,23 @@ export function mountJuego(): void {
     const sala = SALAS[datos.sala];
     escenario.mostrar(sala.escenario, sala.ambiente);
     escenario.vista(sala.escenario);
-    const tormenta = actual.partida.tick >= vistaDe(actual).mision.tickTormenta && datos.paso >= 5 && datos.paso <= 6;
+    const estado = vistaDe(actual);
+    const { mision } = estado;
+    const tormenta = !esMisionCultivo(mision) && actual.partida.tick >= mision.tickTormenta && datos.paso >= 5 && datos.paso <= 6;
     mezclador.musica(tormenta ? "tension" : "curiosa");
     if (tormenta) velo.className = "juego__velo juego__velo--alerta";
 
-    const vista = estadoHud(vistaDe(actual), idioma, ajustes);
+    if (actual.colonia?.cultivo) escenario.mostrarCultivo(actual.colonia.cultivo);
+    const vista = estadoHud(estado, idioma, ajustes);
+    if (datos.sala === "colonia-mapa" && actual.colonia?.sitio) {
+      vista.zone.deck = t(`historia.sitio.${actual.colonia.sitio}`);
+      vista.minimap.label = vista.zone.deck;
+    }
     const persona = hablante(datos.hablante, idioma);
     // El niño toca para hablar: antes de hacerlo ve los medidores y el objetivo.
-    vista.interaction = { target: persona.name, action: t("juego.hablar"), voiceLine: `${t("juego.hablar")}: ${persona.name}.` };
+    if (!esMisionCultivo(mision)) {
+      vista.interaction = { target: persona.name, action: t("juego.hablar"), voiceLine: `${t("juego.hablar")}: ${persona.name}.` };
+    }
 
     /** El aviso de cierre llega después: así sabe a dónde ir. */
     let irAlMenu = false;
@@ -361,7 +371,12 @@ export function mountJuego(): void {
       hud.setMode("dialogue");
       hud.layer.append(dialogo.root);
       if (datos.fuente) {
-        const nota = crear("p", "juego__fuente", `${t("juego.noEnVivo")}: ${t(datos.fuente)}`);
+        const nota = crear("p", "juego__fuente", `${t("juego.noEnVivo")}: `);
+        if (datos.urlFuente) {
+          const enlace = crear("a", "", t(datos.fuente));
+          enlace.href = datos.urlFuente;
+          nota.append(enlace);
+        } else nota.append(t(datos.fuente));
         hud.layer.append(nota);
       }
       dialogo.focusFirstReply();

@@ -2,13 +2,17 @@
  * Contenedor 3D del juego (pedido B7): arma las salas y la escena del espacio con las piezas de la
  * vista, sin editarlas, y permite cambiar de escenario y liberar todo.
  */
-import { DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, SphereGeometry, Vector3 } from "three";
+import { DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, SphereGeometry, Vector3, type Object3D } from "three";
 import coloniaC2 from "../../data/layouts/colonies/c2-inicio.json";
+import coloniaC3 from "../../data/layouts/colonies/c3.json";
 import colonia from "../../data/layouts/colonies/exterior-pilot.json";
+import nw01 from "../../data/layouts/rooms/nw-01.json";
+import nw02 from "../../data/layouts/rooms/nw-02.json";
 import nw14 from "../../data/layouts/rooms/nw-14.json";
 import nw15 from "../../data/layouts/rooms/nw-15.json";
 import nw16 from "../../data/layouts/rooms/nw-16.json";
 import nw17 from "../../data/layouts/rooms/nw-17.json";
+import canteen from "../../data/layouts/rooms/canteen.json";
 import { bakeRoomAOSteps } from "../../tools/bake-room-ao";
 import type { CameraFrame } from "../camera/player";
 import { buildRoomSteps, parseRoomLayout } from "../catalog/layout";
@@ -31,12 +35,17 @@ import { applyExteriorLightingCalibration } from "../scenes/exterior-pilot";
 import { applyInteriorCalibration } from "../scenes/room-viewer";
 import { createSpaceShot, SPACE_DURATION } from "../scenes/space-shot";
 import type { EscenarioId } from "./intro";
+import type { Cultivo } from "./motor";
 import { prepararEnOrden } from "./preparacion";
 
 /** `colonia` es la completa (intro); `colonia-c2`, la base recién llegada del capítulo 2. */
-const COLONIAS = { colonia, "colonia-c2": coloniaC2 } as const;
+const COLONIAS = { colonia, "colonia-c2": coloniaC2, "colonia-c3": coloniaC3 } as const;
 
-const SALAS_3D: Record<Exclude<EscenarioId, "space" | keyof typeof COLONIAS>, unknown> = { "nw-14": nw14, "nw-15": nw15, "nw-16": nw16, "nw-17": nw17 };
+const SALAS_3D = {
+  "nw-01": nw01, "nw-02": nw02, "nw-14": nw14, "nw-15": nw15, "nw-16": nw16, "nw-17": nw17, canteen,
+} as const satisfies Record<Exclude<EscenarioId, "space" | keyof typeof COLONIAS>, unknown>;
+
+const ETAPAS_VISIBLES = { semilla: "seed", brote: "sprout", creciendo: "plant", madura: "harvest" } as const;
 
 /** Muestras de la oclusión por vértice: menos que en las rutas de revisión para que la carga sea corta. */
 const MUESTRAS_AO = 16;
@@ -50,6 +59,7 @@ export interface Escenario3d {
   mostrar(id: EscenarioId, ambiente: string): void;
   /** Cámara fija del escenario para las escenas de los capítulos. */
   vista(id: EscenarioId): void;
+  mostrarCultivo(cultivo: Cultivo): void;
   /** Coloca la cámara en un cuadro del reproductor de tomas. */
   encuadrar(frame: CameraFrame): void;
   dispose(): void;
@@ -61,6 +71,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
   stats.dom.hidden = true;
   getScreens();
   const registry = createProductionRegistry();
+  const bandejas = new Map<string, Object3D>();
   interface Listo {
     grupo: Group;
     espacio?: ReturnType<typeof createSpaceShot>;
@@ -99,7 +110,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
   }
 
   async function armar(id: EscenarioId): Promise<void> {
-    if (id === "colonia" || id === "colonia-c2") { listos.set(id, await prepararColonia(id)); return; }
+    if (id === "colonia" || id === "colonia-c2" || id === "colonia-c3") { listos.set(id, await prepararColonia(id)); return; }
     const grupo = new Group();
     if (id === "space") {
       const espacio = createSpaceShot(registry, camera.aspect);
@@ -120,6 +131,23 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
     }
     const inicio = performance.now();
     const plano = parseRoomLayout(SALAS_3D[id], registry);
+    if (id === "nw-02") {
+      const primera = plano.pieces.find(p => p.id === "NW-02-B")!;
+      const segunda = plano.pieces.find(p => p.id === "NX-05" && p.params?.crop === "lettuce")!;
+      plano.pieces = plano.pieces.filter(p => p.id !== "NX-05" && p.id !== "NW-02-B");
+      for (const [etapa, stage] of Object.entries(ETAPAS_VISIBLES)) {
+        const planta = registry.build("NX-05", { crop: "lettuce", stage, seed: 1 });
+        planta.position.set(...primera.position);
+        planta.visible = false;
+        grupo.add(planta);
+        bandejas.set(etapa, planta);
+      }
+      const planta = registry.build("NX-05", { crop: "lettuce", stage: "sprout", seed: 2 });
+      planta.position.set(...segunda.position);
+      planta.visible = false;
+      grupo.add(planta);
+      bandejas.set("siguiente", planta);
+    }
     const sala = await finishInSlices(buildRoomSteps(plano, registry));
     const horneada = await finishInSlices(bakeRoomAOSteps(sala.staticGroup, { samples: MUESTRAS_AO, radius: 0.95, strength: 0.92 }));
     sala.staticGroup.traverse((nodo) => { if (nodo instanceof Mesh) nodo.geometry.dispose(); });
@@ -197,6 +225,11 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
       return () => { if (actualizarCuadro === frame) actualizarCuadro = undefined; };
     },
     mostrar,
+    mostrarCultivo(cultivo) {
+      for (const [etapa, planta] of bandejas) {
+        planta.visible = etapa === cultivo.bandeja || (etapa === "siguiente" && cultivo.siguiente === "brote");
+      }
+    },
     vista(id) {
       const v = listos.get(id)?.camara;
       if (!v) return;
