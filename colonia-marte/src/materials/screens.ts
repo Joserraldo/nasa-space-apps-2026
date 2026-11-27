@@ -128,8 +128,20 @@ function buildScreens() {
     canvas.width = SCREEN_WIDTH;
     canvas.height = SCREEN_HEIGHT;
     const context = canvas.getContext("2d")!;
-    context.fillStyle = "#071D29";
+    const bg = context.createLinearGradient(0, 0, 0, canvas.height);
+    bg.addColorStop(0, "#153D56");
+    bg.addColorStop(0.55, "#113247");
+    bg.addColorStop(1, "#0E283A");
+    context.fillStyle = bg;
     context.fillRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = "rgba(63, 216, 255, 0.16)";
+    context.lineWidth = 1;
+    for (let gx = 40; gx < canvas.width; gx += 40) {
+      context.beginPath(); context.moveTo(gx, 8); context.lineTo(gx, canvas.height - 8); context.stroke();
+    }
+    for (let gy = 42; gy < canvas.height; gy += 36) {
+      context.beginPath(); context.moveTo(8, gy); context.lineTo(canvas.width - 8, gy); context.stroke();
+    }
     context.strokeStyle = paletteHex("cyan");
     context.lineWidth = 2;
     context.strokeRect(7, 7, 306, 178);

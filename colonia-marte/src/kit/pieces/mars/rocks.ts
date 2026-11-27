@@ -6,7 +6,7 @@ import { coloredGeometry } from "../../../materials/uv";
 import { boostVertexLuminance, createRng, parseChoice, parseRecord, parseSeed } from "../station/helpers";
 
 function garnetRockGeometry(geo: BufferGeometry): BufferGeometry {
-  return boostVertexLuminance(coloredGeometry(geo, "oxide"), [0.75, 0.69, 0.71]);
+  return boostVertexLuminance(coloredGeometry(geo, "oxide"), [0.73, 0.70, 0.78]);
 }
 import {
   boulderGeometry, centerOnGround, irregularCapShape, stratifiedRockGeometry,

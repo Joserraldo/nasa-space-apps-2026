@@ -10,7 +10,7 @@ import type { HablanteId } from "./hablantes";
 
 export type Musica = "calma" | "curiosa" | "tension";
 export type EfectoIntro = "motor" | "pulso" | "iris" | "clic" | "mapa" | "alerta" | "confirmar";
-export type EscenarioId = "space" | "colonia" | "colonia-c2" | "colonia-c3" | "nw-01" | "nw-02" | "nw-14" | "nw-15" | "nw-16" | "nw-17" | "canteen";
+export type EscenarioId = "space" | "colonia" | "colonia-c2" | "colonia-c3" | "nw-01" | "nw-02" | "nw-08" | "nw-09" | "nw-12" | "nw-14" | "nw-15" | "nw-16" | "nw-17" | "canteen";
 
 export interface LineaIntro { en: number; hablante: HablanteId | null; linea: string }
 export interface TomaIntro {

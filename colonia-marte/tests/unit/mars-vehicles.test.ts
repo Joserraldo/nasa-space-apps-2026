@@ -234,6 +234,24 @@ describe("T3.4 Mars exterior vehicles (MV-01, MV-11, and MV-03)", () => {
     const depotSize = new Box3().setFromObject(registry.build("MB-10", { style: "depot" })).getSize(new Vector3());
     expect(depotSize.x).toBeGreaterThan(15.0);
     expect(depotSize.z).toBeGreaterThan(11.0);
+
+    // Skylight modules use opaque dark blue-gray "skylight" swatch on M_palette (zero M_glass!)
+    const skylightUv = paletteUV("skylight");
+    for (const style of ["skylight", "skylightOpen"] as const) {
+      const mod = registry.build("MB-10", { style, detail: "near" }, true);
+      let skylightVerts = 0;
+      mod.traverse(node => {
+        if (!(node instanceof Mesh)) return;
+        expect(node.material).toBe(materials.M_palette);
+        const uv = node.geometry.getAttribute("uv");
+        for (let i = 0; i < uv.count; i++) {
+          if (Math.abs(uv.getX(i) - skylightUv[0]) < 1e-5 && Math.abs(uv.getY(i) - skylightUv[1]) < 1e-5) {
+            skylightVerts += 1;
+          }
+        }
+      });
+      expect(skylightVerts).toBeGreaterThan(100);
+    }
   });
 
   it("builds MB-13 stepped industrial 03 building with 3 LODs, vertex AO, and shared M_screen 03 decal", () => {
@@ -260,5 +278,37 @@ describe("T3.4 Mars exterior vehicles (MV-01, MV-11, and MV-03)", () => {
     const decalMesh = near.getObjectByName("mb13-decal-03") as Mesh | undefined;
     expect(decalMesh).toBeDefined();
     expect(decalMesh!.material).toBe(materials.M_screen);
+  });
+
+  it("builds MB-12 circular corridor around central saucer hub with 3 LODs, vertex AO, and single M_palette mesh", () => {
+    const lod = buildVehicleLOD(registry, "MB-12", {}, [0, 55, 130]);
+    const [nearTris, midTris, farTris] = lod.levels.map(l => triangleCount(l.object));
+    expect(nearTris).toBeGreaterThanOrEqual(3000);
+    expect(nearTris).toBeLessThanOrEqual(12000);
+    expect(nearTris).toBeGreaterThan(midTris);
+    expect(midTris).toBeGreaterThan(farTris);
+
+    const entry = registry.entries().find(e => e.id === "MB-12")!;
+    for (const detail of vehicleDetailLevels) {
+      const check = validatePiece(
+        "MB-12",
+        detail === "near" ? entry.metadata : { category: "terrain", pivot: "base-center" },
+        () => registry.build("MB-12", { detail }, true),
+      );
+      expect(check.issues, `MB-12/${detail}`).toEqual([]);
+    }
+
+    const near = registry.build("MB-12", { detail: "near" }, true);
+    const size = new Box3().setFromObject(near).getSize(new Vector3());
+    expect(size.x).toBeGreaterThan(20.0);
+    expect(size.z).toBeGreaterThan(20.0);
+    let meshCount = 0;
+    near.traverse(node => {
+      if (node instanceof Mesh) {
+        meshCount += 1;
+        expect(node.material).toBe(materials.M_palette);
+      }
+    });
+    expect(meshCount).toBe(1);
   });
 });

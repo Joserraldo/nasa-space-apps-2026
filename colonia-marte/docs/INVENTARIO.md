@@ -390,6 +390,15 @@ Pendiente: asignar cada sala a las 5 misiones cuando estén definidas.
 | NX-02 | Luces de borde de pista de aterrizaje | Balizas emisivas en serie | P2 |
 | NX-03 | Huellas de rover en el terreno | Decal o ranura en el shader del terreno | P3 |
 | NX-04 | Entrada de esclusa en fachada | Módulo de fachada con `NW-05-A` | P1 |
+| NX-06 | Mesa de granja solar inclinada (`clean` / `dusty`) | Bastidor `darkGray` + rejilla de paneles con estado limpio o cubierto de polvo | P1 |
+| NX-07 | Reactor de fisión Kilopower (NASA Fission Surface Power) | Cilindro semienterrado + tubos de calor + radiador superior en paraguas | P1 |
+| NX-08 | Banco exterior de baterías con medidor de carga | Módulo biselado + medidor vertical `cyan` parametrizable | P1 |
+| NX-09 | Subestación eléctrica y tendido de cables en postes/bandejas | Estación transformadora + tramos de bandejas y postes hacia la colonia | P1 |
+| NX-10 | Refugio exterior abovedado cubierto de regolito (`closed` / `cutaway`) | Módulo arqueado bajo capa gruesa de suelo marciano + esclusa reforzada + luces ámbar + toma de ventilación | P1 |
+| NX-11 | Antena parabólica de espacio profundo y secundarias con riostras | Pedestal motorizado + plato grande Cassegrain / platos menores con cables tensores | P1 |
+| NX-12 | Edificio repetidor de comunicaciones (`link: "ok" \| "conjunction"`) | Caseta presurizada con pantallas y luces `cyan` (enlace) o `warning` ámbar (conjunción solar) | P1 |
+| NX-13 | Torre perforadora de hielo polar con fundidor y tanques | Torre con barrena helicoidal + módulo de fusión/filtrado + depósitos térmicos de agua | P1 |
+| NX-14 | Módulo compacto de expedición polar | Hábitat presurizado elevado sobre patas térmicas con esclusa fría | P1 |
 
 ### 6.4 Personajes: variantes nuevas
 

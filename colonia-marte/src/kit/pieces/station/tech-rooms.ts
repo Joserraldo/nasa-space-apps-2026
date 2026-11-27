@@ -95,10 +95,10 @@ export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
     build: ({ status, seed }) => {
       const group = new Group();
       const rng = createRng(seed);
-      // Heavy 0.88 x 2.12 x 0.88 server cabinet with black recessed bay frame & cyan edge/kick LEDs.
-      group.add(boxAt([0.88, 0.1, 0.88], "black", [0, 0, 0], 0.018, ["bottom"]));
+      // Heavy 0.88 x 2.12 x 0.88 server cabinet with cool slate recessed bay frame & cyan edge/kick LEDs.
+      group.add(boxAt([0.88, 0.1, 0.88], "steelSlate", [0, 0, 0], 0.018, ["bottom"]));
       group.add(boxAt([0.72, 0.038, 0.045], "cyan", [0, 0.03, 0.43], 0.005));
-      group.add(boxAt([0.80, 1.92, 0.82], "black", [0, 0.1, -0.01], 0.02, ["bottom"]));
+      group.add(boxAt([0.80, 1.92, 0.82], "deepSlate", [0, 0.1, -0.01], 0.02, ["bottom"]));
       for (const x of [-0.42, 0.42]) {
         group.add(boxAt([0.1, 1.96, 0.86], "white", [x, 0.08, 0], 0.018, ["bottom"]));
         group.add(boxAt([0.032, 1.72, 0.032], "cyan", [x * 0.88, 0.20, 0.43], 0.005));
@@ -106,7 +106,7 @@ export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
       group.add(boxAt([0.92, 0.14, 0.88], "white", [0, 2.0, 0], 0.022));
       for (let row = 0; row < 6; row++) {
         const y = 0.2 + row * 0.29;
-        group.add(boxAt([0.68, 0.22, 0.06], "darkGray", [0, y, 0.39], 0.012));
+        group.add(boxAt([0.68, 0.22, 0.06], row % 2 === 0 ? "steelSlate" : "hull", [0, y, 0.39], 0.012));
         const ledColor: PaletteKey = status === "alert" && row % 2 === 0
           ? "doorClosed"
           : status === "busy" && rng() > 0.45 ? "warning" : "cyan";
@@ -128,10 +128,10 @@ export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
     build: ({ mode }) => {
       const group = new Group();
       // 0.6m modular raised server-room tile with perforated airflow inset.
-      group.add(boxAt([0.6, 0.04, 0.6], "black", [0, 0, 0], 0.008, ["bottom"]));
+      group.add(boxAt([0.6, 0.04, 0.6], "steelSlate", [0, 0, 0], 0.008, ["bottom"]));
       if (mode === "vented") {
         const frame = new Mesh(
-          coloredGeometry(panelInset(0.58, 0.58, 0.035, 0.07), "gray"),
+          coloredGeometry(panelInset(0.58, 0.58, 0.035, 0.07), "hull"),
           materials.M_palette,
         );
         frame.rotation.x = -Math.PI / 2;
@@ -139,12 +139,12 @@ export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
         group.add(frame);
         group.add(boxAt([0.38, 0.018, 0.38], "cyan", [0, 0.035, 0], 0.005, ["bottom"]));
         for (const z of [-0.15, -0.05, 0.05, 0.15]) {
-          group.add(boxAt([0.42, 0.028, 0.045], "darkGray", [0, 0.047, z], 0.006));
+          group.add(boxAt([0.42, 0.028, 0.045], "steelSlate", [0, 0.047, z], 0.006));
         }
       } else {
         group.add(boxAt([0.58, 0.035, 0.58], "offWhite", [0, 0.04, 0], 0.01, ["bottom"]));
         for (const [x, z] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) {
-          group.add(boxAt([0.06, 0.02, 0.06], "darkGray", [x, 0.06, z], 0.005));
+          group.add(boxAt([0.06, 0.02, 0.06], "hull", [x, 0.06, z], 0.005));
         }
       }
       return alignBaseCenter(group);
@@ -165,11 +165,11 @@ export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
       const sides = isCommon ? 10 : 8;
       const topRadius = isCommon ? 1.18 : 1.02;
       const plinthRadius = isCommon ? 0.88 : 0.78;
-      const plinth = extrudedMesh(polygonShape(plinthRadius, sides), 0.1, 0.015, "gray", [0, 0.05, 0]);
+      const plinth = extrudedMesh(polygonShape(plinthRadius, sides), 0.1, 0.015, "steelSlate", [0, 0.05, 0]);
       plinth.rotation.x = -Math.PI / 2;
       const baseGlow = extrudedMesh(polygonRing(plinthRadius + 0.03, plinthRadius - 0.05, sides), 0.04, 0.006, "cyan", [0, 0.022, 0]);
       baseGlow.rotation.x = -Math.PI / 2;
-      const column = extrudedMesh(polygonShape(isCommon ? 0.54 : 0.48, sides), 0.58, 0.02, isCommon ? "gray" : "black", [0, 0.39, 0]);
+      const column = extrudedMesh(polygonShape(isCommon ? 0.54 : 0.48, sides), 0.58, 0.02, "hull", [0, 0.39, 0]);
       column.rotation.x = -Math.PI / 2;
       const rim = extrudedMesh(polygonShape(topRadius, sides), 0.14, 0.022, "white", [0, 0.75, 0]);
       rim.rotation.x = -Math.PI / 2;
@@ -177,7 +177,7 @@ export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
       edgeGlow.rotation.x = -Math.PI / 2;
       const emitter = extrudedMesh(polygonRing(0.68, 0.48, sides), 0.05, 0.008, "cyan", [0, 0.835, 0]);
       emitter.rotation.x = -Math.PI / 2;
-      const core = extrudedMesh(polygonShape(0.46, sides), 0.04, 0.008, "darkGray", [0, 0.83, 0]);
+      const core = extrudedMesh(polygonShape(0.46, sides), 0.04, 0.008, "blue", [0, 0.83, 0]);
       core.rotation.x = -Math.PI / 2;
       group.add(plinth, baseGlow, column, rim, edgeGlow, emitter, core);
 
@@ -222,11 +222,11 @@ export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
     build: ({ state }) => {
       const group = new Group();
       const indicator: PaletteKey = state === "sealed" ? "doorClosed" : "doorOpen";
-      // Heavy airlock bulkhead casing with dark frame + circular hatch ring + warning/status bars.
-      group.add(boxAt([1.84, 0.14, 0.4], "black", [0, 0, 0], 0.02, ["bottom"]));
+      // Heavy airlock bulkhead casing with cool slate frame + circular hatch ring + warning/status bars.
+      group.add(boxAt([1.84, 0.14, 0.4], "steelSlate", [0, 0, 0], 0.02, ["bottom"]));
       group.add(boxAt([1.8, 2.32, 0.3], "white", [0, 0.14, 0], 0.032, ["bottom"]));
-      group.add(boxAt([1.58, 2.12, 0.34], "black", [0, 0.14, 0], 0.026, ["bottom"]));
-      group.add(boxAt([1.46, 2.00, 0.355], "darkGray", [0, 0.18, 0], 0.022, ["bottom"]));
+      group.add(boxAt([1.58, 2.12, 0.34], "steelSlate", [0, 0.14, 0], 0.026, ["bottom"]));
+      group.add(boxAt([1.46, 2.00, 0.355], "hull", [0, 0.18, 0], 0.022, ["bottom"]));
       group.add(boxAt([1.82, 0.08, 0.36], "warning", [0, 2.42, 0], 0.012));
 
       const ring = extrudedMesh(polygonRing(0.74, 0.54, 12), 0.4, 0.02, "gray", [0, 1.24, 0]);
@@ -234,11 +234,11 @@ export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
       const wheelRim = extrudedMesh(polygonRing(0.22, 0.16, 10), 0.05, 0.008, "warning", [0, 1.24, 0.2]);
       group.add(ring, leaf, wheelRim);
       for (const rotZ of [0, Math.PI / 2]) {
-        const spoke = boxAt([0.34, 0.04, 0.04], "black", [0, 1.22, 0.19], 0.007);
+        const spoke = boxAt([0.34, 0.04, 0.04], "steelSlate", [0, 1.22, 0.19], 0.007);
         spoke.rotation.z = rotZ;
         group.add(spoke);
       }
-      group.add(boxAt([0.52, 0.08, 0.06], "black", [0, 2.18, 0.18], 0.01));
+      group.add(boxAt([0.52, 0.08, 0.06], "deepSlate", [0, 2.18, 0.18], 0.01));
       group.add(boxAt([0.4, 0.04, 0.03], indicator, [0, 2.2, 0.2], 0.006));
       return alignBaseCenter(group);
     },
@@ -258,9 +258,9 @@ export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
         ? "doorOpen"
         : status === "cycling" ? "warning" : "doorClosed";
       const screenType = status === "alert" ? "solar-alert" : "terminal";
-      group.add(boxAt([0.64, 0.08, 0.34], "black", [0, 0, 0], 0.014, ["bottom"]));
+      group.add(boxAt([0.64, 0.08, 0.34], "steelSlate", [0, 0, 0], 0.014, ["bottom"]));
       group.add(boxAt([0.56, 1.34, 0.24], "white", [0, 0.08, 0], 0.024, ["bottom"]));
-      group.add(boxAt([0.50, 0.84, 0.06], "black", [0, 0.52, 0.12], 0.012));
+      group.add(boxAt([0.50, 0.84, 0.06], "deepSlate", [0, 0.52, 0.12], 0.012));
 
       const screen = screenMesh(0.4, 0.26, screenType);
       screen.position.set(0, 1.14, 0.155);

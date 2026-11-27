@@ -1,10 +1,13 @@
 import {
-  Box3, Group, MathUtils, PointLight, Vector3,
+  Box3, Group, MathUtils, Mesh, PointLight, Vector3,
   type Object3D, type PerspectiveCamera,
 } from "three";
 import { finishSteps } from "../core/work-slices";
 import { inventoryIds } from "../kit/inventory";
+import { chamferBox } from "../kit/primitives";
 import type { PieceRegistry } from "../kit/registry";
+import { materials } from "../materials/shared";
+import { coloredGeometry } from "../materials/uv";
 
 interface SheetItem { object: Object3D; anchor: Vector3 }
 
@@ -267,6 +270,22 @@ export function* buildRoomSteps(layout: RoomLayout, registry: PieceRegistry) {
 
   yield* buildSlabLayer(layout.floor, -0.2);
   yield* buildSlabLayer(layout.ceiling, layout.clearHeight);
+
+  // Seal the upper wall-to-ceiling plenum perimeter so exterior sky/stars never leak into ceiling coves.
+  const friezeY = layout.clearHeight + 0.20;
+  const nsFriezeGeo = coloredGeometry(chamferBox(width + 0.28, 0.48, 0.10, 0.012), "steelSlate");
+  const ewFriezeGeo = coloredGeometry(chamferBox(0.10, 0.48, depth + 0.28, 0.012), "steelSlate");
+  const friezePlacements: [typeof nsFriezeGeo, number, number, number][] = [
+    [nsFriezeGeo, width / 2, friezeY, -0.10],
+    [nsFriezeGeo, width / 2, friezeY, depth + 0.10],
+    [ewFriezeGeo, -0.10, friezeY, depth / 2],
+    [ewFriezeGeo, width + 0.10, friezeY, depth / 2],
+  ];
+  for (const [geo, fx, fy, fz] of friezePlacements) {
+    const strip = new Mesh(geo, materials.M_palette);
+    strip.position.set(fx, fy, fz);
+    staticGroup.add(strip);
+  }
 
   for (const side of ["north", "south", "west", "east"] as const) {
     for (const [index, slot] of layout.walls[side].entries()) {

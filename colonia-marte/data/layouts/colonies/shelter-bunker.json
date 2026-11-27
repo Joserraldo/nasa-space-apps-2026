@@ -1,0 +1,104 @@
+{
+  "id": "shelter-bunker",
+  "name": "Zone 2: Regolith Radiation Shelter (C4 Garage & Storm Bunker)",
+  "biome": "jezero",
+  "environment": "AMB-04",
+  "terrainSeed": 42,
+  "placements": [
+    {
+      "id": "MI-01",
+      "at": [0.0, 3.6],
+      "params": {
+        "layout": "plaza",
+        "size": [28, 25],
+        "platformSkirt": true,
+        "outline": [
+          [-12.2, -12.5],
+          [12.2, -12.5],
+          [14.0, -10.7],
+          [14.0, 10.7],
+          [12.2, 12.5],
+          [-12.2, 12.5],
+          [-14.0, 10.7],
+          [-14.0, -10.7]
+        ],
+        "lanes": [
+          [[-6.6, 11.2], [-6.6, 3.6]],
+          [[6.6, 11.2], [6.6, 3.6]],
+          [[-11.4, 5.2], [11.4, 5.2]],
+          [[-11.4, 10.8], [11.4, 10.8]]
+        ],
+        "grates": [
+          [-6.6, 4.4, 90],
+          [6.6, 4.4, 90],
+          [0.0, 8.0, 0]
+        ],
+        "markings": [
+          { "at": [-7.4, 8.2], "rot": 0, "kind": "pad" },
+          { "at": [7.4, 8.2], "rot": 0, "kind": "pad" },
+          { "at": [0.0, 10.2], "rot": 180, "kind": "arrow" },
+          { "at": [0.0, 5.8], "rot": 180, "kind": "arrow" }
+        ]
+      }
+    },
+    { "id": "NX-10", "at": [-6.8, -2.6], "yOffset": -0.02, "rot": 0, "params": { "mode": "closed" } },
+    { "id": "NX-10", "at": [6.8, -2.6], "yOffset": -0.02, "rot": 0, "params": { "mode": "closed" } },
+
+    { "id": "MV-03", "at": [-7.4, 11.6], "rot": 28 },
+    { "id": "MV-03", "at": [7.4, 11.6], "rot": -28 },
+
+    { "id": "NX-08", "at": [-11.4, 6.4], "rot": 90, "params": { "charge": "full" } },
+    { "id": "NX-08", "at": [11.4, 6.4], "rot": -90, "params": { "charge": "full" } },
+
+    { "id": "NX-09", "at": [0.0, 1.4], "rot": 0, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [-4.8, 18.8], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [-4.8, 24.0], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [-4.8, 29.2], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+
+    { "id": "MI-06", "at": [-3.8, 15.2], "params": { "tone": "warning" } },
+    { "id": "MI-06", "at": [3.8, 15.2], "params": { "tone": "warning" } },
+    { "id": "MI-06", "at": [-12.6, 2.8], "params": { "tone": "warning" } },
+    { "id": "MI-06", "at": [12.6, 2.8], "params": { "tone": "warning" } },
+    { "id": "MI-06", "at": [-12.6, -7.2], "params": { "tone": "warning" } },
+    { "id": "MI-06", "at": [12.6, -7.2], "params": { "tone": "warning" } },
+
+    { "id": "MI-02", "at": [-11.6, 14.4], "rot": 135 },
+    { "id": "MI-02", "at": [11.6, 14.4], "rot": -135 },
+    { "id": "MI-02", "at": [-1.8, 4.4], "rot": 0 },
+    { "id": "MI-02", "at": [1.8, 4.4], "rot": 0 },
+
+    {
+      "id": "NX-03",
+      "at": [-6.8, 24.5],
+      "params": { "path": [[-3.2, 8.5], [-1.8, 3.0], [-0.6, -5.6]] }
+    },
+    {
+      "id": "NX-03",
+      "at": [6.8, 24.5],
+      "params": { "path": [[3.2, 8.5], [1.8, 3.0], [0.6, -5.6]] }
+    }
+  ],
+  "views": [
+    {
+      "id": "overview",
+      "label": "Shelter Bunker Overview",
+      "position": [-15.2, 7.6, 27.4],
+      "target": [0.2, 1.9, 1.6],
+      "fov": 42
+    },
+    {
+      "id": "cutaway",
+      "label": "Cutaway Section (Armored Shielding)",
+      "position": [-17.4, 5.4, 7.4],
+      "target": [-6.2, 2.35, -1.2],
+      "fov": 42
+    },
+    {
+      "id": "airlock",
+      "label": "Reinforced Airlock & Amber Beacons",
+      "position": [-3.2, 2.5, 11.2],
+      "target": [-6.6, 1.8, 2.5],
+      "fov": 42
+    }
+  ]
+}

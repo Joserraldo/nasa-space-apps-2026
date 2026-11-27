@@ -1,0 +1,105 @@
+{
+  "id": "polar-outpost",
+  "name": "Zone 4: North Polar Ice Expedition (C5 Ice Drill Rig & Outpost)",
+  "biome": "polar",
+  "environment": "AMB-07",
+  "terrainSeed": 31,
+  "placements": [
+    {
+      "id": "MI-01",
+      "at": [0.8, -5.6],
+      "params": {
+        "layout": "plaza",
+        "size": [22, 13],
+        "platformSkirt": true,
+        "outline": [
+          [-9.6, -6.5],
+          [9.6, -6.5],
+          [11.0, -5.1],
+          [11.0, 5.1],
+          [9.6, 6.5],
+          [-9.6, 6.5],
+          [-11.0, 5.1],
+          [-11.0, -5.1]
+        ],
+        "lanes": [
+          [[-9.2, 4.8], [9.2, 4.8]],
+          [[-9.2, -4.8], [9.2, -4.8]],
+          [[-2.8, -4.8], [-2.8, 4.8]],
+          [[4.2, -4.8], [4.2, 4.8]]
+        ],
+        "grates": [
+          [-2.8, 0.2, 0],
+          [4.2, 0.2, 0]
+        ],
+        "markings": [
+          { "at": [-6.6, 3.2], "rot": 180, "kind": "arrow" },
+          { "at": [7.2, 2.8], "rot": 0, "kind": "pad" }
+        ]
+      }
+    },
+    { "id": "NX-13", "at": [7.6, -4.2], "rot": -16 },
+
+    { "id": "NX-14", "at": [-6.4, -4.2], "rot": 16 },
+    { "id": "NX-14", "at": [-0.2, -7.8], "rot": -6 },
+
+    { "id": "MV-01", "at": [5.8, 5.4], "yOffset": 0.04, "rot": -38 },
+    { "id": "MV-01", "at": [-7.8, 6.4], "yOffset": 0.04, "rot": 28 },
+
+    { "id": "MI-07", "at": [-15.8, -4.6], "yOffset": -0.22, "rot": 15, "params": { "detail": "near", "edgeLights": true } },
+
+    {
+      "id": "NX-03",
+      "at": [6.0, 13.5],
+      "params": { "path": [[-3.8, 12.5], [-2.2, 5.8], [-1.0, 0.2], [-0.4, -6.2]] }
+    },
+    {
+      "id": "NX-03",
+      "at": [-8.2, 13.5],
+      "params": { "path": [[-5.6, 11.2], [-3.8, 4.0], [-1.8, -2.2], [1.2, -7.2]] }
+    },
+
+    { "id": "MI-03", "at": [3.6, -5.8], "rot": 72, "params": { "layout": "ground" } },
+    { "id": "MI-03", "at": [-3.4, -6.2], "rot": 62, "params": { "layout": "ground" } },
+    { "id": "MI-03", "at": [-11.2, -4.6], "yOffset": -0.06, "rot": 88, "params": { "layout": "ground" } },
+
+    { "id": "NX-08", "at": [-3.6, -9.8], "rot": 0, "params": { "charge": "high" } },
+    { "id": "NX-08", "at": [3.4, -9.8], "rot": 0, "params": { "charge": "high" } },
+
+    { "id": "NX-11", "at": [-12.4, -11.4], "yOffset": -0.05, "rot": 18, "params": { "role": "secondary", "link": "ok" } },
+    { "id": "NX-11", "at": [14.6, -9.4], "yOffset": -0.05, "rot": -24, "params": { "role": "secondary", "link": "ok" } },
+
+    { "id": "MI-06", "at": [1.8, 8.8], "yOffset": -0.04, "params": { "tone": "cyan" } },
+    { "id": "MI-06", "at": [8.6, 7.6], "yOffset": -0.04, "params": { "tone": "cyan" } },
+    { "id": "MI-06", "at": [-6.4, 5.8], "yOffset": -0.04, "params": { "tone": "cyan" } },
+    { "id": "MI-06", "at": [-13.6, 2.4], "yOffset": -0.04, "params": { "tone": "cyan" } },
+
+    { "id": "MT-T04", "at": [-23.4, -6.2], "rot": 28, "params": { "seed": 2, "biome": "polar", "scale": "tall" } },
+    { "id": "MT-T04", "at": [21.2, -4.8], "rot": -42, "params": { "seed": 2, "biome": "polar", "scale": "tall" } },
+    { "id": "MT-T04", "at": [-11.5, -19.2], "rot": -82, "params": { "seed": 2, "biome": "polar", "scale": "tall" } },
+    { "id": "MT-T04", "at": [11.8, -19.6], "rot": 115, "params": { "seed": 2, "biome": "polar", "scale": "tall" } }
+  ],
+  "views": [
+    {
+      "id": "overview",
+      "label": "Polar Outpost Overview",
+      "position": [-1.2, 9.2, 25.4],
+      "target": [0.2, 1.0, -4.4],
+      "fov": 45
+    },
+    {
+      "id": "drill-rig",
+      "label": "Ice Drill Rig & Water Tanks",
+      "position": [14.8, 3.6, 7.6],
+      "target": [7.6, 2.6, -3.4],
+      "fov": 42
+    },
+    {
+      "id": "modules",
+      "label": "Expedition Modules & Rover Tracks",
+      "position": [-12.2, 3.8, 11.4],
+      "target": [-3.6, 2.0, -4.8],
+      "fov": 43
+    }
+  ]
+}

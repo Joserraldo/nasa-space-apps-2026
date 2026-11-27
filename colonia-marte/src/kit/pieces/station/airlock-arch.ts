@@ -63,16 +63,16 @@ export function registerAirlockArchitecture(registry: PieceRegistry): void {
       if (mode === "vent") {
         // Upper chamfered exhaust grille + lower ribbed wall panels (v2-t053.50).
         group.add(boxAt([0.62, 0.62, 0.05], "white", [1, 1.92, 0.098], 0.018, ["back"]));
-        group.add(boxAt([0.5, 0.5, 0.045], "black", [1, 1.98, 0.104], 0.012, ["back"]));
+        group.add(boxAt([0.5, 0.5, 0.045], "steelSlate", [1, 1.98, 0.104], 0.012, ["back"]));
         for (let i = 0; i < 4; i++) {
-          group.add(boxAt([0.42, 0.055, 0.03], "darkGray", [1, 2.04 + i * 0.11, 0.112], 0.006, ["back"]));
+          group.add(boxAt([0.42, 0.055, 0.03], "hull", [1, 2.04 + i * 0.11, 0.112], 0.006, ["back"]));
         }
         for (const x of [0.46, 1.0, 1.54]) {
           group.add(boxAt([0.44, 1.5, 0.035], "offWhite", [x, 0.26, 0.096], 0.012, ["back"]));
         }
       } else {
         // Decontamination cabin wall: overhead cyan wash bar, louvers, and mist sprayer rails.
-        group.add(boxAt([1.72, 0.18, 0.05], "black", [1, 2.38, 0.1], 0.012, ["back"]));
+        group.add(boxAt([1.72, 0.18, 0.05], "steelSlate", [1, 2.38, 0.1], 0.012, ["back"]));
         group.add(boxAt([1.56, 0.055, 0.03], "cyan", [1, 2.3, 0.112], 0.008, ["back"]));
         for (const x of [0.48, 1.52]) {
           const pipe = new Mesh(
@@ -81,7 +81,7 @@ export function registerAirlockArchitecture(registry: PieceRegistry): void {
           );
           group.add(pipe);
           for (const y of [0.72, 1.28, 1.84]) {
-            group.add(boxAt([0.1, 0.08, 0.05], "darkGray", [x, y, 0.1], 0.01, ["back"]));
+            group.add(boxAt([0.1, 0.08, 0.05], "steelSlate", [x, y, 0.1], 0.01, ["back"]));
             group.add(boxAt([0.05, 0.03, 0.025], "cyan", [x, y + 0.025, 0.116], 0.005, ["back"]));
           }
         }
@@ -105,18 +105,18 @@ export function registerAirlockArchitecture(registry: PieceRegistry): void {
     },
     build: ({ pattern }) => {
       const group = new Group();
-      group.add(boxAt([2, 0.14, 2], "black", [1, 0, 1], 0.015, ["bottom"]));
+      group.add(boxAt([2, 0.14, 2], "steelSlate", [1, 0, 1], 0.015, ["bottom"]));
       group.add(boxAt([1.96, 0.052, 1.96], "offWhite", [1, 0.14, 1], 0.012, ["bottom"]));
       group.add(segmentedFloorTop([1.88, 1.88], [6, 6], "offWhite", [1, 0.194, 1]));
       if (pattern === "angular") {
-        // Bold dark charcoal & slate diagonal inlay zone ordering the room floor (v2-t053.50)
-        const band = extrudedMesh(angularBandShape(), 0.038, 0.006, "black", [1, 0.181, 1]);
+        // Soft cool steel-slate diagonal inlay zone ordering the room floor (v1-t016.10 / v2-t053.50)
+        const band = extrudedMesh(angularBandShape(), 0.038, 0.006, "steelSlate", [1, 0.181, 1]);
         band.rotation.x = -Math.PI / 2;
         group.add(band);
       } else {
-        group.add(boxAt([1.76, 0.056, 1.76], "darkGray", [1, 0.141, 1], 0.01, ["bottom"]));
+        group.add(boxAt([1.76, 0.056, 1.76], "hull", [1, 0.141, 1], 0.01, ["bottom"]));
         for (const x of [0.52, 1.0, 1.48]) {
-          group.add(boxAt([0.14, 0.059, 1.44], "black", [x, 0.141, 1], 0.008, ["bottom"]));
+          group.add(boxAt([0.14, 0.059, 1.44], "steelSlate", [x, 0.141, 1], 0.008, ["bottom"]));
         }
         group.add(boxAt([1.62, 0.059, 0.08], "cyan", [1, 0.141, 0.20], 0.006, ["bottom"]));
       }
@@ -138,9 +138,9 @@ export function registerAirlockArchitecture(registry: PieceRegistry): void {
     },
     build: ({ mode }) => {
       const group = new Group();
-      group.add(boxAt([2, 0.22, 2], "gray", [1, 0.38, 1], 0.02, ["top"]));
+      group.add(boxAt([2, 0.22, 2], "hull", [1, 0.38, 1], 0.02, ["top"]));
       group.add(boxAt([1.8, 0.16, 1.8], "white", [1, 0.22, 1], 0.02, ["top"]));
-      const housing = extrudedMesh(polygonRing(0.68, 0.48, 10), 0.14, 0.016, "darkGray", [1, 0.14, 1]);
+      const housing = extrudedMesh(polygonRing(0.68, 0.48, 10), 0.14, 0.016, "steelSlate", [1, 0.14, 1]);
       housing.rotation.x = -Math.PI / 2;
       const glowRing = extrudedMesh(
         polygonRing(0.62, 0.5, 10),
@@ -155,7 +155,7 @@ export function registerAirlockArchitecture(registry: PieceRegistry): void {
       hub.rotation.x = -Math.PI / 2;
       group.add(housing, glowRing, hub);
       for (let b = 0; b < 4; b++) {
-        const blade = boxAt([0.82, 0.035, 0.09], "black", [1, 0.08, 1], 0.006);
+        const blade = boxAt([0.82, 0.035, 0.09], "hull", [1, 0.08, 1], 0.006);
         blade.rotation.y = (b * Math.PI) / 4;
         group.add(blade);
       }

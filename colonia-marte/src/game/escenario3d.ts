@@ -8,6 +8,9 @@ import coloniaC3 from "../../data/layouts/colonies/c3.json";
 import colonia from "../../data/layouts/colonies/exterior-pilot.json";
 import nw01 from "../../data/layouts/rooms/nw-01.json";
 import nw02 from "../../data/layouts/rooms/nw-02.json";
+import nw08 from "../../data/layouts/rooms/nw-08.json";
+import nw09 from "../../data/layouts/rooms/nw-09.json";
+import nw12 from "../../data/layouts/rooms/nw-12.json";
 import nw14 from "../../data/layouts/rooms/nw-14.json";
 import nw15 from "../../data/layouts/rooms/nw-15.json";
 import nw16 from "../../data/layouts/rooms/nw-16.json";
@@ -41,7 +44,7 @@ import { prepararEnOrden } from "./preparacion";
 const COLONIAS = { colonia, "colonia-c2": coloniaC2, "colonia-c3": coloniaC3 } as const;
 
 const SALAS_3D = {
-  "nw-01": nw01, "nw-02": nw02, "nw-14": nw14, "nw-15": nw15, "nw-16": nw16, "nw-17": nw17, canteen,
+  "nw-01": nw01, "nw-02": nw02, "nw-08": nw08, "nw-09": nw09, "nw-12": nw12, "nw-14": nw14, "nw-15": nw15, "nw-16": nw16, "nw-17": nw17, canteen,
 } as const satisfies Record<Exclude<EscenarioId, "space" | keyof typeof COLONIAS>, unknown>;
 
 const ETAPAS_VISIBLES = { semilla: "seed", brote: "sprout", creciendo: "plant", madura: "harvest" } as const;

@@ -6,7 +6,6 @@ import { createShell } from "../core/shell";
 import { applyEnvironment } from "../environment/apply";
 import { presets } from "../environment/presets";
 import { createProductionRegistry } from "../kit/pieces";
-import { paletteHex } from "../materials/palette";
 import { getScreens } from "../materials/screens";
 import { materials as sharedMats } from "../materials/shared";
 import { createJoystick } from "../navigation/joystick";
@@ -40,8 +39,8 @@ function loadCachedAO(key: string): AOCache {
 }
 
 /**
- * Calibrate AMB-02 interior lighting so #D4D2C2 panels read luminous crisp white
- * (barely warm, never sandy beige) and ceilings/columns stay airy with cool gray beams.
+ * Calibrate AMB-02 interior lighting to cancel #D4D2C2's warm blue deficit so interior walls and
+ * furniture read crisp cool-neutral white (|R - B| < 8, zero cream/beige cast) matching v1-t016.10 & v2-t039.70.
  */
 export function applyInteriorCalibration(
   rendering: ReturnType<typeof createRendering>,
@@ -51,25 +50,25 @@ export function applyInteriorCalibration(
   applyEnvironment(rendering, amb);
 
   const skyUniforms = sharedMats.M_sky.uniforms;
-  skyUniforms.zenith.value.set("#050c1a");
-  skyUniforms.horizon.value.set("#071122");
-  skyUniforms.sunHalo.value.set("#0b1b34");
+  skyUniforms.zenith.value.set("#1a1f52");
+  skyUniforms.horizon.value.set("#272f6b");
+  skyUniforms.sunHalo.value.set("#36458a");
   skyUniforms.stars.value = 1.5;
-  rendering.scene.background = new Color(paletteHex("nightSky"));
+  rendering.scene.background = new Color("#1a1f52");
 
   if (environmentId === "AMB-02") {
     const sun = rendering.scene.children.find(n => n instanceof DirectionalLight) as DirectionalLight | undefined;
     const hemi = rendering.scene.children.find(n => n instanceof HemisphereLight) as HemisphereLight | undefined;
     if (hemi) {
-      hemi.color.set("#f3f1ff");
-      hemi.groundColor.set("#ceccdf");
-      hemi.intensity = 2.86;
+      hemi.color.set("#ecefff");
+      hemi.groundColor.set("#ccd3e3");
+      hemi.intensity = 2.34;
     }
     if (sun) {
-      sun.color.set("#f6f4ff");
-      sun.intensity = 2.34;
+      sun.color.set("#eff2ff");
+      sun.intensity = 1.90;
     }
-    rendering.renderer.toneMappingExposure = 1.15;
+    rendering.renderer.toneMappingExposure = 0.90;
     rendering.bloom.intensity = 0.28;
     rendering.bloom.mipmapBlurPass.radius = 0.36;
   } else if (environmentId === "AMB-03") {
@@ -115,10 +114,11 @@ export function mountInteriorRoom(
   applyInteriorCalibration(rendering, layout.environment);
 
   const built = buildRoomFromLayout(layout, registry);
-  const aoCache = loadCachedAO(cacheKey);
-  const baked = bakeRoomAO(built.staticGroup, { samples: 48, radius: 0.95, strength: 0.92 }, aoCache);
+  const versionedKey = `${cacheKey}-cool1`;
+  const aoCache = loadCachedAO(versionedKey);
+  const baked = bakeRoomAO(built.staticGroup, { samples: 48, radius: 0.90, strength: 0.70 }, aoCache);
   try {
-    localStorage.setItem(cacheKey, serializeAOCache(aoCache));
+    localStorage.setItem(versionedKey, serializeAOCache(aoCache));
   } catch {
     // Ignore storage quota errors
   }

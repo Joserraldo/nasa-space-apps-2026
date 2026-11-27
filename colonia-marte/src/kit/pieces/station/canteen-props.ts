@@ -40,14 +40,14 @@ export function registerCanteenProps(registry: PieceRegistry): void {
     build: ({ tone }) => {
       const group = new Group();
       const glow: PaletteKey = tone === "warm" ? "yellow" : "cyan";
-      group.add(boxAt([0.16, 0.028, 0.16], "black", [0, 0, 0], 0.006, ["bottom"]));
+      group.add(boxAt([0.16, 0.028, 0.16], "steelSlate", [0, 0, 0], 0.006, ["bottom"]));
       group.add(boxAt([0.11, 0.155, 0.11], glow, [0, 0.028, 0], 0.012, ["bottom"]));
       for (const x of [-0.064, 0.064]) {
         for (const z of [-0.064, 0.064]) {
-          group.add(boxAt([0.022, 0.165, 0.022], "black", [x, 0.024, z], 0.005, ["bottom"]));
+          group.add(boxAt([0.022, 0.165, 0.022], "steelSlate", [x, 0.024, z], 0.005, ["bottom"]));
         }
       }
-      group.add(boxAt([0.165, 0.028, 0.165], "darkGray", [0, 0.188, 0], 0.007));
+      group.add(boxAt([0.165, 0.028, 0.165], "hull", [0, 0.188, 0], 0.007));
       return alignBaseCenter(group);
     },
   });
@@ -67,12 +67,12 @@ export function registerCanteenProps(registry: PieceRegistry): void {
       for (const x of [-0.08, -0.01]) {
         const shaker = extrudedMesh(polygonShape(0.026, 6), 0.095, 0.006, "white", [x, 0.074, 0]);
         shaker.rotation.x = -Math.PI / 2;
-        const cap = extrudedMesh(polygonShape(0.022, 6), 0.024, 0.005, "black", [x, 0.132, 0]);
+        const cap = extrudedMesh(polygonShape(0.022, 6), 0.024, 0.005, "steelSlate", [x, 0.132, 0]);
         cap.rotation.x = -Math.PI / 2;
         group.add(shaker, cap);
       }
       if (style === "standard") {
-        group.add(boxAt([0.08, 0.09, 0.1], "darkGray", [0.09, 0.026, 0], 0.008, ["bottom"]));
+        group.add(boxAt([0.08, 0.09, 0.1], "hull", [0.09, 0.026, 0], 0.008, ["bottom"]));
         group.add(boxAt([0.05, 0.11, 0.075], "white", [0.09, 0.032, 0], 0.006, ["bottom"]));
       }
       return alignBaseCenter(group);
@@ -89,17 +89,17 @@ export function registerCanteenProps(registry: PieceRegistry): void {
     build: ({ style }) => {
       const group = new Group();
       const width = style === "twin" ? 0.68 : 0.44;
-      group.add(boxAt([width, 0.06, 0.42], "black", [0, 0, 0], 0.014, ["bottom"]));
-      group.add(boxAt([width - 0.02, 0.78, 0.4], "darkGray", [0, 0.06, 0], 0.024, ["bottom"]));
-      group.add(boxAt([width, 0.1, 0.42], "black", [0, 0.82, 0], 0.02));
+      group.add(boxAt([width, 0.06, 0.42], "steelSlate", [0, 0, 0], 0.014, ["bottom"]));
+      group.add(boxAt([width - 0.02, 0.78, 0.4], "white", [0, 0.06, 0], 0.024, ["bottom"]));
+      group.add(boxAt([width, 0.1, 0.42], "hull", [0, 0.82, 0], 0.02));
       if (style === "twin") {
         for (const x of [-0.15, 0.15]) {
-          group.add(boxAt([0.24, 0.16, 0.05], "black", [x, 0.62, 0.19], 0.01));
-          group.add(boxAt([0.24, 0.44, 0.03], "black", [x, 0.12, 0.195], 0.008));
+          group.add(boxAt([0.24, 0.16, 0.05], "deepSlate", [x, 0.62, 0.19], 0.01));
+          group.add(boxAt([0.24, 0.44, 0.03], x < 0 ? "teal" : "blue", [x, 0.12, 0.195], 0.008));
         }
       } else {
-        group.add(boxAt([0.28, 0.16, 0.05], "black", [0, 0.62, 0.19], 0.01));
-        group.add(boxAt([0.28, 0.44, 0.03], "black", [0, 0.12, 0.195], 0.008));
+        group.add(boxAt([0.28, 0.16, 0.05], "deepSlate", [0, 0.62, 0.19], 0.01));
+        group.add(boxAt([0.28, 0.44, 0.03], "steelSlate", [0, 0.12, 0.195], 0.008));
       }
       return alignBaseCenter(group);
     },

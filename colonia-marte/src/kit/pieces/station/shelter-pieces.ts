@@ -85,7 +85,7 @@ export function registerShelterPieces(registry: PieceRegistry): void {
 
       for (const x of [0.22, 1.78]) {
         group.add(boxAt([0.4, 2.6, 0.38], "gray", [x, 0.16, 0], 0.02));
-        group.add(boxAt([0.095, 1.3, 0.036], "black", [x, 0.93, 0.184], 0.008));
+        group.add(boxAt([0.095, 1.3, 0.036], "steelSlate", [x, 0.93, 0.184], 0.008));
         group.add(boxAt([0.055, 1.24, 0.035], accent, [x, 0.96, 0.194], 0.006));
       }
 

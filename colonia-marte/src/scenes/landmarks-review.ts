@@ -56,6 +56,8 @@ export async function mountLandmarksReview(): Promise<void> {
   const terrainOpts = { biome: "jezero" as const, seed: 42, dem };
   const exclusions: RockExclusionZone[] = [
     { x: 0, z: 0, radius: 28.0 },
+    { x: 46, z: 12, radius: 24.0 },
+    { x: -46, z: 18, radius: 18.0 },
   ];
   const terrain = createTerrain(terrainOpts);
   const rockScatter = createJezeroRockScatter({
@@ -107,19 +109,37 @@ export async function mountLandmarksReview(): Promise<void> {
     return lod;
   };
 
-  // Stage MB-14 entrance tower facing -Z (`rotDeg = 180`) into AMB-04 sunlight so front entrance & 3/4 pilasters shine!
+  // Stage MB-14 entrance tower, MB-12 circular corridor around hub, and MB-13 industrial 03 building
   placeLandmark("MB-14", {}, 0, 0, 180, -0.24);
+  placeLandmark("MB-12", {}, 46, 12, 55, -0.18);
+  placeLandmark("MB-13", {}, -46, 18, 145, -0.20);
   scene.add(stage);
 
   const baseY = terrainHeight(0, 0, terrainOpts);
+  const mb12Y = terrainHeight(46, 12, terrainOpts);
+  const mb13Y = terrainHeight(-46, 18, terrainOpts);
   const views: LandmarkCameraPreset[] = [
     {
       id: "mb-14",
       label: "MB-14 Entrance Tower",
-      // Balanced 3/4 landmark perspective framing full 23.6 m slender glowing-panel tower across Jezero horizon
       offset: [-15.4, baseY + 13.6, -24.8],
       target: [0.0, baseY + 11.2, 0.0],
       fov: 45,
+    },
+    {
+      id: "mb-12",
+      label: "MB-12 Circular Corridor",
+      // Unobstructed 3/4 view showing full circular ring, saucer hub crown, nodes, lamps & Martian horizon
+      offset: [31.5, mb12Y + 8.6, -7.8],
+      target: [46.0, mb12Y + 3.4, 12.0],
+      fov: 44,
+    },
+    {
+      id: "mb-13",
+      label: "MB-13 Industrial 03",
+      offset: [-62.0, mb13Y + 12.6, 0.5],
+      target: [-46.0, mb13Y + 7.2, 18.0],
+      fov: 43,
     },
     {
       id: "mb-14-crown",

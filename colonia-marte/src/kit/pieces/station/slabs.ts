@@ -100,7 +100,7 @@ export function registerStationSlabs(registry: PieceRegistry): void {
     },
     build: ({ style }) => {
       const group = new Group();
-      group.add(boxAt([2, 0.14, 2], "black", [1, 0, 1], 0.015, ["bottom"]));
+      group.add(boxAt([2, 0.14, 2], "steelSlate", [1, 0, 1], 0.015, ["bottom"]));
       if (style === "quad") {
         for (const x of [0.51, 1.49]) {
           for (const z of [0.51, 1.49]) {
@@ -109,9 +109,9 @@ export function registerStationSlabs(registry: PieceRegistry): void {
           }
         }
       } else if (style === "dark") {
-        // Deep charcoal floor zone for workstation bays, racks, and thresholds (v1-t016.10 / v2-t053.50)
-        group.add(boxAt([1.96, 0.056, 1.96], "darkGray", [1, 0.14, 1], 0.012, ["bottom"]));
-        group.add(segmentedFloorTop([1.80, 1.80], [6, 6], "black", [1, 0.1975, 1]));
+        // Soft cool steel-slate floor zone for workstation bays, racks, and thresholds (v1-t016.10 / v2-t039.70)
+        group.add(boxAt([1.96, 0.056, 1.96], "hull", [1, 0.14, 1], 0.012, ["bottom"]));
+        group.add(segmentedFloorTop([1.80, 1.80], [6, 6], "steelSlate", [1, 0.1975, 1]));
         for (const z of [0.14, 1.86]) {
           group.add(boxAt([1.84, 0.059, 0.055], "cyan", [1, 0.141, z], 0.005, ["bottom"]));
         }
@@ -119,11 +119,11 @@ export function registerStationSlabs(registry: PieceRegistry): void {
         group.add(boxAt([1.95, 0.056, 1.95], "offWhite", [1, 0.14, 1], 0.014, ["bottom"]));
         group.add(segmentedFloorTop([1.84, 1.84], [8, 8], "offWhite", [1, 0.1975, 1]));
         for (const [x, z] of [[0.2, 0.2], [1.8, 0.2], [0.2, 1.8], [1.8, 1.8]]) {
-          group.add(boxAt([0.18, 0.06, 0.18], "darkGray", [x, 0.14, z], 0.008, ["bottom"]));
+          group.add(boxAt([0.18, 0.06, 0.18], "hull", [x, 0.14, z], 0.008, ["bottom"]));
         }
         if (style === "accent") {
           for (const z of [0.26, 1.74]) {
-            group.add(boxAt([1.78, 0.058, 0.26], "black", [1, 0.14, z], 0.008, ["bottom"]));
+            group.add(boxAt([1.78, 0.058, 0.26], "steelSlate", [1, 0.14, z], 0.008, ["bottom"]));
             group.add(boxAt([1.48, 0.059, 0.058], "cyan", [1, 0.141, z], 0.006, ["bottom"]));
           }
         }
@@ -146,9 +146,9 @@ export function registerStationSlabs(registry: PieceRegistry): void {
     },
     build: ({ style }) => {
       const group = new Group();
-      const outerColor: PaletteKey = style === "slate" ? "darkGray" : "blue";
-      const innerColor: PaletteKey = style === "slate" ? "blue" : "darkGray";
-      group.add(boxAt([4, 0.14, 4], "black", [2, 0, 2], 0.018, ["bottom"]));
+      const outerColor: PaletteKey = style === "slate" ? "steelSlate" : "blue";
+      const innerColor: PaletteKey = style === "slate" ? "blue" : "steelSlate";
+      group.add(boxAt([4, 0.14, 4], "steelSlate", [2, 0, 2], 0.018, ["bottom"]));
       group.add(boxAt([3.95, 0.055, 3.95], "offWhite", [2, 0.14, 2], 0.014, ["bottom"]));
 
       const outerTrack = extrudedMesh(
@@ -188,8 +188,8 @@ export function registerStationSlabs(registry: PieceRegistry): void {
     },
     build: ({ accent }) => {
       const group = new Group();
-      group.add(boxAt([4, 0.09, 4], "gray", [2, 0, 2], 0.018, ["bottom"]));
-      const outerRing = extrudedMesh(polygonRing(1.96, 1.70, 12), 0.058, 0.008, "darkGray", [2, 0.112, 2]);
+      group.add(boxAt([4, 0.09, 4], "hull", [2, 0, 2], 0.018, ["bottom"]));
+      const outerRing = extrudedMesh(polygonRing(1.96, 1.70, 12), 0.058, 0.008, "steelSlate", [2, 0.112, 2]);
       outerRing.rotation.x = -Math.PI / 2;
       const apron = extrudedMesh(polygonShape(1.70, 12), 0.052, 0.01, "gray", [2, 0.11, 2]);
       apron.rotation.x = -Math.PI / 2;
@@ -202,7 +202,7 @@ export function registerStationSlabs(registry: PieceRegistry): void {
         [2, 0.28, 0.44, 0.52], [2, 3.72, 0.44, 0.52], [0.28, 2, 0.52, 0.44], [3.72, 2, 0.52, 0.44],
       ];
       for (const [x, z, w, d] of bridges) {
-        group.add(boxAt([w, 0.045, d], "darkGray", [x, 0.085, z], 0.01, ["bottom"]));
+        group.add(boxAt([w, 0.045, d], "steelSlate", [x, 0.085, z], 0.01, ["bottom"]));
       }
       return group;
     },
@@ -222,22 +222,22 @@ export function registerStationSlabs(registry: PieceRegistry): void {
     },
     build: ({ layout }) => {
       const group = new Group();
-      group.add(boxAt([2, 0.22, 2], "gray", [1, 0.38, 1], 0.02, ["top"]));
+      group.add(boxAt([2, 0.22, 2], "hull", [1, 0.38, 1], 0.02, ["top"]));
       group.add(boxAt([1.76, 0.16, 1.76], "white", [1, 0.22, 1], 0.02, ["top"]));
       for (const z of [0.12, 1.88]) {
-        group.add(boxAt([2, 0.3, 0.24], "darkGray", [1, 0.08, z], 0.018, ["top"]));
+        group.add(boxAt([2, 0.3, 0.24], "steelSlate", [1, 0.08, z], 0.018, ["top"]));
       }
       if (layout === "single") {
-        group.add(boxAt([1.76, 0.14, 0.26], "black", [1, 0.08, 1], 0.016, ["top"]));
+        group.add(boxAt([1.76, 0.14, 0.26], "hull", [1, 0.08, 1], 0.016, ["top"]));
         const mainBar = boxAt([1.62, 0.085, 0.11], "white", [1, 0, 1], 0.01, ["top"]);
         mainBar.geometry = boostVertexLuminance(mainBar.geometry, [2.05, 2.05, 2.28]);
         group.add(mainBar);
       } else {
-        group.add(boxAt([1.76, 0.14, 0.22], "black", [1, 0.08, 0.52], 0.015, ["top"]));
+        group.add(boxAt([1.76, 0.14, 0.22], "hull", [1, 0.08, 0.52], 0.015, ["top"]));
         const mainBar = boxAt([1.62, 0.085, 0.11], "white", [1, 0, 0.52], 0.01, ["top"]);
         mainBar.geometry = boostVertexLuminance(mainBar.geometry, [2.05, 2.05, 2.28]);
         group.add(mainBar);
-        group.add(boxAt([1.76, 0.14, 0.14], "black", [1, 0.08, 1.54], 0.012, ["top"]));
+        group.add(boxAt([1.76, 0.14, 0.14], "steelSlate", [1, 0.08, 1.54], 0.012, ["top"]));
         group.add(boxAt([1.56, 0.085, 0.055], "cyan", [1, 0, 1.54], 0.008, ["top"]));
       }
       return group;
@@ -261,13 +261,13 @@ export function registerStationSlabs(registry: PieceRegistry): void {
       const glowScale: [number, number, number] = tone === "cyan"
         ? [2.18, 2.20, 2.46]
         : [2.32, 2.18, 1.96];
-      group.add(boxAt([4, 0.18, 4], "gray", [2, 0.42, 2], 0.025, ["top"]));
+      group.add(boxAt([4, 0.18, 4], "hull", [2, 0.42, 2], 0.025, ["top"]));
       group.add(boxAt([3.6, 0.08, 3.6], "white", [2, 0.34, 2], 0.02, ["top"]));
       for (const z of [0.22, 3.78]) {
         group.add(boxAt([3.32, 0.06, 0.11], "cyan", [2, 0.32, z], 0.008, ["top"]));
       }
       for (const [x, z] of [[0.58, 2], [3.42, 2], [2, 0.58], [2, 3.42]]) {
-        group.add(boxAt([0.22, 0.28, 0.22], "black", [x, 0.06, z], 0.016));
+        group.add(boxAt([0.22, 0.28, 0.22], "steelSlate", [x, 0.06, z], 0.016));
       }
       const housing = extrudedMesh(polygonRing(1.48, 0.9, 10), 0.2, 0.02, "white", [2, 0.14, 2]);
       housing.rotation.x = -Math.PI / 2;

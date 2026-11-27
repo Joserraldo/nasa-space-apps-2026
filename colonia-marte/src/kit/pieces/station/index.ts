@@ -3,6 +3,7 @@ import { registerAirlockArchitecture } from "./airlock-arch";
 import { registerBridgePieces } from "./bridge-pieces";
 import { registerCanteenPieces } from "./canteen";
 import { registerCanteenProps } from "./canteen-props";
+import { registerColonySystemPieces } from "./colony-systems";
 import { registerCommsRoomPieces } from "./comms-room";
 import { registerControlFurniture } from "./control-furniture";
 import { registerEvaGearPieces } from "./eva-gear";
@@ -29,6 +30,7 @@ export function registerStationPieces(registry: PieceRegistry): void {
   registerBridgePieces(registry);
   registerCanteenPieces(registry);
   registerCanteenProps(registry);
+  registerColonySystemPieces(registry);
   registerCommsRoomPieces(registry);
   registerControlFurniture(registry);
   registerEvaGearPieces(registry);

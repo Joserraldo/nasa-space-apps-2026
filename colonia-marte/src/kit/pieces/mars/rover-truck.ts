@@ -50,7 +50,13 @@ export function vWhiteBox(
   const [w, h, d] = size;
   const b = bevel ?? Math.min(w, h, d) * 0.16;
   const safe = Math.max(0.004, Math.min(b, w * 0.32, h * 0.32, d * 0.32));
-  return vehicleWhiteMesh(chamferBox(w, h, d, safe, omit), center);
+  const geo = cachedGeometry(
+    ["vWhiteBox", w.toFixed(4), h.toFixed(4), d.toFixed(4), safe.toFixed(4), omit.join(",")],
+    () => boostVertexLuminance(coloredGeometry(chamferBox(w, h, d, safe, omit), "white", { weld: true }), [1.03, 1.06, 1.21]),
+  );
+  const mesh = new Mesh(geo, materials.M_palette);
+  mesh.position.set(center[0], center[1], center[2]);
+  return mesh;
 }
 
 export function vColorBox(
@@ -63,7 +69,11 @@ export function vColorBox(
   const [w, h, d] = size;
   const b = bevel ?? Math.min(w, h, d) * 0.16;
   const safe = Math.max(0.004, Math.min(b, w * 0.32, h * 0.32, d * 0.32));
-  const mesh = new Mesh(coloredGeometry(chamferBox(w, h, d, safe, omit), color, { weld: true }), materials.M_palette);
+  const geo = cachedGeometry(
+    ["vColorBox", color, w.toFixed(4), h.toFixed(4), d.toFixed(4), safe.toFixed(4), omit.join(",")],
+    () => coloredGeometry(chamferBox(w, h, d, safe, omit), color, { weld: true }),
+  );
+  const mesh = new Mesh(geo, materials.M_palette);
   mesh.position.set(center[0], center[1], center[2]);
   return mesh;
 }
@@ -218,7 +228,7 @@ export function fuseVehicleBody(
     }
     const baked = bakeVertexAO(
       bodyGeo,
-      { samples: 10, radius: aoRadius, strength: 0.77, bias: 0.003 },
+      { samples: 5, radius: aoRadius, strength: 0.77, bias: 0.003 },
       vehicleAOCache,
       occluderGeo,
     ).geometry;
@@ -487,7 +497,7 @@ function buildRoverTruck(detail: VehicleDetail): Group {
     ["rr", 1, axleZ[2]],
   ] as const;
 
-  const bodyGeo = cachedGeometry(["mv01BodyGeoV4", detail], () => {
+  const bodyGeo = cachedGeometry(["mv01BodyGeoV5", detail], () => {
     const opaque = new Group();
     const emissive = new Group();
     const wheelProxies = new Group();
@@ -537,9 +547,10 @@ function buildRoverTruck(detail: VehicleDetail): Group {
   ];
   opaque.add(extrudeSideProfileX(cabCoreProfile, 2.18, 0.055, "darkGray", 0));
 
-  // Beveled front armored bumper, lower skid plate & chin fascia (white + hull + darkGray, zero yellow/ochre!)
+  // Beveled front armored bumper, lower skid plate, yellow-amber safety accent & chin fascia
   opaque.add(vColorBox([2.58, 0.38, 0.44], "hull", [0, 0.82, 3.04], 0.06));
   opaque.add(vColorBox([2.04, 0.20, 0.38], "black", [0, 0.58, 2.96], 0.035, ["top"]));
+  emissive.add(vStrip([1.96, 0.085, 0.07], "warning", [0, 0.66, 3.24]));
   const fasciaSlope = vWhiteBox([2.36, 0.14, 0.38], [0, 1.28, 3.04], 0.03, ["bottom"]);
   fasciaSlope.rotation.x = 0.72;
   opaque.add(fasciaSlope);
@@ -684,7 +695,10 @@ function buildRoverTruck(detail: VehicleDetail): Group {
     }
   }
 
-  // Side recessed radiator grilles + cargo tie-down roof rails
+  // Side recessed radiator grilles, yellow-amber utility shoulder stripe & cargo tie-down roof rails
+  for (const side of [-1, 1] as const) {
+    emissive.add(vStrip([0.045, 0.095, 2.42], "warning", [side * 1.29, 2.31, -1.66]));
+  }
   if (detail !== "far") {
     for (const side of [-1, 1] as const) {
       addRecessedLouvers(

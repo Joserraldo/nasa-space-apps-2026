@@ -1,4 +1,14 @@
 import type { PieceRegistry } from "../../registry";
+import { registerMarsBatteryBank } from "./battery-bank";
+import { registerMarsCircularCorridor } from "./circular-corridor";
+import { registerMarsCommsRelay } from "./comms-relay";
+import { registerMarsDeepSpaceDish } from "./deep-space-dish";
+import { registerMarsIceDrillRig } from "./ice-drill-rig";
+import { registerMarsKilopower } from "./kilopower-reactor";
+import { registerMarsPolarModule } from "./polar-module";
+import { registerMarsPowerConduit } from "./power-conduit";
+import { registerMarsRegolithShelter } from "./regolith-shelter";
+import { registerMarsSolarFarm } from "./solar-farm";
 import { registerMarsBuildings } from "./buildings";
 import { registerOpenFrameDome } from "./open-frame-dome";
 import { registerBiodome } from "./biodome";
@@ -45,4 +55,14 @@ export function registerMarsPieces(registry: PieceRegistry): void {
   registerMarsVehicleGarage(registry);
   registerMarsEntranceTower(registry);
   registerMarsIndustrial03(registry);
+  registerMarsCircularCorridor(registry);
+  registerMarsSolarFarm(registry);
+  registerMarsKilopower(registry);
+  registerMarsBatteryBank(registry);
+  registerMarsPowerConduit(registry);
+  registerMarsRegolithShelter(registry);
+  registerMarsDeepSpaceDish(registry);
+  registerMarsCommsRelay(registry);
+  registerMarsIceDrillRig(registry);
+  registerMarsPolarModule(registry);
 }

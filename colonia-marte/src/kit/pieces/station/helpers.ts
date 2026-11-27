@@ -14,7 +14,8 @@ import { coloredGeometry } from "../../../materials/uv";
 export type PaletteKey =
   | "white" | "offWhite" | "gray" | "darkGray" | "black" | "blue" | "cyan"
   | "ice" | "oxide" | "regolithShade" | "hull" | "yellow" | "skin" | "hair" | "red" | "teal"
-  | "growLight" | "leaf" | "leafDark" | "warning" | "doorOpen" | "doorClosed";
+  | "growLight" | "leaf" | "leafDark" | "warning" | "doorOpen" | "doorClosed" | "skylight"
+  | "steelSlate" | "deepSlate";
 
 const screenPlanes = new Map<string, BufferGeometry>();
 const skyPlanes = new Map<string, BufferGeometry>();

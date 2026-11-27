@@ -96,12 +96,12 @@ export function registerStationWalls(registry: PieceRegistry): void {
     build: ({ style }) => {
       const group = new Group();
       if (style === "alcove") {
-        // Recessed dark cavity [y = 0.14..2.18] + dark surround frame + cyan cove LED + white header
-        group.add(boxAt([MODULE, 0.14, WALL_D], "black", [1, 0, 0], 0.015, ["bottom"]));
-        group.add(boxAt([MODULE, 2.06, 0.14], "black", [1, 0.13, -0.06], 0.015));
+        // Recessed cool-slate cavity [y = 0.14..2.18] + slate surround + cyan cove LED + white header
+        group.add(boxAt([MODULE, 0.14, WALL_D], "steelSlate", [1, 0, 0], 0.015, ["bottom"]));
+        group.add(boxAt([MODULE, 2.06, 0.14], "steelSlate", [1, 0.13, -0.06], 0.015));
         group.add(boxAt([1.78, 0.045, 0.05], "cyan", [1, 2.12, 0.06], 0.006));
         group.add(boxAt([MODULE, 0.82, WALL_D], "white", [1, 2.18, 0], 0.022, ["top"]));
-        group.add(boxAt([1.96, 0.52, 0.036], "black", [1, 2.32, 0.105], 0.01, ["back"]));
+        group.add(boxAt([1.96, 0.52, 0.036], "hull", [1, 2.32, 0.105], 0.01, ["back"]));
         group.add(boxAt([1.86, 0.38, 0.038], "white", [1, 2.39, 0.108], 0.01, ["back"]));
         return group;
       }
@@ -111,7 +111,7 @@ export function registerStationWalls(registry: PieceRegistry): void {
         rim.position.set(1, 1.38, 0.1);
         group.add(rim);
         group.add(boxAt([1.42, 1.7, 0.035], "white", [1, 0.53, 0.095], 0.01, ["back"]));
-        group.add(boxAt([1.1, 0.08, 0.025], "darkGray", [1, 2.04, 0.112], 0.006, ["back"]));
+        group.add(boxAt([1.1, 0.08, 0.025], "hull", [1, 2.04, 0.112], 0.006, ["back"]));
       } else if (style === "split") {
         for (const cx of [0.54, 1.46]) {
           const rim = new Mesh(coloredGeometry(panelInset(0.82, 1.92, 0.05, 0.08), "gray"), materials.M_palette);
@@ -119,11 +119,11 @@ export function registerStationWalls(registry: PieceRegistry): void {
           group.add(rim);
           group.add(boxAt([0.64, 1.72, 0.035], "white", [cx, 0.52, 0.095], 0.01, ["back"]));
         }
-        group.add(boxAt([0.08, 2.1, 0.04], "black", [1, 0.32, 0.1], 0.01, ["back"]));
+        group.add(boxAt([0.08, 2.1, 0.04], "steelSlate", [1, 0.32, 0.1], 0.01, ["back"]));
       } else {
         group.add(boxAt([1.76, 1.16, 0.04], "white", [1, 1.18, 0.1], 0.015, ["back"]));
         group.add(boxAt([1.76, 0.68, 0.04], "offWhite", [1, 0.34, 0.1], 0.015, ["back"]));
-        group.add(boxAt([1.84, 0.1, 0.045], "darkGray", [1, 1.05, 0.102], 0.012, ["back"]));
+        group.add(boxAt([1.84, 0.1, 0.045], "hull", [1, 1.05, 0.102], 0.012, ["back"]));
       }
       return group;
     },
@@ -149,13 +149,13 @@ export function registerStationWalls(registry: PieceRegistry): void {
       group.add(boxAt([1.68, 0.025, 0.02], accent, [1, 0.05, 0.118], 0.005, ["back"]));
       if (mode === "vertical" || mode === "dual") {
         for (const x of [0.16, 1.84]) {
-          group.add(boxAt([0.1, 1.88, 0.04], "black", [x, 0.44, 0.1], 0.01, ["back"]));
+          group.add(boxAt([0.1, 1.88, 0.04], "steelSlate", [x, 0.44, 0.1], 0.01, ["back"]));
           group.add(boxAt([0.045, 1.68, 0.025], accent, [x, 0.54, 0.115], 0.006, ["back"]));
         }
       }
       if (mode === "horizontal" || mode === "dual") {
         for (const y of [0.28, 2.38]) {
-          group.add(boxAt([1.76, 0.09, 0.04], "black", [1, y, 0.1], 0.01, ["back"]));
+          group.add(boxAt([1.76, 0.09, 0.04], "steelSlate", [1, y, 0.1], 0.01, ["back"]));
           group.add(boxAt([1.56, 0.04, 0.025], accent, [1, y + 0.025, 0.115], 0.006, ["back"]));
         }
       }
@@ -177,18 +177,18 @@ export function registerStationWalls(registry: PieceRegistry): void {
     },
     build: ({ style }) => {
       const group = new Group();
-      group.add(boxAt([MODULE, 0.18, WIN_WALL_D], "black", [1, 0, 0], 0.015, ["bottom"]));
-      group.add(boxAt([MODULE, 0.34, WIN_WALL_D], "darkGray", [1, CLEAR_H - 0.34, 0], 0.02, ["top"]));
+      group.add(boxAt([MODULE, 0.18, WIN_WALL_D], "steelSlate", [1, 0, 0], 0.015, ["bottom"]));
+      group.add(boxAt([MODULE, 0.34, WIN_WALL_D], "hull", [1, CLEAR_H - 0.34, 0], 0.02, ["top"]));
       group.add(boxAt([MODULE, 0.62, 0.2], "white", [1, 0.16, 0], 0.02));
       group.add(boxAt([MODULE, 0.36, 0.2], "white", [1, 2.32, 0], 0.02));
       for (const x of [0.22, 1.78]) {
         group.add(boxAt([0.44, 1.54, 0.2], "white", [x, 0.78, 0], 0.02));
       }
       const octRing = polygonRing(0.78, 0.54, 8);
-      group.add(extrudedMesh(octRing, 0.12, 0.02, "black", [1, 1.55, 0.06]));
+      group.add(extrudedMesh(octRing, 0.12, 0.02, "deepSlate", [1, 1.55, 0.06]));
       const innerRim = chamferRect(1.16, 1.16, 0.28);
       innerRim.holes.push(chamferRect(0.96, 0.96, 0.22));
-      group.add(extrudedMesh(innerRim, 0.08, 0.012, "darkGray", [1, 1.55, 0.04]));
+      group.add(extrudedMesh(innerRim, 0.08, 0.012, "hull", [1, 1.55, 0.04]));
       const sky = skyViewportMesh(1.06, 1.06);
       sky.position.set(1, 1.55, 0);
       group.add(sky);
@@ -198,7 +198,7 @@ export function registerStationWalls(registry: PieceRegistry): void {
       group.add(boxAt([0.84, 0.05, 0.03], "cyan", [1, 2.34, 0.118], 0.006, ["back"]));
       if (style === "reinforced") {
         for (const y of [1.28, 1.82]) {
-          group.add(boxAt([1.04, 0.045, 0.035], "darkGray", [1, y, 0.09], 0.008));
+          group.add(boxAt([1.04, 0.045, 0.035], "steelSlate", [1, y, 0.09], 0.008));
         }
       }
       return group;
@@ -220,11 +220,11 @@ export function registerStationWalls(registry: PieceRegistry): void {
     build: ({ pattern }) => {
       const group = new Group();
       addBaseWallShell(group, "white");
-      group.add(boxAt([1.76, 0.72, 0.035], "gray", [1, 0.22, 0.098], 0.012, ["back"]));
-      group.add(extrudedMesh(buildBrokenTrimRibbon(pattern), 0.05, 0.01, "black", [1, 1.48, 0.1]));
+      group.add(boxAt([1.76, 0.72, 0.035], "hull", [1, 0.22, 0.098], 0.012, ["back"]));
+      group.add(extrudedMesh(buildBrokenTrimRibbon(pattern), 0.05, 0.01, "steelSlate", [1, 1.48, 0.1]));
       group.add(boxAt([0.52, 0.04, 0.025], "cyan", [1, 1.66, 0.115], 0.006, ["back"]));
       for (const x of [0.38, 1.62]) {
-        group.add(boxAt([0.28, 0.12, 0.035], "darkGray", [x, 1.12, 0.1], 0.008, ["back"]));
+        group.add(boxAt([0.28, 0.12, 0.035], "blue", [x, 1.12, 0.1], 0.008, ["back"]));
       }
       return group;
     },

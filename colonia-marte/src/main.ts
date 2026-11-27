@@ -90,6 +90,15 @@ if (game) {
 } else if (path === "/room/nw-17") {
   const { mountShipShelterRoom } = await import("./scenes/nw17-room");
   mountShipShelterRoom();
+} else if (path === "/room/nw-12") {
+  const { mountCommandRoom } = await import("./scenes/nw12-room");
+  mountCommandRoom();
+} else if (path === "/room/nw-09") {
+  const { mountEnergyRoom } = await import("./scenes/nw09-room");
+  mountEnergyRoom();
+} else if (path === "/room/nw-08") {
+  const { mountLifeSupportRoom } = await import("./scenes/nw08-room");
+  mountLifeSupportRoom();
 } else if (path === "/exterior-pilot") {
   const { mountExteriorPilot } = await import("./scenes/exterior-pilot");
   await mountExteriorPilot();
@@ -102,6 +111,18 @@ if (game) {
 } else if (path === "/base-district") {
   const { mountBaseDistrict } = await import("./scenes/base-district");
   await mountBaseDistrict();
+} else if (path === "/energy-field") {
+  const { mountEnergyField } = await import("./scenes/energy-field");
+  await mountEnergyField();
+} else if (path === "/shelter-bunker") {
+  const { mountShelterBunker } = await import("./scenes/shelter-bunker");
+  await mountShelterBunker();
+} else if (path === "/comms-array") {
+  const { mountCommsArray } = await import("./scenes/comms-array");
+  await mountCommsArray();
+} else if (path === "/polar-outpost") {
+  const { mountPolarOutpost } = await import("./scenes/polar-outpost");
+  await mountPolarOutpost();
 } else if (path === "/vehicles") {
   const { mountVehiclesReview } = await import("./scenes/vehicles-review");
   await mountVehiclesReview();

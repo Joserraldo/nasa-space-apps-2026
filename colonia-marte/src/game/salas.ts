@@ -22,8 +22,8 @@ export const SALAS = {
   "nave-refugio": { nombre: "juego.sala.refugioNave", area: "juego.area.nave", glyph: "objective", rumbo: 0, objeto: "juego.objeto.puerta", escenario: "nw-17", ambiente: "AMB-03" },
   "colonia-exterior": { nombre: "juego.sala.exterior", area: "juego.area.jezero", glyph: "map", rumbo: -18, objeto: "juego.objeto.modulo", escenario: "colonia-c2", ambiente: "AMB-04" },
   "colonia-refugio": { nombre: "juego.sala.refugioColonia", area: "juego.area.jezero", glyph: "objective", rumbo: 0, objeto: "juego.objeto.puerta", escenario: "nw-14", ambiente: "AMB-03" },
-  "colonia-mapa": { nombre: "c3.sala.mapa", area: "juego.area.jezero", glyph: "map", rumbo: -18, objeto: "c3.objeto.mapa", escenario: "colonia-c3", ambiente: "AMB-04" },
-  "colonia-reciclador": { nombre: "c3.sala.reciclador", area: "juego.area.jezero", glyph: "objective", rumbo: 0, objeto: "c3.objeto.reciclador", escenario: "nw-01", ambiente: "AMB-02" },
+  "colonia-mapa": { nombre: "c3.sala.mapa", area: "juego.area.jezero", glyph: "map", rumbo: -18, objeto: "c3.objeto.mapa", escenario: "nw-12", ambiente: "AMB-02" },
+  "colonia-reciclador": { nombre: "c3.sala.reciclador", area: "juego.area.jezero", glyph: "objective", rumbo: 0, objeto: "c3.objeto.reciclador", escenario: "nw-08", ambiente: "AMB-02" },
   "colonia-invernadero": { nombre: "c3.sala.invernadero", area: "juego.area.jezero", glyph: "canteen", rumbo: 0, objeto: "c3.objeto.bandeja", escenario: "nw-02", ambiente: "AMB-02" },
   "colonia-despensa": { nombre: "c3.sala.despensa", area: "juego.area.jezero", glyph: "canteen", rumbo: 0, objeto: "c3.objeto.despensa", escenario: "canteen", ambiente: "AMB-02" },
 } as const satisfies Record<string, Sala>;
