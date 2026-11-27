@@ -56,3 +56,21 @@ Folder `C:/tmp/colonia-integra`, branch **`feat/integracion-ninos`**. This is th
 - In the browser, check every point in the table with its capture, in EN and ES.
 
 Report in `docs/capturas/ui-pulido/informe.md`, with a table «defect → before/after capture → done / not done» plus VERIFIED and NOT VERIFIED. Delete captures from rejected rounds.
+
+## Round 2 (María Paula approved round 1 on 2026-11-27 for PC and iPad)
+
+María Paula: «on the phone it looks odd, but go on». Before the round 2 points, fix these two things in round 1:
+
+**A. Effect chips (all sizes).** Today «−⚡», «−💨» and «+⚡🕐» are tiny and cryptic: a 7-year-old won't understand that the clock means «later».
+- Each chip: an icon of at least 18 px, plus **one short word** with its sign («−Energy», «+Air»), at a text size of at least 14 px on mobile and 15 px on PC.
+- Effects that come later go together in a second row headed «Later:», with no clock icon.
+- Colors: green or cyan for what goes up and amber for what goes down. Never red.
+
+**B. Phone (375×812) designed for a vertical screen.** Today the objective, Iris's card and the minimap pile up at the top, covering half the scene, and the dialogue takes the other half.
+- **On mobile, hide the minimap.** It moves into the pause menu as «Map».
+- Iris's card becomes a **slim bar** under the objective: Iris's icon plus the 4 meters as small horizontal bars, each with its icon, in a single row.
+- The objective stays compact, on one or two lines, with its speaker button.
+- The dialogue keeps the portrait, the text and the cards, without covering more than about 55% of the height. If it doesn't fit, the text scrolls inside the panel, never the screen.
+- The 3D scene has to be visible between the HUD and the dialogue.
+
+Then go on with round 2 (points 3, 7, 8 and 9). Captures in `docs/capturas/ui-pulido/ronda-2/` at 1280×800, 1024×768 and 375×812, in EN and ES, beside the references. **Pause** at the end with the report. Same rules: one browser, two attempts per fix, no inline CSS, and don't edit `restricciones-visuales.md`.
