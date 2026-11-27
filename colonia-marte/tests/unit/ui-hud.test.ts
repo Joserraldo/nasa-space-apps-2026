@@ -36,6 +36,13 @@ function walk(root: Element): HTMLElement[] {
 describe("UI v3 game HUD", () => {
   beforeEach(() => { installDomShim(); });
 
+  it("can focus the new scene's interaction button after a reply", () => {
+    const next = createGameHud(CANTEEN_HUD_STATE);
+    next.placeInteraction({ x: 400, y: 300 });
+    next.focusInteraction();
+    expect(document.activeElement?.classList.contains("ui-hud-action")).toBe(true);
+  });
+
   it("updates content, preserving the nodes and leaving an equal update untouched", () => {
     const hud = createGameHud(CANTEEN_HUD_STATE);
     const title = hud.layer.querySelector<HTMLElement>(".ui-hud-objective__title")!;

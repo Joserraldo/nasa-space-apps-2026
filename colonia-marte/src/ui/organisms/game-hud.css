@@ -57,10 +57,16 @@
   .ui-game-hud .ui-hud-interaction .ui-hud-reticle { left: -24px; top: -24px; }
   .ui-game-hud .ui-hud-interaction[data-side="below"] .ui-hud-interaction__leader { top: 26px; height: 14px; }
   .ui-game-hud .ui-hud-interaction[data-side="below"] .ui-hud-interaction__card { top: 42px; }
-  .ui-game-hud .ui-hud-status__role, .ui-game-hud .ui-hud-status__name { display: none; }
+  .ui-game-hud .ui-hud-status__name { display: none; }
+  .ui-game-hud .ui-hud-status__role { font-size: var(--ui-hud-text-micro); }
   .ui-game-hud .ui-hud-meter { min-width: 0; }
   .ui-game-hud .ui-hud-resource { grid-template-columns: 24px 1fr; height: 26px; }
   .ui-game-hud .ui-hud-resource__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ui-game-hud [data-resource="radiation"] { height: auto; min-height: 26px; gap: 2px 4px; }
+  .ui-game-hud [data-resource="radiation"] .ui-hud-resource__label {
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+  }
+  .ui-game-hud [data-resource="radiation"] .ui-hud-meter { grid-column: 2; }
   .ui-game-hud .ui-hud-zone { min-width: 176px; }
   .ui-game-hud .ui-hud-zone .ui-hud-frame__content { gap: 12px; padding: 6px 26px 12px 8px; }
   .ui-game-hud .ui-hud-hex--large { width: 38px; height: 40px; }

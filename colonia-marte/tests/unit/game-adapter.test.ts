@@ -4,7 +4,7 @@ import { estadoDialogo, estadoHud, estadoPausa, estadoTarjeta, type EstadoJuego,
 import { dificultadDe, misionPara } from "../../src/game/dificultad";
 import { HABLANTES, hablante } from "../../src/game/hablantes";
 import { existe } from "../../src/game/i18n";
-import { MISION_VIAJE_MARTE, partidaDeMision } from "../../src/game/motor";
+import { MISION_VIAJE_MARTE, avanzarTick, dosisMaximaTripulacion, partidaDeMision } from "../../src/game/motor";
 import { SALAS, type SalaId } from "../../src/game/salas";
 import { parseHudReplyParams } from "../../src/ui/organisms/crew-dialogue";
 import { parseHudInteractionParams, parseHudObjectiveParams, parseHudStatusParams, parseHudZoneParams, parseHudMinimapParams } from "../../src/ui/molecules/hud-molecules";
@@ -69,8 +69,24 @@ describe("HUD", () => {
   it("los medidores salen del motor y avisan cuando quedan poco", () => {
     const base = juego();
     const hud = estadoHud({ ...base, partida: { ...base.partida, recursos: { energia: 20, soporte_vital: 80, blindaje: 25 }, iaBase: "danada" } }, "en", FACIL);
-    expect(hud.status.resources!.map((r) => [r.level, r.tone])).toEqual([[0.2, "Warning"], [0.8, "Accent"], [0.25, "Warning"]]);
+    expect(hud.status.resources!.filter(r => r.glyph !== "radiation").map((r) => [r.level, r.tone])).toEqual([[0.2, "Warning"], [0.8, "Accent"], [0.25, "Warning"]]);
     expect(hud.status.ringLevel).toBe(0.33);
+  });
+
+  it("muestra cómo se acumula la dosis; Easy usa zonas y Medium usa mSv", () => {
+    const base = juego(MEDIA);
+    let partida = base.partida;
+    while (partida.resultado === "en_curso") partida = avanzarTick(partida, MISION_VIAJE_MARTE);
+    const dosis = dosisMaximaTripulacion(partida);
+    expect(dosis).toBeGreaterThan(0);
+    for (const idioma of IDIOMAS) {
+      const medidor = (estado: EstadoJuego, ajustes: SettingsState) =>
+        estadoHud(estado, idioma, ajustes).status.resources!.find(r => r.glyph === "radiation");
+      expect(medidor(base, FACIL)).toMatchObject({ level: 0, tone: "Accent" });
+      expect(medidor({ ...base, partida }, FACIL)?.label).not.toMatch(/\d/);
+      expect(medidor({ ...base, partida }, MEDIA)?.label).toContain("mSv");
+      expect(medidor({ ...base, partida }, MEDIA)!.level).toBeGreaterThan(0);
+    }
   });
 });
 

@@ -41,7 +41,7 @@ export function createHudObjective(params: Partial<UIHudObjectiveParams> = {}, s
   });
 }
 
-const RESOURCE_GLYPHS = ["battery", "air", "shield"] as const;
+const RESOURCE_GLYPHS = ["battery", "air", "shield", "radiation"] as const;
 export interface UIHudResourceParams { glyph: (typeof RESOURCE_GLYPHS)[number]; label: string; level: number; tone: "Accent" | "Ink" | "Warning" }
 export function parseHudResourceParams(input: unknown): UIHudResourceParams {
   const rec = asRecord(input);
@@ -61,7 +61,8 @@ export function createHudResource(params: Partial<UIHudResourceParams> = {}) {
   row.setAttribute("aria-valuemin", "0");
   row.setAttribute("aria-valuemax", "100");
   row.setAttribute("aria-valuenow", String(Math.round(parsed.level * 100)));
-  const tone = (resource: UIHudResourceParams) => resource.level <= 0.25 ? "Warning" : resource.tone;
+  row.dataset.resource = parsed.glyph;
+  const tone = (resource: UIHudResourceParams) => resource.glyph !== "radiation" && resource.level <= 0.25 ? "Warning" : resource.tone;
   const glyph = createHudGlyph(parsed.glyph, "ui-hud-resource__glyph");
   const label = voiceText("span", "ui-hud-resource__label", parsed.label);
   const meter = createHudMeter({ level: parsed.level, cells: 8, tone: tone(parsed) });
@@ -71,13 +72,13 @@ export function createHudResource(params: Partial<UIHudResourceParams> = {}) {
       const percent = String(Math.round(next.level * 100));
       if (row.getAttribute("aria-valuenow") !== percent) row.setAttribute("aria-valuenow", percent);
       if (row.getAttribute("aria-label") !== next.label) row.setAttribute("aria-label", next.label);
+      row.dataset.resource = next.glyph;
       glyph.updateGlyph(next.glyph);
       updateVoiceText(label, next.label);
       meter.updateMeter(next.level, tone(next));
     },
   });
 }
-
 export interface UIHudStatusParams { name: string; role: string; ringLevel: number; resources: UIHudResourceParams[] }
 export function parseHudStatusParams(input: unknown): UIHudStatusParams {
   const rec = asRecord(input);
@@ -92,7 +93,6 @@ export function parseHudStatusParams(input: unknown): UIHudStatusParams {
 export function createHudStatus(params: Partial<UIHudStatusParams> = {}, strings?: UIStrings) {
   let current = params;
   const parsed = parseHudStatusParams(current);
-  // Companion gauge lives inside the card (left column), never overlapping the frame.
   const frame = createHudFrame({ corner: "top-right", double: true });
   frame.classList.add("ui-hud-status");
   const text = uiText(strings);

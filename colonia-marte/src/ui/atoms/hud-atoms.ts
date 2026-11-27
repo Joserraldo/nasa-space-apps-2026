@@ -16,6 +16,7 @@ export const HUD_GLYPHS = {
   battery: svg('<rect x="3" y="7" width="16" height="10" rx="1"/><path d="M21 10.5v3M7 10v4M10.5 10v4M14 10v4"/>'),
   air: svg('<circle cx="9" cy="14" r="5"/><circle cx="16.5" cy="7.5" r="3"/><circle cx="18.5" cy="16" r="1.6"/>'),
   shield: svg('<path d="M12 2.5 20 6v6c0 4.6-3.3 8.2-8 9.5C7.3 20.2 4 16.6 4 12V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'),
+  radiation: svg('<circle cx="12" cy="12" r="2"/><path d="M9 7 7 3a10 10 0 0 1 10 0l-2 4M6 12H2a10 10 0 0 0 5 9l2-4m6 0 2 4a10 10 0 0 0 5-9h-4"/>'),
   iris: svg('<rect x="4" y="4" width="16" height="11" rx="2"/><path d="M8.5 9.5h1M14.5 9.5h1M9.5 12c1.5 1 3.5 1 5 0M7 15v3M17 15v3M4.5 20.5h15"/>'),
   tap: svg('<circle cx="12" cy="9" r="3.4"/><path d="M12 12.4V21M8 17l4 4 4-4"/>'),
   map: svg('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>'),

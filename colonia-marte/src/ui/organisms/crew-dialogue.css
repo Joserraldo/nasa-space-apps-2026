@@ -65,6 +65,9 @@
   background: var(--ui-hud-panel-solid); transition: background-color 0.15s ease-out; }
 .ui-hud-reply__glyph { flex: none; width: 32px; height: 32px; }
 .ui-hud-reply__label { min-width: 0; }
+.ui-hud-reply__comparison { display: grid; gap: 3px; margin-top: 4px; font-size: var(--ui-hud-text-micro); }
+.ui-hud-reply__effect { display: flex; gap: 4px; align-items: center; }
+.ui-hud-reply__effect-icon { flex: none; width: 14px; height: 14px; }
 .ui-hud-reply__glyph svg { stroke-width: 1.8; }
 /* Hover: accent outline only. Focus (the selected reply): filled. Two replies never look selected at once. */
 @media (hover: hover) and (pointer: fine) {
