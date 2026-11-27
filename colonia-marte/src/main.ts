@@ -46,15 +46,20 @@ if (path === "/menu") {
   performance.mark("menu-content-request");
 }
 
-await Promise.all([import("./ui/index"), import("./style.css")]);
+const [, , game] = await Promise.all([
+  import("./ui/index"),
+  import("./style.css"),
+  path === "/play" ? import("./game/main") : null,
+]);
 
-if (path === "/ui") {
+if (game) {
+  game.mountJuego();
+} else if (path === "/ui") {
   const { mountUIShowcase } = await import("./ui/showcase");
   mountUIShowcase();
 } else if (path === "/hud-preview") {
   const { mountHudPreview } = await import("./scenes/hud-preview");
   mountHudPreview();
-} else if (path === "/play") { (await import("./game/main")).mountJuego();
 } else if (menu) {
   const { mountMenuPreview } = await import("./scenes/menu-preview");
   await mountMenuPreview(menu);
