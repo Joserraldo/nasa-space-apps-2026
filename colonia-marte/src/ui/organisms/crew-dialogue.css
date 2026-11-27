@@ -67,8 +67,10 @@
 .ui-hud-reply__label { min-width: 0; }
 .ui-hud-reply__glyph svg { stroke-width: 1.8; }
 /* Hover: accent outline only. Focus (the selected reply): filled. Two replies never look selected at once. */
-.ui-hud-reply:hover { background: var(--ui-hud-accent); --rs: 2.5px; }
-.ui-hud-reply:hover::before { background: color-mix(in srgb, var(--ui-hud-panel-solid) 86%, var(--ui-hud-accent)); }
+@media (hover: hover) and (pointer: fine) {
+  .ui-hud-reply:hover { background: var(--ui-hud-accent); --rs: 2.5px; }
+  .ui-hud-reply:hover::before { background: color-mix(in srgb, var(--ui-hud-panel-solid) 86%, var(--ui-hud-accent)); }
+}
 .ui-hud-reply:focus { outline: none; color: var(--ui-hud-panel-solid); background: var(--ui-hud-accent); --rs: 2.5px; }
 .ui-hud-reply:focus::before { background: var(--ui-hud-ink); }
 @media (prefers-reduced-motion: reduce) { .ui-hud-reply, .ui-hud-reply::before { transition: none; } }

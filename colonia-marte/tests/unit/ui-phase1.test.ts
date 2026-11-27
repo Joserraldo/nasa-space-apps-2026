@@ -9,12 +9,13 @@ import { MARS_FACTS } from "../../src/ui/content/mars-facts";
 beforeEach(() => { installDomShim(); });
 
 describe("Phase 1 screens", () => {
-  it.each(["en", "es"] as const)("brands the %s language screen with the Spanish name and a decorative glyph", language => {
+  it.each(["en", "es"] as const)("brands the %s language screen with the Spanish name on the phase 1 slab", language => {
     const { dialog } = createLanguageScreen(language, vi.fn());
-    const title = dialog.querySelector("h1");
+    const title = dialog.querySelector(".ui-pause__slab")?.querySelector("h1");
     expect(title?.textContent).toBe("COLONIA MARTE");
     expect(title?.getAttribute("lang")).toBe("es");
-    expect(dialog.querySelector(".ui-language-screen__glyph")?.innerHTML).toContain('aria-hidden="true"');
+    expect(dialog.querySelector(".ui-pause__hex")?.getAttribute("aria-hidden")).toBe("true");
+    expect(dialog.querySelector("picture")).toBeNull();
   });
 
   it("offers two first-run actions with their own pronunciation, without committing the suggestion", () => {

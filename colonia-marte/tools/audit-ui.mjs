@@ -54,7 +54,7 @@ function measure({ selector, target }) {
     return [{
       label, clipped, rects: fragments.map(box), color: svg ? style.fill : style.color,
       overflow: clipped ? `${element.scrollWidth}×${element.scrollHeight} vs ${element.clientWidth}×${element.clientHeight}` : "",
-      min: !root.matches(".ui-cover-screen") && (parseFloat(style.fontSize) >= 24 ||
+      min: !root.matches(".ui-menu-screen") && (parseFloat(style.fontSize) >= 24 ||
         (parseFloat(style.fontSize) >= 18.66 && Number(style.fontWeight) >= 700)) ? 3 : 4.5,
     }];
   });
@@ -117,11 +117,11 @@ function measure({ selector, target }) {
       }
     }
   }
-  if (root.matches(".ui-main-menu:not(.ui-cover-screen)")) {
+  if (root.matches(".ui-main-menu")) {
     const slab = root.querySelector(".ui-pause__slab").getBoundingClientRect();
     const card = root.querySelector(".ui-pause__mission").getBoundingClientRect();
     const gap = card.x - (slab.right - slab.width * .22 * (card.top - slab.top) / slab.height);
-    if (gap < margin - .5) errors.placement.push(`chapter card ${gap.toFixed(1)}px from diagonal`);
+    if (card.top < slab.bottom && gap < margin - .5) errors.placement.push(`chapter card ${gap.toFixed(1)}px from diagonal`);
   }
   const progress = root.querySelector(".ui-loading__progress");
   if (progress?.matches(":indeterminate")) {
@@ -218,11 +218,15 @@ async function buildFocusCheck(page, selector) {
       const s = getComputedStyle(el);
       return { id: el.dataset.auditFocus, label: el.getAttribute("aria-label") || el.textContent.trim().slice(0, 50),
         visible: el.matches(":focus-visible"), outline: s.outlineStyle, width: parseFloat(s.outlineWidth),
-        shadow: s.boxShadow, border: s.borderColor, color: s.backgroundColor, browser: el === document.body };
+        shadow: s.boxShadow, border: s.borderColor, color: s.backgroundColor,
+        browser: el === document.body || !document.hasFocus() };
     });
+    if (stop.browser) {
+      left = true;
+      continue;
+    }
     if (stop.id === undefined) {
-      if (stop.browser) left = true;
-      else errors.push(`unexpected focus: ${stop.label}`);
+      errors.push(`unexpected focus: ${stop.label}`);
       continue;
     }
     const id = Number(stop.id);

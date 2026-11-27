@@ -2,5 +2,5 @@
 
 **Rama:** `feat/ui-fase2` · **PR:** ninguno
 Tokens: 🟡
-- Hecho: intro 2D y portada de idioma/menú en `/play`. [Resultados y 24 capturas EN/ES](../../docs/capturas/ui-fase2-informe.md).
-- Sigue: revisión visual y comprobación del título del selector de idioma (6 fallos de 1 px en la auditoría).
+- Hecho: composición de fase 1 restaurada en menú e idioma de `/play`, selector segmentado y movimiento de Emil Kowalski. [Comparativa y capturas EN/ES](../../docs/capturas/ui-revertir-portada.md).
+- Sigue: visto bueno de María Paula antes de continuar con la sección 3 de fase 2.

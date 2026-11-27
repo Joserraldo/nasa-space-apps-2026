@@ -1,5 +1,8 @@
 /* Sci-fi UI Kit Foundation Tokens — Figma file FH0MXUSpEi0wd9PBO0Oc63 */
 :root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
   /* Primary — Mars Crimson (45:2067) */
   --ui-primary-50: #faebeb;
   --ui-primary-100: #efc0c0;

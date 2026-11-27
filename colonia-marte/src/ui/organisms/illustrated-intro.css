@@ -34,12 +34,18 @@
 
 .ui-intro__panel img { display: block; object-fit: cover; }
 .ui-intro__panel--preload { visibility: hidden; }
-.ui-intro__panel--current { animation: ui-intro-fade 320ms ease-out both; }
+.ui-intro__panel--current { animation: ui-intro-fade 100ms var(--ease-out) backwards; }
 @keyframes ui-intro-fade { from { opacity: 0; } to { opacity: 1; } }
 
 @media (prefers-reduced-motion: no-preference) {
+  .ui-intro__panel--current { animation-duration: 300ms; }
+  .ui-intro__panel--previous + .ui-intro__panel--current { animation-name: ui-intro-crossfade; }
+  @keyframes ui-intro-crossfade {
+    from { opacity: 0; filter: blur(2px); }
+    to { opacity: 1; filter: none; }
+  }
   .ui-intro__panel--current picture, .ui-intro__panel--previous picture {
-    animation: ui-intro-drift 12s ease-out both;
+    animation: ui-intro-drift 12s var(--ease-in-out) both;
   }
   .ui-intro__panel--current .ui-intro__foreground, .ui-intro__panel--previous .ui-intro__foreground {
     animation-name: ui-intro-drift-front;
@@ -52,6 +58,8 @@
     from { transform: translate(-.5%, .15%) scale(1.02); }
     to { transform: translate(.7%, -.5%) scale(1.045); }
   }
+  .ui-intro .ui-hud-reply { transition: transform 160ms var(--ease-out); }
+  .ui-intro .ui-hud-reply:active { transform: scale(.97); }
 }
 
 .ui-intro__footer {

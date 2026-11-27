@@ -58,11 +58,15 @@
 .ui-pause__glyph { width: 30px; height: 30px; flex: none; }
 .ui-pause svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .ui-pause__glyph svg { stroke-width: 2.2; }
-.ui-pause__item:hover, .ui-pause__item:focus {
+.ui-pause__item:focus {
   background: var(--ui-hud-panel-solid); color: var(--ui-hud-ink); padding-left: 30px; outline: none;
 }
+.ui-pause__item:focus .ui-pause__glyph { color: var(--ui-hud-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .ui-pause__item:hover { background: var(--ui-hud-panel-solid); color: var(--ui-hud-ink); }
+  .ui-pause__item:hover .ui-pause__glyph { color: var(--ui-hud-accent); }
+}
 .ui-pause__item:focus-visible { box-shadow: inset 6px 0 0 var(--ui-hud-accent); }
-.ui-pause__item:hover .ui-pause__glyph, .ui-pause__item:focus .ui-pause__glyph { color: var(--ui-hud-accent); }
 @media (prefers-reduced-motion: reduce) { .ui-pause__item, .ui-pause__slab { transition: none; } }
 
 /* Right column: status word + mission card. */

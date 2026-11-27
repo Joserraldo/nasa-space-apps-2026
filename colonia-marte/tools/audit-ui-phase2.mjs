@@ -13,8 +13,9 @@ const preloadPanel = ".ui-intro__panel--preload";
 const storyLine = ".ui-intro__line";
 
 async function capture(page, selector, imageSelector, name, target, audit, output) {
-  await page.locator(imageSelector).first().waitFor();
-  const pictures = await page.locator(imageSelector).evaluateAll(images => Promise.all(images.map(async image => {
+  const images = imageSelector && page.locator(imageSelector);
+  if (images) await images.first().waitFor();
+  const pictures = images ? await images.evaluateAll(elements => Promise.all(elements.map(async image => {
     await image.decode();
     return {
       width: image.getAttribute("width"),
@@ -23,7 +24,7 @@ async function capture(page, selector, imageSelector, name, target, audit, outpu
       webp: image.srcset,
       avif: image.previousElementSibling.srcset,
     };
-  })));
+  }))) : [];
   for (const picture of pictures) {
     assert.equal(picture.width, "1600");
     assert.equal(picture.height, "900");
@@ -36,9 +37,42 @@ async function capture(page, selector, imageSelector, name, target, audit, outpu
   if (await transition.count()) {
     await transition.evaluate(panel => Promise.all(panel.getAnimations().map(animation => animation.finished)));
   }
+  if (!images) {
+    await page.locator(selector).evaluate(screen =>
+      Promise.allSettled(screen.getAnimations({ subtree: true }).map(animation => animation.finished)));
+  }
   const shots = [];
   await audit(page, selector, name, target, shots, true);
   await writeFile(join(output, `${name}.png`), Buffer.from(shots[0].png, "base64"));
+}
+
+async function checkMenuSurface(page, selector) {
+  const screen = page.locator(selector);
+  await screen.waitFor();
+  assert.equal(await screen.locator("img, canvas, .ui-cover-art").count(), 0);
+  assert.equal(await screen.locator(".ui-pause__slab").count(), 1);
+  assert.equal(await screen.evaluate(node => getComputedStyle(node, "::backdrop").backdropFilter), "none");
+}
+
+async function checkMenuMotion(page, button) {
+  const menu = page.locator(menuScreen);
+  const delays = await menu.locator(".ui-pause__title, .ui-pause__list, .ui-main-menu__language").evaluateAll(
+    nodes => nodes.map(node => getComputedStyle(node).animationDelay),
+  );
+  assert.deepEqual(delays, ["0s", "0.05s", "0.09s"]);
+  assert.match(await menu.evaluate(node => getComputedStyle(node).transitionDuration), /^0\.25s/);
+  await menu.evaluate(node => node.addEventListener("transitionrun", event => {
+    if (event.target === node && event.propertyName === "opacity" && !node.open) {
+      window.phaseTwoMenuExit = getComputedStyle(node).transitionDuration;
+    }
+  }));
+  await button.hover();
+  await page.mouse.down();
+  await page.waitForFunction(() => {
+    const pressed = document.querySelector(".ui-main-menu .ui-pause__item:active");
+    return pressed && getComputedStyle(pressed).transform.startsWith("matrix(0.97,");
+  });
+  await page.mouse.up();
 }
 
 async function inspectLine(page, entry, panel, strings, recordings, heard) {
@@ -118,17 +152,38 @@ export async function auditPhaseTwo({ browser, base, output, audit, report }) {
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto(`${base}/play?auditLocale=${language}`);
+        await checkMenuSurface(page, languageScreen);
         const snap = (selector, imageSelector, name) =>
           capture(page, selector, imageSelector, `${prefix}-${name}`, target, audit, output);
-        await snap(languageScreen, ".ui-cover-art img", "idioma");
+        await snap(languageScreen, null, "idioma");
+        const full = width === 1280;
+        if (full) await page.emulateMedia({ reducedMotion: "no-preference" });
         await page.getByRole("button", { name: language === "en" ? "English" : "Español", exact: true }).click();
-        await snap(menuScreen, ".ui-cover-art img", "menu");
-        await page.getByRole("button", { name: language === "en" ? "New game" : "Nueva partida", exact: true }).click();
+        await checkMenuSurface(page, menuScreen);
+        const segments = page.locator(".ui-main-menu__language button");
+        assert.equal(await segments.count(), 2);
+        const selected = page.locator(".ui-main-menu__language [aria-pressed=true]");
+        assert.equal(await selected.getAttribute("lang"), language);
+        const rowSizes = await page.locator(".ui-pause__list button, .ui-main-menu__language").evaluateAll(
+          nodes => nodes.map(node => node.getBoundingClientRect().height),
+        );
+        assert.ok(rowSizes.every(height => Math.abs(height - rowSizes[0]) < 1), `Menu row heights: ${rowSizes}`);
+        const newGame = page.getByRole("button", { name: language === "en" ? "New game" : "Nueva partida", exact: true });
+        await snap(menuScreen, null, "menu");
+        if (full) {
+          await checkMenuMotion(page, newGame);
+        } else {
+          await segments.filter({ hasText: language === "en" ? "ES" : "EN" }).press("Enter");
+          assert.notEqual(await selected.getAttribute("lang"), language);
+          assert.equal(await selected.evaluate(node => document.activeElement === node), true);
+          await segments.filter({ hasText: language.toUpperCase() }).press("Enter");
+          await newGame.click();
+        }
         await page.locator(`${preloadPanel} img`).evaluate(image => image.decode());
+        if (full) assert.match(await page.evaluate(() => window.phaseTwoMenuExit), /^0\.18s/);
         assert.deepEqual([...art].sort(), ["intro-01", "intro-02"]);
         assert.equal(await page.locator(preloadPanel).getAttribute("data-panel"), "intro-02");
 
-        const full = width === 1280;
         const lines = story.tomas.flatMap((take, index) =>
           take.lineas.map(entry => ({ entry, panel: `intro-0${index + 1}` })));
         const check = ({ entry, panel }) => inspectLine(page, entry, panel, strings, voz[language], heard);
@@ -136,6 +191,14 @@ export async function auditPhaseTwo({ browser, base, output, audit, report }) {
         for (const [index, expected] of lines.slice(1, full ? undefined : 3).entries()) {
           if (index === 0) await page.locator(introScreen).click({ position: { x: 20, y: 90 } });
           else await action.click();
+          if (index === 0 && full) {
+            const blur = await page.locator(currentPanel).evaluate(panel => {
+              const effect = panel.getAnimations().find(animation => animation.animationName === "ui-intro-crossfade")?.effect;
+              return effect && { duration: effect.getTiming().duration, filter: effect.getKeyframes()[0].filter };
+            });
+            assert.deepEqual(blur, { duration: 300, filter: "blur(2px)" });
+            await page.emulateMedia({ reducedMotion: "reduce" });
+          }
           await check(expected);
           if (expected.entry.linea === "intro.iris") {
             const layers = page.locator(`${currentPanel} picture`);

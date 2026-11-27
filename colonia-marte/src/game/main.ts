@@ -169,22 +169,32 @@ export function mountJuego(): void {
       if (cambioIdioma || Boolean(cargar(almacen)) !== Boolean(guardada)) inicio();
     });
     const portada = createMainMenu(guardada ? capituloDe(guardada) : undefined, {
-      illustratedCover: true,
-      onContinue: () => { juego = guardada; mostrar(); },
-      onNewGame: () => {
+      onContinue: () => void salirDeMenu(portada.dialog, () => { juego = guardada; mostrar(); }),
+      onNewGame: () => void salirDeMenu(portada.dialog, () => {
         borrar(almacen);
         juego = nuevoJuego(ajustes);
         verIntro();
-      },
+      }),
       onSettings: () => ajustesMenu.open(),
       language: { current: ajustes.language, onChange: language => {
         cambiarAjustes({ ...ajustes, language });
         inicio(language);
       } },
     }, textos());
+    if (enfocarIdioma) portada.dialog.classList.add("ui-menu-screen--locale-change");
     capa.append(portada.dialog, ajustesMenu.dialog);
     portada.dialog.showModal();
     if (enfocarIdioma) portada.dialog.querySelector<HTMLElement>(`.ui-main-menu__language-option[lang="${enfocarIdioma}"]`)?.focus();
+  }
+
+  async function salirDeMenu(dialog: HTMLDialogElement, siguiente: () => void): Promise<void> {
+    if (!dialog.open) return;
+    dialog.close();
+    const fundido = dialog.getAnimations().find(
+      animation => animation instanceof CSSTransition && animation.transitionProperty === "opacity",
+    );
+    if (fundido) await fundido.finished.catch(() => {});
+    if (dialog.isConnected) siguiente();
   }
 
   function capituloDe(partida: Juego): ChapterId {
@@ -420,7 +430,7 @@ export function mountJuego(): void {
       cambiarAjustes({ ...ajustes, language });
       idiomaElegido = true;
       desbloquear();
-      inicio();
+      void salirDeMenu(dialog, inicio);
     });
     capa.append(dialog);
     dialog.showModal();
