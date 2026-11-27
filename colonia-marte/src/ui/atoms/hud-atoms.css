@@ -19,7 +19,9 @@
   cursor: pointer;
 }
 .ui-hud-replay .ui-hud-glyph { inline-size: 22px; block-size: 22px; }
-.ui-hud-replay:hover { border-color: currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .ui-hud-replay:hover { border-color: currentColor; }
+}
 .ui-hud-replay:focus-visible { outline: 2px solid var(--ui-hud-accent); outline-offset: 2px; }
 
 /* Frame: stroke layer + fill layer, both clipped to the same chamfered polygon (inset by the stroke). */

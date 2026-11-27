@@ -15,7 +15,9 @@
   box-shadow: inset 0 0 0 1.5px var(--ui-hud-line); transition: background-color 0.15s ease-out; }
 .ui-hud-pause__glyph { width: 26px; height: 26px; }
 .ui-hud-pause__glyph svg { stroke-width: 2.6; }
-.ui-hud-pause:hover { background: var(--ui-hud-accent); color: var(--ui-hud-panel-solid); }
+@media (hover: hover) and (pointer: fine) {
+  .ui-hud-pause:hover { background: var(--ui-hud-accent); color: var(--ui-hud-panel-solid); }
+}
 .ui-hud-pause:focus-visible { outline: 3px solid var(--ui-hud-accent); outline-offset: -4px; }
 
 /* Molecules are absolutely positioned frames by default; inside slots they flow. */
@@ -42,7 +44,7 @@
   .ui-game-hud .ui-hud-objective__body { padding: 6px 16px 10px; }
   .ui-game-hud .ui-hud-objective__title { font-size: var(--ui-hud-text-tab); }
   .ui-game-hud .ui-hud-objective__step { display: none; }
-  .ui-game-hud .ui-hud-status { width: 200px; }
+  .ui-game-hud .ui-hud-status { width: max-content; min-width: 200px; }
   .ui-game-hud .ui-hud-status .ui-hud-frame__content { grid-template-columns: 52px 1fr; gap: 8px; padding: 5px 10px 5px 6px; }
   .ui-game-hud .ui-hud-status__gauge { padding-right: 8px; }
   .ui-game-hud .ui-hud-ring { width: 46px; height: 46px; }
@@ -90,11 +92,50 @@ body.hud-preview[data-joystick-side="right"] #joystick { left: auto; right: 26px
 /* Give the enlarged heading room without enlarging the radar artwork. */
 .ui-big-text .ui-game-hud .ui-hud-minimap { width: 288px; }
 .ui-big-text .ui-game-hud .ui-hud-minimap__view { max-width: 230px; margin-inline: auto; }
-@media (min-height: 461px) {
-  .ui-big-text .ui-game-hud .ui-hud-resource { grid-template-columns: 26px minmax(78px, max-content) 1fr; }
-  .ui-big-text:lang(es) .ui-game-hud .ui-hud-resource { grid-template-columns: 26px minmax(84px, max-content) 1fr; }
-}
 @media (max-height: 460px) {
   .ui-big-text .ui-game-hud .ui-hud-minimap { width: 208px; }
   .ui-big-text .ui-game-hud .ui-hud-minimap__view { max-width: 158px; }
+}
+
+@media (max-width: 600px) and (min-height: 461px) {
+  .ui-game-hud {
+    --ui-hud-margin: 12px;
+  }
+  .ui-game-hud__slot--top-right { width: calc(100% - 132px); }
+  .ui-game-hud .ui-hud-objective { width: 100%; }
+  .ui-game-hud .ui-hud-objective__body { padding: 5px 10px 12px; }
+  .ui-game-hud .ui-hud-objective__title { font-size: max(1rem, var(--ui-hud-text-small)); }
+  .ui-game-hud .ui-hud-tab {
+    min-height: 30px;
+    height: auto;
+    gap: 5px;
+    padding: 8px 8px 4px 12px;
+    font-size: var(--ui-hud-text-tab-compact);
+    white-space: normal;
+  }
+  .ui-game-hud .ui-hud-tab__glyph { width: 17px; height: 17px; }
+  .ui-game-hud .ui-hud-tab__rule { min-width: 0; }
+  .ui-game-hud__slot--top-centre { left: var(--ui-hud-margin); top: 155px; translate: none; }
+  .ui-game-hud .ui-hud-pause { width: 56px; height: 48px; }
+  .ui-game-hud .ui-hud-minimap { width: 104px; }
+  .ui-game-hud .ui-hud-minimap__view { padding: 4px 8px 9px; }
+  .ui-game-hud .ui-hud-status { min-width: 0; }
+  .ui-game-hud .ui-hud-status .ui-hud-frame__content {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+  }
+  .ui-game-hud .ui-hud-ring { width: 44px; height: 44px; }
+  .ui-game-hud .ui-hud-status__gauge { padding-inline-end: 6px; }
+  .ui-game-hud .ui-hud-status__name { letter-spacing: normal; }
+  .ui-game-hud .ui-hud-status__role {
+    font: 600 var(--ui-hud-text-micro)/1.2 var(--ui-hud-font-body);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .ui-game-hud .ui-hud-resource { min-height: 20px; gap: 3px 4px; grid-template-columns: 15px max-content minmax(42px, 1fr); }
+  .ui-game-hud .ui-hud-resource__glyph { width: 15px; height: 15px; }
+  .ui-game-hud .ui-hud-resource__label { font-size: var(--ui-hud-text-micro); }
+  .ui-game-hud .ui-hud-meter { height: 9px; gap: 2px; }
+  .ui-game-hud .ui-hud-resource[data-resource="radiation"] { grid-template-columns: 15px 1fr; }
 }

@@ -110,7 +110,7 @@
         {
           "id": "panel_solar",
           "texto": "historia.modulo.panel_solar",
-          "icono": "battery",
+          "icono": "solar",
           "hace": {
             "tipo": "modulo",
             "modulo": "panel_solar"
@@ -128,7 +128,7 @@
         {
           "id": "reciclador_agua",
           "texto": "historia.modulo.reciclador_agua",
-          "icono": "soup",
+          "icono": "water",
           "hace": {
             "tipo": "modulo",
             "modulo": "reciclador_agua"
@@ -164,7 +164,7 @@
         {
           "id": "panel_solar",
           "texto": "historia.modulo.panel_solar",
-          "icono": "battery",
+          "icono": "solar",
           "hace": {
             "tipo": "modulo",
             "modulo": "panel_solar"

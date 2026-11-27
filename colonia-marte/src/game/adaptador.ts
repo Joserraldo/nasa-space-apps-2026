@@ -4,7 +4,7 @@
  * línea de voz en todo (R1). La vista no importa nada del motor.
  */
 import type { GameHudState } from "../ui/organisms/game-hud";
-import type { CrewDialogueState } from "../ui/organisms/crew-dialogue";
+import type { CrewDialogueState, ReplyEffect } from "../ui/organisms/crew-dialogue";
 import type { PauseMenuState } from "../ui/organisms/pause-menu";
 import type { UIHudResourceParams } from "../ui/molecules/hud-molecules";
 import type { SettingsState } from "../ui/state/settings";
@@ -122,7 +122,7 @@ export interface LineaGuion {
 
 export const MAX_RESPUESTAS = 3;
 
-function comparar(efectos: readonly EfectoOpcion[], idioma: Idioma, cifras: boolean) {
+function comparar(efectos: readonly EfectoOpcion[], idioma: Idioma, cifras: boolean): ReplyEffect[] {
   const t = (clave: string, vars?: Vars) => traducir(idioma, clave, vars);
   return efectos.flatMap(efecto => (["inmediato", "retrasado"] as const).flatMap(momento =>
     MEDIDORES.flatMap(({ recurso, glyph, clave }) => {
@@ -135,7 +135,13 @@ function comparar(efectos: readonly EfectoOpcion[], idioma: Idioma, cifras: bool
           recursoKey: `juego.compara.${recurso}`,
           cantidadKey: `juego.compara.mucho.${recurso}`,
         });
-      return [{ glyph, label: momento === "retrasado" ? t("juego.compara.luego", { detalle: detalle[0]!.toLowerCase() + detalle.slice(1) }) : detalle }];
+      return [{
+        glyph,
+        label: momento === "retrasado" ? t("juego.compara.luego", { detalle: detalle[0]!.toLowerCase() + detalle.slice(1) }) : detalle,
+        direction: valor > 0 ? "gain" : "loss",
+        timing: momento === "retrasado" ? "later" : "now",
+        ...(cifras && { amount: cantidad }),
+      }];
     })));
 }
 

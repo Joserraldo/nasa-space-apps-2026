@@ -145,6 +145,16 @@ describe("UI v3 game HUD", () => {
     hud.placeInteraction(null);
     expect(hud.layer.querySelector<HTMLElement>(".ui-hud-interaction")!.hidden).toBe(true);
   });
+
+  it("puts the centered prompt below its anchor on a narrow portrait display", () => {
+    const hud = createGameHud(CANTEEN_HUD_STATE);
+    Object.defineProperties(hud.layer, {
+      clientWidth: { value: 375 },
+      clientHeight: { value: 812 },
+    });
+    hud.placeInteraction({ x: 187.5, y: 406 });
+    expect(hud.layer.querySelector<HTMLElement>(".ui-hud-interaction")!.dataset.side).toBe("below");
+  });
 });
 
 describe("UI v3 pause menu", () => {

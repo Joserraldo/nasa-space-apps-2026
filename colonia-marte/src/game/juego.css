@@ -1,6 +1,6 @@
 /* Capas del juego: escenario 3D, velo de fundido y alerta, e interfaz. Colores de los tokens del HUD. */
 /* El juego ocupa toda la ventana por sí mismo: no depende de los estilos base de las rutas de revisión. */
-.juego { position: fixed; inset: 0; overflow: hidden; }
+.juego { position: fixed; inset: 0; overflow: clip; }
 .juego, .juego *, .juego *::before, .juego *::after { box-sizing: border-box; }
 .juego__3d { position: absolute; inset: 0; }
 .juego__3d--oculto { visibility: hidden; }
@@ -31,6 +31,69 @@
   bottom: auto; top: var(--ui-hud-margin); opacity: 1; visibility: visible; transition: none;
 }
 .juego__hud-con-medidores.is-dialogue .ui-game-hud__slot--top-left { visibility: hidden; }
+.juego__hud-decision.is-dialogue {
+  --ui-hud-margin: clamp(12px, 2vw, 26px);
+  --ui-hud-line: #6f91a0;
+  --ui-hud-line-soft: #395967;
+  --ui-hud-panel: #10212c;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: max-content max-content;
+  gap: 10px;
+  align-content: start;
+  padding: max(var(--ui-hud-margin), env(safe-area-inset-top))
+    max(var(--ui-hud-margin), env(safe-area-inset-right)) 0
+    max(var(--ui-hud-margin), env(safe-area-inset-left));
+}
+.juego__hud-decision.is-dialogue :is(.ui-game-hud__slot--top-left, .ui-game-hud__slot--top-right,
+  .ui-game-hud__slot--top-centre, .ui-game-hud__slot--bottom-left) {
+  position: relative;
+  inset: auto;
+  translate: none;
+  align-self: start;
+  width: auto;
+}
+.juego__hud-decision.is-dialogue .ui-game-hud__slot--top-left { grid-area: 1 / 1; justify-self: start; visibility: visible; opacity: 1; }
+.juego__hud-decision.is-dialogue .ui-game-hud__slot--top-right { grid-area: 1 / 3; justify-self: end; }
+.juego__hud-decision.is-dialogue .ui-game-hud__slot--top-centre { grid-area: 1 / 2; }
+.juego__hud-decision.is-dialogue .ui-game-hud__slot--bottom-left { grid-area: 2 / 1; justify-self: start; }
+.juego__hud-decision .ui-hud-pause {
+  clip-path: none;
+  border: 1px solid var(--ui-hud-line);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 4px var(--ui-hud-panel), inset 0 0 0 5px var(--ui-hud-line-soft);
+}
+.juego__hud-decision .ui-hud-minimap { width: min(192px, 100%); }
+.juego__hud-decision .ui-hud-minimap .ui-hud-tab {
+  height: auto;
+  padding: 10px 12px 4px 14px;
+  gap: 6px;
+  letter-spacing: 0.06em;
+  white-space: normal;
+}
+.juego__hud-decision .ui-hud-minimap .ui-hud-tab__rule { min-width: 0; }
+.juego__hud-decision .ui-hud-minimap__view .room--current { stroke: #83abbc; }
+.juego__hud-decision .ui-hud-objective { width: min(350px, 34vw); }
+.juego__hud-decision .ui-hud-objective__body { padding: 5px 14px 13px; }
+.juego__hud-decision .ui-hud-objective__step { text-transform: none; letter-spacing: normal; }
+.juego__hud-decision .ui-hud-objective__body > .ui-hud-replay { min-inline-size: 64px; min-block-size: 64px; }
+@media (max-width: 600px) and (min-height: 461px) {
+  .juego__hud-decision.is-dialogue { grid-template-columns: minmax(0, 1fr) minmax(0, 114px) 56px; }
+  .juego__hud-decision.is-dialogue .ui-game-hud__slot--top-right { grid-area: 1 / 1 / 2 / 3; justify-self: stretch; }
+  .juego__hud-decision.is-dialogue .ui-game-hud__slot--top-centre { grid-area: 1 / 3; }
+  .juego__hud-decision.is-dialogue .ui-game-hud__slot--top-left { grid-area: 2 / 2 / 3 / 4; justify-self: end; }
+  .juego__hud-decision .ui-hud-minimap { width: 112px; }
+  .juego__hud-decision .ui-hud-minimap .ui-hud-tab { padding-inline: 8px; }
+  .juego__hud-decision .ui-hud-objective { width: 100%; }
+  .juego__hud-decision .ui-hud-objective__body > .ui-hud-replay {
+    min-inline-size: 48px;
+    min-block-size: 48px;
+  }
+}
+@media (max-height: 460px) {
+  .juego__hud-decision.is-dialogue :is(.ui-game-hud__slot--top-left, .ui-game-hud__slot--bottom-left) { visibility: hidden; }
+  .juego__hud-decision .ui-hud-objective__body > .ui-hud-replay { min-inline-size: 48px; min-block-size: 48px; }
+}
 .juego__mapa { position: absolute; top: 14%; left: 50%; translate: -50% 0; margin: 0; pointer-events: none;
   width: min(270px, 46vw); padding: 6px; overflow: hidden; text-align: center;
   border: 1px solid var(--ui-hud-line); border-radius: 6px; background: var(--ui-hud-panel); }

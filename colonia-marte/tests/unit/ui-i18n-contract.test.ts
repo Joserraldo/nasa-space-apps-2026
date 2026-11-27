@@ -16,7 +16,7 @@ describe("Santiago's component text contract", () => {
   it("matches every published key and both language values exactly", () => {
     const doc = readFileSync(new URL("../../docs/CLAVES-UI-santiago.md", import.meta.url), "utf8");
     const rows = [...doc.matchAll(/^\| `(componente\.[^`]+)` \| ([^|]+?) \| ([^|]+?) \|/gm)];
-    expect(rows).toHaveLength(57);
+    expect(rows).toHaveLength(58);
     expect(en).toEqual(Object.fromEntries(rows.map(([, key, english]) => [key, english.trim()])));
     expect(es).toEqual(Object.fromEntries(rows.map(([, key, , spanish]) => [key, spanish.trim()])));
   });

@@ -1,4 +1,5 @@
 import { createHudFrame, createHudGlyph, createHudReplay, hudFrameContent, voiceText, type UIHudGlyph } from "../atoms/hud-atoms";
+import { uiText, type UIStrings } from "../i18n";
 import type { UIRegistry } from "../registry";
 import { asRecord, pickEnum, pickString } from "../types";
 
@@ -8,7 +9,7 @@ import { asRecord, pickEnum, pickString } from "../types";
  * one short line, and two or three outlined replies led by a large icon (kids read icons first: R1, R6, R9).
  */
 
-const REPLY_GLYPHS = ["next", "wrench", "soup", "robot", "play", "gear", "home", "map", "objective", "battery", "air", "shield", "tap", "iris",
+const REPLY_GLYPHS = ["next", "wrench", "soup", "robot", "play", "gear", "home", "map", "objective", "battery", "solar", "water", "air", "shield", "tap", "iris",
   "sound", "minus", "plus", "back", "none"] as const;
 
 // --- Reply molecule -------------------------------------------------------------------------
@@ -31,18 +32,26 @@ export function createHudReply(params: Partial<UIHudReplyParams> = {}): HTMLButt
 
 // --- Dialogue organism ----------------------------------------------------------------------
 export interface CrewSpeaker { id: string; name: string; role: string; portrait: string; accent: string }
+export interface ReplyEffect {
+  glyph: UIHudGlyph;
+  label: string;
+  direction: "gain" | "loss";
+  timing: "now" | "later";
+  amount?: number;
+}
 export interface CrewDialogueState {
   speaker: CrewSpeaker;
   line: string;
   voiceLine: string;
   replies: { id: string; label: string; glyph: UIHudReplyParams["glyph"]; voiceLine: string;
-    comparison?: { glyph: UIHudGlyph; label: string }[] }[];
+    comparison?: ReplyEffect[] }[];
 }
 interface CrewDialogueOptions {
   onNextPage?: () => void;
   onReplay?: (line: string) => void;
   initialPage?: number;
   managesReplyAudio?: boolean;
+  compactEffects?: boolean;
 }
 
 /**
@@ -62,26 +71,57 @@ export function paginateLine(text: string, maxChars = 96): string[] {
   return pages.length ? pages : [text];
 }
 
-import { uiText, type UIStrings } from "../i18n";
+function effectChip(effect: ReplyEffect): HTMLElement {
+  const chip = document.createElement("span");
+  chip.className = "ui-hud-reply__chip";
+  chip.dataset.direction = effect.direction;
+  chip.setAttribute("aria-hidden", "true");
+  const sign = effect.direction === "gain" ? "+" : "−";
+  chip.append(sign, createHudGlyph(effect.glyph === "battery" ? "power" : effect.glyph, "ui-hud-reply__effect-icon"));
+  if (effect.amount !== undefined) chip.append(String(effect.amount));
+  if (effect.timing === "later") chip.append(createHudGlyph("clock", "ui-hud-reply__effect-icon"));
+  return chip;
+}
+
+function appendEffects(button: HTMLButtonElement, id: string, effects: ReplyEffect[], compact: boolean): void {
+  const label = button.querySelector(".ui-hud-reply__label")!;
+  const content = document.createElement("span");
+  content.className = "ui-hud-reply__content";
+  const details = document.createElement("span");
+  details.className = "ui-hud-reply__comparison";
+  details.id = `reply-details-${id}`;
+  button.setAttribute("aria-describedby", details.id);
+  button.setAttribute("aria-label", label.textContent!);
+  content.append(label);
+  if (compact) {
+    details.hidden = true;
+    details.textContent = effects.map(effect => effect.label).join(". ");
+    const chips = document.createElement("span");
+    chips.className = "ui-hud-reply__chips";
+    chips.append(...effects.map(effectChip));
+    content.append(chips);
+  } else {
+    details.append(...effects.map(({ glyph, label }) => {
+      const item = voiceText("span", "ui-hud-reply__effect", label);
+      item.prepend(createHudGlyph(glyph, "ui-hud-reply__effect-icon"));
+      return item;
+    }));
+  }
+  content.append(details);
+  button.append(content);
+}
 
 export function createCrewDialogue(state: CrewDialogueState, onReply: (id: string, event: MouseEvent) => void = () => {}, strings?: UIStrings, options: CrewDialogueOptions = {}) {
   const text = uiText(strings);
   const root = document.createElement("section");
   root.className = "ui-crew-dialogue";
+  if (options.compactEffects) root.classList.add("ui-crew-dialogue--module");
   root.setAttribute("role", "dialog");
   root.setAttribute("aria-label", text("componente.dialogo.habla", { name: state.speaker.name }));
   root.style.setProperty("--speaker-accent", state.speaker.accent);
 
-  const panel = createHudFrame({ corner: "octagon", double: false, detail: false });
+  const panel = createHudFrame({ corner: "octagon", double: true, detail: false });
   panel.classList.add("ui-crew-dialogue__panel");
-  for (const corner of ["tl", "tr", "bl", "br"]) {
-    const tick = document.createElement("span");
-    tick.className = `ui-crew-dialogue__tick ui-crew-dialogue__tick--${corner}`;
-    panel.append(tick);
-  }
-  const progress = document.createElement("span");
-  progress.className = "ui-crew-dialogue__progress";
-  panel.append(progress);
 
   const portrait = document.createElement("div");
   portrait.className = "ui-crew-dialogue__portrait";
@@ -116,30 +156,18 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
       line.append(span);
     }
   };
+  const response = document.createElement("div");
+  response.className = "ui-crew-dialogue__response";
+  const replyLabel = voiceText("p", "ui-crew-dialogue__reply-label", text("componente.dialogo.elige"));
   const replies = document.createElement("div");
   replies.className = "ui-crew-dialogue__replies";
   const availableReplies = state.replies.slice(0, 3);
+  replies.dataset.count = String(availableReplies.length);
   replies.style.setProperty("--count", String(Math.max(1, availableReplies.length)));
   availableReplies.forEach(reply => {
     const button = createHudReply({ glyph: reply.glyph, label: reply.label, voiceLine: reply.voiceLine });
     if (options.managesReplyAudio) button.dataset.lecturaGestionada = "";
-    if (reply.comparison?.length) {
-      const label = button.querySelector(".ui-hud-reply__label")!;
-      label.id = `reply-label-${reply.id}`;
-      const details = document.createElement("span");
-      details.className = "ui-hud-reply__comparison";
-      details.id = `reply-details-${reply.id}`;
-      details.append(...reply.comparison.map(({ glyph, label }) => {
-        const item = voiceText("span", "ui-hud-reply__effect", label);
-        item.prepend(createHudGlyph(glyph, "ui-hud-reply__effect-icon"));
-        return item;
-      }));
-      button.setAttribute("aria-labelledby", label.id);
-      button.setAttribute("aria-describedby", details.id);
-      const content = document.createElement("span");
-      content.append(label, details);
-      button.append(content);
-    }
+    if (reply.comparison?.length) appendEffects(button, reply.id, reply.comparison, !!options.compactEffects);
     button.addEventListener("click", (event) => onReply(reply.id, event));
     replies.append(button);
   });
@@ -160,6 +188,7 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
     renderPage(index);
     const last = index === pages.length - 1;
     replies.hidden = !last;
+    response.hidden = !last;
     pager.hidden = pages.length === 1 || last;
     [...dots.children].forEach((dot, i) => { if (i <= index) dot.classList.add("is-on"); else dot.classList.remove("is-on"); });
     root.dataset.page = `${index + 1}/${pages.length}`;
@@ -172,13 +201,19 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
   });
   showPage(Math.max(0, Math.min(options.initialPage ?? 0, pages.length - 1)));
 
-  body.append(head, line, pager, replies);
+  if (availableReplies.length > 1) response.append(replyLabel);
+  response.append(replies);
+  body.append(head, line, pager, response);
   hudFrameContent(panel).append(portrait, body);
   root.append(panel);
-  const focusFirst = () => ((replies.hidden ? next : replies.querySelector("button")) as HTMLButtonElement | null)?.focus();
+  const focusFirst = () => (replies.hidden ? next : replies.querySelector("button"))?.focus({ preventScroll: true });
   return {
     root,
     focusFirstReply: focusFirst,
+    async close() {
+      root.classList.add("is-closing");
+      await Promise.allSettled(root.getAnimations().map(animation => animation.finished));
+    },
     pageCount: pages.length,
     get page() { return current; },
   };

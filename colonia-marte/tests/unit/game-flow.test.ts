@@ -64,14 +64,16 @@ describe("flujo del juego", () => {
     const sitio = elegir(empezarCapitulo(enCapitulo2(DEFAULT_SETTINGS)), "ok", "ok");
     const vista = (j: Juego, id: string, cifras: boolean) =>
       estadoDialogo(escenaActual(j), "es", undefined, cifras).replies.find(r => r.id === id)?.comparison;
-    expect(vista(sitio, "llanura", true)).toEqual([
-      { glyph: "battery", label: "Energía −3" }, { glyph: "shield", label: "Escudo −8" },
+    expect(vista(sitio, "llanura", true)).toMatchObject([
+      { glyph: "battery", label: "Energía −3", direction: "loss", timing: "now", amount: 3 },
+      { glyph: "shield", label: "Escudo −8", direction: "loss", timing: "now", amount: 8 },
     ]);
     expect(vista(sitio, "pared", false)?.map(r => r.label)).toContain("Luego: ganas un poco de escudo");
     const modulo = elegir(sitio, "llanura");
     expect(vista(modulo, "panel_solar", false)).toEqual([
-      { glyph: "battery", label: "Usas algo de energía" }, { glyph: "air", label: "Usas un poco de aire" },
-      { glyph: "battery", label: "Luego: ganas mucha energía" },
+      { glyph: "battery", label: "Usas algo de energía", direction: "loss", timing: "now" },
+      { glyph: "air", label: "Usas un poco de aire", direction: "loss", timing: "now" },
+      { glyph: "battery", label: "Luego: ganas mucha energía", direction: "gain", timing: "later" },
     ]);
   });
 

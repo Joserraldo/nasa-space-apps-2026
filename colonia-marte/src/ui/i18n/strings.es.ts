@@ -9,6 +9,7 @@ export const es = {
   "componente.hud.mapa": "Mapa",
   "componente.dialogo.habla": "{name} está hablando",
   "componente.dialogo.siguiente": "Siguiente",
+  "componente.dialogo.elige": "Elige una respuesta",
   "componente.dialogo.siguiente.voz": "Siguiente.",
   "componente.pausa.dialogo": "Juego en pausa",
   "componente.pausa.opciones": "Opciones",

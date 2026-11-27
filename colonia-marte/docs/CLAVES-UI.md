@@ -22,6 +22,7 @@ escritos. Los valores viven en `data/story/i18n/{en,es}.json` y se obtienen con
 | `componente.hud.zona` | Current zone | Zona actual | hud-molecules |
 | `componente.hud.mapa` | Map | Mapa | hud-molecules |
 | `componente.dialogo.habla` | {name} is talking | {name} está hablando | crew-dialogue |
+| `componente.dialogo.elige` | Choose a reply | Elige una respuesta | crew-dialogue |
 | `componente.dialogo.siguiente` | Next | Siguiente | crew-dialogue |
 | `componente.dialogo.siguiente.voz` | Next. | Siguiente. | crew-dialogue |
 | `componente.pausa.dialogo` | Game paused | Juego en pausa | pause-menu |

@@ -61,7 +61,7 @@ export function createGameHud(
   );
   return {
     layer,
-    focusInteraction() { interaction.button.focus(); },
+    focusInteraction() { interaction.button.focus({ preventScroll: true }); },
     update(partial: Partial<GameHudState>) {
       if (partial.minimap) minimap.update(partial.minimap);
       if (partial.objective) objective.update(partial.objective);
@@ -75,7 +75,7 @@ export function createGameHud(
     placeInteraction(point: { x: number; y: number } | null) {
       let side: HudPromptSide = "right";
       if (point) {
-        if (layer.clientHeight <= 460) side = "below";
+        if (layer.clientWidth <= 600 || layer.clientHeight <= 460) side = "below";
         else if (point.x > layer.clientWidth * 0.5) side = "left";
       }
       interaction.place(point, side);

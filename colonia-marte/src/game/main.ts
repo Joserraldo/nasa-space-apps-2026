@@ -391,7 +391,11 @@ export function mountJuego(): void {
       } else inicio();
     });
 
-    const hud = createGameHud(vista, () => hablar(), () => { mezclador.pausar(true); menu.open(); }, textos(),
+    const hud = createGameHud(vista, () => hablar(), () => {
+      if (dialogo?.root.classList.contains("is-closing")) return;
+      mezclador.pausar(true);
+      menu.open();
+    }, textos(),
       (linea) => mezclador.voz.decir(linea));
     if (datos.id === "c2-ruta" || datos.id === "c2-sitio") {
       const mapa = crear("figure", "juego__mapa");
@@ -415,6 +419,7 @@ export function mountJuego(): void {
       if (dialogo) return;
       const estadoDialogoActual = estadoDialogo(datos, idioma, undefined, muestraNumeros(ajustes));
       const leerBotones = actual.capitulo === 0 && ajustes.readAloud;
+      const compactEffects = datos.id === "c1-modulo1" || datos.id === "c1-modulo2";
       let confirmando = false;
       dialogo = createCrewDialogue(estadoDialogoActual, async (id, evento) => {
         if (confirmando) return;
@@ -426,12 +431,15 @@ export function mountJuego(): void {
         if (!dialogo?.root.isConnected || juego !== actual) return;
         if (datos.id === "c2-satelite") mezclador.efecto("mapa");
         paso.sonidos.forEach((s) => mezclador.efecto(s));
+        if (compactEffects) await dialogo.close();
+        if (!dialogo.root.isConnected || juego !== actual) return;
         juego = paso.juego;
         mostrar(evento.detail === 0);
-      }, textos(), { initialPage, managesReplyAudio: leerBotones, onNextPage: clicDeDialogo,
+      }, textos(), { initialPage, managesReplyAudio: leerBotones, compactEffects, onNextPage: clicDeDialogo,
         onReplay: (linea) => { if (!confirmando) mezclador.voz.decir(linea, datos.hablante); } });
       dialogo.root.dataset.hablante = datos.hablante;
       if (!esMisionCultivo(mision)) hud.layer.classList.add("juego__hud-con-medidores");
+      if (compactEffects) hud.layer.classList.add("juego__hud-decision");
       hud.setMode("dialogue");
       hud.layer.append(dialogo.root);
       if (estado.lecturaEscudo) hud.layer.append(crear("p", "juego__fuente", `◈ ${vista.interaction.target}`));
