@@ -69,6 +69,7 @@
 }
 .ui-settings__row .ui-hud-tab__glyph { color: var(--ui-hud-panel-solid); }
 .ui-settings__row .ui-hud-tab__rule { display: none; }
+.ui-settings__read-aloud > .ui-hud-tab { white-space: normal; }
 .ui-settings__panel { min-block-size: calc(3 * var(--ui-hud-target) + 16px); align-content: center; }
 .ui-settings__back { align-self: flex-start; }
 .ui-settings .ui-pause__status-word { margin: 0; font-size: var(--ui-hud-text-pause-title); line-height: 1.4; }
@@ -106,7 +107,7 @@
   .ui-settings__slab { gap: 8px; padding-inline: 22px 19%; }
   .ui-settings__tabs { grid-template-columns: 1fr 1fr 1.32fr; }
   .ui-settings__row:has(.ui-hud-choice__options > :nth-child(3)) { grid-template-columns: minmax(0, 1fr); }
-  .ui-settings__row.ui-hud-choice:not(:has(.ui-hud-choice__options > :nth-child(3))) {
+  .ui-settings__row.ui-hud-choice:not(.ui-settings__read-aloud, :has(.ui-hud-choice__options > :nth-child(3))) {
     grid-template-columns: max-content minmax(0, 1fr);
   }
   .ui-settings__row > .ui-hud-tab { gap: 6px; font-size: var(--ui-hud-text-label); letter-spacing: 0.06em; }

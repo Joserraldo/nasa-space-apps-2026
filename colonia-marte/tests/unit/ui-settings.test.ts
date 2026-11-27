@@ -20,7 +20,7 @@ describe("settings state", () => {
   it("bounds volume steps without mutating the state", () => {
     expect(stepSetting(DEFAULT_SETTINGS, "voice", 1)).toEqual(DEFAULT_SETTINGS);
     expect(stepSetting(DEFAULT_SETTINGS, "music", -9)).toMatchObject({ music: 0 });
-    expect(stepSetting(DEFAULT_SETTINGS, "sound", 1)).toMatchObject({ sound: 4 });
+    expect(stepSetting(DEFAULT_SETTINGS, "sound", 1)).toMatchObject({ sound: 3 });
     expect(stepSetting(DEFAULT_SETTINGS, "voice", 1)).not.toBe(DEFAULT_SETTINGS);
   });
 
@@ -33,18 +33,27 @@ describe("settings state", () => {
 
   it("defaults absent, malformed, inaccessible and invalid stored fields independently", () => {
     const storage = memoryStorage();
+    expect(loadSettings(storage)).toMatchObject({ music: 2, voice: 4, sound: 2, readAloud: false });
     expect(loadSettings(storage)).toEqual(DEFAULT_SETTINGS);
     storage.setItem("colonia.settings.v1", "{broken");
     expect(loadSettings(storage)).toEqual(DEFAULT_SETTINGS);
-    storage.setItem("colonia.settings.v1", '{"music":99,"voice":0,"hardcore":"true"}');
+    storage.setItem("colonia.settings.v1", '{"music":99,"voice":0,"hardcore":"true","readAloud":"true"}');
     expect(loadSettings(storage)).toEqual({ ...DEFAULT_SETTINGS, voice: 0 });
     storage.getItem = () => { throw new Error("unavailable"); };
     expect(loadSettings(storage)).toEqual(DEFAULT_SETTINGS);
   });
 
+  it("preserves existing volumes and defaults the new preference without rewriting storage", () => {
+    const storage = memoryStorage();
+    const saved = '{"music":3,"voice":1,"sound":0,"language":"es"}';
+    storage.setItem("colonia.settings.v1", saved);
+    expect(loadSettings(storage)).toMatchObject({ music: 3, voice: 1, sound: 0, language: "es", readAloud: false });
+    expect(storage.getItem("colonia.settings.v1")).toBe(saved);
+  });
+
   it("round-trips preferences and resets only progress entries", () => {
     const storage = memoryStorage();
-    const state = setSetting(setSetting(DEFAULT_SETTINGS, "music", 1), "joystickSide", "right");
+    const state = setSetting({ ...DEFAULT_SETTINGS, music: 1, joystickSide: "right" }, "readAloud", true);
     storage.setItem("colonia.progress.c1", "a");
     saveSettings(storage, state);
     storage.setItem("colonia.progress.c2", "b");
@@ -53,6 +62,7 @@ describe("settings state", () => {
     expect(storage.length).toBe(2);
     expect(storage.getItem("colonia.progression")).toBe("keep");
     expect(loadSettings(storage)).toEqual(state);
+    expect(loadSettings(storage).readAloud).toBe(true);
   });
 
   it("uses hardcore only as an override", () => {
@@ -130,7 +140,7 @@ describe("settings controls", () => {
     }
   });
 
-  it("shows at most three rows, and voices every visible text in every tab and subview", () => {
+  it("keeps the opt-in voice text available in every tab and subview", () => {
     vi.useFakeTimers();
     try {
       const menu = createSettingsMenu(DEFAULT_SETTINGS);
@@ -167,10 +177,41 @@ describe("settings controls", () => {
       const licenses = [...source.matchAll(/CC-BY|CC0(?: 1\.0)?/g)].map(match => match[0]);
       for (const value of [...attributions, ...licenses]) expect(credits.textContent).toContain(value);
       expect(credits.querySelectorAll("a")).toHaveLength(4);
-      expect(panels.map(panel => panel.querySelectorAll(".ui-settings__row").length)).toEqual([3, 3, 4]);
+      expect(panels.map(panel => panel.querySelectorAll(".ui-settings__row").length)).toEqual([4, 3, 4]);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("only previews committed music and effects changes; tabs, choices, voice and close are quiet", () => {
+    const onPreview = vi.fn();
+    const onChange = vi.fn();
+    const menu = createSettingsMenu(DEFAULT_SETTINGS, { onPreview, onChange });
+    Object.assign(menu.dialog, {
+      open: true,
+      close() { fireDomEvent(menu.dialog, "close"); },
+    });
+    const [sound, play] = Array.from(menu.dialog.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    play.click();
+    const panels = menu.dialog.querySelectorAll('[role="tabpanel"]');
+    panels[1]!.querySelectorAll(".ui-hud-choice")[0]!.querySelectorAll("button")[1]!.click();
+    sound.click();
+    const [music, voice, effects] = Array.from(panels[0]!.querySelectorAll(".ui-hud-stepper"));
+    voice!.querySelector("button")!.click();
+    const readAloud = panels[0]!.querySelector(".ui-hud-choice")!;
+    expect(readAloud?.querySelector(".ui-hud-tab__label")?.textContent).toBe("Read buttons aloud");
+    const [off, on] = Array.from(readAloud.querySelectorAll("button"));
+    expect(off!.getAttribute("aria-pressed")).toBe("true");
+    on!.click();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ readAloud: true }));
+    expect(onPreview).not.toHaveBeenCalled();
+    const musicUp = music!.querySelectorAll("button")[1]!;
+    fireDomEvent(musicUp, "pointerdown");
+    expect(onPreview).not.toHaveBeenCalled();
+    musicUp.click();
+    effects!.querySelector("button")!.click();
+    menu.dialog.querySelector<HTMLButtonElement>(".ui-settings__back")!.click();
+    expect(onPreview.mock.calls).toEqual([["music"], ["sound"]]);
   });
 
   it("registers all new Settings kit components", () => {

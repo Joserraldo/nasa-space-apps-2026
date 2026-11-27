@@ -190,6 +190,33 @@ describe("UI v3 crew dialogue", () => {
     walk(dialogue.root).filter(el => el.classList?.contains("ui-hud-reply") && !el.classList.contains("ui-crew-dialogue__next"))[1].click();
     expect(chosen).toEqual(["soup"]);
   });
+
+  it("replays the current dialogue page and cuts the voice before advancing", async () => {
+    const { createCrewDialogue, TESS_DISPENSER_DIALOGUE } = await import("../../src/ui");
+    const heard: string[] = [];
+    const state = { ...TESS_DISPENSER_DIALOGUE, line: "First. Second. Third." };
+    const dialogue = createCrewDialogue(state, id => heard.push(id), undefined, {
+      onNextPage: () => heard.push(`advance ${dialogue.root.dataset.page}`),
+      onReplay: line => heard.push(line),
+    });
+    const replay = dialogue.root.querySelector<HTMLButtonElement>('button[aria-label="Hear the dialogue again"]')!;
+    replay.click();
+    dialogue.root.querySelector<HTMLButtonElement>(".ui-crew-dialogue__next")!.click();
+    replay.click();
+    expect(heard).toEqual(["First. Second.", "advance 1/2", "Third."]);
+  });
+
+  it("replays the current objective after an update", async () => {
+    const { createHudObjective } = await import("../../src/ui");
+    const { getUiStrings } = await import("../../src/ui/i18n");
+    const heard: string[] = [];
+    const objective = createHudObjective({ title: "First goal" }, getUiStrings("es"), line => heard.push(line));
+    const replay = objective.querySelector<HTMLButtonElement>('button[aria-label="Escuchar el objetivo otra vez"]')!;
+    replay.click();
+    objective.update({ title: "New goal", voiceLine: "Your goal: New goal." });
+    replay.click();
+    expect(heard).toEqual(["First goal", "Your goal: New goal."]);
+  });
 });
 
 describe("UI v3 dialogue content fitting", () => {

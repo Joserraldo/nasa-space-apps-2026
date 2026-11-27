@@ -12,7 +12,6 @@ import {
   aplicarAccion, aterrizar, avanzarTick, elegirDilema, elegirPlan, novedades, partidaDeMision,
   type GameState, type Mision,
 } from "./motor";
-import { NIVEL_BAJO } from "./adaptador";
 import type { SalaId } from "./salas";
 
 export type Fase = "intro" | "tarjeta" | "escena" | "resultado" | "terminado";
@@ -114,26 +113,15 @@ export function escenaActual(juego: Juego): Escena {
   return { ...escena, respuestas: posibles.length ? posibles : [salida] };
 }
 
-function sonidos(antes: GameState, despues: GameState, hace: Hecho, mision: Mision): Efecto[] {
-  const lista: Efecto[] = [];
-  const propios: Partial<Record<Hecho["tipo"], Efecto>> = {
-    aterrizar: "aceptada", modulo: "moduloInstalado", reparar: "moduloOperativo", dilema: "aceptada",
-    telemetria: "telemetriaEnviada", "elegir-plan": "confirmar", "aplicar-plan": "confirmar",
-  };
-  lista.push(propios[hace.tipo] ?? "boton");
-  if (antes === despues) return lista;
-  const n = novedades(antes, despues, mision);
-  if (n.termino === "exito") lista.push("telemetriaRecibida");
-  if (n.tormentaLlego) lista.push("alerta");
-  const bajos = (s: GameState) => Object.values(s.recursos).filter((v) => v <= NIVEL_BAJO).length;
-  if (bajos(despues) > bajos(antes)) lista.push("recursoBajo");
-  else if (n.malaSuerte.some((c) => c.descripcionKey !== "causa.tormenta")) lista.push("dano");
-  else if (n.efectosLlegaron.length) lista.push("beneficio");
-  return lista;
+function sonidoAlAvanzar(antes: Juego, despues: Juego, sinRecursos: boolean): Efecto {
+  if (novedades(antes.partida, despues.partida, misionDe(antes)).tormentaLlego) return "alerta";
+  const nuevoObjetivo = despues.fase === "escena" && vistaDe(despues).paso > vistaDe(antes).paso;
+  if (despues.partida.resultado === "exito" || (nuevoObjetivo && !sinRecursos)) return "confirmar";
+  return "clic";
 }
 
 export function responder(juego: Juego, respuestaId: string): Paso {
-  const nada: Paso = { juego, sonidos: ["rechazada"], rechazada: true };
+  const nada: Paso = { juego, sonidos: [], rechazada: true };
   if (juego.fase !== "escena") return nada;
   const respuesta = escenaActual(juego).respuestas.find((r) => r.id === respuestaId);
   if (!respuesta) return nada;
@@ -141,7 +129,7 @@ export function responder(juego: Juego, respuestaId: string): Paso {
   if (rechazada) return nada;
   const siguiente: Juego = { ...juego, partida, plan };
   const llego = partida.resultado !== "en_curso" ? { ...siguiente, fase: "resultado" as const } : entrar(siguiente, juego.escena + 1);
-  return { juego: llego, sonidos: sonidos(juego.partida, llego.partida, respuesta.hace, misionDe(juego)), rechazada: false };
+  return { juego: llego, sonidos: [sonidoAlAvanzar(juego, llego, respuesta.id === "sin-recursos")], rechazada: false };
 }
 
 /** Desde el resultado: al capítulo siguiente si se logró; si no, se repite con otra semilla. */

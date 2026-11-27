@@ -24,7 +24,9 @@ export interface GameHudState {
   interaction: Partial<UIHudInteractionParams>;
 }
 
-export function createGameHud(state: GameHudState, onUse: () => void = () => {}, onPause: () => void = () => {}, strings?: UIStrings) {
+export function createGameHud(
+  state: GameHudState, onUse: () => void = () => {}, onPause: () => void = () => {}, strings?: UIStrings, onReplayObjective?: (line: string) => void,
+) {
   const text = uiText(strings);
   const layer = document.createElement("div");
   layer.className = "ui-game-hud";
@@ -38,7 +40,7 @@ export function createGameHud(state: GameHudState, onUse: () => void = () => {},
   };
   const interaction = createHudInteraction(state.interaction);
   const minimap = createHudMinimap(state.minimap, strings);
-  const objective = createHudObjective(state.objective, strings);
+  const objective = createHudObjective(state.objective, strings, onReplayObjective);
   const status = createHudStatus(state.status, strings);
   const zone = createHudZone(state.zone, strings);
   interaction.button.addEventListener("click", onUse);

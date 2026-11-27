@@ -1,5 +1,5 @@
 import {
-  createHudAction, createHudFrame, createHudGlyph, createHudHex, createHudMeter, createHudReticle, createHudRing,
+  createHudAction, createHudFrame, createHudGlyph, createHudHex, createHudMeter, createHudReplay, createHudReticle, createHudRing,
   createHudTab, hudFrameContent, updateVoiceText, voiceText, type UIHudGlyph,
 } from "../atoms/hud-atoms";
 import type { UIRegistry } from "../registry";
@@ -12,7 +12,7 @@ export function parseHudObjectiveParams(input: unknown): UIHudObjectiveParams {
   const title = pickString(rec.title, "Get lunch for the crew", "title");
   return { title, step: pickString(rec.step, "Step 1 of 3", "step"), voiceLine: pickString(rec.voiceLine, title, "voiceLine") };
 }
-export function createHudObjective(params: Partial<UIHudObjectiveParams> = {}, strings?: UIStrings) {
+export function createHudObjective(params: Partial<UIHudObjectiveParams> = {}, strings?: UIStrings, onReplay?: (line: string) => void) {
   let current = params;
   const parsed = parseHudObjectiveParams(current);
   const frame = createHudFrame({ corner: "top-left", double: true, accentEdge: true });
@@ -26,6 +26,7 @@ export function createHudObjective(params: Partial<UIHudObjectiveParams> = {}, s
   title.setAttribute("aria-live", "polite");
   step.setAttribute("aria-live", "polite");
   body.append(title, step);
+  if (onReplay) body.append(createHudReplay(uiText(strings)("componente.hud.repetirObjetivo"), () => onReplay(title.dataset.voiceLine!)));
   hudFrameContent(frame).append(createHudTab({ label, glyph: "objective" }), body);
   return Object.assign(frame, {
     update(next: Partial<UIHudObjectiveParams>) {

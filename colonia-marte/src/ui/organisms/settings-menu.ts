@@ -20,7 +20,7 @@ export function isSettingsTab(value: string | null): value is SettingsTab {
 
 export interface SettingsCallbacks {
   onChange?: (state: SettingsState) => void;
-  onPreview?: (channel: "voice") => void;
+  onPreview?: (channel: Exclude<VolumeKey, "voice">) => void;
   onResetProgress?: () => void;
   onBack?: () => void;
 }
@@ -113,7 +113,7 @@ export function createSettingsMenu(initial: SettingsState, callbacks: SettingsCa
     sound.panel.append(stepper.root);
   }
 
-  function choice<K extends "difficulty" | "bigText" | "joystickSide" | "hardcore" | "language">(
+  function choice<K extends "difficulty" | "bigText" | "joystickSide" | "hardcore" | "language" | "readAloud">(
     key: K, label: string, glyph: UIHudGlyph,
     options: readonly [HudChoiceOption<SettingsState[K]>, HudChoiceOption<SettingsState[K]>, HudChoiceOption<SettingsState[K]>?],
   ) {
@@ -123,6 +123,10 @@ export function createSettingsMenu(initial: SettingsState, callbacks: SettingsCa
     updates.push((next, previous) => { if (next[key] !== previous[key]) control.setValue(next[key]); });
     return control.root;
   }
+
+  const readAloud = choice("readAloud", label("leerBotones"), "voice", onOff);
+  readAloud.classList.add("ui-settings__read-aloud");
+  sound.panel.append(readAloud);
 
   play.panel.append(
     choice("difficulty", label("reto"), "objective", [
@@ -227,7 +231,7 @@ export function createSettingsMenu(initial: SettingsState, callbacks: SettingsCa
     const next = stepSetting(state, key, delta);
     if (next[key] === state[key]) return;
     change(next);
-    if (key === "voice") callbacks.onPreview?.("voice");
+    if (key !== "voice") callbacks.onPreview?.(key);
   }
 
   function close(): void {

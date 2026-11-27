@@ -1,4 +1,4 @@
-import { createHudFrame, createHudGlyph, hudFrameContent, voiceText, type UIHudGlyph } from "../atoms/hud-atoms";
+import { createHudFrame, createHudGlyph, createHudReplay, hudFrameContent, voiceText, type UIHudGlyph } from "../atoms/hud-atoms";
 import type { UIRegistry } from "../registry";
 import { asRecord, pickEnum, pickString } from "../types";
 
@@ -37,6 +37,10 @@ export interface CrewDialogueState {
   voiceLine: string;
   replies: { id: string; label: string; glyph: UIHudReplyParams["glyph"]; voiceLine: string }[];
 }
+interface CrewDialogueAudio {
+  onNextPage?: () => void;
+  onReplay?: (line: string) => void;
+}
 
 /**
  * Split a line into pages a 7-10 year old can read at a glance (R1): whole sentences only, at most two
@@ -57,7 +61,7 @@ export function paginateLine(text: string, maxChars = 96): string[] {
 
 import { uiText, type UIStrings } from "../i18n";
 
-export function createCrewDialogue(state: CrewDialogueState, onReply: (id: string) => void = () => {}, strings?: UIStrings) {
+export function createCrewDialogue(state: CrewDialogueState, onReply: (id: string) => void = () => {}, strings?: UIStrings, audio: CrewDialogueAudio = {}) {
   const text = uiText(strings);
   const root = document.createElement("section");
   root.className = "ui-crew-dialogue";
@@ -95,9 +99,13 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
   const pages = paginateLine(state.line);
   const line = voiceText("p", "ui-crew-dialogue__line", "", pages[0]);
   line.setAttribute("aria-live", "polite");
+  if (audio.onReplay) {
+    const replay = createHudReplay(text("componente.dialogo.repetir"), () => audio.onReplay?.(line.dataset.voiceLine!));
+    head.append(replay);
+  }
   const renderPage = (index: number) => {
     line.replaceChildren();
-    line.dataset.voiceLine = pages[index];
+    line.dataset.voiceLine = pages.length === 1 ? state.voiceLine || pages[index] : pages[index];
     for (const sentence of pages[index].match(/[^.!?]+[.!?]+["')]*|[^.!?]+$/g) ?? [pages[index]]) {
       const span = document.createElement("span");
       span.className = "ui-crew-dialogue__sentence";
@@ -137,7 +145,12 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
     [...dots.children].forEach((dot, i) => { if (i <= index) dot.classList.add("is-on"); else dot.classList.remove("is-on"); });
     root.dataset.page = `${index + 1}/${pages.length}`;
   };
-  next.addEventListener("click", () => { showPage(Math.min(current + 1, pages.length - 1)); focusFirst(); });
+  next.addEventListener("click", () => {
+    if (current >= pages.length - 1) return;
+    audio.onNextPage?.();
+    showPage(current + 1);
+    focusFirst();
+  });
   showPage(0);
 
   body.append(head, line, pager, replies);

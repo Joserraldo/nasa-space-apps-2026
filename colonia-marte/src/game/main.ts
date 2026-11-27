@@ -59,7 +59,7 @@ export function mountJuego(): void {
   document.getElementById("app")!.replaceChildren(raiz);
 
   const mezclador = crearMezclador(ajustes);
-  conectarVoz(raiz, mezclador.voz);
+  conectarVoz(raiz, mezclador.voz, () => ajustes.readAloud);
   const desbloquear = () => mezclador.desbloquear();
   raiz.addEventListener("pointerdown", desbloquear, { capture: true });
   raiz.addEventListener("keydown", desbloquear, { capture: true });
@@ -87,9 +87,10 @@ export function mountJuego(): void {
         saveSettings(almacen, nuevos);
         aplicarAjustes();
       },
-      onPreview: () => mezclador.voz.decir(t("juego.voz.prueba")),
+      onPreview: (canal) => mezclador.probar(canal),
       onResetProgress: () => { resetProgress(almacen); juego = null; },
       onBack: () => {
+        mezclador.detenerPrueba();
         const cambio = ajustes.language !== idiomaAntes;
         idiomaAntes = ajustes.language;
         alCerrar(cambio);
@@ -109,7 +110,7 @@ export function mountJuego(): void {
   function boton(texto: string, icono: "play" | "next" | "back" | "home" | "shield" | "gear", alTocar: () => void): HTMLButtonElement {
     const b = createHudReply({ label: texto, glyph: icono, voiceLine: texto });
     b.classList.add("juego__boton");
-    b.addEventListener("click", () => { mezclador.efecto("boton"); alTocar(); });
+    b.addEventListener("click", alTocar);
     return b;
   }
 
@@ -151,14 +152,13 @@ export function mountJuego(): void {
       if (cambioIdioma || Boolean(cargar(almacen)) !== Boolean(guardada)) inicio();
     });
     const portada = createMainMenu(guardada ? capituloDe(guardada) : undefined, {
-      onContinue: () => { mezclador.efecto("boton"); juego = guardada; mostrar(); },
+      onContinue: () => { juego = guardada; mostrar(); },
       onNewGame: () => {
-        mezclador.efecto("boton");
         borrar(almacen);
         juego = nuevoJuego(ajustes);
         void conCarga([...new Set(intro.tomas.map((x) => x.escenario))], verIntro);
       },
-      onSettings: () => { mezclador.efecto("boton"); ajustesMenu.open(); },
+      onSettings: () => ajustesMenu.open(),
     }, textos());
     capa.append(portada.dialog, ajustesMenu.dialog);
     portada.dialog.showModal();
@@ -194,7 +194,10 @@ export function mountJuego(): void {
     const lugar = crear("div", "juego__abajo");
     const fuente = crear("p", "juego__fuente");
     fuente.hidden = true;
-    const saltar = boton(t("intro.saltar"), "next", () => { player.seek(intro.decisionEn); });
+    const saltar = boton(t("intro.saltar"), "next", () => {
+      mezclador.voz.callar();
+      player.seek(intro.decisionEn);
+    });
     saltar.classList.add("juego__saltar");
     capa.append(fuente, saltar, lugar);
     let toma = "";
@@ -210,7 +213,7 @@ export function mountJuego(): void {
       if (ahora.toma.id !== toma) {
         toma = ahora.toma.id;
         mezclador.musica(ahora.toma.musica);
-        mezclador.efecto(ahora.toma.efecto);
+        if (ahora.toma.efecto === "alerta") mezclador.efecto("alerta");
         velo.className = ahora.toma.efecto === "alerta" ? "juego__velo juego__velo--alerta" : "juego__velo";
         fuente.hidden = !ahora.toma.fuente;
         if (ahora.toma.fuente) fuente.textContent = `${t(ahora.toma.fuente.aviso)} ${t(ahora.toma.fuente.clave)}`;
@@ -237,17 +240,25 @@ export function mountJuego(): void {
     });
 
     function elegir(plan: Plan): void {
-      mezclador.efecto("confirmar");
+      clicDeDialogo();
       juego = decidirEnIntro(juego!, plan);
       guardar(almacen, juego);
       const lineas = [...intro.despues[plan], ...intro.despues.cierre];
       const ver = (i: number) => {
         const l = lineas[i];
         if (!l) { mostrar(); return; }
-        lugar.replaceChildren(subtitulo(l.hablante, l.linea), boton(t("juego.accion.seguir"), "next", () => ver(i + 1)));
+        lugar.replaceChildren(subtitulo(l.hablante, l.linea), boton(t("juego.accion.seguir"), "next", () => {
+          clicDeDialogo();
+          ver(i + 1);
+        }));
       };
       ver(0);
     }
+  }
+
+  function clicDeDialogo(): void {
+    mezclador.voz.callar();
+    mezclador.efecto("clic");
   }
 
   function tarjeta(): void {
@@ -263,6 +274,7 @@ export function mountJuego(): void {
     texto.dataset.voiceLine = datos.voiceLine;
     texto.dataset.leer = "";
     panel.append(texto, boton(datos.accion.label, datos.tipo === "fallo" ? "back" : "next", () => {
+      mezclador.voz.callar();
       juego = datos.tipo === "inicio" ? empezarCapitulo(actual) : continuar(actual, ajustes);
       mostrar();
     }));
@@ -298,7 +310,8 @@ export function mountJuego(): void {
       if (juego && !irAlMenu) mostrar(); else inicio();
     });
 
-    const hud = createGameHud(vista, () => hablar(), () => { mezclador.pausar(true); menu.open(); }, textos());
+    const hud = createGameHud(vista, () => hablar(), () => { mezclador.pausar(true); menu.open(); }, textos(),
+      (linea) => mezclador.voz.decir(linea));
     capa.append(hud.layer, menu.dialog, ajustesMenu.dialog);
     // Los diálogos nativos van junto al HUD y se quitan al cambiar de pantalla.
     salir = () => { menu.dialog.remove(); ajustesMenu.dialog.remove(); };
@@ -308,15 +321,15 @@ export function mountJuego(): void {
       if (hud.layer.querySelector(".ui-crew-dialogue")) return;
       const dialogo = createCrewDialogue(estadoDialogo(datos, idioma), (id) => {
         const paso = responder(juego!, id);
-        paso.sonidos.forEach((s) => mezclador.efecto(s));
         if (paso.rechazada) return;
+        mezclador.voz.callar();
+        paso.sonidos.forEach((s) => mezclador.efecto(s));
         juego = paso.juego;
         mostrar();
-      }, textos());
+      }, textos(), { onNextPage: clicDeDialogo, onReplay: (linea) => mezclador.voz.decir(linea, datos.hablante) });
       dialogo.root.dataset.hablante = datos.hablante;
       hud.setMode("dialogue");
       hud.layer.append(dialogo.root);
-      if (datos.hablante === "iris" && datos.id.endsWith("-iris")) mezclador.efecto("irisDanada");
       if (datos.fuente) {
         const nota = crear("p", "juego__fuente", `${t("juego.noEnVivo")}: ${t(datos.fuente)}`);
         hud.layer.append(nota);

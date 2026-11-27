@@ -104,13 +104,14 @@ export function lineaDeVoz(destino: { closest(selector: string): { getAttribute(
 }
 
 /**
- * Lee lo que toca el niño y, solas, las líneas nuevas de los diálogos y subtítulos.
+ * Lee las líneas nuevas de diálogos y subtítulos; la lectura al tocar es opcional.
  * Devuelve la función que quita los escuchas.
  */
-export function conectarVoz(raiz: HTMLElement, voz: Voz): () => void {
+export function conectarVoz(raiz: HTMLElement, voz: Voz, leerBotones: () => boolean = () => false): () => void {
   const SOLAS = ".ui-crew-dialogue__line, [data-leer]";
   const dichas = new WeakMap<Element, string>();
   const tocar = (evento: Event) => {
+    if (!leerBotones()) return;
     const texto = lineaDeVoz(evento.target as Element | null);
     if (texto) voz.decir(texto);
   };

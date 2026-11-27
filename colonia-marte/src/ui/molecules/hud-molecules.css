@@ -1,6 +1,13 @@
 /* HUD molecules (UI v3). */
 .ui-hud-objective { width: min(400px, 34vw); }
 .ui-hud-objective__body { padding: 12px 24px 18px; }
+.ui-hud-objective__body:has(.ui-hud-replay) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: center;
+}
+.ui-hud-objective__body > .ui-hud-replay { grid-column: 2; grid-row: 1 / span 2; }
 .ui-hud-objective__title { margin: 0; font: 600 var(--ui-hud-text-title)/1.25 var(--ui-hud-font-body); }
 .ui-hud-objective__step { margin: 6px 0 0; font: 600 var(--ui-hud-text-label)/1 var(--ui-hud-font-display);
   letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-hud-ink-dim); }

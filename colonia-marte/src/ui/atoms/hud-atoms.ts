@@ -71,6 +71,18 @@ export function createHudGlyph(name: UIHudGlyph, className = "ui-hud-glyph") {
   });
 }
 
+export function createHudReplay(label: string, onClick: () => void): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "ui-hud-replay";
+  button.setAttribute("aria-label", label);
+  const glyph = createHudGlyph("sound");
+  glyph.setAttribute("aria-hidden", "true");
+  button.append(glyph);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
 // --- Frame ----------------------------------------------------------------------------------
 export const FRAME_CORNERS = ["top-left", "top-right", "bottom-right", "octagon", "none"] as const;
 export interface UIHudFrameParams {

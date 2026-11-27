@@ -5,6 +5,23 @@
   stroke-linecap: round; stroke-linejoin: round;
 }
 
+.ui-hud-replay {
+  display: grid;
+  place-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 1px solid var(--ui-hud-line);
+  border-radius: 4px;
+  background: var(--ui-hud-panel-solid);
+  color: var(--ui-hud-accent);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.ui-hud-replay .ui-hud-glyph { inline-size: 22px; block-size: 22px; }
+.ui-hud-replay:hover { border-color: currentColor; }
+.ui-hud-replay:focus-visible { outline: 2px solid var(--ui-hud-accent); outline-offset: 2px; }
+
 /* Frame: stroke layer + fill layer, both clipped to the same chamfered polygon (inset by the stroke). */
 .ui-hud-frame { --c: var(--ui-hud-chamfer); --s: var(--ui-hud-stroke); position: absolute; isolation: isolate; color: var(--ui-hud-ink); }
 .ui-hud-frame--top-left { --shape: polygon(var(--c) 0, 100% 0, 100% 100%, 0 100%, 0 var(--c)); }

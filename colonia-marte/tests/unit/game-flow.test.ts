@@ -78,11 +78,26 @@ describe("flujo del juego", () => {
     expect(responder(a, "escudo").juego.plan).toBe("escudo");
   });
 
-  it("una respuesta que no existe no cambia nada", () => {
+  it("una respuesta que no existe no cambia nada ni suena", () => {
     const juego = empezarCapitulo(decidirEnIntro(nuevoJuego(DEFAULT_SETTINGS), "refugio"));
     const paso = responder(juego, "no-existe");
-    expect(paso).toMatchObject({ rechazada: true, sonidos: ["rechazada"] });
+    expect(paso).toMatchObject({ rechazada: true, sonidos: [] });
     expect(paso.juego).toBe(juego);
+  });
+
+  it("distingue diálogo, objetivo cumplido y llegada de la tormenta en C1", () => {
+    let juego = empezarCapitulo(decidirEnIntro(nuevoJuego(DEFAULT_SETTINGS), "refugio"));
+    const sonidosPorEscena = new Map<string, string[]>();
+    while (juego.fase === "escena") {
+      const escena = escenaActual(juego);
+      const paso = responder(juego, escena.respuestas[0]!.id);
+      sonidosPorEscena.set(escena.id, paso.sonidos);
+      juego = paso.juego;
+    }
+    expect(sonidosPorEscena.get("c1-modulo1")).toEqual(["clic"]);
+    expect(sonidosPorEscena.get("c1-zona")).toEqual(["confirmar"]);
+    expect(sonidosPorEscena.get("c1-modulo2")).toEqual(["alerta"]);
+    expect([...sonidosPorEscena.values()].flat().every(s => ["clic", "confirmar", "alerta"].includes(s))).toBe(true);
   });
 
   it("el adaptador pinta cada escena de una partida completa", () => {
