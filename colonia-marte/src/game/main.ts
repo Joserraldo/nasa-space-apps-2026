@@ -5,8 +5,6 @@
 import "./juego.css";
 import { crearMezclador } from "../audio/mezclador";
 import { conectarVoz } from "../audio/voz";
-import { SequencePlayer } from "../camera/player";
-import { startLoop } from "../core/loop";
 import { isChapterId, type ChapterId } from "../ui/content/chapters";
 import { createCrewDialogue, createHudReply } from "../ui/organisms/crew-dialogue";
 import { createGameHud } from "../ui/organisms/game-hud";
@@ -22,7 +20,8 @@ import {
 import { borrar, cargar, guardar } from "./guardado";
 import { hablante, type HablanteId } from "./hablantes";
 import { idiomaDe, textosDeComponentes, traducir } from "./i18n";
-import { cargarIntro, momento, type EscenarioId } from "./intro";
+import { cargarIntro, type EscenarioId } from "./intro";
+import { crearReproductorIntro, iniciarIntro } from "./intro-reproductor";
 import { SALAS } from "./salas";
 
 function almacenSeguro(): Storage {
@@ -104,6 +103,7 @@ export function mountJuego(): void {
     salir = () => {};
     mezclador.voz.callar();
     velo.className = "juego__velo";
+    velo.style.opacity = "";
     capa.replaceChildren();
   }
 
@@ -114,31 +114,26 @@ export function mountJuego(): void {
     return b;
   }
 
-  async function preparar(ids: readonly EscenarioId[]): Promise<void> {
-    for (const id of ids) {
-      // Un respiro para que la pantalla de carga se pinte antes del trabajo pesado.
-      await new Promise((listo) => setTimeout(listo, 30));
-      await escenario.preparar(id);
-    }
+  function panelDeAviso(texto: string): HTMLElement {
+    const panel = crear("div", "juego__panel");
+    panel.setAttribute("role", "status");
+    panel.append(crear("p", "juego__texto", texto));
+    return panel;
   }
 
   function aviso(texto: string): void {
     limpiar();
-    const panel = crear("div", "juego__panel");
-    panel.setAttribute("role", "status");
-    panel.append(crear("p", "juego__texto", texto));
-    capa.append(panel);
+    capa.append(panelDeAviso(texto));
   }
 
-  async function conCarga(ids: readonly EscenarioId[], despues: () => void): Promise<void> {
+  async function conCarga(id: EscenarioId, despues: () => void): Promise<void> {
     aviso(t("juego.cargando"));
     try {
-      await preparar(ids);
+      // Deja pintar el aviso antes de preparar una escena nueva.
+      await new Promise((listo) => setTimeout(listo, 30));
+      await escenario.preparar(id);
       despues();
-    } catch (error) {
-      console.error(error);
-      aviso(t("juego.error"));
-    }
+    } catch (error) { errorDeCarga(error); }
   }
 
   function inicio(): void {
@@ -156,7 +151,9 @@ export function mountJuego(): void {
       onNewGame: () => {
         borrar(almacen);
         juego = nuevoJuego(ajustes);
-        void conCarga([...new Set(intro.tomas.map((x) => x.escenario))], verIntro);
+        const primera = intro.tomas[0]!.escenario;
+        if (!escenario.estaListo(primera)) aviso(t("juego.cargando"));
+        void iniciarIntro(intro, escenario, verIntro).catch(errorDeCarga);
       },
       onSettings: () => ajustesMenu.open(),
     }, textos());
@@ -188,25 +185,48 @@ export function mountJuego(): void {
 
   function verIntro(): void {
     limpiar();
-    const player = new SequencePlayer(intro.secuencia);
-    player.paused = false;
     const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const player = crearReproductorIntro(intro, escenario.estaListo, sinMovimiento);
     const lugar = crear("div", "juego__abajo");
     const fuente = crear("p", "juego__fuente");
     fuente.hidden = true;
     const saltar = boton(t("intro.saltar"), "next", () => {
       mezclador.voz.callar();
-      player.seek(intro.decisionEn);
+      saltoPedido = true;
+      player.saltar();
     });
     saltar.classList.add("juego__saltar");
     capa.append(fuente, saltar, lugar);
     let toma = "";
     let linea = "";
     let preguntado = false;
+    let saltoPedido = false;
+    let espera: EscenarioId | null = null;
+    let esperaDesde = 0;
+    let primerCuadro = true;
+    let activa = true;
+    const avisoSalto = panelDeAviso(t("juego.cargando"));
     mezclador.abrirIntro();
-    salir = startLoop(raiz, (dt) => {
-      const cuadro = player.update(dt, sinMovimiento);
-      const ahora = momento(intro, player.elapsed);
+    const detener = escenario.antesDePintar((dt) => {
+      const avance = player.avanzar(primerCuadro ? 0 : dt);
+      primerCuadro = false;
+      if ("esperando" in avance) {
+        velo.style.opacity = "0";
+        if (saltoPedido && !avisoSalto.isConnected) capa.append(avisoSalto);
+        if (espera !== avance.esperando) {
+          medirEspera();
+          espera = avance.esperando;
+          esperaDesde = performance.now();
+          void escenario.preparar(espera).catch((error) => {
+            if (activa && espera === avance.esperando) errorDeCarga(error);
+          });
+        }
+        return;
+      }
+      medirEspera();
+      espera = null;
+      if (avisoSalto.isConnected) avisoSalto.remove();
+      const { cuadro, ahora } = avance;
       escenario.mostrar(ahora.toma.escenario, ahora.toma.plano.environment);
       escenario.encuadrar(cuadro);
       velo.style.opacity = String(cuadro.opacity);
@@ -238,6 +258,11 @@ export function mountJuego(): void {
         lugar.append(opciones);
       }
     });
+    salir = () => { activa = false; detener(); };
+
+    function medirEspera(): void {
+      if (espera !== null) performance.measure(`intro:espera:${espera}`, { start: esperaDesde });
+    }
 
     function elegir(plan: Plan): void {
       clicDeDialogo();
@@ -254,6 +279,11 @@ export function mountJuego(): void {
       };
       ver(0);
     }
+  }
+
+  function errorDeCarga(error: unknown): void {
+    console.error(error);
+    aviso(t("juego.error"));
   }
 
   function clicDeDialogo(): void {
@@ -357,11 +387,10 @@ export function mountJuego(): void {
       else if (actual.fase === "escena") escena();
       else terminado();
     };
-    void escenario.preparar(escenarioId).then(pintar).catch(() => aviso(t("juego.error")));
-    if (!preparados.has(escenarioId)) { preparados.add(escenarioId); aviso(t("juego.cargando")); }
+    if (escenario.estaListo(escenarioId)) pintar();
+    else void conCarga(escenarioId, pintar);
   }
-  const preparados = new Set<EscenarioId>();
 
   aplicarAjustes();
-  void conCarga(["space"], inicio);
+  void conCarga("space", inicio);
 }

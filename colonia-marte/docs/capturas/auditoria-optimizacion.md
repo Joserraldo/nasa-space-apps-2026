@@ -213,3 +213,66 @@ Git: `git commit` fue rechazado por el entorno no interactivo (`permission.rejec
 - La corrida de perfil es diagnóstica, no una comparación de tiempos antes/después por pieza, material o shader. No se probaron el horneado offline, el worker, la precarga de C2 ni las conversiones de imágenes.
 - Una repetición posterior no alcanzó la condición de estabilización de FPS de la sonda (`page.waitForFunction: Timeout 60000ms exceeded`), después de haber pasado la marca del primer plano. Se conservó lo completado y se repitieron el par faltante y las corridas emuladas con un límite temporal para el muestreo. Los criterios de latencia no cambiaron.
 - No se comparó cobertura instrumentada: `@vitest/coverage-v8` no está instalado. La suite funcional sí pasó.
+
+## Intro without waiting
+
+Base: `e323196` · Rama: `feat/ui-audio-ninos`.
+
+### VERIFIED
+
+La intro solo espera la escena de la primera toma, `space`, que la portada ya tiene preparada. La cola prepara `nw-15 → nw-16 → nw-17` una por vez y comparte el trabajo pendiente con la reproducción y C1. Si falta una sala, el reloj de la intro se detiene y la toma anterior sigue visible; al estar lista, se aplican cámara, subtítulo y voz en el orden habitual. **Saltar** conserva la toma visible y muestra el aviso de carga existente cuando la sala de la decisión todavía no está disponible.
+
+**Cómo se midió.** Build de producción servido por `vite preview` en `127.0.0.1:5197`, una página visible de Chromium 159.0.8154.6 (ANGLE/Intel/D3D11), locale `es-ES`, viewport 1280 × 800, red y CPU locales. Tres pares por build: navegación nueva con caché HTTP vaciada por CDP (fría), seguida por otra navegación sin vaciarla (caliente). La caché de escenas en memoria se reconstruyó en cada navegación. La latencia va desde el clic real hasta el primer cuadro WebGL de la intro con **Saltar** visible y el velo por debajo del 96 % de opacidad. Los FPS se estiman con los cuadros con draw calls en los cinco segundos posteriores; no son una medición del tiempo de GPU. Se cuentan tareas largas de Chromium (≥50 ms) desde el clic hasta la decisión, incluida la carga inicial. Las esperas por toma se miden por separado de la preparación de la sala.
+
+| Métrica | Caché | Base `e323196` — corridas 1 / 2 / 3 | Cambio — corridas 1 / 2 / 3 |
+|---|---|---:|---:|
+| Nueva partida → primer cuadro, ms | Fría | 12 442 / 16 484 / 15 799 | 318 / 56 / 38 |
+| Nueva partida → primer cuadro, ms | Caliente | 15 977 / 16 012 / 15 825 | 29 / 38 / 39 |
+| FPS de `space`, primeros 5 s | Fría | 239,6 / 239,7 / 240,1 | 204,0 / 179,2 / 212,7 |
+| FPS de `space`, primeros 5 s | Caliente | 239,8 / 240,0 / 239,6 | 135,4 / 215,0 / 214,0 |
+| Tareas largas desde el clic hasta la decisión | Fría | 6 / 4 / 4 | 20 / 19 / 18 |
+| Tareas largas desde el clic hasta la decisión | Caliente | 4 / 4 / 4 | 18 / 18 / 17 |
+| Mayor tarea larga, ms | Fría | 4 292 / 5 976 / 5 507 | 315 / 148 / 105 |
+| Mayor tarea larga, ms | Caliente | 5 769 / 5 864 / 5 657 | 114 / 118 / 129 |
+
+La mediana bajó de **15 799 a 56 ms** en frío (rango 12 442–16 484 → 38–318 ms) y de **15 977 a 38 ms** en caliente (15 825–16 012 → 29–39 ms). Las seis corridas quedaron por debajo de 1,5 s. El trabajo ahora coincide con la reproducción: bajan los FPS del espacio y sube el número de tareas largas, pero desaparecen las tareas de varios segundos. Después del primer cuadro, la mayor tarea fue de 194 ms (184 ms en la base). La mayor separación observada entre dos cuadros WebGL pasó de 123 a 559 ms.
+
+| Espera de una toma tras aparecer la intro, ms | Fría — corridas 1 / 2 / 3 | Caliente — corridas 1 / 2 / 3 |
+|---|---:|---:|
+| `nw-15` (puente) | 0 / 1 649 / 243 | 0 / 492 / 678 |
+| `nw-16` (Iris) | 0 / 0 / 177 | 0 / 43 / 322 |
+| `nw-17` (decisión) | 0 / 0 / 0 | 0 / 0 / 0 |
+
+En la base no hubo esperas entre tomas porque las tres salas bloqueaban el arranque. Con el cambio, en cuatro de seis corridas alguna toma esperó. En todas las esperas registradas se siguió dibujando la toma anterior con el velo transparente y sin publicar el subtítulo de la siguiente. Los intervalos de preparación confirmaron el orden sin solapamiento en las seis corridas (`nw-15`: 4,92–7,65 s; `nw-16`: 4,84–6,39 s; `nw-17`: 3,65–6,02 s).
+
+- **Saltar temprano:** una corrida adicional esperó **18,10 s** por la decisión con «Preparando la nave…» sobre la escena de espacio. Se registraron 3 738 cuadros WebGL con contenido y sin velo durante la espera; al terminar apareció solo la línea de la decisión. Se pudo elegir el refugio y entrar a C1.
+- **Narración en español:** en los seis recorridos de cada build, las diez grabaciones coincidieron con el subtítulo activo, en orden. El inicio de la fuente Web Audio ocurrió 5–15 ms después del subtítulo en la base y 6–60 ms con el cambio. En ningún recorrido hubo errores de página.
+- **Cambio de capítulo:** un recorrido adicional frío y uno caliente, desde la intro hasta el primer cuadro de C2, pasaron en el build final con una sola página visible y sin errores de página.
+
+**Por qué la prioridad importa.** En un build intermedio, `scheduler.yield()` permitió dibujar cuadros pero sus continuaciones con prioridad por defecto postergaron la entrega de las respuestas de voz hasta el fin de los tres horneados. El primer archivo llegó 11,7 s después de su subtítulo y ya se había cancelado; el segundo empezó 5,3 s tarde. El build final usa `scheduler.postTask` con prioridad `background` para que los tramos que ceden el hilo hereden esa prioridad.
+
+| Archivos en `colonia-marte/` | Qué cambió |
+|---|---|
+| `src/game/main.ts`, `src/game/intro-reproductor.ts` | Arranque, espera por toma y salto a la decisión. |
+| `src/game/escenario3d.ts`, `src/game/preparacion.ts` | Cola serial, reutilización de escenas listas y pendientes; cámara y contenido se actualizan antes de dibujar. |
+| `src/catalog/layout.ts`, `src/core/work-slices.ts` | Preparación por tramos de trabajo; `scheduler.yield()` en una tarea con prioridad de segundo plano, o un temporizador cuando esas API no están disponibles. |
+| `src/core/bake-vertex-ao.ts`, `tools/bake-room-ao.ts` | Mismos pasos de horneado en las rutas síncrona y cooperativa; puntos de cesión entre piezas, materiales y grupos de vértices. |
+| `tests/unit/game-intro.test.ts`, `tests/unit/vertex-ao.test.ts` | Arranque con `space`, orden y deduplicación, espera/reanudación, salto y paridad exacta de geometría, índices y colores en la sala de prueba. |
+
+| Directorio | Comando | Resultado |
+|---|---|---|
+| `colonia-marte/` | `npx tsc --noEmit` | Salida 0 |
+| `colonia-marte/` | `npx vitest run` | 292 pruebas, 48 archivos (288 en la base) |
+| `colonia-marte/` | `npm run build` | Salida 0, 428 módulos; se mantiene el aviso de un chunk >500 kB |
+| Raíz | `npm run typecheck` | Salida 0 |
+| Raíz | `npm test` | 1228 pruebas, 170 archivos, incluida la semilla dorada; avisos de Vite CJS, SQLite experimental y Three.js |
+
+Se cerraron las páginas y los procesos propios de Chromium y Vite. El puerto 5197 quedó sin listeners.
+
+**Git:** el entorno no interactivo rechazó `git commit` (`permission.rejected`); HEAD sigue en `e323196`. El cambio, las pruebas y este informe quedaron preparados en el índice para `perf(intro): prepara las salas en segundo plano`. Sin push.
+
+### NOT VERIFIED
+
+- No se midieron dispositivos escolares, móviles ni un navegador sin `scheduler.yield()`. El temporizador alternativo permite ceder el hilo, pero su rendimiento no se comparó con Chromium.
+- No se validó el sonido por escucha física ni se comparó píxel a píxel cada toma. La comprobación de sincronía usa el subtítulo activo y el inicio real de la fuente Web Audio asociada a la grabación.
+- No se comparó cobertura instrumentada: `@vitest/coverage-v8` no está instalado.

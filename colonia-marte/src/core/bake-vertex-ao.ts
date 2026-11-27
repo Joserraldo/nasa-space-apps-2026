@@ -2,6 +2,7 @@ import {
   BufferGeometry, DoubleSide, Float32BufferAttribute, Ray, Vector3,
 } from "three";
 import { MeshBVH } from "three-mesh-bvh";
+import { finishSteps } from "./work-slices";
 
 export interface AOOptions {
   samples?: number;
@@ -26,6 +27,10 @@ function settings(input: AOOptions) {
 
 /** Two independent content hashes include vertex order, normals, indices and bake settings. */
 export function aoCacheKey(surface: BufferGeometry, occluder: BufferGeometry, input: AOOptions = {}): string {
+  return finishSteps(aoCacheKeySteps(surface, occluder, input));
+}
+
+function* aoCacheKeySteps(surface: BufferGeometry, occluder: BufferGeometry, input: AOOptions) {
   let a = 2166136261, b = 5381;
   const add = (text: string) => {
     for (let i = 0; i < text.length; i++) {
@@ -38,8 +43,10 @@ export function aoCacheKey(surface: BufferGeometry, occluder: BufferGeometry, in
     for (const name of ["position", "normal"]) {
       const attribute = geometry.getAttribute(name);
       add(JSON.stringify(attribute ? Array.from(attribute.array) : null));
+      yield;
     }
     add(JSON.stringify(geometry.index ? Array.from(geometry.index.array) : null));
+    yield;
   }
   return `${VERSION}-${(a >>> 0).toString(16)}-${(b >>> 0).toString(16)}`;
 }
@@ -67,11 +74,17 @@ export function restoreAOCache(json: string): AOCache {
 export function bakeVertexAO(
   surface: BufferGeometry, input: AOOptions = {}, cache: AOCache = new Map(), occluder = surface,
 ) {
+  return finishSteps(bakeVertexAOSteps(surface, input, cache, occluder));
+}
+
+export function* bakeVertexAOSteps(
+  surface: BufferGeometry, input: AOOptions, cache: AOCache, occluder: BufferGeometry,
+) {
   const start = performance.now();
   const options = settings(input);
   const position = surface.getAttribute("position"), normal = surface.getAttribute("normal");
   if (!position || !normal || position.count !== normal.count) throw new Error("AO requires positions and normals");
-  const key = aoCacheKey(surface, occluder, options);
+  const key = yield* aoCacheKeySteps(surface, occluder, options);
   let entry = cache.get(key);
   const cacheHit = !!entry && entry.visibility.length === position.count;
   if (!cacheHit) {
@@ -79,6 +92,7 @@ export function bakeVertexAO(
     const collider = occluder.clone();
     collider.clearGroups();
     const tree = new MeshBVH(collider);
+    yield;
     const visibility: number[] = [];
     const n = new Vector3(), tangent = new Vector3(), bitangent = new Vector3();
     const point = new Vector3(), direction = new Vector3(), ray = new Ray();
@@ -100,6 +114,7 @@ export function bakeVertexAO(
         if (tree.raycastFirst(ray, DoubleSide, options.bias, options.radius)) blocked++;
       }
       visibility.push(1 - options.strength * blocked / options.samples);
+      if (vertex % 32 === 31) yield;
     }
     collider.dispose();
     entry = { key, visibility };

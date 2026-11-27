@@ -9,11 +9,12 @@ import nw14 from "../../data/layouts/rooms/nw-14.json";
 import nw15 from "../../data/layouts/rooms/nw-15.json";
 import nw16 from "../../data/layouts/rooms/nw-16.json";
 import nw17 from "../../data/layouts/rooms/nw-17.json";
-import { bakeRoomAO } from "../../tools/bake-room-ao";
+import { bakeRoomAOSteps } from "../../tools/bake-room-ao";
 import type { CameraFrame } from "../camera/player";
-import { buildRoomFromLayout, parseRoomLayout } from "../catalog/layout";
+import { buildRoomSteps, parseRoomLayout } from "../catalog/layout";
 import { startLoop } from "../core/loop";
 import { createRendering } from "../core/rendering";
+import { finishInSlices } from "../core/work-slices";
 import { applyEnvironment } from "../environment/apply";
 import demURL from "../../data/terrain/jezero-elevation.bin?url";
 import { decodeJezeroDEM } from "../environment/dem";
@@ -30,6 +31,7 @@ import { applyExteriorLightingCalibration } from "../scenes/exterior-pilot";
 import { applyInteriorCalibration } from "../scenes/room-viewer";
 import { createSpaceShot, SPACE_DURATION } from "../scenes/space-shot";
 import type { EscenarioId } from "./intro";
+import { prepararEnOrden } from "./preparacion";
 
 /** `colonia` es la completa (intro); `colonia-c2`, la base recién llegada del capítulo 2. */
 const COLONIAS = { colonia, "colonia-c2": coloniaC2 } as const;
@@ -40,8 +42,10 @@ const SALAS_3D: Record<Exclude<EscenarioId, "space" | keyof typeof COLONIAS>, un
 const MUESTRAS_AO = 16;
 
 export interface Escenario3d {
-  /** Arma el escenario por adelantado (tarda: se hace en la pantalla de carga). */
+  estaListo(id: EscenarioId): boolean;
+  /** Comparte la preparación con la precarga de la intro. */
   preparar(id: EscenarioId): Promise<void>;
+  antesDePintar(frame: (dt: number) => void): () => void;
   /** El escenario ya debe estar preparado. */
   mostrar(id: EscenarioId, ambiente: string): void;
   /** Cámara fija del escenario para las escenas de los capítulos. */
@@ -64,6 +68,8 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
     camara?: { posicion: Vector3; objetivo: Vector3; fov: number };
   }
   const listos = new Map<EscenarioId, Listo>();
+  const preparacion = prepararEnOrden(armar, (id) => listos.has(id));
+  let actualizarCuadro: ((dt: number) => void) | undefined;
   let actual: { id: EscenarioId; ambiente: string } | null = null;
   let segundosEnEspacio = 0;
 
@@ -92,8 +98,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
     };
   }
 
-  async function preparar(id: EscenarioId): Promise<void> {
-    if (listos.has(id)) return;
+  async function armar(id: EscenarioId): Promise<void> {
     if (id === "colonia" || id === "colonia-c2") { listos.set(id, await prepararColonia(id)); return; }
     const grupo = new Group();
     if (id === "space") {
@@ -113,15 +118,17 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
       listos.set(id, { grupo, espacio, camara });
       return;
     }
+    const inicio = performance.now();
     const plano = parseRoomLayout(SALAS_3D[id], registry);
-    const sala = buildRoomFromLayout(plano, registry);
-    const horneada = bakeRoomAO(sala.staticGroup, { samples: MUESTRAS_AO, radius: 0.95, strength: 0.92 });
+    const sala = await finishInSlices(buildRoomSteps(plano, registry));
+    const horneada = await finishInSlices(bakeRoomAOSteps(sala.staticGroup, { samples: MUESTRAS_AO, radius: 0.95, strength: 0.92 }));
     sala.staticGroup.traverse((nodo) => { if (nodo instanceof Mesh) nodo.geometry.dispose(); });
     const cielo = new Mesh(new SphereGeometry(90, 24, 16), materials.M_sky);
     cielo.position.y = -16;
     grupo.add(cielo, horneada.group, sala.lightsGroup);
     const v = plano.views[0]!;
     listos.set(id, { grupo, camara: { posicion: new Vector3(...v.position), objetivo: new Vector3(...v.target), fov: v.fov } });
+    performance.measure(`escenario:preparar:${id}`, { start: inicio });
   }
 
   function mostrar(id: EscenarioId, ambiente: string): void {
@@ -167,6 +174,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
   }
 
   const detener = startLoop(contenedor, (dt) => {
+    actualizarCuadro?.(dt);
     if (!actual) return;
     const { espacio, exterior } = listos.get(actual.id)!;
     if (exterior) {
@@ -183,7 +191,11 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
   });
 
   return {
-    preparar,
+    ...preparacion,
+    antesDePintar(frame) {
+      actualizarCuadro = frame;
+      return () => { if (actualizarCuadro === frame) actualizarCuadro = undefined; };
+    },
     mostrar,
     vista(id) {
       const v = listos.get(id)?.camara;

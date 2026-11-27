@@ -2,6 +2,7 @@ import {
   Box3, Group, MathUtils, PointLight, Vector3,
   type Object3D, type PerspectiveCamera,
 } from "three";
+import { finishSteps } from "../core/work-slices";
 import { inventoryIds } from "../kit/inventory";
 import type { PieceRegistry } from "../kit/registry";
 
@@ -223,6 +224,10 @@ export function parseRoomLayout(input: unknown, registry?: PieceRegistry): RoomL
 
 /** Instantiate all static room pieces and point lights from a validated RoomLayout. */
 export function buildRoomFromLayout(layout: RoomLayout, registry: PieceRegistry) {
+  return finishSteps(buildRoomSteps(layout, registry));
+}
+
+export function* buildRoomSteps(layout: RoomLayout, registry: PieceRegistry) {
   const staticGroup = new Group();
   staticGroup.name = `room_${layout.id}`;
   const lightsGroup = new Group();
@@ -233,7 +238,7 @@ export function buildRoomFromLayout(layout: RoomLayout, registry: PieceRegistry)
   const depth = rows * M;
   let pieceCount = 0;
 
-  const buildSlabLayer = (layer: RoomSlabLayer, y: number) => {
+  function* buildSlabLayer(layer: RoomSlabLayer, y: number) {
     const covered = new Set<string>();
     for (const ov of layer.overrides ?? []) {
       const [cx, cz] = ov.cell;
@@ -246,6 +251,7 @@ export function buildRoomFromLayout(layout: RoomLayout, registry: PieceRegistry)
       if (ov.rot) obj.rotation.y = MathUtils.degToRad(ov.rot);
       staticGroup.add(obj);
       pieceCount += 1;
+      yield;
     }
     for (let cx = 0; cx < cols; cx++) {
       for (let cz = 0; cz < rows; cz++) {
@@ -254,16 +260,17 @@ export function buildRoomFromLayout(layout: RoomLayout, registry: PieceRegistry)
         obj.position.set(cx * M, y, cz * M);
         staticGroup.add(obj);
         pieceCount += 1;
+        yield;
       }
     }
-  };
+  }
 
-  buildSlabLayer(layout.floor, -0.2);
-  buildSlabLayer(layout.ceiling, layout.clearHeight);
+  yield* buildSlabLayer(layout.floor, -0.2);
+  yield* buildSlabLayer(layout.ceiling, layout.clearHeight);
 
   for (const side of ["north", "south", "west", "east"] as const) {
-    layout.walls[side].forEach((slot, index) => {
-      if (!slot || slot === "skip") return;
+    for (const [index, slot] of layout.walls[side].entries()) {
+      if (!slot || slot === "skip") continue;
       const obj = registry.build(slot.id, slot.params ?? {});
       if (side === "north") obj.position.set(index * M, 0, 0);
       else if (side === "south") { obj.position.set((index + 1) * M, 0, depth); obj.rotation.y = Math.PI; }
@@ -271,7 +278,8 @@ export function buildRoomFromLayout(layout: RoomLayout, registry: PieceRegistry)
       else { obj.position.set(width, 0, index * M); obj.rotation.y = -Math.PI / 2; }
       staticGroup.add(obj);
       pieceCount += 1;
-    });
+      yield;
+    }
   }
 
   for (const item of layout.pieces) {
@@ -280,12 +288,14 @@ export function buildRoomFromLayout(layout: RoomLayout, registry: PieceRegistry)
     if (item.rot) obj.rotation.y = MathUtils.degToRad(item.rot);
     staticGroup.add(obj);
     pieceCount += 1;
+    yield;
   }
 
   for (const spec of layout.lights) {
     const light = new PointLight(spec.color, spec.intensity, spec.distance, spec.decay ?? 2);
     light.position.fromArray(spec.position);
     lightsGroup.add(light);
+    yield;
   }
 
   return { staticGroup, lightsGroup, pieceCount };
