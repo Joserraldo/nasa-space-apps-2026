@@ -25,15 +25,12 @@
 .ui-hud-replay:focus-visible { outline: 2px solid var(--ui-hud-accent); outline-offset: 2px; }
 
 /* Frame: stroke layer + fill layer, both clipped to the same chamfered polygon (inset by the stroke). */
-.ui-hud-frame--octagon, .ui-hud-pause {
-  --ui-hud-octagon: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)),
-    calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
-}
 .ui-hud-frame { --c: var(--ui-hud-chamfer); --s: var(--ui-hud-stroke); position: absolute; isolation: isolate; color: var(--ui-hud-ink); }
 .ui-hud-frame--top-left { --shape: polygon(var(--c) 0, 100% 0, 100% 100%, 0 100%, 0 var(--c)); }
 .ui-hud-frame--top-right { --shape: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%); }
 .ui-hud-frame--bottom-right { --shape: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%); }
-.ui-hud-frame--octagon { --shape: var(--ui-hud-octagon); }
+.ui-hud-frame--octagon { --shape: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)),
+  calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); }
 .ui-hud-frame--none { --shape: inset(0); }
 .ui-hud-frame__stroke, .ui-hud-frame__fill, .ui-hud-frame__inset { position: absolute; pointer-events: none; }
 .ui-hud-frame__stroke { inset: 0; background: var(--ui-hud-line); clip-path: var(--shape); z-index: -3; }

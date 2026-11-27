@@ -392,25 +392,10 @@ export function mountJuego(): void {
       menu.open();
     }, textos(),
       (linea) => mezclador.voz.decir(linea));
-    if (datos.id === "c2-sitio") hud.layer.classList.add("juego__hud-elige-sitio");
-    const mapa = datos.id === "c2-ruta" || datos.id === "c2-sitio" ? crearMapaJezero(t) : undefined;
-    const mapaDialogo = mapa ? crear("dialog", "juego__mapa-dialogo") : undefined;
-    const abrirMapa = mapa && mapaDialogo ? boton(t("c2.mapa.abrir"), "map", () => {
-      mapaDialogo.prepend(mapa);
-      mapaDialogo.showModal();
-    }) : undefined;
-    if (mapa && mapaDialogo && abrirMapa) {
-      abrirMapa.classList.add("juego__mapa-abrir");
-      abrirMapa.setAttribute("aria-haspopup", "dialog");
-      mapaDialogo.setAttribute("aria-label", t("c2.mapa.titulo"));
-      mapaDialogo.append(boton(t("c2.mapa.cerrar"), "back", () => mapaDialogo.close()));
-      mapaDialogo.addEventListener("close", () => hud.layer.append(mapa));
-      hud.layer.append(mapa);
-    }
+    if (datos.id === "c2-ruta" || datos.id === "c2-sitio") hud.layer.append(crearMapaJezero(t));
     capa.append(hud.layer, menu.dialog, ajustesMenu.dialog, mapaDePausa);
-    if (mapaDialogo) capa.append(mapaDialogo);
     // Los diálogos nativos van junto al HUD y se quitan al cambiar de pantalla.
-    salir = () => { menu.dialog.remove(); ajustesMenu.dialog.remove(); mapaDePausa.remove(); mapaDialogo?.remove(); };
+    salir = () => { menu.dialog.remove(); ajustesMenu.dialog.remove(); mapaDePausa.remove(); };
     requestAnimationFrame(() => {
       hud.placeInteraction({ x: hud.layer.clientWidth / 2, y: hud.layer.clientHeight / 2 });
       if (foco && hud.layer.isConnected) hud.focusInteraction();
@@ -440,7 +425,6 @@ export function mountJuego(): void {
       }, textos(), { initialPage, managesReplyAudio: leerBotones, compactEffects, onNextPage: clicDeDialogo,
         laterLabel: compactEffects ? t("juego.compara.despues") : undefined,
         source: datos.id.startsWith("c2-") && datos.fuente ? t("c2.nasa.tarjeta") : undefined,
-        supplementaryAction: abrirMapa,
         onReplay: (linea) => { if (!confirmando) mezclador.voz.decir(linea, datos.hablante); } });
       dialogo.root.dataset.hablante = datos.hablante;
       if (!esMisionCultivo(mision)) hud.layer.classList.add("juego__hud-con-medidores");

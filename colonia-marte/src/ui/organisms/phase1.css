@@ -36,42 +36,40 @@ body.menu-preview .preview-column > footer { display: none; }
   }
 }
 
-.ui-main-menu .ui-pause__item {
-  inline-size: 100%;
-  min-inline-size: var(--ui-hud-target);
-  text-align: start;
-  line-height: 1.4;
-}
+.ui-main-menu .ui-pause__item { line-height: 1.4; min-inline-size: var(--ui-hud-target); }
 .ui-main-menu__title { line-height: 1.4; }
 .ui-main-menu__lines { display: grid; justify-items: start; }
-.ui-main-menu :is(.ui-pause__list, .ui-main-menu__language) { inline-size: min(440px, 100%); }
 .ui-main-menu .ui-pause__list li { --step: 0; }
 .ui-main-menu .ui-pause__list li:nth-child(2) { --step: 1; }
 .ui-main-menu .ui-pause__list li:nth-child(3) { --step: 2; }
 .ui-main-menu__language {
-  display: grid;
+  display: inline-grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-block-start: 12px;
-  border: 1px solid #6f91a0;
-  background: #d6e7ed;
+  align-items: stretch;
+  align-self: flex-start;
+  margin-block-start: clamp(12px, 3vh, 26px);
+  border: 1px solid #365564;
+  background: #0d202b;
+  padding: 3px;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
 .ui-main-menu__language-option {
-  min-inline-size: 48px;
+  min-inline-size: max(64px, var(--ui-hud-target));
   min-block-size: max(48px, calc(var(--ui-menu-row-height) - 2px));
-  padding-inline: 8px;
+  padding-inline: 16px;
   border: 0;
   background: transparent;
-  color: #102630;
+  color: #e0edf1;
   font: 700 var(--ui-hud-text-label)/1.4 var(--ui-hud-font-display);
   cursor: pointer;
 }
-.ui-main-menu__language-option + .ui-main-menu__language-option { border-inline-start: 1px solid #6f91a0; }
+.ui-main-menu__language-option + .ui-main-menu__language-option { border-inline-start: 1px solid #537382; }
 @media (hover: hover) and (pointer: fine) {
-  .ui-main-menu__language-option:hover { background: #bedae5; }
+  .ui-main-menu__language-option:hover { text-decoration: underline; }
 }
 .ui-main-menu__language-option[aria-pressed="true"] {
-  background: #102630;
-  color: #b5edfa;
+  background: #b5edfa;
+  color: #102630;
 }
 .ui-main-menu__language-option:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 .ui-main-menu__subtitle {

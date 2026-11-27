@@ -36,10 +36,10 @@ María Paula aprobó la ronda 1 en PC e iPad el 27 de noviembre de 2026. La [gal
 | --- | --- | --- | --- |
 | A · Fichas crípticas de efectos | [Tess, ronda 1](ronda-1/despues-es-1280x800.png) | [PC](ronda-2/c1-es-1280x800.png) · [iPad](ronda-2/c1-es-1024x768.png) · [celular](ronda-2/c1-es-375x812.png) | Hecho: iconos de 18 px, palabras con signo, ámbar para pérdidas, cian para ganancias y una fila «Después:» sin reloj. |
 | B · HUD vertical saturado | [Tess, ronda 1](ronda-1/despues-es-375x812.png) | [Tess](ronda-2/c1-es-375x812.png) · [Pausa → Mapa](ronda-2/pausa-mapa-es-375x812.png) | Hecho: Iris con cuatro barras, objetivo compacto con altavoz, escena visible y diálogo limitado a 55% de la altura. |
-| 3 · Enlace NASA sobre la escena | Enlace flotante previo; sin captura equivalente archivada. | [PC](ronda-2b/c2-en-1280x800.png) · [celular](ronda-2b/c2-es-375x812.png) (ronda 2b) | Hecho: tarjeta sin enlace en el diálogo de C2; Mars Trek y RadLab están en Créditos. |
+| 3 · Enlace NASA sobre la escena | Enlace flotante previo; sin captura equivalente archivada. | [PC](ronda-2/c2-en-1280x800.png) · [celular](ronda-2/c2-es-375x812.png) | Hecho: tarjeta sin enlace en el diálogo de C2; Mars Trek y RadLab están en Créditos. |
 | 7 · Intro lenta y poco clara al tocar | [Intro anterior](../ui-fase2/en-1280x800-intro.png) | [PC](ronda-2/intro-en-1280x800.png) · [celular](ronda-2/intro-es-375x812.png) | Hecho: texto inmediato, avance al tocar y avance automático después de la voz. Fundido con desenfoque de 300 ms y zoom suave. |
-| 8 · Selector de idioma sin integrar | [Menú anterior](../ui-revertir-portada/en-1280x800-menu.png) | Capturas reemplazadas en ronda 2b. | Devuelto a ronda 2b: requería integrar mejor el ancho y eliminar el subrayado. |
-| 9 · Mapa de Jezero poco legible | [Esquema previo documentado](../historia-informe.md); sin captura equivalente archivada. | Capturas reemplazadas en ronda 2b. | Devuelto a ronda 2b: faltaban cuadrícula, tarjetas de sitio y punto central ámbar. |
+| 8 · Selector de idioma sin integrar | [Menú anterior](../ui-revertir-portada/en-1280x800-menu.png) | [PC](ronda-2/menu-en-1280x800.png) · [celular](ronda-2/menu-es-375x812.png) | Hecho: EN y ES comparten un control segmentado dentro de la placa. |
+| 9 · Mapa de Jezero poco legible | [Esquema previo documentado](../historia-informe.md); sin captura equivalente archivada. | [PC](ronda-2/c2-en-1280x800.png) · [celular](ronda-2/c2-es-375x812.png) | Hecho: placa con título, ruta ramificada, tres destinos rotulados y aviso de mapa esquemático. |
 
 ### VERIFIED
 
@@ -55,26 +55,3 @@ María Paula aprobó la ronda 1 en PC e iPad el 27 de noviembre de 2026. La [gal
 - Visto bueno visual de María Paula para la ronda 2, comprensión de la interfaz con niñas y niños, móviles físicos, otros navegadores, tecnología asistiva real y rendimiento en dispositivo.
 - **Accesibilidad:** Axe reportó `label-content-name-mismatch` en las seis vistas de C1. Después de cerrar Chromium se quitó el `aria-label` redundante de las tarjetas con fichas, conservando el título visible y la descripción accesible; la regresión pasó en Vitest. Falta repetir Axe sobre esa versión. La auditoría también registró `focus does not exit the page` en C1 EN a 375×812 y contraste de 4,04:1 en el nombre de Control de Misión (mínimo 4,5:1) en ambos idiomas a 375×812. Quedaron hallazgos moderados de regiones semánticas (`landmark-banner-is-top-level`, `region`).
 - La temporización de la voz se midió en PC. En iPad y celular se verificó el avance al tocar, sin medir el intervalo desde el final de la grabación.
-
-## Ronda 2b
-
-La [galería](ronda-2b/README.md) compara las 18 vistas de `/play` con sus referencias. Las 12 capturas de C2 y del menú de la ronda 2 se reemplazaron; las originales siguen en el commit `8be089f`.
-
-| Defecto | Antes | Después | Estado |
-| --- | --- | --- | --- |
-| C · Mapa de Jezero | Ronda 2: destinos como texto suelto, sin cuadrícula ni punto central etiquetado. | [PC](ronda-2b/c2-es-1280x800.png) · [iPad](ronda-2b/c2-es-1024x768.png) · [celular](ronda-2b/c2-es-375x812.png) | Panel de doble línea, título con icono, subtítulo, cuadrícula y tres tarjetas conectadas al punto ámbar. «Candidato» corresponde al estado de los tres sitios en el mapa. |
-| D · Forma de pausa inconsistente | [Pausa de C1](ronda-2/c1-es-375x812.png); C2 usaba un hexágono distinto. | [C1](ronda-2b/c1-es-375x812.png) · [C2](ronda-2b/c2-es-375x812.png) | Cara achaflanada compartida, con superficie táctil rectangular. |
-| E · Selector EN \| ES desintegrado | Ronda 2: grupo estrecho con subrayado al pasar el puntero. | [PC](ronda-2b/menu-es-1280x800.png) · [celular](ronda-2b/menu-en-375x812.png) | Segmentos a la anchura del menú, selección rellena y sin subrayado. |
-| F · Contraste, Axe y salida con Tab | Nombre de Control de Misión a 4,04:1 en celular; Axe y Tab pendientes de repetir. | [C2](ronda-2b/c2-es-375x812.png) · [C1](ronda-2b/c1-en-375x812.png) | Mediciones y recorrido en las seis combinaciones de idioma y tamaño. |
-
-### VERIFIED
-
-- **Visual:** 18 capturas en una sola pestaña de Chromium, en EN y ES a 1280×800, 1024×768 y 375×812. El mapa de la ruta no tapa el HUD ni el diálogo; el hueco entre mapa y diálogo es de 18 a 157 px según la vista. Los tres nombres de sitio y el subtítulo miden al menos 16 px; el subtítulo ocupa una línea.
-- **Controles:** en C1 y C2, Pausa usa el mismo contorno a cada tamaño. EN y ES cambiaron el idioma de `/play`, con segmentos del mismo ancho total que la primera opción del menú y de al menos 139×54 px, sin subrayado ni al pasar el puntero. En la ruta de C2 a 375×667, Enter abrió el mapa, Escape lo cerró y el foco volvió al botón que lo abrió; la escena 3D siguió visible alrededor del panel.
-- **Accesibilidad:** el mínimo entre las seis mediciones del nombre de Control de Misión fue **8,53:1**, con la comprobación de contraste de `tools/audit-ui.mjs` y umbral de 4,5:1. Axe en C1 registró **0 hallazgos graves o críticos**; persistieron `region` y, en escritorio, `landmark-banner-is-top-level` de nivel moderado. Tab salió de la última respuesta de C1, pasó por el navegador y volvió a los controles de la página en las seis vistas.
-- **Suite:** en `colonia-marte/`, `npx tsc --noEmit`, `npm run build` y `npx vitest run --maxWorkers 2` (344 pruebas); el primer `npx vitest run` agotó los 5000 ms en `catalog-layout.test.ts` y `station-architecture.test.ts` con las comprobaciones en paralelo. En la raíz, `npm run typecheck` y `npm test` (1233 pruebas). Vite mantiene el aviso del paquete compartido de 678 kB. Impeccable señaló la cuadrícula, que aquí pertenece al mapa y está pedida por la referencia.
-
-### NOT VERIFIED
-
-- **Paso de elección de sitio en C2:** la prueba adicional en español a 375×812 detectó que el mapa en línea ocupaba 50 px del diálogo con las tres opciones. Se activó en ese paso el mismo panel a demanda ya verificado en la ruta compacta. Falta comprobar ese paso con la corrección aplicada en Chromium; el proceso de la única pestaña terminó tras las capturas.
-- Visto bueno visual de María Paula, navegadores distintos de Chromium, móviles físicos y tecnología asistiva real. La auditoría completa abre otras páginas; se ejecutaron Axe, contraste y recorrido Tab en la pestaña única.

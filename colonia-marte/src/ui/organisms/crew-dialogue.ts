@@ -55,7 +55,6 @@ interface CrewDialogueOptions {
   compactEffects?: boolean;
   laterLabel?: string;
   source?: string;
-  supplementaryAction?: HTMLButtonElement;
 }
 
 /**
@@ -218,7 +217,6 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
     source.prepend(createHudGlyph("info"));
     body.append(source);
   }
-  if (options.supplementaryAction) body.append(options.supplementaryAction);
   body.append(pager, response);
   hudFrameContent(panel).append(portrait, body);
   root.append(panel);

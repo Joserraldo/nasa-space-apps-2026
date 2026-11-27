@@ -8,25 +8,17 @@
 .ui-game-hud__slot--bottom-left { bottom: var(--ui-hud-margin); left: var(--ui-hud-margin); }
 .ui-game-hud__slot--bottom-right { bottom: var(--ui-hud-margin); right: var(--ui-hud-margin); }
 .ui-game-hud__slot--top-centre { top: var(--ui-hud-margin); left: 50%; translate: -50% 0; }
-/* The same chamfered face on every deck; the full button is the hit area. */
-.ui-hud-pause {
-  --c: 10px;
-  --pause-fill: #10212c;
-  pointer-events: auto; position: relative; isolation: isolate;
-  display: grid; place-items: center; width: 76px; height: var(--ui-hud-target);
-  border: 0; cursor: pointer; color: var(--ui-hud-ink); background: transparent;
-}
-.ui-hud-pause::before, .ui-hud-pause::after {
-  content: ""; position: absolute; pointer-events: none; clip-path: var(--ui-hud-octagon);
-}
-.ui-hud-pause::before { inset: 0; z-index: -2; background: #6f91a0; }
-.ui-hud-pause::after { inset: 1.5px; z-index: -1; background: var(--pause-fill); }
+/* Pause: 64px hex-ended button, the only control on the top edge. */
+.ui-hud-pause { pointer-events: auto; display: grid; place-items: center; width: 76px; height: var(--ui-hud-target);
+  border: 0; cursor: pointer; color: var(--ui-hud-ink); background: var(--ui-hud-panel);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  box-shadow: inset 0 0 0 1.5px var(--ui-hud-line); transition: background-color 0.15s ease-out; }
 .ui-hud-pause__glyph { width: 26px; height: 26px; }
 .ui-hud-pause__glyph svg { stroke-width: 2.6; }
 @media (hover: hover) and (pointer: fine) {
-  .ui-hud-pause:hover { --pause-fill: var(--ui-hud-accent); color: var(--ui-hud-panel-solid); }
+  .ui-hud-pause:hover { background: var(--ui-hud-accent); color: var(--ui-hud-panel-solid); }
 }
-.ui-hud-pause:focus-visible { outline: 3px solid var(--ui-hud-accent); outline-offset: 2px; }
+.ui-hud-pause:focus-visible { outline: 3px solid var(--ui-hud-accent); outline-offset: -4px; }
 
 /* Molecules are absolutely positioned frames by default; inside slots they flow. */
 .ui-game-hud__slot > .ui-hud-frame { position: relative; }
