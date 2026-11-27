@@ -74,3 +74,25 @@ María Paula: «on the phone it looks odd, but go on». Before the round 2 point
 - The 3D scene has to be visible between the HUD and the dialogue.
 
 Then go on with round 2 (points 3, 7, 8 and 9). Captures in `docs/capturas/ui-pulido/ronda-2/` at 1280×800, 1024×768 and 375×812, in EN and ES, beside the references. **Pause** at the end with the report. Same rules: one browser, two attempts per fix, no inline CSS, and don't edit `restricciones-visuales.md`.
+
+## Round 2b (María Paula returned round 2, commit 8be089f, on 2026-11-27)
+
+Keep everything else from round 2 as it is (chips, phone layout, NASA card, intro). Fix only these, comparing each capture side by side with its reference:
+
+**C. Jezero map (defect 9, not met).** Today it's a small card with ellipses and three loose labels. Follow `docs/referencias-ui/map-colony.png`:
+- A panel with the layered outline and inner line, a clear title with the map icon and a one-line subtitle.
+- A subtle grid inside the map area.
+- Each landing site as a **node card**: icon, short name and a status tag (as «ACTIVE» / «CULTIVO» in the reference).
+- Lines connecting the nodes to a marked central point with its label in the amber accent.
+- Readable at ≥ 16 px. On the phone it must not cover the HUD or the dialogue: if it doesn't fit, it opens from the dialogue button as a panel, and the scene stays visible.
+
+**D. Pause button.** One single shape at every screen and size (C1 and C2 differ today: rounded square vs hexagon). Use the chamfered style of the HUD panels.
+
+**E. EN | ES switch (defect 8).** Today it's small, detached from the slab and the active option is underlined like a link. Make it a segmented control in the style of the references' segmented navigation: same width rhythm as the menu options, integrated into the slab, active segment filled, **no underline**, touch target ≥ 48 px.
+
+**F. Accessibility left open in round 2.**
+- «Mission Control» name in the dialogue at ≥ 4.5:1 on every size.
+- Re-run Axe on C1 after the native-name change and confirm 0 serious.
+- Confirm the Tab focus exit, or record it as NOT VERIFIED with evidence.
+
+Captures in a **new folder** `docs/capturas/ui-pulido/ronda-2b/`: C1, C2 with the map open, and the menu, at 1280×800, 1024×768 and 375×812, in EN and ES, each beside its reference. Then delete the superseded `ronda-2/c2-*` and `ronda-2/menu-*` captures and update `ronda-2/README.md` and `informe.md`. **Pause** at the end. Same rules: one browser on 5201, closed at the end; two attempts per fix; no inline CSS; don't edit `restricciones-visuales.md`; no push.
