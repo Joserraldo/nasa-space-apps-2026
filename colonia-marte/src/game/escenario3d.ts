@@ -10,7 +10,6 @@ import nw15 from "../../data/layouts/rooms/nw-15.json";
 import nw16 from "../../data/layouts/rooms/nw-16.json";
 import nw17 from "../../data/layouts/rooms/nw-17.json";
 import { bakeRoomAOSteps } from "../../tools/bake-room-ao";
-import type { CameraFrame } from "../camera/player";
 import { buildRoomSteps, parseRoomLayout } from "../catalog/layout";
 import { startLoop } from "../core/loop";
 import { createRendering } from "../core/rendering";
@@ -45,22 +44,20 @@ export interface Escenario3d {
   estaListo(id: EscenarioId): boolean;
   /** Comparte la preparación con la precarga de la intro. */
   preparar(id: EscenarioId): Promise<void>;
-  antesDePintar(frame: (dt: number) => void): () => void;
   /** El escenario ya debe estar preparado. */
   mostrar(id: EscenarioId, ambiente: string): void;
   /** Cámara fija del escenario para las escenas de los capítulos. */
   vista(id: EscenarioId): void;
-  /** Coloca la cámara en un cuadro del reproductor de tomas. */
-  encuadrar(frame: CameraFrame): void;
+  ocultar(): void;
+  alPrimerCuadro(callback: () => void): void;
   dispose(): void;
 }
 
 export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
-  const rendering = createRendering(contenedor);
-  const { renderer, scene, camera, composer, stats } = rendering;
-  stats.dom.hidden = true;
-  getScreens();
-  const registry = createProductionRegistry();
+  let rendering: ReturnType<typeof createRendering> | undefined;
+  let registry: ReturnType<typeof createProductionRegistry> | undefined;
+  let detener: (() => void) | undefined;
+  let primerCuadro: (() => void) | undefined;
   interface Listo {
     grupo: Group;
     espacio?: ReturnType<typeof createSpaceShot>;
@@ -69,12 +66,11 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
   }
   const listos = new Map<EscenarioId, Listo>();
   const preparacion = prepararEnOrden(armar, (id) => listos.has(id));
-  let actualizarCuadro: ((dt: number) => void) | undefined;
   let actual: { id: EscenarioId; ambiente: string } | null = null;
   let segundosEnEspacio = 0;
 
   /** La colonia en Jezero, armada como en /exterior-pilot pero sin su panel de revisión. */
-  async function prepararColonia(id: keyof typeof COLONIAS): Promise<Listo> {
+  async function prepararColonia(id: keyof typeof COLONIAS, registry: ReturnType<typeof createProductionRegistry>): Promise<Listo> {
     const plano = composeColonyLayout(parseColonyLayout(COLONIAS[id], registry), registry);
     const respuesta = await fetch(demURL);
     if (!respuesta.ok) throw new Error(`terreno: ${respuesta.status}`);
@@ -93,16 +89,20 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
     const y = v.eyeHeight === undefined ? v.position[1] : terrainHeight(v.position[0], v.position[2], opciones) + v.eyeHeight;
     return {
       grupo,
-      exterior: { cielo, actualizar: () => base.updateLods(camera), ambiente: plano.environment },
+      exterior: { cielo, actualizar: () => base.updateLods(rendering!.camera), ambiente: plano.environment },
       camara: { posicion: new Vector3(v.position[0], y, v.position[2]), objetivo: new Vector3(...v.target), fov: v.fov },
     };
   }
 
   async function armar(id: EscenarioId): Promise<void> {
-    if (id === "colonia" || id === "colonia-c2") { listos.set(id, await prepararColonia(id)); return; }
+    if (!registry) {
+      getScreens();
+      registry = createProductionRegistry();
+    }
+    if (id === "colonia" || id === "colonia-c2") { listos.set(id, await prepararColonia(id, registry)); return; }
     const grupo = new Group();
     if (id === "space") {
-      const espacio = createSpaceShot(registry, camera.aspect);
+      const espacio = createSpaceShot(registry, contenedor.clientWidth / Math.max(1, contenedor.clientHeight));
       const borde = new DirectionalLight(paletteHex("duskHalo"), 1.02);
       borde.position.set(23, -19, 42);
       const fondo = materials.M_sky;
@@ -132,9 +132,16 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
   }
 
   function mostrar(id: EscenarioId, ambiente: string): void {
-    if (actual?.id === id && actual.ambiente === ambiente) return;
     const nuevo = listos.get(id);
     if (!nuevo) throw new Error(`escenario sin preparar: ${id}`);
+    if (!rendering) {
+      rendering = createRendering(contenedor);
+      rendering.stats.dom.hidden = true;
+    }
+    const { renderer, scene, camera } = rendering;
+    contenedor.classList.remove("juego__3d--oculto");
+    detener ??= startLoop(contenedor, pintar);
+    if (actual?.id === id && actual.ambiente === ambiente) return;
     if (actual) scene.remove(listos.get(actual.id)!.grupo);
     actual = { id, ambiente };
     segundosEnEspacio = 0;
@@ -173,9 +180,9 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
     scene.fog = null;
   }
 
-  const detener = startLoop(contenedor, (dt) => {
-    actualizarCuadro?.(dt);
-    if (!actual) return;
+  function pintar(dt: number): void {
+    if (!actual || !rendering) return;
+    const { renderer, camera, composer } = rendering;
     const { espacio, exterior } = listos.get(actual.id)!;
     if (exterior) {
       camera.updateMatrixWorld();
@@ -188,39 +195,42 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
     }
     renderer.info.reset();
     composer.render(dt);
-  });
+    const callback = primerCuadro;
+    primerCuadro = undefined;
+    callback?.();
+  }
+
+  function ocultar(): void {
+    detener?.();
+    detener = undefined;
+    primerCuadro = undefined;
+    contenedor.classList.add("juego__3d--oculto");
+  }
 
   return {
     ...preparacion,
-    antesDePintar(frame) {
-      actualizarCuadro = frame;
-      return () => { if (actualizarCuadro === frame) actualizarCuadro = undefined; };
-    },
+    ocultar,
+    alPrimerCuadro(callback) { primerCuadro = callback; },
     mostrar,
     vista(id) {
       const v = listos.get(id)?.camara;
-      if (!v) return;
+      if (!v || !rendering) return;
+      const { camera } = rendering;
       camera.position.copy(v.posicion);
       camera.lookAt(v.objetivo);
       camera.fov = v.fov;
       camera.updateProjectionMatrix();
     },
-    encuadrar(frame) {
-      camera.position.copy(frame.position);
-      camera.lookAt(frame.target);
-      camera.fov = frame.shot.fov;
-      camera.updateProjectionMatrix();
-    },
     dispose() {
-      detener();
+      ocultar();
       for (const { grupo } of listos.values())
         grupo.traverse((objeto) => {
           if (objeto instanceof InstancedMesh) objeto.dispose();
           if (objeto instanceof Mesh) objeto.geometry.dispose();
         });
       listos.clear();
-      rendering.dispose();
-      renderer.domElement.remove();
+      rendering?.dispose();
+      rendering?.renderer.domElement.remove();
     },
   };
 }

@@ -3,12 +3,14 @@ import { chapterCopy, isChapterId, type ChapterId } from "../content/chapters";
 import type { UIRegistry } from "../registry";
 import { asRecord } from "../types";
 import { uiText, type UILanguage, type UIStrings } from "../i18n";
+import { createCoverArt } from "./cover-art";
 
 export const GAME_TITLE = "MARS COLONY";
 interface MenuActions {
   onContinue?: (chapter: ChapterId) => void;
   onNewGame?: () => void;
   onSettings?: () => void;
+  illustratedCover?: boolean;
   language?: { current: UILanguage; onChange: (language: UILanguage) => void };
 }
 
@@ -17,6 +19,7 @@ export function createMainMenu(saved?: ChapterId, actions: MenuActions = {}, str
   const titleText = text("componente.menu.titulo");
   const dialog = document.createElement("dialog");
   dialog.className = "ui-pause ui-main-menu";
+  if (actions.illustratedCover) dialog.classList.add("ui-cover-screen");
   dialog.setAttribute("aria-label", titleText);
   dialog.addEventListener("cancel", event => event.preventDefault());
   const hex = document.createElement("div");
@@ -65,6 +68,7 @@ export function createMainMenu(saved?: ChapterId, actions: MenuActions = {}, str
     group.className = "ui-main-menu__language";
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", text("componente.ajustes.idioma"));
+    if (actions.illustratedCover) group.append(createHudGlyph("language", "ui-main-menu__language-glyph"));
     for (const language of ["en", "es"] as const) {
       const option = document.createElement("button");
       option.type = "button";
@@ -78,7 +82,7 @@ export function createMainMenu(saved?: ChapterId, actions: MenuActions = {}, str
     }
     slab.append(group);
   }
-  dialog.append(hex, slab, side);
+  dialog.append(actions.illustratedCover ? createCoverArt() : hex, slab, side);
   return { dialog, settingsButton };
 }
 

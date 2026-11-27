@@ -1,17 +1,15 @@
 import "./language-screen.css";
 import { createHudGlyph } from "../atoms/hud-atoms";
 import { getUiStrings, uiText, type UILanguage } from "../i18n";
+import { createCoverArt } from "./cover-art";
 
 export function createLanguageScreen(suggestion: UILanguage, onChoose: (language: UILanguage) => void) {
   const text = uiText(getUiStrings(suggestion));
   const dialog = document.createElement("dialog");
-  dialog.className = "ui-language-screen";
+  dialog.className = "ui-language-screen ui-cover-screen";
   dialog.setAttribute("aria-label", text("componente.ajustes.idioma"));
   dialog.addEventListener("cancel", event => event.preventDefault());
 
-  const hex = document.createElement("div");
-  hex.className = "ui-pause__hex";
-  hex.setAttribute("aria-hidden", "true");
   const content = document.createElement("div");
   content.className = "ui-language-screen__content";
   const title = document.createElement("h1");
@@ -38,6 +36,6 @@ export function createLanguageScreen(suggestion: UILanguage, onChoose: (language
   });
   options.append(...buttons);
   content.append(title, createHudGlyph("language", "ui-language-screen__glyph"), options);
-  dialog.append(hex, content);
+  dialog.append(createCoverArt(), content);
   return { dialog };
 }

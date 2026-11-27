@@ -9,6 +9,7 @@ import { isChapterId, type ChapterId } from "../ui/content/chapters";
 import type { UILanguage } from "../ui/i18n";
 import { createCrewDialogue, createHudReply } from "../ui/organisms/crew-dialogue";
 import { createGameHud } from "../ui/organisms/game-hud";
+import { createIllustratedIntro } from "../ui/organisms/illustrated-intro";
 import { createLanguageScreen } from "../ui/organisms/language-screen";
 import { createMainMenu } from "../ui/organisms/main-menu";
 import { createPauseMenu } from "../ui/organisms/pause-menu";
@@ -20,10 +21,10 @@ import {
   continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, responder, vistaDe, type Juego, type Plan,
 } from "./flujo";
 import { borrar, cargar, guardar } from "./guardado";
-import { hablante, type HablanteId } from "./hablantes";
+import { hablante } from "./hablantes";
 import { idiomaDe, textosDeComponentes, traducir } from "./i18n";
 import { cargarIntro, type EscenarioId } from "./intro";
-import { crearReproductorIntro, iniciarIntro } from "./intro-reproductor";
+import { crearSecuenciaIlustrada, siguienteLinea } from "./intro-ilustrada";
 import { SALAS } from "./salas";
 
 function almacenSeguro(): Storage {
@@ -126,11 +127,10 @@ export function mountJuego(): void {
     salir = () => {};
     mezclador.voz.callar();
     velo.className = "juego__velo";
-    velo.style.opacity = "";
     capa.replaceChildren();
   }
 
-  function boton(texto: string, icono: "play" | "next" | "back" | "home" | "shield" | "gear", alTocar: () => void): HTMLButtonElement {
+  function boton(texto: string, icono: NonNullable<Parameters<typeof createHudReply>[0]>["glyph"], alTocar: () => void): HTMLButtonElement {
     const b = createHudReply({ label: texto, glyph: icono, voiceLine: texto });
     b.classList.add("juego__boton");
     b.addEventListener("click", alTocar);
@@ -159,28 +159,22 @@ export function mountJuego(): void {
     } catch (error) { errorDeCarga(error); }
   }
 
-  function mostrarFondoPortada(): void {
-    escenario.mostrar("space", "AMB-01");
-    escenario.vista("space");
-  }
-
   function inicio(enfocarIdioma?: UILanguage): void {
     limpiar();
     mezclador.musica("calma");
-    mostrarFondoPortada();
+    escenario.ocultar();
     const guardada = cargar(almacen);
     // Si se borra el avance o cambia el idioma, la portada se vuelve a pintar.
     const ajustesMenu = crearAjustes((cambioIdioma) => {
       if (cambioIdioma || Boolean(cargar(almacen)) !== Boolean(guardada)) inicio();
     });
     const portada = createMainMenu(guardada ? capituloDe(guardada) : undefined, {
+      illustratedCover: true,
       onContinue: () => { juego = guardada; mostrar(); },
       onNewGame: () => {
         borrar(almacen);
         juego = nuevoJuego(ajustes);
-        const primera = intro.tomas[0]!.escenario;
-        if (!escenario.estaListo(primera)) aviso(t("juego.cargando"));
-        void iniciarIntro(intro, escenario, verIntro).catch(errorDeCarga);
+        verIntro();
       },
       onSettings: () => ajustesMenu.open(),
       language: { current: ajustes.language, onChange: language => {
@@ -198,118 +192,109 @@ export function mountJuego(): void {
     return isChapterId(id) ? id : "C1";
   }
 
-  function subtitulo(quien: HablanteId | null, clave: string): HTMLElement {
-    const caja = crear("div", "juego__subtitulo");
-    if (quien) {
-      const persona = hablante(quien, idiomaDe(ajustes));
-      caja.dataset.hablante = quien;
-      const retrato = crear("img", "juego__retrato");
-      retrato.src = persona.portrait;
-      retrato.alt = `${persona.name}, ${persona.role}`;
-      caja.append(retrato);
-    }
-    const linea = crear("p", "juego__linea", t(clave));
-    linea.dataset.leer = "";
-    linea.setAttribute("aria-live", "polite");
-    caja.append(linea);
-    return caja;
-  }
-
   function verIntro(): void {
     limpiar();
-    const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const player = crearReproductorIntro(intro, escenario.estaListo, sinMovimiento);
-    const lugar = crear("div", "juego__abajo");
-    const fuente = crear("p", "juego__fuente");
-    fuente.hidden = true;
-    const saltar = boton(t("intro.saltar"), "next", () => {
-      mezclador.voz.callar();
-      saltoPedido = true;
-      player.saltar();
-    });
-    saltar.classList.add("juego__saltar");
-    capa.append(fuente, saltar, lugar);
+    const secuencia = crearSecuenciaIlustrada(intro);
+    const decision = secuencia.findIndex(cue => cue.toma.decision && cue.linea);
+    let indice = 0;
     let toma = "";
-    let linea = "";
-    let preguntado = false;
-    let saltoPedido = false;
-    let espera: EscenarioId | null = null;
-    let esperaDesde = 0;
-    let primerCuadro = true;
-    let activa = true;
-    const avisoSalto = panelDeAviso(t("juego.cargando"));
-    mezclador.abrirIntro();
-    const detener = escenario.antesDePintar((dt) => {
-      const avance = player.avanzar(primerCuadro ? 0 : dt);
-      primerCuadro = false;
-      if ("esperando" in avance) {
-        velo.style.opacity = "0";
-        if (saltoPedido && !avisoSalto.isConnected) capa.append(avisoSalto);
-        if (espera !== avance.esperando) {
-          medirEspera();
-          espera = avance.esperando;
-          esperaDesde = performance.now();
-          void escenario.preparar(espera).catch((error) => {
-            if (activa && espera === avance.esperando) errorDeCarga(error);
-          });
+    let temporizador: number | undefined;
+    let restante = 0;
+    let vence = 0;
+    let desenlace: IntroDesenlace | undefined;
+    const vista = createIllustratedIntro({
+      title: t("intro.titulo"),
+      panels: [...new Set(secuencia.map(cue => cue.panel))],
+      skip: t("intro.saltar"),
+      next: t("intro.continuar"),
+      onSkip: () => {
+        clicDeDialogo();
+        ver(decision);
+      },
+      onNext: () => {
+        if (desenlace) {
+          clicDeDialogo();
+          verDesenlace();
+        } else if (indice < decision) {
+          clicDeDialogo();
+          ver(siguienteLinea(secuencia, indice));
         }
+      },
+    });
+    type IntroDesenlace = (typeof intro.despues.cierre)[number][];
+    capa.append(vista.root);
+    mezclador.abrirIntro();
+    document.addEventListener("visibilitychange", pausarSiOculta);
+    salir = () => {
+      window.clearTimeout(temporizador);
+      document.removeEventListener("visibilitychange", pausarSiOculta);
+    };
+    ver(0);
+    const primeraSala = SALAS[vistaDe(juego!).sala].escenario;
+    window.setTimeout(() => {
+      for (const id of new Set([primeraSala, SALAS["nave-comun"].escenario, SALAS["nave-refugio"].escenario])) {
+        void escenario.preparar(id).catch(error => console.warn(`No se pudo precargar ${id}`, error));
+      }
+    }, 30);
+
+    function programar(): void {
+      if (indice >= decision || document.hidden) return;
+      vence = performance.now() + restante;
+      temporizador = window.setTimeout(() => ver(indice + 1), restante);
+    }
+
+    function pausarSiOculta(): void {
+      if (document.hidden && temporizador !== undefined) {
+        restante = Math.max(0, vence - performance.now());
+        window.clearTimeout(temporizador);
+        temporizador = undefined;
+      } else if (!document.hidden) programar();
+    }
+
+    function mostrarLinea(linea: (typeof intro.despues.cierre)[number] | (typeof secuencia)[number]["linea"]): void {
+      vista.showLine(linea && t(linea.linea), linea?.hablante ? hablante(linea.hablante, idiomaDe(ajustes)) : undefined);
+    }
+
+    function ver(i: number): void {
+      window.clearTimeout(temporizador);
+      temporizador = undefined;
+      indice = i;
+      const cue = secuencia[i]!;
+      if (cue.toma.id !== toma) {
+        toma = cue.toma.id;
+        vista.showPanel(cue.panel);
+        mezclador.musica(cue.toma.musica);
+        if (cue.toma.efecto === "alerta") mezclador.efecto("alerta");
+        const fuente = cue.toma.fuente;
+        vista.showSource(fuente && `${t(fuente.aviso)} ${t(fuente.clave)}`);
+      }
+      mostrarLinea(cue.linea);
+      if (i === decision) {
+        vista.showDecision(cue.toma.decision!.map(r => boton(t(r.texto), r.icono, () => elegir(r.id as Plan))));
         return;
       }
-      medirEspera();
-      espera = null;
-      if (avisoSalto.isConnected) avisoSalto.remove();
-      const { cuadro, ahora } = avance;
-      escenario.mostrar(ahora.toma.escenario, ahora.toma.plano.environment);
-      escenario.encuadrar(cuadro);
-      velo.style.opacity = String(cuadro.opacity);
-      if (ahora.toma.id !== toma) {
-        toma = ahora.toma.id;
-        mezclador.musica(ahora.toma.musica);
-        if (ahora.toma.efecto === "alerta") mezclador.efecto("alerta");
-        velo.className = ahora.toma.efecto === "alerta" ? "juego__velo juego__velo--alerta" : "juego__velo";
-        fuente.hidden = !ahora.toma.fuente;
-        if (ahora.toma.fuente) fuente.textContent = `${t(ahora.toma.fuente.aviso)} ${t(ahora.toma.fuente.clave)}`;
-        fuente.dataset.voiceLine = fuente.textContent ?? "";
-        lugar.replaceChildren();
-        linea = "";
-      }
-      if (ahora.linea && ahora.linea.linea !== linea && !preguntado) {
-        linea = ahora.linea.linea;
-        lugar.replaceChildren(subtitulo(ahora.linea.hablante, linea));
-      }
-      if (ahora.decidiendo && ahora.linea && !preguntado) {
-        preguntado = true;
-        saltar.hidden = true;
-        const opciones = crear("div", "juego__opciones");
-        for (const r of ahora.toma.decision!) {
-          const b = createHudReply({ label: t(r.texto), glyph: r.icono, voiceLine: t(r.texto) });
-          b.classList.add("juego__boton");
-          b.addEventListener("click", () => elegir(r.id as Plan));
-          opciones.append(b);
-        }
-        lugar.append(opciones);
-      }
-    });
-    salir = () => { activa = false; detener(); };
-
-    function medirEspera(): void {
-      if (espera !== null) performance.measure(`intro:espera:${espera}`, { start: esperaDesde });
+      restante = (secuencia[i + 1]!.segundo - cue.segundo) * 1000;
+      programar();
     }
 
     function elegir(plan: Plan): void {
       clicDeDialogo();
       juego = decidirEnIntro(juego!, plan);
       guardar(almacen, juego);
-      const lineas = [...intro.despues[plan], ...intro.despues.cierre];
-      const ver = (i: number) => {
-        const l = lineas[i];
-        if (!l) { mostrar(); return; }
-        lugar.replaceChildren(subtitulo(l.hablante, l.linea), boton(t("juego.accion.seguir"), "next", () => {
-          clicDeDialogo();
-          ver(i + 1);
-        }));
-      };
-      ver(0);
+      desenlace = [...intro.despues[plan], ...intro.despues.cierre];
+      vista.showContinue();
+      verDesenlace();
+    }
+
+    function verDesenlace(): void {
+      const linea = desenlace?.shift();
+      if (linea) {
+        mostrarLinea(linea);
+        return;
+      }
+      const cierre = performance.now();
+      escenario.alPrimerCuadro(() => performance.measure("intro:cierre-a-c1", { start: cierre }));
+      mostrar();
     }
   }
 
@@ -429,22 +414,15 @@ export function mountJuego(): void {
   }
 
   aplicarAjustes();
-  if (idiomaElegido) void conCarga("space", inicio);
+  if (idiomaElegido) inicio();
   else {
     const { dialog } = createLanguageScreen(ajustes.language, language => {
       cambiarAjustes({ ...ajustes, language });
       idiomaElegido = true;
       desbloquear();
-      void conCarga("space", inicio);
+      inicio();
     });
     capa.append(dialog);
     dialog.showModal();
-    // El selector comparte el fondo de la portada sin activar su música.
-    setTimeout(() => {
-      if (!dialog.isConnected) return;
-      void escenario.preparar("space").then(() => {
-        if (dialog.isConnected) mostrarFondoPortada();
-      }).catch(error => console.warn("No se pudo preparar el fondo de idioma", error));
-    }, 30);
   }
 }
