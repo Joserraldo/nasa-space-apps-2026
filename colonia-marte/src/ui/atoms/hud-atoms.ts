@@ -17,7 +17,7 @@ export const HUD_GLYPHS = {
   solar: svg('<path d="M5.5 8h13l2.5 10H3zM4.4 13h15.2M10 8l-.7 10m4.7-10 .7 10M12 18v3m-4 0h8M12 3v2M7 4l1 1.5M17 4l-1 1.5"/>'),
   water: svg('<path d="M12 3c-2 4-6 7.4-6 11a6 6 0 0 0 12 0c0-3.6-4-7-6-11Z"/><path d="M9 14a3 3 0 0 0 3 3"/>'),
   power: svg('<path d="m13 2-8 12h6l-1 8 9-12h-6z"/>'),
-  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>'),
   air: svg('<circle cx="9" cy="14" r="5"/><circle cx="16.5" cy="7.5" r="3"/><circle cx="18.5" cy="16" r="1.6"/>'),
   shield: svg('<path d="M12 2.5 20 6v6c0 4.6-3.3 8.2-8 9.5C7.3 20.2 4 16.6 4 12V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'),
   radiation: svg('<circle cx="12" cy="12" r="2"/><path d="M9 7 7 3a10 10 0 0 1 10 0l-2 4M6 12H2a10 10 0 0 0 5 9l2-4m6 0 2 4a10 10 0 0 0 5-9h-4"/>'),

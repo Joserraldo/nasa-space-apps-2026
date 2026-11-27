@@ -34,6 +34,7 @@ export function createIllustratedIntro(options: {
   onNext(): void;
 }) {
   const root = element("section", "ui-intro");
+  root.dataset.lecturaGestionada = "";
   root.setAttribute("aria-label", options.title);
   const stage = element("div", "ui-intro__stage");
   stage.setAttribute("aria-hidden", "true");
@@ -73,7 +74,11 @@ export function createIllustratedIntro(options: {
       if (active?.dataset.panel === id) return;
       previous?.remove();
       previous = active;
-      if (previous) previous.className = "ui-intro__panel ui-intro__panel--previous";
+      if (previous) {
+        const leaving = previous;
+        leaving.className = "ui-intro__panel ui-intro__panel--previous";
+        void Promise.allSettled(leaving.getAnimations().map(animation => animation.finished)).then(() => leaving.remove());
+      }
       active = preload?.dataset.panel === id ? preload : createPanel(id, "high");
       if (preload && preload !== active) preload.remove();
       preload = undefined;
@@ -109,7 +114,6 @@ export function createIllustratedIntro(options: {
       }
       const line = element("p", "ui-intro__line");
       line.textContent = text;
-      line.dataset.leer = "";
       line.dataset.voiceLine = text;
       copy.append(line);
       dialogue.append(copy);

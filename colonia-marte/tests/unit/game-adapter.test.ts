@@ -129,6 +129,7 @@ describe("pausa y tarjeta de capítulo", () => {
   it("tres opciones, capítulo y objetivo en el idioma elegido", () => {
     const pausa = estadoPausa(juego(), "es");
     expect(pausa.items.map((i) => i.id)).toEqual(["resume", "settings", "menu"]);
+    expect(pausa.mobileMap).toMatchObject({ id: "map", label: "Mapa" });
     expect(pausa.chapter).toBe("Capítulo 1: El viaje");
     sinClaves(pausa);
   });

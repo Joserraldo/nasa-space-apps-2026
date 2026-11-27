@@ -1,4 +1,5 @@
 import type { Intro, LineaIntro } from "./intro";
+import type { Voz } from "../audio/voz";
 
 const PANELES = new Map([
   ["espacio", "intro-01"],
@@ -31,4 +32,29 @@ export function crearSecuenciaIlustrada(intro: Intro): Cue[] {
 export function siguienteLinea(secuencia: readonly Cue[], indice: number): number {
   const siguiente = secuencia.findIndex((cue, i) => i > indice && cue.linea);
   return siguiente < 0 ? indice : siguiente;
+}
+
+export function crearAvanceIntro(voz: Pick<Voz, "decir" | "callar">) {
+  let turno = 0;
+  let espera: ReturnType<typeof setTimeout> | undefined;
+  function detener() {
+    turno++;
+    clearTimeout(espera);
+    voz.callar();
+  }
+  return {
+    detener,
+    leer(texto: string, quien: LineaIntro["hablante"] | null, avanzar?: () => void) {
+      detener();
+      const actual = turno;
+      const alTerminar = () => {
+        if (actual === turno && avanzar) espera = setTimeout(avanzar, 800);
+      };
+      if (!voz.decir(texto, quien, alTerminar) && avanzar) {
+        clearTimeout(espera);
+        const palabras = texto.trim().split(/\s+/u).length;
+        espera = setTimeout(avanzar, Math.max(1800, palabras * 240 + 800));
+      }
+    },
+  };
 }

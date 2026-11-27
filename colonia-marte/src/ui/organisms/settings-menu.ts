@@ -51,6 +51,7 @@ function buildCredits(text: ReturnType<typeof uiText>): HTMLElement {
       entry.append(link);
     }
     for (const [index, line] of [license, ...details].entries()) {
+      if (!line) continue;
       const paragraph = voiceText("p", index === 0 ? "ui-settings__license" : "", line);
       paragraph.setAttribute("lang", "en");
       entry.append(paragraph);

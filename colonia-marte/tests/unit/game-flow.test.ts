@@ -71,10 +71,12 @@ describe("flujo del juego", () => {
     expect(vista(sitio, "pared", false)?.map(r => r.label)).toContain("Luego: ganas un poco de escudo");
     const modulo = elegir(sitio, "llanura");
     expect(vista(modulo, "panel_solar", false)).toEqual([
-      { glyph: "battery", label: "Usas algo de energía", direction: "loss", timing: "now" },
-      { glyph: "air", label: "Usas un poco de aire", direction: "loss", timing: "now" },
-      { glyph: "battery", label: "Luego: ganas mucha energía", direction: "gain", timing: "later" },
+      { glyph: "battery", label: "Usas algo de energía", shortLabel: "Energía", direction: "loss", timing: "now" },
+      { glyph: "air", label: "Usas un poco de aire", shortLabel: "Aire", direction: "loss", timing: "now" },
+      { glyph: "battery", label: "Luego: ganas mucha energía", shortLabel: "Energía", direction: "gain", timing: "later" },
     ]);
+    expect(estadoDialogo(escenaActual(modulo), "en").replies[0]?.comparison?.map(effect => effect.shortLabel))
+      .toEqual(["Energy", "Air", "Energy"]);
   });
 
   it("C2 elige el refugio desde fuera y pierde la producción del invernadero instalado", () => {

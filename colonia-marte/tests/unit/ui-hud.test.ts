@@ -208,6 +208,25 @@ describe("UI v3 crew dialogue", () => {
     expect(chosen).toEqual(["soup"]);
   });
 
+  it("uses the visible choice title with a separate accessible effect description", async () => {
+    const { createCrewDialogue, TESS_DISPENSER_DIALOGUE } = await import("../../src/ui");
+    const reply = {
+      ...TESS_DISPENSER_DIALOGUE.replies[0],
+      comparison: [{ glyph: "air", label: "Gives air later", shortLabel: "Air", direction: "gain", timing: "later" }],
+    } as const;
+    const dialogue = createCrewDialogue({ ...TESS_DISPENSER_DIALOGUE, replies: [
+      { ...reply, comparison: [...reply.comparison] },
+    ] }, undefined, undefined, { compactEffects: true, laterLabel: "Later:" });
+    const button = dialogue.root.querySelector<HTMLButtonElement>("button[aria-describedby]")!;
+    const details = walk(button).find(el => el.id === button.getAttribute("aria-describedby"));
+
+    expect(button.getAttribute("aria-label")).toBeNull();
+    expect(button.querySelector(".ui-hud-reply__label")?.textContent).toBe(reply.label);
+    expect(button.querySelector(".ui-hud-reply__chips")?.getAttribute("aria-hidden")).toBe("true");
+    expect(details?.textContent).toBe("Gives air later");
+    expect(details?.hidden).toBe(true);
+  });
+
   it("replays the current dialogue page and cuts the voice before advancing", async () => {
     const { createCrewDialogue, TESS_DISPENSER_DIALOGUE } = await import("../../src/ui");
     const heard: string[] = [];

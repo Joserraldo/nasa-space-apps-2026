@@ -47,7 +47,9 @@
   transform: skewX(-30deg); }
 
 .ui-pause__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.ui-pause__list li { padding-left: calc(var(--step) * 4.2%); }
+.ui-pause__list li { padding-left: calc(var(--step, 0) * 4.2%); }
+.ui-pause:not(.ui-main-menu) .ui-pause__list li:nth-last-child(1) { --step: 2; }
+.ui-pause:not(.ui-main-menu) .ui-pause__list li:nth-last-child(2) { --step: 1; }
 .ui-pause__item {
   display: inline-flex; align-items: center; gap: 16px; min-height: 76px; min-width: min(440px, 100%);
   padding: 0 32px 0 22px; border: 0; cursor: pointer; background: transparent; color: var(--ui-hud-panel-solid);

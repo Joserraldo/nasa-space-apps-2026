@@ -7,6 +7,7 @@ import { crearMezclador } from "../audio/mezclador";
 import { conectarVoz, leerRespuesta } from "../audio/voz";
 import { isChapterId, type ChapterId } from "../ui/content/chapters";
 import type { UILanguage } from "../ui/i18n";
+import { createHudMinimap } from "../ui/molecules/hud-molecules";
 import { createCrewDialogue, createHudReply } from "../ui/organisms/crew-dialogue";
 import { createGameHud } from "../ui/organisms/game-hud";
 import { createIllustratedIntro } from "../ui/organisms/illustrated-intro";
@@ -24,8 +25,9 @@ import {
 import { borrar, cargar, guardar } from "./guardado";
 import { hablante } from "./hablantes";
 import { idiomaDe, textosDeComponentes, traducir } from "./i18n";
-import { cargarIntro, type EscenarioId } from "./intro";
-import { crearSecuenciaIlustrada, siguienteLinea } from "./intro-ilustrada";
+import { cargarIntro, type EscenarioId, type LineaIntro } from "./intro";
+import { crearAvanceIntro, crearSecuenciaIlustrada, siguienteLinea } from "./intro-ilustrada";
+import { crearMapaJezero } from "./jezero-map";
 import { esMisionCultivo } from "./motor";
 import { SALAS } from "./salas";
 
@@ -210,9 +212,8 @@ export function mountJuego(): void {
     const decision = secuencia.findIndex(cue => cue.toma.decision && cue.linea);
     let indice = 0;
     let toma = "";
-    let temporizador: number | undefined;
-    let restante = 0;
-    let vence = 0;
+    const avance = crearAvanceIntro(mezclador.voz);
+    let leerLineaActual = () => {};
     let desenlace: IntroDesenlace | undefined;
     const vista = createIllustratedIntro({
       title: t("intro.titulo"),
@@ -220,15 +221,15 @@ export function mountJuego(): void {
       skip: t("intro.saltar"),
       next: t("intro.continuar"),
       onSkip: () => {
-        clicDeDialogo();
+        mezclador.efecto("clic");
         ver(decision);
       },
       onNext: () => {
         if (desenlace) {
-          clicDeDialogo();
+          mezclador.efecto("clic");
           verDesenlace();
         } else if (indice < decision) {
-          clicDeDialogo();
+          mezclador.efecto("clic");
           ver(siguienteLinea(secuencia, indice));
         }
       },
@@ -238,10 +239,10 @@ export function mountJuego(): void {
     mezclador.abrirIntro();
     document.addEventListener("visibilitychange", pausarSiOculta);
     salir = () => {
-      window.clearTimeout(temporizador);
+      avance.detener();
       document.removeEventListener("visibilitychange", pausarSiOculta);
     };
-    ver(0);
+    ver(secuencia.findIndex(cue => cue.linea));
     const primeraSala = SALAS[vistaDe(juego!).sala].escenario;
     window.setTimeout(() => {
       for (const id of new Set([primeraSala, SALAS["nave-comun"].escenario, SALAS["nave-refugio"].escenario])) {
@@ -249,27 +250,19 @@ export function mountJuego(): void {
       }
     }, 30);
 
-    function programar(): void {
-      if (indice >= decision || document.hidden) return;
-      vence = performance.now() + restante;
-      temporizador = window.setTimeout(() => ver(indice + 1), restante);
-    }
-
     function pausarSiOculta(): void {
-      if (document.hidden && temporizador !== undefined) {
-        restante = Math.max(0, vence - performance.now());
-        window.clearTimeout(temporizador);
-        temporizador = undefined;
-      } else if (!document.hidden) programar();
+      if (document.hidden) avance.detener();
+      else leerLineaActual();
     }
 
-    function mostrarLinea(linea: (typeof intro.despues.cierre)[number] | (typeof secuencia)[number]["linea"]): void {
-      vista.showLine(linea && t(linea.linea), linea?.hablante ? hablante(linea.hablante, idiomaDe(ajustes)) : undefined);
+    function mostrarLinea(linea: Pick<LineaIntro, "linea" | "hablante">, avanzar?: () => void): void {
+      const texto = t(linea.linea);
+      vista.showLine(texto, linea.hablante ? hablante(linea.hablante, idiomaDe(ajustes)) : undefined);
+      leerLineaActual = () => avance.leer(texto, linea.hablante ?? null, avanzar);
+      if (!document.hidden) leerLineaActual();
     }
 
     function ver(i: number): void {
-      window.clearTimeout(temporizador);
-      temporizador = undefined;
       indice = i;
       const cue = secuencia[i]!;
       if (cue.toma.id !== toma) {
@@ -282,17 +275,14 @@ export function mountJuego(): void {
           .filter(Boolean).join(" ");
         vista.showSource(textoFuente || undefined);
       }
-      mostrarLinea(cue.linea);
+      mostrarLinea(cue.linea!, i === decision ? undefined : () => ver(siguienteLinea(secuencia, i)));
       if (i === decision) {
         vista.showDecision(cue.toma.decision!.map(r => boton(t(r.texto), r.icono, () => elegir(r.id as Plan))));
-        return;
       }
-      restante = (secuencia[i + 1]!.segundo - cue.segundo) * 1000;
-      programar();
     }
 
     function elegir(plan: Plan): void {
-      clicDeDialogo();
+      mezclador.efecto("clic");
       juego = decidirEnIntro(juego!, plan);
       guardar(almacen, juego);
       desenlace = [...intro.despues[plan], ...intro.despues.cierre];
@@ -303,7 +293,7 @@ export function mountJuego(): void {
     function verDesenlace(): void {
       const linea = desenlace?.shift();
       if (linea) {
-        mostrarLinea(linea);
+        mostrarLinea(linea, verDesenlace);
         return;
       }
       const cierre = performance.now();
@@ -377,7 +367,12 @@ export function mountJuego(): void {
     /** El aviso de cierre llega después: así sabe a dónde ir. */
     let irAlMenu = false;
     let dialogo: ReturnType<typeof createCrewDialogue> | undefined;
+    const mapaDePausa = crear("dialog", "juego__mapa-pausa");
+    mapaDePausa.setAttribute("aria-label", t("juego.pausa.map"));
+    mapaDePausa.append(createHudMinimap(vista.minimap, textos()),
+      boton(t("juego.pausa.map.volver"), "back", () => mapaDePausa.close()));
     const menu = createPauseMenu(estadoPausa(vistaDe(actual), idioma), (id) => {
+      if (id === "map") mapaDePausa.showModal();
       if (id === "settings") ajustesMenu.open();
       if (id === "menu") { irAlMenu = true; menu.close(); }
     }, textos());
@@ -397,18 +392,10 @@ export function mountJuego(): void {
       menu.open();
     }, textos(),
       (linea) => mezclador.voz.decir(linea));
-    if (datos.id === "c2-ruta" || datos.id === "c2-sitio") {
-      const mapa = crear("figure", "juego__mapa");
-      if (datos.id === "c2-ruta") mapa.classList.add("juego__mapa--barrido");
-      const dibujo = crear("img", "juego__mapa-dibujo");
-      dibujo.src = "/ui/jezero-esquema.svg";
-      dibujo.alt = "";
-      mapa.append(crear("figcaption", "", t("c2.mapa.titulo")), dibujo);
-      hud.layer.append(mapa);
-    }
-    capa.append(hud.layer, menu.dialog, ajustesMenu.dialog);
+    if (datos.id === "c2-ruta" || datos.id === "c2-sitio") hud.layer.append(crearMapaJezero(t));
+    capa.append(hud.layer, menu.dialog, ajustesMenu.dialog, mapaDePausa);
     // Los diálogos nativos van junto al HUD y se quitan al cambiar de pantalla.
-    salir = () => { menu.dialog.remove(); ajustesMenu.dialog.remove(); };
+    salir = () => { menu.dialog.remove(); ajustesMenu.dialog.remove(); mapaDePausa.remove(); };
     requestAnimationFrame(() => {
       hud.placeInteraction({ x: hud.layer.clientWidth / 2, y: hud.layer.clientHeight / 2 });
       if (foco && hud.layer.isConnected) hud.focusInteraction();
@@ -436,6 +423,8 @@ export function mountJuego(): void {
         juego = paso.juego;
         mostrar(evento.detail === 0);
       }, textos(), { initialPage, managesReplyAudio: leerBotones, compactEffects, onNextPage: clicDeDialogo,
+        laterLabel: compactEffects ? t("juego.compara.despues") : undefined,
+        source: datos.id.startsWith("c2-") && datos.fuente ? t("c2.nasa.tarjeta") : undefined,
         onReplay: (linea) => { if (!confirmando) mezclador.voz.decir(linea, datos.hablante); } });
       dialogo.root.dataset.hablante = datos.hablante;
       if (!esMisionCultivo(mision)) hud.layer.classList.add("juego__hud-con-medidores");
@@ -443,7 +432,7 @@ export function mountJuego(): void {
       hud.setMode("dialogue");
       hud.layer.append(dialogo.root);
       if (estado.lecturaEscudo) hud.layer.append(crear("p", "juego__fuente", `◈ ${vista.interaction.target}`));
-      if (datos.fuente) {
+      if (datos.fuente && !datos.id.startsWith("c2-")) {
         const nota = crear("p", "juego__fuente", `${t("juego.noEnVivo")}: `);
         if (datos.urlFuente) {
           const enlace = crear("a", "", t(datos.fuente));

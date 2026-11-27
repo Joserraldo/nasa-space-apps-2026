@@ -35,6 +35,7 @@ export interface CrewSpeaker { id: string; name: string; role: string; portrait:
 export interface ReplyEffect {
   glyph: UIHudGlyph;
   label: string;
+  shortLabel: string;
   direction: "gain" | "loss";
   timing: "now" | "later";
   amount?: number;
@@ -52,6 +53,8 @@ interface CrewDialogueOptions {
   initialPage?: number;
   managesReplyAudio?: boolean;
   compactEffects?: boolean;
+  laterLabel?: string;
+  source?: string;
 }
 
 /**
@@ -77,13 +80,12 @@ function effectChip(effect: ReplyEffect): HTMLElement {
   chip.dataset.direction = effect.direction;
   chip.setAttribute("aria-hidden", "true");
   const sign = effect.direction === "gain" ? "+" : "−";
-  chip.append(sign, createHudGlyph(effect.glyph === "battery" ? "power" : effect.glyph, "ui-hud-reply__effect-icon"));
-  if (effect.amount !== undefined) chip.append(String(effect.amount));
-  if (effect.timing === "later") chip.append(createHudGlyph("clock", "ui-hud-reply__effect-icon"));
+  chip.append(createHudGlyph(effect.glyph === "battery" ? "power" : effect.glyph, "ui-hud-reply__effect-icon"),
+    `${sign}${effect.amount === undefined ? "" : `${effect.amount} `}${effect.shortLabel}`);
   return chip;
 }
 
-function appendEffects(button: HTMLButtonElement, id: string, effects: ReplyEffect[], compact: boolean): void {
+function appendEffects(button: HTMLButtonElement, id: string, effects: ReplyEffect[], laterLabel?: string): void {
   const label = button.querySelector(".ui-hud-reply__label")!;
   const content = document.createElement("span");
   content.className = "ui-hud-reply__content";
@@ -91,16 +93,22 @@ function appendEffects(button: HTMLButtonElement, id: string, effects: ReplyEffe
   details.className = "ui-hud-reply__comparison";
   details.id = `reply-details-${id}`;
   button.setAttribute("aria-describedby", details.id);
-  button.setAttribute("aria-label", label.textContent!);
   content.append(label);
-  if (compact) {
+  if (laterLabel) {
     details.hidden = true;
     details.textContent = effects.map(effect => effect.label).join(". ");
-    const chips = document.createElement("span");
-    chips.className = "ui-hud-reply__chips";
-    chips.append(...effects.map(effectChip));
-    content.append(chips);
+    for (const timing of ["now", "later"] as const) {
+      const chips = effects.filter(effect => effect.timing === timing).map(effectChip);
+      if (!chips.length) continue;
+      const row = document.createElement("span");
+      row.className = "ui-hud-reply__chips";
+      row.setAttribute("aria-hidden", "true");
+      if (timing === "later") row.append(voiceText("span", "ui-hud-reply__later", laterLabel));
+      row.append(...chips);
+      content.append(row);
+    }
   } else {
+    button.setAttribute("aria-label", label.textContent!);
     details.append(...effects.map(({ glyph, label }) => {
       const item = voiceText("span", "ui-hud-reply__effect", label);
       item.prepend(createHudGlyph(glyph, "ui-hud-reply__effect-icon"));
@@ -167,7 +175,7 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
   availableReplies.forEach(reply => {
     const button = createHudReply({ glyph: reply.glyph, label: reply.label, voiceLine: reply.voiceLine });
     if (options.managesReplyAudio) button.dataset.lecturaGestionada = "";
-    if (reply.comparison?.length) appendEffects(button, reply.id, reply.comparison, !!options.compactEffects);
+    if (reply.comparison?.length) appendEffects(button, reply.id, reply.comparison, options.laterLabel);
     button.addEventListener("click", (event) => onReply(reply.id, event));
     replies.append(button);
   });
@@ -203,7 +211,13 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
 
   if (availableReplies.length > 1) response.append(replyLabel);
   response.append(replies);
-  body.append(head, line, pager, response);
+  body.append(head, line);
+  if (options.source) {
+    const source = voiceText("p", "ui-crew-dialogue__source", options.source);
+    source.prepend(createHudGlyph("info"));
+    body.append(source);
+  }
+  body.append(pager, response);
   hudFrameContent(panel).append(portrait, body);
   root.append(panel);
   const focusFirst = () => (replies.hidden ? next : replies.querySelector("button"))?.focus({ preventScroll: true });

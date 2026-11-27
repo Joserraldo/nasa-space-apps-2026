@@ -93,7 +93,7 @@ export function estadoHud(juego: EstadoJuego, idioma: Idioma, ajustes: SettingsS
         const valor = juego.partida.recursos[recurso];
         const nombre = t(recurso === "soporte_vital" && esMisionCultivo(juego.mision) ? "c3.recurso.reservas" : clave);
         return {
-          glyph,
+         glyph,
           label: muestraNumeros(ajustes) ? `${nombre} ${Math.round(valor)}` : nombre,
           level: Math.min(1, Math.max(0, valor / 100)),
           tone: valor <= NIVEL_BAJO ? "Warning" : tono,
@@ -137,6 +137,7 @@ function comparar(efectos: readonly EfectoOpcion[], idioma: Idioma, cifras: bool
         });
       return [{
         glyph,
+        shortLabel: t(recurso === "energia" ? "juego.compara.corto.energia" : clave),
         label: momento === "retrasado" ? t("juego.compara.luego", { detalle: detalle[0]!.toLowerCase() + detalle.slice(1) }) : detalle,
         direction: valor > 0 ? "gain" : "loss",
         timing: momento === "retrasado" ? "later" : "now",
@@ -171,6 +172,7 @@ export function estadoPausa(juego: EstadoJuego, idioma: Idioma): PauseMenuState 
   });
   return {
     items: [opcion("resume", "play"), opcion("settings", "gear"), opcion("menu", "home")],
+    mobileMap: opcion("map", "map"),
     chapter: nombreCapitulo(juego, idioma),
     objective: t(pasoActual(juego).paso.tituloKey),
     voiceLine: t("juego.pausa.voz"),

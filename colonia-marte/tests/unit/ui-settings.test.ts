@@ -203,7 +203,10 @@ describe("settings controls", () => {
       const attributions = [...source.matchAll(/by ([A-Za-z]+(?: Games)?)(?= \[| \()/g)].map(match => match[1]);
       const licenses = [...source.matchAll(/CC-BY|CC0(?: 1\.0)?/g)].map(match => match[0]);
       for (const value of [...attributions, ...licenses]) expect(credits.textContent).toContain(value);
-      expect(credits.querySelectorAll("a")).toHaveLength(4);
+      const links = [...credits.querySelectorAll("a")].map(link => link.href);
+      expect(links).toHaveLength(6);
+      expect(links).toContain("https://trek.nasa.gov/mars/");
+      expect(links.some(url => url.startsWith("https://visualization.osdr.nasa.gov/radlab/api/"))).toBe(true);
       expect(panels.map(panel => panel.querySelectorAll(".ui-settings__row").length)).toEqual([4, 3, 4]);
     } finally {
       vi.useRealTimers();

@@ -35,10 +35,12 @@
 .ui-intro__panel img { display: block; object-fit: cover; }
 .ui-intro__panel--preload { visibility: hidden; }
 .ui-intro__panel--current { animation: ui-intro-fade 100ms var(--ease-out) backwards; }
+.ui-intro__panel--previous { animation: ui-intro-fade 100ms var(--ease-out) reverse both; }
 @keyframes ui-intro-fade { from { opacity: 0; } to { opacity: 1; } }
 
 @media (prefers-reduced-motion: no-preference) {
   .ui-intro__panel--current { animation-duration: 300ms; }
+  .ui-intro__panel--previous { animation: ui-intro-crossfade 300ms var(--ease-out) reverse both; }
   .ui-intro__panel--previous + .ui-intro__panel--current { animation-name: ui-intro-crossfade; }
   @keyframes ui-intro-crossfade {
     from { opacity: 0; filter: blur(2px); }
