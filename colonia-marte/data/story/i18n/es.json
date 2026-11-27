@@ -1,6 +1,10 @@
 {
   "c2.mapa.titulo": "Mapa de Jezero",
-  "c2.mapa.esquema": "Sitios de aterrizaje · Mapa esquemático",
+  "c2.mapa.esquema": "Sitios de aterrizaje · Esquema",
+  "c2.mapa.centro": "Punto de llegada",
+  "c2.mapa.candidato": "Candidato",
+  "c2.mapa.abrir": "Abrir mapa de Jezero",
+  "c2.mapa.cerrar": "Cerrar mapa",
   "c2.nasa.tarjeta": "Datos reales de la NASA",
   "c2.mapa.verSitios": "Ver los sitios de aterrizaje",
   "juego.radiacion.explicacion": "La radiación es energía invisible que puede dañar tu cuerpo.",

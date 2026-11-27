@@ -96,3 +96,17 @@ Keep everything else from round 2 as it is (chips, phone layout, NASA card, intr
 - Confirm the Tab focus exit, or record it as NOT VERIFIED with evidence.
 
 Captures in a **new folder** `docs/capturas/ui-pulido/ronda-2b/`: C1, C2 with the map open, and the menu, at 1280×800, 1024×768 and 375×812, in EN and ES, each beside its reference. Then delete the superseded `ronda-2/c2-*` and `ronda-2/menu-*` captures and update `ronda-2/README.md` and `informe.md`. **Pause** at the end. Same rules: one browser on 5201, closed at the end; two attempts per fix; no inline CSS; don't edit `restricciones-visuales.md`; no push.
+
+## Round 2c (2026-11-27): the phone is played in landscape
+
+María Paula rejected the portrait phone again («en un celular se ve terrible») and decided: **the phone is played in landscape**. The portrait layout of rounds 2 and 2b is discarded. Your unfinished 2b changes are still in the working tree: keep D (one pause shape), E (EN | ES segmented) and F (accessibility) if they work, and redo the phone part.
+
+**G. Phone in landscape (812×375 and 667×375).** Follow `docs/referencias-ui/mobile-hud.png` and `mobile-dialogue.png` closely:
+- HUD: the mission card top left, the pause button top right, the resources card bottom left (icons with their word), and the action buttons (Map, Crew, Iris hint) along the bottom with icon compartments.
+- Dialogue: one horizontal bar across the bottom with the portrait plate (our approved 2D portrait), the name in the accent color, the role, one short line and up to three wide reply buttons in a row. The scene stays visible above it.
+- The Jezero map on the phone opens as a full panel from the Map button, in the `map-colony.png` style (grid, node cards with icon and status, amber center point), with a clear Back button. It never floats over the HUD.
+- Safe areas (`env(safe-area-inset-*)`) on both sides for the notch.
+
+**H. Phone held in portrait.** Show a calm «Turn your phone» / «Gira el teléfono» screen with a rotating-phone icon, in the game's style, over everything (CSS orientation media query on small screens). Don't rely on `screen.orientation.lock()`: it doesn't work in iOS Safari.
+
+Captures in a **new folder** `docs/capturas/ui-pulido/ronda-2c/`: C1 with the dialogue, C2 with the map open, the menu and the intro, at 1280×800, 1024×768 and **812×375**, plus the portrait notice at 375×812, in EN and ES, each beside its reference. Delete the `ronda-2b/` captures and the `ronda-2/` phone captures (`*-375x812.png`). Update the READMEs and `informe.md`. **Pause** at the end. Same rules: one browser on 5201, closed at the end; two attempts per fix; no inline CSS; don't edit `restricciones-visuales.md`; no push.

@@ -57,12 +57,6 @@
 .juego__hud-decision.is-dialogue .ui-game-hud__slot--top-right { grid-area: 1 / 3; justify-self: end; }
 .juego__hud-decision.is-dialogue .ui-game-hud__slot--top-centre { grid-area: 1 / 2; }
 .juego__hud-decision.is-dialogue .ui-game-hud__slot--bottom-left { grid-area: 2 / 1; justify-self: start; }
-.juego__hud-decision .ui-hud-pause {
-  clip-path: none;
-  border: 1px solid var(--ui-hud-line);
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 4px var(--ui-hud-panel), inset 0 0 0 5px var(--ui-hud-line-soft);
-}
 .juego__hud-decision .ui-hud-minimap { width: min(168px, 100%); }
 .juego__hud-decision .ui-hud-minimap .ui-hud-tab {
   height: auto;
@@ -153,55 +147,9 @@
   .juego__hud-decision.is-dialogue :is(.ui-game-hud__slot--top-left, .ui-game-hud__slot--bottom-left) { visibility: hidden; }
   .juego__hud-decision .ui-hud-objective__body > .ui-hud-replay { min-inline-size: 48px; min-block-size: 48px; }
 }
-.juego__mapa {
-  --ui-hud-line: #6c93a7;
-  --ui-hud-line-soft: #36586a;
-  --ui-hud-panel: #10212c;
-  --c: 16px;
-  position: absolute;
-  top: calc(var(--ui-hud-margin) + 76px);
-  left: 50%;
-  translate: -50% 0;
-  width: min(340px, calc(100% - 24px));
-  pointer-events: none;
-}
-.juego__mapa .ui-hud-frame__content { padding: 10px 14px 12px; }
-.juego__mapa-cabecera {
-  display: flex; align-items: center; gap: 8px; padding-block-end: 7px;
-  border-block-end: 1px solid var(--ui-hud-line-soft); color: var(--ui-hud-accent);
-  font: 700 max(1rem, var(--ui-hud-text-label))/1.25 var(--ui-hud-font-display);
-}
-.juego__mapa-cabecera .ui-hud-glyph { width: 20px; height: 20px; flex: none; }
-.juego__mapa-carta { position: relative; isolation: isolate; margin-block: 5px; background: #0b1923; }
-.juego__mapa-carta svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.juego__mapa-carta path { vector-effect: non-scaling-stroke; }
-.juego__mapa-terreno { fill: none; stroke: #48616d; stroke-width: 1; }
-.juego__mapa-ruta { fill: none; stroke: #85def5; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.juego__mapa-entrada { fill: #85def5; }
-.juego__mapa-sitios { display: grid; grid-auto-rows: 1fr; margin: 0 0 0 38%; padding: 0; list-style: none; }
-.juego__mapa-sitios li {
-  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 0;
-  font: 650 max(0.875rem, var(--ui-hud-text-small))/1.25 var(--ui-hud-font-body);
-}
-.juego__mapa-sitios li::before {
-  content: ""; flex: 0 0 9px; height: 9px; margin-inline-start: -4px; border: 2px solid #a5ebff;
-  border-radius: 50%; background: #153343;
-}
-.juego__mapa-nota { margin: 0; color: var(--ui-hud-ink-dim); font-size: var(--ui-hud-text-small); }
-@media (1015px <= width < 1170px) {
-  .juego__mapa { width: 270px; }
-}
-@media (601px <= width < 1015px) and (min-height: 600px) {
-  .juego__mapa { top: calc(var(--ui-hud-margin) + 184px); }
-}
-@media (max-width: 600px) and (orientation: portrait) {
-  .juego__mapa { position: relative; left: auto; top: auto; translate: none; justify-self: center; grid-area: 3 / 1 / 4 / -1; }
-  .juego .ui-game-hud:has(.juego__mapa) .ui-game-hud__slot--bottom-right { display: none; }
-}
 @media (max-height: 460px) {
   .juego__panel { gap: 8px; padding: 12px; }
   .juego__boton { min-height: 48px; }
   .juego__fuente { top: 66px; font-size: 12px; }
   .ui-game-hud .juego__fuente { left: 12px; top: 12px; translate: none; max-width: calc(50% - 56px); }
-  .juego__mapa { top: 65px; width: min(265px, 38vw); }
 }

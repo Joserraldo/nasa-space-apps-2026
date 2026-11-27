@@ -1,6 +1,10 @@
 {
   "c2.mapa.titulo": "Jezero map",
-  "c2.mapa.esquema": "Landing sites · Sketch map",
+  "c2.mapa.esquema": "Landing sites · Schematic",
+  "c2.mapa.centro": "Arrival point",
+  "c2.mapa.candidato": "Candidate",
+  "c2.mapa.abrir": "Open Jezero map",
+  "c2.mapa.cerrar": "Close map",
   "c2.nasa.tarjeta": "Real NASA data",
   "c2.mapa.verSitios": "See the landing sites",
   "juego.radiacion.explicacion": "Radiation is invisible energy that can harm your body.",
