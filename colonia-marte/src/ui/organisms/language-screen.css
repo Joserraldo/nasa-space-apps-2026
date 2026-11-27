@@ -1,45 +1,143 @@
 .ui-language-screen {
-  inline-size: min(34rem, calc(100% - 2rem));
-  max-block-size: calc(100% - 2rem);
-  margin: auto;
-  padding: 0;
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: clamp(16px, 4vw, 40px);
   border: 0;
   overflow: auto;
   background: transparent;
+  color: var(--ui-hud-ink);
 }
 
-.ui-language-screen::backdrop { background: var(--ui-hud-panel-solid); }
+.ui-language-screen[open] { display: grid; }
+.ui-language-screen::backdrop {
+  background: rgb(6 11 16 / 0.52);
+  backdrop-filter: blur(4px);
+}
 
-.ui-language-screen .ui-language-screen__slab {
+.ui-language-screen .ui-pause__hex {
+  inset: 0;
+  opacity: 0.23;
+  mask-image: radial-gradient(ellipse at 70% 50%, #000 0 35%, transparent 90%);
+}
+
+.ui-language-screen__content {
   position: relative;
-  --ui-hud-line: var(--ui-hud-accent);
+  align-self: center;
+  justify-self: center;
+  inline-size: min(100%, 600px);
+  display: grid;
+  justify-items: center;
 }
 
-.ui-language-screen__slab .ui-hud-frame__content {
+.ui-language-screen .ui-language-screen__title {
+  display: block;
+  margin: 0 0 clamp(20px, 4vh, 36px);
+  color: inherit;
+  font-size: calc(clamp(36px, 7vw, 72px) * var(--ui-hud-type-scale));
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 3px 14px var(--ui-hud-panel-solid);
+}
+
+.ui-language-screen__glyph {
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 7px;
+  margin-block-end: 10px;
+  color: var(--ui-hud-accent);
+  background: var(--ui-hud-panel-solid);
+}
+.ui-language-screen__glyph svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ui-language-screen__options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(12px, 3vw, 20px);
-  padding: clamp(20px, 5vw, 40px);
+  gap: 20px;
+  inline-size: 100%;
+  padding: 14px;
+  background: var(--ui-hud-panel-solid);
 }
 
 .ui-language-screen__option {
-  min-inline-size: 44px;
+  --option-fill: var(--ui-hud-panel-solid);
+  --option-edge: var(--ui-hud-ink-dim);
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 0;
   min-block-size: 76px;
-  padding: 8px;
-  border: 1px solid var(--ui-hud-ink-dim);
-  background: var(--ui-hud-panel-solid);
+  padding: 10px 24px;
+  border: 0;
+  background: transparent;
   color: var(--ui-hud-ink);
-  font: 700 var(--ui-hud-text-title)/1.4 var(--ui-hud-font-display);
+  font: 700 var(--ui-hud-text-pause-item)/1.4 var(--ui-hud-font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   cursor: pointer;
+  touch-action: manipulation;
+}
+.ui-language-screen__option::before,
+.ui-language-screen__option::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--ui-hud-menu-option-shape);
+}
+.ui-language-screen__option::before { inset: 0; background: var(--option-edge); }
+.ui-language-screen__option::after { inset: 2px; background: var(--option-fill); }
+
+@media (hover: hover) {
+  .ui-language-screen__option:hover:not(:focus) {
+    --option-edge: var(--ui-hud-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
 }
 
-.ui-language-screen__option:hover { border-color: var(--ui-hud-accent); }
 .ui-language-screen__option:focus {
-  border-color: var(--ui-hud-accent);
-  background: var(--ui-hud-ink);
+  --option-edge: var(--ui-hud-accent);
+  --option-fill: var(--ui-hud-ink);
   color: var(--ui-hud-panel-solid);
 }
 .ui-language-screen__option:focus-visible {
-  outline: 2px solid var(--ui-hud-accent);
-  outline-offset: 3px;
+  outline: 3px solid var(--ui-hud-accent);
+  outline-offset: 4px;
+}
+.ui-language-screen__option:active {
+  --option-edge: var(--ui-hud-accent);
+  --option-fill: var(--ui-hud-ink);
+  color: var(--ui-hud-panel-solid);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-language-screen__option:active { transform: scale(0.98); }
+  .ui-language-screen[open] .ui-pause__hex,
+  .juego:has(.ui-language-screen[open]) .juego__3d {
+    animation: ui-language-space-in 440ms ease-out;
+  }
+}
+@keyframes ui-language-space-in {
+  from { opacity: 0; transform: scale(0.975); }
+}
+
+@media (max-width: 550px) {
+  .ui-language-screen__options { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+
+@media (forced-colors: active) {
+  .ui-language-screen__option { border: 2px solid ButtonText; }
+  .ui-language-screen__option:focus-visible { outline-color: Highlight; }
 }

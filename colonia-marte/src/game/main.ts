@@ -159,11 +159,15 @@ export function mountJuego(): void {
     } catch (error) { errorDeCarga(error); }
   }
 
+  function mostrarFondoPortada(): void {
+    escenario.mostrar("space", "AMB-01");
+    escenario.vista("space");
+  }
+
   function inicio(enfocarIdioma?: UILanguage): void {
     limpiar();
     mezclador.musica("calma");
-    escenario.mostrar("space", "AMB-01");
-    escenario.vista("space");
+    mostrarFondoPortada();
     const guardada = cargar(almacen);
     // Si se borra el avance o cambia el idioma, la portada se vuelve a pintar.
     const ajustesMenu = crearAjustes((cambioIdioma) => {
@@ -435,5 +439,12 @@ export function mountJuego(): void {
     });
     capa.append(dialog);
     dialog.showModal();
+    // El selector comparte el fondo de la portada sin activar su música.
+    setTimeout(() => {
+      if (!dialog.isConnected) return;
+      void escenario.preparar("space").then(() => {
+        if (dialog.isConnected) mostrarFondoPortada();
+      }).catch(error => console.warn("No se pudo preparar el fondo de idioma", error));
+    }, 30);
   }
 }

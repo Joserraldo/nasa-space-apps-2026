@@ -52,7 +52,7 @@
   display: inline-flex; align-items: center; gap: 16px; min-height: 76px; min-width: min(440px, 100%);
   padding: 0 32px 0 22px; border: 0; cursor: pointer; background: transparent; color: var(--ui-hud-panel-solid);
   font: 700 var(--ui-hud-text-pause-item)/1 var(--ui-hud-font-display); letter-spacing: 0.12em; text-transform: uppercase;
-  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  clip-path: var(--ui-hud-menu-option-shape);
   transition: background-color 0.15s ease-out, color 0.15s ease-out, padding 0.15s ease-out;
 }
 .ui-pause__glyph { width: 30px; height: 30px; flex: none; }

@@ -31,6 +31,7 @@ export const HUD_GLYPHS = {
   voice: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1M12 18v3M9 21h6"/>'),
   sound: svg('<path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>'),
   text: svg('<path d="m3 19 6-14 6 14M5 15h8M16 12h5M18.5 12v7"/>'),
+  language: svg('<path d="M11 20a8.5 8.5 0 1 1 7.5-12M3.5 12h8M12 3.5c-3.8 3.4-4.4 11-.8 16.5M4.7 8h13.8"/><path d="M15 11h5a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2.5L14 21l.5-3a2 2 0 0 1-1.5-2v-3a2 2 0 0 1 2-2zM16.5 14.5h2"/>'),
   minus: svg('<path d="M5 12h14"/>'),
   plus: svg('<path d="M5 12h14M12 5v14"/>'),
   back: svg('<path d="M19 12H5m6-6-6 6 6 6"/>'),

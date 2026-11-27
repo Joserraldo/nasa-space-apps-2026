@@ -238,6 +238,7 @@
   --ui-hud-panel: rgb(6 11 16 / 0.84);
   --ui-hud-panel-solid: #070d13;
   --ui-hud-accent: #3fd8ff;
+  --ui-hud-menu-option-shape: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
   --ui-hud-accent-soft: rgb(63 216 255 / 0.16);
   --ui-hud-warning: #ffb020;
   --ui-hud-margin: clamp(16px, 2.4vw, 40px);
