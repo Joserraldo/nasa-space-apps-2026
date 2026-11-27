@@ -35,11 +35,13 @@ export interface CrewDialogueState {
   speaker: CrewSpeaker;
   line: string;
   voiceLine: string;
-  replies: { id: string; label: string; glyph: UIHudReplyParams["glyph"]; voiceLine: string }[];
+  replies: { id: string; label: string; glyph: UIHudReplyParams["glyph"]; voiceLine: string;
+    comparison?: { glyph: UIHudGlyph; label: string }[] }[];
 }
 interface CrewDialogueAudio {
   onNextPage?: () => void;
   onReplay?: (line: string) => void;
+  managesReplyAudio?: boolean;
 }
 
 /**
@@ -61,7 +63,7 @@ export function paginateLine(text: string, maxChars = 96): string[] {
 
 import { uiText, type UIStrings } from "../i18n";
 
-export function createCrewDialogue(state: CrewDialogueState, onReply: (id: string) => void = () => {}, strings?: UIStrings, audio: CrewDialogueAudio = {}) {
+export function createCrewDialogue(state: CrewDialogueState, onReply: (id: string, event: MouseEvent) => void = () => {}, strings?: UIStrings, audio: CrewDialogueAudio = {}) {
   const text = uiText(strings);
   const root = document.createElement("section");
   root.className = "ui-crew-dialogue";
@@ -121,7 +123,25 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
   replies.style.setProperty("--count", String(Math.max(1, options.length)));
   options.forEach(reply => {
     const button = createHudReply({ glyph: reply.glyph, label: reply.label, voiceLine: reply.voiceLine });
-    button.addEventListener("click", () => onReply(reply.id));
+    if (audio.managesReplyAudio) button.dataset.lecturaGestionada = "";
+    if (reply.comparison?.length) {
+      const label = button.querySelector(".ui-hud-reply__label")!;
+      label.id = `reply-label-${reply.id}`;
+      const details = document.createElement("span");
+      details.className = "ui-hud-reply__comparison";
+      details.id = `reply-details-${reply.id}`;
+      details.append(...reply.comparison.map(({ glyph, label }) => {
+        const item = voiceText("span", "ui-hud-reply__effect", label);
+        item.prepend(createHudGlyph(glyph, "ui-hud-reply__effect-icon"));
+        return item;
+      }));
+      button.setAttribute("aria-labelledby", label.id);
+      button.setAttribute("aria-describedby", details.id);
+      const content = document.createElement("span");
+      content.append(label, details);
+      button.append(content);
+    }
+    button.addEventListener("click", (event) => onReply(reply.id, event));
     replies.append(button);
   });
 

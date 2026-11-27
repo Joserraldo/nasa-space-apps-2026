@@ -2,7 +2,7 @@
 import { GameStateSchema } from "../../../contracts/src/index";
 import { ColoniaSchema, recuperarColonia } from "./colonia";
 import { CAPITULOS } from "./historia";
-import type { Juego } from "./flujo";
+import { irisAntesDeTormenta, type Juego } from "./flujo";
 import { avisoCultivo, esMisionCultivo } from "./motor";
 
 export const CLAVE_PARTIDA = "colonia.progress.partida";
@@ -34,7 +34,8 @@ export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
       if (j.fase !== "escena" || hace?.tipo !== "cultivo" || !avisoCultivo(partida.data, hace.accion)) return null;
     }
     const fase = j.fase === "terminado" && capitulo.capitulo === 2 && partida.data.resultado === "exito" ? "resultado" : j.fase;
-    return { ...j, fase, partida: partida.data, ...(datos && { colonia: datos }) };
+    const estado = esMisionCultivo(capitulo.mision) ? partida.data : irisAntesDeTormenta(partida.data, capitulo.mision, capitulo.capitulo);
+    return { ...j, fase, partida: estado, ...(datos && { colonia: datos }) };
   } catch {
     return null;
   }

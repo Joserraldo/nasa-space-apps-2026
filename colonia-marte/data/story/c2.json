@@ -28,14 +28,15 @@
       "respuestas": [
         {
           "id": "ok",
-          "texto": "historia.listo",
-          "icono": "next",
+          "texto": "c2.mapa.verSitios",
+          "icono": "map",
           "hace": {
             "tipo": "seguir"
           }
         }
       ],
-      "fuente": "fuente.marsTrek"
+      "fuente": "fuente.marsTrek",
+      "urlFuente": "https://trek.nasa.gov/mars/"
     },
     {
       "id": "c2-sitio",
@@ -162,12 +163,13 @@
         }
       ],
       "antes": "tormenta",
-      "fuente": "fuente.radlab"
+      "fuente": "juego.fuente.rad",
+      "urlFuente": "https://visualization.osdr.nasa.gov/radlab/api/?instrument_id=MSL-RAD-Surface&timestamp%3E=2024-05-20&timestamp%3C2024-05-21&absorbed_dose_rate%3E0&format=json"
     },
     {
       "id": "c2-nia",
       "paso": 6,
-      "sala": "colonia-refugio",
+      "sala": "colonia-exterior",
       "hablante": "nia",
       "linea": "c2.nia",
       "respuestas": [
@@ -184,7 +186,7 @@
     {
       "id": "c2-tess",
       "paso": 6,
-      "sala": "colonia-refugio",
+      "sala": "colonia-exterior",
       "hablante": "tess",
       "linea": "c2.tess",
       "respuestas": [
@@ -201,7 +203,7 @@
     {
       "id": "c2-iris",
       "paso": 6,
-      "sala": "colonia-refugio",
+      "sala": "colonia-exterior",
       "hablante": "iris",
       "linea": "c2.iris",
       "respuestas": [
@@ -227,7 +229,7 @@
     {
       "id": "c2-dilema",
       "paso": 6,
-      "sala": "colonia-refugio",
+      "sala": "colonia-exterior",
       "hablante": "vera",
       "linea": "c2.dilema",
       "respuestas": [

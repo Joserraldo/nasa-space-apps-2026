@@ -19,6 +19,7 @@ export interface TomaIntro {
   efecto: EfectoIntro;
   lineas: LineaIntro[];
   fuente?: { clave: string; aviso: string };
+  explicacion?: string;
   decision?: RespuestaGuion[];
 }
 export interface Intro {

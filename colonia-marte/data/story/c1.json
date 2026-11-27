@@ -189,7 +189,8 @@
         }
       ],
       "antes": "tormenta",
-      "fuente": "fuente.donki"
+      "fuente": "juego.fuente.donki",
+      "urlFuente": "https://ccmc.gsfc.nasa.gov/DONKI-API/get/GST?startDate=2024-05-10&endDate=2024-05-10"
     },
     {
       "id": "c1-nia",

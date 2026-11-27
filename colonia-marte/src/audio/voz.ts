@@ -45,8 +45,14 @@ export function crearVoz(opciones: {
   const { sintesis, crearFrase, volumen, idioma, alHablar, grabada } = opciones;
   let activa: SpeechSynthesisUtterance | null = null;
   let parar: (() => void) | null = null;
+  let alCompletar: (() => void) | undefined;
   let turno = 0;
   let abierta = false;
+  const completar = () => {
+    const aviso = alCompletar;
+    alCompletar = undefined;
+    aviso?.();
+  };
   const callar = () => {
     turno++;
     activa = null;
@@ -54,6 +60,7 @@ export function crearVoz(opciones: {
     parar = null;
     sintesis?.cancel();
     alHablar(false);
+    completar();
   };
   /** Lee con la voz del navegador. */
   function sintetizar(texto: string, lengua: Idioma, quien?: HablanteId | null): boolean {
@@ -68,7 +75,7 @@ export function crearVoz(opciones: {
     frase.pitch = timbre.tono;
     frase.rate = timbre.ritmo;
     frase.volume = volumen();
-    const terminar = () => { if (activa === frase) { activa = null; alHablar(false); } };
+    const terminar = () => { if (activa === frase) { activa = null; alHablar(false); completar(); } };
     frase.onend = terminar;
     frase.onerror = terminar;
     activa = frase;
@@ -81,22 +88,34 @@ export function crearVoz(opciones: {
     desbloquear() { abierta = true; },
     callar,
     /** Lee un texto y corta el anterior. Devuelve false si no se puede o la voz está apagada. */
-    decir(texto: string, quien?: HablanteId | null): boolean {
+    decir(texto: string, quien?: HablanteId | null, fin?: () => void): boolean {
       if (!abierta || !texto.trim() || volumen() <= 0) return false;
       callar();
+      alCompletar = fin;
       const lengua = idioma();
       const mio = turno;
       parar = grabada?.(texto, lengua,
-        () => { if (mio === turno) { parar = null; alHablar(false); } },
-        () => { if (mio === turno) { parar = null; if (!sintetizar(texto, lengua, quien)) alHablar(false); } },
+        () => { if (mio === turno) { parar = null; alHablar(false); completar(); } },
+        () => { if (mio === turno) { parar = null; if (!sintetizar(texto, lengua, quien)) { alHablar(false); completar(); } } },
       ) ?? null;
       if (parar) { alHablar(true); return true; }
-      return sintetizar(texto, lengua, quien);
+      if (sintetizar(texto, lengua, quien)) return true;
+      completar();
+      return false;
     },
   };
 }
 
 export type Voz = ReturnType<typeof crearVoz>;
+
+export function leerRespuesta(voz: Voz, texto: string): Promise<void> {
+  return new Promise(resolve => {
+    // Algunos navegadores no notifican un error de síntesis.
+    const limite = setTimeout(() => { voz.callar(); resolve(); }, 8000);
+    const terminar = () => { clearTimeout(limite); resolve(); };
+    if (!voz.decir(texto, null, terminar)) terminar();
+  });
+}
 
 /** Texto de voz del elemento tocado: el `data-voice-line` más cercano. */
 export function lineaDeVoz(destino: { closest(selector: string): { getAttribute(nombre: string): string | null } | null } | null): string | null {
@@ -112,6 +131,7 @@ export function conectarVoz(raiz: HTMLElement, voz: Voz, leerBotones: () => bool
   const dichas = new WeakMap<Element, string>();
   const tocar = (evento: Event) => {
     if (!leerBotones()) return;
+    if ((evento.target as Element | null)?.closest("[data-lectura-gestionada]")) return;
     const texto = lineaDeVoz(evento.target as Element | null);
     if (texto) voz.decir(texto);
   };

@@ -33,6 +33,19 @@
 .juego__fuente[hidden] { display: none; }
 /* Durante el juego la fuente va bajo la pausa, sin tapar el objetivo. */
 .ui-game-hud .juego__fuente { top: 128px; max-width: min(420px, calc(100% - 24px)); }
+.juego__hud-con-medidores.is-dialogue .ui-game-hud__slot--bottom-left {
+  bottom: auto; top: var(--ui-hud-margin); opacity: 1; visibility: visible; transition: none;
+}
+.juego__hud-con-medidores.is-dialogue .ui-game-hud__slot--top-left { visibility: hidden; }
+.juego__mapa { position: absolute; top: 14%; left: 50%; translate: -50% 0; margin: 0; pointer-events: none;
+  width: min(270px, 46vw); padding: 6px; overflow: hidden; text-align: center;
+  border: 1px solid var(--ui-hud-line); border-radius: 6px; background: var(--ui-hud-panel); }
+.juego__mapa-dibujo { display: block; width: 100%; max-height: 19vh; object-fit: contain; }
+.juego__mapa--barrido::after { content: ""; position: absolute; inset: 20% 0 auto; height: 2px;
+  background: var(--ui-hud-accent); box-shadow: 0 -9px 14px 4px var(--ui-hud-accent); animation: juego-barrido 2s ease-out both; }
+@keyframes juego-barrido { to { transform: translateY(min(19vh, 142px)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .juego__mapa--barrido::after { display: none; } }
+.ui-game-hud:has(.juego__mapa) .juego__fuente { top: 72px; }
 @media (max-height: 460px) {
   .juego__panel { gap: 8px; padding: 12px; }
   .juego__boton { min-height: 48px; }

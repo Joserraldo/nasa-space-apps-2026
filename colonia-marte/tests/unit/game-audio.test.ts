@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { crearEfectos, EFECTOS, MAXIMO_SIMULTANEOS } from "../../src/audio/efectos";
 import { crearMezclador, GANANCIAS, MUSICA_CON_VOZ, type Entorno } from "../../src/audio/mezclador";
 import { crearReproductor, TEMAS } from "../../src/audio/musica";
-import { conectarVoz, elegirVoz, lineaDeVoz, type Voz } from "../../src/audio/voz";
+import { conectarVoz, elegirVoz, leerRespuesta, lineaDeVoz, type Voz } from "../../src/audio/voz";
 import { cargarIntro } from "../../src/game/intro";
 import { DEFAULT_SETTINGS } from "../../src/ui/state/settings";
 
@@ -173,7 +173,8 @@ describe("efectos, música y voz", () => {
         removeEventListener() {},
       };
       conectarVoz(raiz as unknown as HTMLElement, { decir, callar() {}, desbloquear() {} }, () => readAloud);
-      const toque = { target: { closest: () => ({ getAttribute: () => "Ajustes" }) } };
+      const toque = { target: { closest: (selector: string) =>
+        selector === "[data-voice-line]" ? { getAttribute: () => "Ajustes" } : null } };
       click(toque);
       expect(decir.mock.calls).toEqual([["Primera línea", undefined]]);
       readAloud = true;
@@ -211,6 +212,20 @@ describe("efectos, música y voz", () => {
 });
 
 describe("grabaciones en el mezclador", () => {
+  it("termina de leer la respuesta antes de avanzar a la siguiente línea", async () => {
+    const f = entornoFalso();
+    const m = crearMezclador({ ...DEFAULT_SETTINGS, language: "es" }, f.entorno);
+    m.desbloquear();
+    const avanzar = vi.fn();
+    const lectura = leerRespuesta(m.voz, "Vamos").then(avanzar);
+    await Promise.resolve();
+    expect(f.dichas.at(-1)?.text).toBe("Vamos");
+    expect(avanzar).not.toHaveBeenCalled();
+    f.dichas.at(-1)!.onend!(new Event("end") as SpeechSynthesisEvent);
+    await lectura;
+    expect(avanzar).toHaveBeenCalledOnce();
+  });
+
   const lista = { voz: { en: { Hello: "voz/en/a.m4a" }, es: {} }, musica: {}, efectos: { boton: "efectos/boton.m4a" } };
 
   function conGrabaciones() {

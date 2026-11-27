@@ -11,9 +11,9 @@ import { paginateLine } from "../../src/ui/organisms/crew-dialogue";
 const IDIOMAS = ["en", "es"] as const;
 
 describe("audios grabados", () => {
-  it("las grabaciones publicadas existen y las de C3 tienen destinos separados", () => {
+  it("las grabaciones publicadas existen y las nuevas tienen destinos separados", () => {
     const todos = [...IDIOMAS.flatMap((i) => Object.values(ARCHIVOS.voz[i])), ...Object.values(ARCHIVOS.musica), ...Object.values(ARCHIVOS.efectos)];
-    const previstos = todos.filter(ruta => /^voz\/(?:en|es)\/c3-[a-z0-9-]+\.m4a$/.test(ruta));
+    const previstos = todos.filter(ruta => /^voz\/(?:en|es)\/(?:c2-ver-sitios|c3-[a-z0-9-]+)\.m4a$/.test(ruta));
     expect(previstos.length).toBeGreaterThan(0);
     expect(new Set(previstos).size).toBe(previstos.length);
     const publicados = todos.filter(ruta => !previstos.includes(ruta));

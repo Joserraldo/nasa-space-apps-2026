@@ -61,6 +61,7 @@ export function createGameHud(
   );
   return {
     layer,
+    focusInteraction() { interaction.button.focus(); },
     update(partial: Partial<GameHudState>) {
       if (partial.minimap) minimap.update(partial.minimap);
       if (partial.objective) objective.update(partial.objective);
