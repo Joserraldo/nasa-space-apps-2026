@@ -40,7 +40,7 @@ Otras observaciones del guion publicado:
 | Un sol dura 24 h 39 min | «Length of day (hrs) 24.6597» (24 h 39 min 35 s). NASA Science redondea a «24.6 hours» | NSSDC y NASA Science, arriba | **VERIFICADO** |
 | MOXIE produjo oxígeno en Marte | «122 grams of oxygen», hasta «12 grams of oxygen an hour» | https://www.jpl.nasa.gov/news/nasas-oxygen-generating-experiment-moxie-completes-mars-mission/ | **VERIFICADO**. Riesgo: no decir que alcanza para una colonia |
 | La Estación recupera el 98 % del agua | «98% of the water that crews bring along» | https://www.nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station/ | **VERIFICADO** |
-| Artemis | Según el resumen de búsqueda, Artemis II voló del 1 al 10 de abril de 2026 | blog de NASA (no abierto) | **NO VERIFICADO**. Si se confirma, el juego no puede decir que «se lanzará». Validar en https://www.nasa.gov/artemis |
+| Artemis | «In April 2026, Artemis II launched on a nearly 10-day voyage around the Moon» | https://www.nasa.gov/artemis | **VERIFICADO**. El juego no puede hablar de Artemis II en futuro |
 
 ## 3. Cómo aprenden de 7 a 10 (área C, detalle en E3)
 
@@ -58,7 +58,7 @@ Otras observaciones del guion publicado:
 3. **Interacciones que imitan al protagonista, sí; minijuegos aparte, no.** Resumen del Cooney Center sobre libros digitales (blog, solo pista). VERIFICADO que lo dice; la fuente no es revisada por pares. Confirma R4 («hacer en el lugar»).
 4. **Enseñar a un agente motiva.** Chase, Chin, Oppezzo y Schwartz (2009): los estudiantes se esfuerzan más cuando creen enseñar a un agente («protégé effect»), sobre todo los de menor rendimiento. VERIFICADO vía https://purl.stanford.edu/zm369yx3532 (informe del agente). Eran alumnos de octavo grado. **Refuerza a Iris**: que el niño la corrija, no que ella explique.
 5. **Apego a un personaje y aprendizaje.** Calvert (Georgetown): niños de 3 a 6 años con más apego a un personaje respondieron mejor. VERIFICADO en el comunicado; edad menor que la nuestra, así que es inferencia.
-6. **Patrones oscuros comunes en apps infantiles.** Radesky et al. (2022): presión parasocial, presión de tiempo y señuelos en casi todas las apps de 160 niños de 3 a 5 años. VERIFICADO (https://pmc.ncbi.nlm.nih.gov/articles/PMC9206186/, informe del agente). **Riesgo directo**: Iris nunca debe ponerse triste porque el niño se va, ni pedirle que vuelva.
+6. **Patrones oscuros comunes en apps infantiles.** Radesky et al. (2022): presión parasocial, presión de tiempo y señuelos en casi todas las apps de 160 niños de 3 a 5 años. VERIFICADO en el navegador (https://pmc.ncbi.nlm.nih.gov/articles/PMC9206186/: «parasocial relationship pressure, fabricated time pressure»). **Riesgo directo**: Iris nunca debe ponerse triste porque el niño se va, ni pedirle que vuelva.
 7. Sin hallazgos de fuente seria sobre humor por edad ni ganchos de fin de capítulo. Son criterio de diseño, no dato.
 
 ## 5. Qué confirma, qué contradice y qué propongo
@@ -76,8 +76,8 @@ Otras observaciones del guion publicado:
 | H5 | La comida no se ve en C1 ni en C2 si no se elige el invernadero | Propuesta para la Parada 2: una despensa visible desde C1 (objeto, no recurso nuevo) | §1 |
 | H6 | El retraso de comunicaciones se dice pero no se decide hasta C5 | Propuesta: una decisión pequeña en C2 que cambie por la espera | §1 |
 | H7 | La voz grabada depende del texto exacto | Cada cambio de texto cuesta una grabación; propuesta de buscar por clave en E12 | §1 |
-| H8 | Si Artemis II ya voló, el juego no puede hablar de ella en futuro | Revisar textos de Artemis cuando se verifique | §2 |
+| H8 | Artemis II ya voló (abril de 2026) | Ningún texto del juego habla de ella en futuro | §2 |
 
 ## 6. Qué no pude verificar
 
-Hassler 2014 (0,64 mSv/día), el 1,84 exacto, el retraso de 3 a 22 minutos en una página de NASA, el estado de Artemis, el texto del PDF de Explorify (no se pudo leer), el código del ICO (403), Ofcom (403) y las cifras de dislexia, TDAH y daltonismo (ver E3). Las páginas de science.org y PubMed bloquearon la consulta automática: **REQUIERE INTERVENCIÓN**, abrirlas en el navegador.
+Hassler 2014 (0,64 mSv/día) y el 1,84 exacto de Zeitlin 2013: science.org mostró un desafío de Cloudflare (403) también en el navegador de la app y PubMed un reCAPTCHA, que no se evadieron: **REQUIERE INTERVENCIÓN**, que una persona abra los DOI. Tampoco: el retraso de 3 a 22 minutos en una página de NASA, el código del ICO (403), Ofcom (403) y las cifras de TDAH y daltonismo (ver E3). El índice de copias y su verificación está en `FUENTES.md`.

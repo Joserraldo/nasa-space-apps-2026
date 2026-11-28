@@ -23,7 +23,7 @@
 
 | Condición | Dato | Marca | Qué pide al juego |
 | --- | --- | --- | --- |
-| Dislexia | Prevalencia agrupada de un 7 % en primaria (rango de 5 % a 17,5 % entre estudios) | NO VERIFICADO (PMC8870220, no abierto) | Todo texto con voz (R1), fuente legible, nada que dependa de leer rápido |
+| Dislexia | Prevalencia agrupada de un 7,10 % en primaria, mayor en niños (9,22 %) que en niñas | VERIFICADO en el navegador (https://pmc.ncbi.nlm.nih.gov/articles/PMC8870220/: «pooled prevalence of DD was 7.10%»). El rango entre estudios no se comprobó | Todo texto con voz (R1), fuente legible, nada que dependa de leer rápido |
 | TDAH | Las cifras varían según la fuente y el país (5 %, 8,8 %, 12 %) | NO VERIFICADO (las páginas del CDC no respondieron) | Una tarea a la vez, objetivo siempre visible (R3), poca animación de fondo (máximo 2) |
 | Daltonismo rojo-verde | Cerca del 8 % de los varones y 0,4 % a 0,5 % de las mujeres de ascendencia europea | NO VERIFICADO (PubMed 22472762, no abierto). En población latinoamericana: sin hallazgos | Nunca solo color: forma e icono en los medidores (ya en el acuerdo, «sin porcentajes: ícono, forma y color») |
 | Baja visión | Sin hallazgos | — | Texto de 20 px en celular (acuerdo §3) y opción de texto grande (ya existe en la interfaz, según el PR #461) |
@@ -35,8 +35,9 @@
 
 | Idea | Qué es verdad | Fuente | Marca |
 | --- | --- | --- | --- |
-| Marte es caliente porque es rojo | Media de unos -63 °C (209,8 K); el rojo es óxido de hierro | NSSDC, https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html | VERIFICADO el dato. Que los niños lo crean: NO VERIFICADO (PDF de Explorify ilegible; validar abriéndolo) |
-| El Sol no es una estrella; en el espacio no hay gravedad | El Sol es nuestra estrella | Atribuido al Smithsonian Astrophysical Observatory (grados 5 a 8) | NO VERIFICADO (validar en cfa.harvard.edu) |
+| Marte es caliente porque es rojo | Media de unos -63 °C (209,8 K); el rojo es óxido de hierro | NSSDC, https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html | VERIFICADO el dato y la idea errónea: Explorify, «believe that Mars is a hot planet because of its colour» (PDF en `FUENTES.md`) |
+| El Sol no es una estrella | El Sol es nuestra estrella | Explorify: «do not realise that our Sun is a star» | VERIFICADO (PDF en `FUENTES.md`) |
+| En el espacio no hay gravedad | La gravedad actúa en todas partes | Atribuido al Smithsonian Astrophysical Observatory (grados 5 a 8) | NO VERIFICADO (validar en cfa.harvard.edu) |
 | La radiación «se pega» o siempre es letal | Lo que importa es la dosis acumulada | `DISENO-JUEGO.md` §1.4, estudio con estudiantes de secundaria | NO VERIFICADO para primaria: el propio diseño dice «revisado, sin hallazgos» |
 | Un día en Marte dura lo mismo que en la Tierra | Un sol dura 24 h 39 min | NSSDC, «24.6597» horas | VERIFICADO |
 | La Tierra contesta al instante | Las señales tardan minutos | NASA (3 a 22 min) | NO VERIFICADO en NASA (ver E1 §2) |
