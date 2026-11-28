@@ -6,8 +6,9 @@ import { drawMealHud, mealScreenTypes, type MealScreenType } from "./meal-screen
 import { decalTypes, drawDecalSticker, type DecalType } from "./decal-stickers";
 import { drawMarsViewport } from "./mars-viewport";
 import { drawMarsPolarViewport, drawMarsSurfaceViewport } from "./mars-surface-viewport";
+import { drawWallBoard, wallBoardKeys, type WallBoardKey } from "./wall-boards";
 
-export { decalTypes, mealScreenTypes, type DecalType, type MealScreenType };
+export { decalTypes, mealScreenTypes, wallBoardKeys, type DecalType, type MealScreenType, type WallBoardKey };
 
 export const screenTypes = [
   "dispenser", "terminal", "colony-map", "energy", "communications", "greenhouse", "solar-alert", "menu",
@@ -28,11 +29,13 @@ export const extraScreenKeys = [
 export type ExtraScreenKey = typeof extraScreenKeys[number];
 export const SCREEN_WIDTH = 320;
 export const SCREEN_HEIGHT = 192;
+export const SCREEN_COLS = 6;
 export const SCREEN_ROWS = 10;
 const ATLAS_SCALE = 2;
 const MEAL_CELL_OFFSET = screenTypes.length + irisExpressions.length;
 const DECAL_CELL_OFFSET = MEAL_CELL_OFFSET + mealScreenTypes.length;
 const EXTRA_CELL_OFFSET = DECAL_CELL_OFFSET + decalTypes.length;
+const BOARD_CELL_OFFSET = EXTRA_CELL_OFFSET + extraScreenKeys.length;
 let cached: ReturnType<typeof buildScreens> | undefined;
 
 function circle(context: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
@@ -663,9 +666,12 @@ function buildScreens() {
   const cellH = SCREEN_HEIGHT * ATLAS_SCALE;
   const canvases = new Map<ScreenType, HTMLCanvasElement>();
   const sheet = document.createElement("canvas");
-  sheet.width = cellW * 4;
+  sheet.width = cellW * SCREEN_COLS;
   sheet.height = cellH * SCREEN_ROWS;
   const sheetContext = sheet.getContext("2d")!;
+  const drawCell = (canvas: HTMLCanvasElement, cell: number) => {
+    sheetContext.drawImage(canvas, (cell % SCREEN_COLS) * cellW, Math.floor(cell / SCREEN_COLS) * cellH);
+  };
   screenTypes.forEach((type, index) => {
     const canvas = document.createElement("canvas");
     canvas.width = cellW;
@@ -698,7 +704,7 @@ function buildScreens() {
     drawContents(context, type);
     context.restore();
     canvases.set(type, canvas);
-    sheetContext.drawImage(canvas, index % 4 * cellW, Math.floor(index / 4) * cellH);
+    drawCell(canvas, index);
   });
   irisExpressions.forEach((expression, index) => {
     const canvas = document.createElement("canvas");
@@ -709,8 +715,7 @@ function buildScreens() {
     ctx.scale(ATLAS_SCALE, ATLAS_SCALE);
     drawIrisFace(ctx, expression);
     ctx.restore();
-    const cell = screenTypes.length + index;
-    sheetContext.drawImage(canvas, cell % 4 * cellW, Math.floor(cell / 4) * cellH);
+    drawCell(canvas, screenTypes.length + index);
   });
   mealScreenTypes.forEach((meal, index) => {
     const canvas = document.createElement("canvas");
@@ -721,8 +726,7 @@ function buildScreens() {
     ctx.scale(ATLAS_SCALE, ATLAS_SCALE);
     drawMealHud(ctx, meal, SCREEN_WIDTH, SCREEN_HEIGHT);
     ctx.restore();
-    const cell = MEAL_CELL_OFFSET + index;
-    sheetContext.drawImage(canvas, cell % 4 * cellW, Math.floor(cell / 4) * cellH);
+    drawCell(canvas, MEAL_CELL_OFFSET + index);
   });
   decalTypes.forEach((decal, index) => {
     const canvas = document.createElement("canvas");
@@ -733,8 +737,7 @@ function buildScreens() {
     ctx.scale(ATLAS_SCALE, ATLAS_SCALE);
     drawDecalSticker(ctx, decal, SCREEN_WIDTH, SCREEN_HEIGHT);
     ctx.restore();
-    const cell = DECAL_CELL_OFFSET + index;
-    sheetContext.drawImage(canvas, cell % 4 * cellW, Math.floor(cell / 4) * cellH);
+    drawCell(canvas, DECAL_CELL_OFFSET + index);
   });
   extraScreenKeys.forEach((key, index) => {
     const canvas = document.createElement("canvas");
@@ -745,8 +748,18 @@ function buildScreens() {
     ctx.scale(ATLAS_SCALE, ATLAS_SCALE);
     drawExtraHud(ctx, key);
     ctx.restore();
-    const cell = EXTRA_CELL_OFFSET + index;
-    sheetContext.drawImage(canvas, cell % 4 * cellW, Math.floor(cell / 4) * cellH);
+    drawCell(canvas, EXTRA_CELL_OFFSET + index);
+  });
+  wallBoardKeys.forEach((key, index) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = cellW;
+    canvas.height = cellH;
+    const ctx = canvas.getContext("2d")!;
+    ctx.save();
+    ctx.scale(ATLAS_SCALE, ATLAS_SCALE);
+    drawWallBoard(ctx, key, SCREEN_WIDTH, SCREEN_HEIGHT);
+    ctx.restore();
+    drawCell(canvas, BOARD_CELL_OFFSET + index);
   });
   const texture = new CanvasTexture(sheet);
   texture.colorSpace = SRGBColorSpace;
@@ -784,6 +797,12 @@ export function extraScreenGeometry(source: BufferGeometry, key: ExtraScreenKey)
   const index = extraScreenKeys.indexOf(key);
   if (index < 0) throw new Error(`Unknown extra HUD screen: ${key}`);
   return screenCellGeometry(source, EXTRA_CELL_OFFSET + index);
+}
+
+export function wallBoardGeometry(source: BufferGeometry, key: WallBoardKey): BufferGeometry {
+  const index = wallBoardKeys.indexOf(key);
+  if (index < 0) throw new Error(`Unknown wall board key: ${key}`);
+  return screenCellGeometry(source, BOARD_CELL_OFFSET + index);
 }
 
 function drawExtraHud(ctx: CanvasRenderingContext2D, key: ExtraScreenKey): void {
@@ -827,106 +846,253 @@ function drawExtraHud(ctx: CanvasRenderingContext2D, key: ExtraScreenKey): void 
   ctx.strokeRect(8, 8, SCREEN_WIDTH - 16, SCREEN_HEIGHT - 16);
 
   if (key === "polar-zones") {
-    // High-contrast, child-readable C5 two-zone polar map: big NEAR (cyan) vs FAR (amber) zones & bold cards
-    ctx.fillStyle = "#061522";
+    // Sleek holographic SHARAD polar ice-cap radar & subsurface core stratigraphy HUD matching NW-13 aerospace UI.
+    const ice = "#E4FAFF";
+    const midCyan = "rgba(63, 216, 255, 0.50)";
+    const coral = "#FF7E5F";
+
+    // Deep obsidian aerospace glass backdrop + subtle polar glow
+    ctx.fillStyle = "#030B14";
     ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    ctx.strokeStyle = "rgba(63, 216, 255, 0.75)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(6, 6, SCREEN_WIDTH - 12, SCREEN_HEIGHT - 12);
+    const bgGrad = ctx.createRadialGradient(116, 84, 14, 140, 96, 210);
+    bgGrad.addColorStop(0, "#0C2C44");
+    bgGrad.addColorStop(0.55, "#061726");
+    bgGrad.addColorStop(1, "#030A12");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(5, 5, SCREEN_WIDTH - 10, SCREEN_HEIGHT - 10);
 
-    // Bold top header bar
-    ctx.fillStyle = "rgba(18, 60, 88, 0.85)";
-    ctx.fillRect(10, 10, SCREEN_WIDTH - 20, 22);
-    ctx.fillStyle = "#E8FAFF";
-    ctx.font = "bold 12px monospace";
-    ctx.fillText("POLAR ICE ZONES // CHOOSE TARGET", 16, 25);
-
-    // Left/center tactical polar ice-sheet map (`x=12..206, y=36..182`)
-    ctx.fillStyle = "#092133";
-    ctx.fillRect(12, 36, 194, 146);
-    ctx.strokeStyle = "rgba(63, 216, 255, 0.55)";
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(12, 36, 194, 146);
-
-    // Pale arctic ice sheet topography contours
-    ctx.fillStyle = "rgba(196, 236, 255, 0.16)";
-    ctx.beginPath(); ctx.ellipse(94, 118, 72, 46, -0.22, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(158, 76, 44, 34, 0.25, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(63, 216, 255, 0.24)";
-    ctx.lineWidth = 1;
-    for (const r of [42, 86, 134]) {
-      ctx.beginPath(); ctx.arc(38, 160, r, -Math.PI * 0.5, 0.08); ctx.stroke();
+    // Ultra-fine coordinate micro-grid
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.065)";
+    ctx.lineWidth = 0.6;
+    for (let gx = 16; gx < SCREEN_WIDTH - 8; gx += 14) {
+      ctx.beginPath(); ctx.moveTo(gx, 10); ctx.lineTo(gx, SCREEN_HEIGHT - 10); ctx.stroke();
+    }
+    for (let gy = 16; gy < SCREEN_HEIGHT - 8; gy += 14) {
+      ctx.beginPath(); ctx.moveTo(10, gy); ctx.lineTo(SCREEN_WIDTH - 10, gy); ctx.stroke();
     }
 
-    // Station NW-19 home base marker (bottom-left)
-    circle(ctx, 36, 160, 6, "#FFFFFF");
-    ctx.strokeStyle = cyan; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(36, 160, 11, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "#E8FAFF"; ctx.font = "bold 10px monospace";
-    ctx.fillText("BASE", 18, 178);
+    // Minimalist frame + L-corner targeting brackets
+    ctx.strokeStyle = midCyan;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(8, 8, SCREEN_WIDTH - 16, SCREEN_HEIGHT - 16);
+    ctx.strokeStyle = ice;
+    ctx.lineWidth = 1.6;
+    for (const [cx, cy, dx, dy] of [
+      [8, 8, 12, 12], [SCREEN_WIDTH - 8, 8, -12, 12],
+      [8, SCREEN_HEIGHT - 8, 12, -12], [SCREEN_WIDTH - 8, SCREEN_HEIGHT - 8, -12, -12],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + dx, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy);
+      ctx.stroke();
+    }
 
-    // Route & BIG CYAN ZONE 1: NEAR
+    // Thin top telemetry header bar
+    ctx.fillStyle = "rgba(10, 38, 58, 0.78)";
+    ctx.fillRect(10, 10, SCREEN_WIDTH - 20, 13);
+    circle(ctx, 16, 16.5, 2.3, cyan);
+    ctx.fillStyle = ice;
+    ctx.font = "bold 8.5px monospace";
+    ctx.fillText("CRYO-SAR // NORTH POLAR BASIN", 23, 19.5);
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = i < 5 ? (i === 4 ? ice : cyan) : "rgba(63, 216, 255, 0.25)";
+      ctx.fillRect(256 + i * 8, 14.5, 5, 4);
+    }
+
+    // === ZONE 1 (LEFT 62%): Holographic Polar Basin Radar + SHARAD Subsurface Ice Stratigraphy ===
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.34)";
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(12, 26, 194, 152);
+
     ctx.save();
-    ctx.setLineDash([5, 3]);
-    ctx.strokeStyle = cyan; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(44, 152); ctx.lineTo(84, 120); ctx.stroke();
-    ctx.restore();
-    circle(ctx, 94, 114, 27, "rgba(63, 216, 255, 0.26)");
-    ctx.strokeStyle = cyan; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(94, 114, 27, 0, Math.PI * 2); ctx.stroke();
-    circle(ctx, 94, 114, 7, cyan);
-    // Bold high-contrast NEAR label pill directly over Zone 1
-    ctx.fillStyle = "#042336";
-    ctx.fillRect(58, 76, 72, 22);
-    ctx.strokeStyle = cyan; ctx.lineWidth = 2;
-    ctx.strokeRect(58, 76, 72, 22);
-    ctx.fillStyle = cyan; ctx.font = "bold 16px monospace";
-    ctx.fillText("NEAR", 74, 93);
+    ctx.beginPath(); ctx.rect(13, 27, 192, 101); ctx.clip();
 
-    // Route & BIG AMBER ZONE 2: FAR
-    ctx.save();
-    ctx.setLineDash([5, 3]);
-    ctx.strokeStyle = amber; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(46, 156); ctx.lineTo(126, 128); ctx.lineTo(162, 86); ctx.stroke();
-    ctx.restore();
-    circle(ctx, 164, 78, 30, "rgba(255, 178, 56, 0.28)");
-    ctx.strokeStyle = amber; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(164, 78, 30, 0, Math.PI * 2); ctx.stroke();
-    circle(ctx, 164, 78, 7, amber);
-    // Bold high-contrast FAR label pill directly over Zone 2
-    ctx.fillStyle = "#2E1C05";
-    ctx.fillRect(132, 39, 64, 22);
-    ctx.strokeStyle = amber; ctx.lineWidth = 2;
-    ctx.strokeRect(132, 39, 64, 22);
-    ctx.fillStyle = amber; ctx.font = "bold 16px monospace";
-    ctx.fillText("FAR", 149, 56);
+    // Layered holographic North Polar Ice Cap topographic contours
+    for (const [cx, cy, rx, ry, rot, a] of [
+      [118, 92, 86, 46, -0.18, 0.08],
+      [126, 86, 62, 34, -0.16, 0.12],
+      [146, 74, 42, 24, -0.12, 0.16],
+      [160, 68, 22, 13, -0.10, 0.20],
+    ] as const) {
+      ctx.fillStyle = `rgba(110, 225, 255, ${a * 0.55})`;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(63, 216, 255, ${a * 1.9})`;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
 
-    // Right giant choice cards: CYAN NEAR vs AMBER FAR
-    ctx.fillStyle = "rgba(12, 62, 92, 0.88)";
-    ctx.fillRect(212, 36, 96, 68);
-    ctx.strokeStyle = cyan; ctx.lineWidth = 2.2;
-    ctx.strokeRect(212, 36, 96, 68);
-    ctx.fillStyle = cyan; ctx.font = "bold 17px monospace";
-    ctx.fillText("NEAR", 220, 56);
-    ctx.fillStyle = "#E4FAFF"; ctx.font = "bold 11px monospace";
-    ctx.fillText("0.4 KM", 220, 74);
-    ctx.fillStyle = green; ctx.font = "bold 10px monospace";
-    ctx.fillText("LOW ENERGY", 220, 90);
+    // Concentric radar range arcs from Station NW-19 BASE (bottom-left)
+    const bx = 34, by = 114;
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.20)";
+    ctx.lineWidth = 0.75;
+    for (const r of [38, 76, 114, 152]) {
+      ctx.beginPath(); ctx.arc(bx, by, r, -Math.PI * 0.55, 0.12); ctx.stroke();
+    }
+    // Subtle translucent radar sweep wedge
+    ctx.fillStyle = "rgba(63, 216, 255, 0.08)";
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.arc(bx, by, 148, -0.62, -0.22); ctx.closePath(); ctx.fill();
+
+    // Geodesic dashed rover routes: BASE -> Z-01 (near) & BASE -> Z-02 (far)
+    const z1x = 96, z1y = 86;
+    const z2x = 166, z2y = 66;
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = cyan;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(64, 96, z1x, z1y); ctx.stroke();
+    ctx.strokeStyle = coral;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(116, 108, z2x, z2y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Holographic wireframe reticle drawer (matches NW-13 aerospace style)
+    const drawTarget = (tx: number, ty: number, r: number, col: string) => {
+      const glow = ctx.createRadialGradient(tx, ty, 1, tx, ty, r * 2);
+      glow.addColorStop(0, col === coral ? "rgba(255, 126, 95, 0.28)" : "rgba(63, 216, 255, 0.28)");
+      glow.addColorStop(1, "rgba(63, 216, 255, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(tx, ty, r * 2, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(228, 250, 255, 0.45)";
+      ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.arc(tx, ty, r * 0.56, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 0.9;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(tx + dx * (r + 2), ty + dy * (r + 2));
+        ctx.lineTo(tx + dx * (r + 6), ty + dy * (r + 6));
+        ctx.stroke();
+      }
+      circle(ctx, tx, ty, 2.3, ice);
+    };
+
+    // Base hexagon marker
+    ctx.strokeStyle = ice; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const px = bx + Math.cos(a) * 6.5, py = by + Math.sin(a) * 6.5;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.stroke();
+    circle(ctx, bx, by, 2, cyan);
+    ctx.fillStyle = ice; ctx.font = "bold 7.2px monospace";
+    ctx.fillText("BASE", bx - 10, by + 13);
+
+    drawTarget(z1x, z1y, 11, cyan);
+    drawTarget(z2x, z2y, 13, coral);
+
+    // Crisp hairline leader callouts (zero clunky pill boxes)
+    ctx.strokeStyle = "rgba(228, 250, 255, 0.55)"; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(z1x, z1y - 16); ctx.lineTo(z1x - 10, 40); ctx.lineTo(z1x - 54, 40); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(z2x, z2y - 18); ctx.lineTo(z2x - 8, 38); ctx.lineTo(z2x - 54, 38); ctx.stroke();
+    ctx.fillStyle = ice; ctx.font = "bold 8px monospace";
+    ctx.fillText("Z-01 NEAR", z1x - 53, 37);
+    ctx.fillStyle = coral;
+    ctx.fillText("Z-02 FAR", z2x - 53, 35.5);
+    ctx.restore();
+
+    // Lower SHARAD Subsurface Ground-Penetrating Radar Ice-Depth Profile (`y: 129..177`)
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.35)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(12, 129); ctx.lineTo(206, 129); ctx.stroke();
+    ctx.fillStyle = "rgba(4, 18, 30, 0.86)";
+    ctx.fillRect(13, 130, 192, 47);
+
+    // 46 fine SHARAD subsurface echo columns showing thick deep ice vein under Z-02
+    for (let i = 0; i < 46; i++) {
+      const u = i / 45;
+      const shallowPocket = Math.exp(-Math.pow((u - 0.36) / 0.11, 2)) * 16;
+      const deepGlacier = Math.exp(-Math.pow((u - 0.74) / 0.14, 2)) * 34;
+      const frost = 5 + Math.sin(u * Math.PI * 5) * 2;
+      const depth = Math.min(39, shallowPocket + deepGlacier + frost);
+      const colX = 16 + i * 4;
+      const g = ctx.createLinearGradient(0, 134, 0, 134 + depth);
+      g.addColorStop(0, "rgba(180, 110, 82, 0.45)");
+      g.addColorStop(0.25, "rgba(63, 216, 255, 0.42)");
+      g.addColorStop(0.85, depth > 26 ? ice : cyan);
+      g.addColorStop(1, "rgba(63, 216, 255, 0.12)");
+      ctx.fillStyle = g;
+      ctx.fillRect(colX, 134, 2.6, depth);
+    }
+    // Smooth ice-table contour curve & Z-02 lock cursor
+    ctx.strokeStyle = ice; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (let i = 0; i <= 45; i++) {
+      const u = i / 45;
+      const y = 139 + Math.exp(-Math.pow((u - 0.36) / 0.11, 2)) * 16 + Math.exp(-Math.pow((u - 0.74) / 0.14, 2)) * 32;
+      if (i === 0) ctx.moveTo(16 + i * 4, Math.min(173, y)); else ctx.lineTo(16 + i * 4, Math.min(173, y));
+    }
+    ctx.stroke();
+    const lockX = 16 + 33 * 4 + 1.3;
+    ctx.strokeStyle = coral; ctx.lineWidth = 0.85;
+    ctx.beginPath(); ctx.moveTo(lockX, 131); ctx.lineTo(lockX, 175); ctx.stroke();
+    circle(ctx, lockX, 168, 2.2, coral);
+
+    // === ZONE 2 (RIGHT 32%): 3 Sleek Minimalist Polar Telemetry Cards ===
+    // Card 1: Sector Z-01 Near (`y: 26..76`)
+    ctx.fillStyle = "rgba(6, 24, 38, 0.72)";
+    ctx.fillRect(212, 26, 96, 50);
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.40)";
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(212, 26, 96, 50);
     ctx.fillStyle = cyan;
-    ctx.fillRect(220, 95, 42, 5);
+    ctx.fillRect(212, 26, 3, 50);
+    ctx.fillStyle = ice; ctx.font = "bold 9px monospace";
+    ctx.fillText("Z-01 NEAR", 220, 38);
+    ctx.fillStyle = cyan; ctx.font = "bold 8px monospace";
+    ctx.fillText("0.4 KM", 272, 38);
+    // Micro telemetry filaments (PWR & ICE)
+    ctx.fillStyle = "rgba(180, 236, 255, 0.72)"; ctx.font = "7px monospace";
+    ctx.fillText("PWR", 220, 53); ctx.fillText("ICE", 220, 66);
+    ctx.fillStyle = "rgba(63, 216, 255, 0.16)";
+    ctx.fillRect(240, 48, 62, 4); ctx.fillRect(240, 61, 62, 4);
+    ctx.fillStyle = cyan;
+    ctx.fillRect(240, 48, 18, 4); ctx.fillRect(240, 61, 34, 4);
 
-    ctx.fillStyle = "rgba(58, 38, 10, 0.88)";
-    ctx.fillRect(212, 112, 96, 70);
-    ctx.strokeStyle = amber; ctx.lineWidth = 2.2;
-    ctx.strokeRect(212, 112, 96, 70);
-    ctx.fillStyle = amber; ctx.font = "bold 17px monospace";
-    ctx.fillText("FAR", 220, 132);
-    ctx.fillStyle = "#FFF0D4"; ctx.font = "bold 11px monospace";
-    ctx.fillText("2.8 KM", 220, 150);
-    ctx.fillStyle = amber; ctx.font = "bold 10px monospace";
-    ctx.fillText("HIGH ICE++", 220, 166);
-    ctx.fillStyle = amber;
-    ctx.fillRect(220, 171, 78, 5);
+    // Card 2: Sector Z-02 Far (`y: 81..131`)
+    ctx.fillStyle = "rgba(14, 24, 36, 0.78)";
+    ctx.fillRect(212, 81, 96, 50);
+    ctx.strokeStyle = "rgba(255, 126, 95, 0.48)";
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(212, 81, 96, 50);
+    ctx.fillStyle = coral;
+    ctx.fillRect(212, 81, 3, 50);
+    ctx.fillStyle = ice; ctx.font = "bold 9px monospace";
+    ctx.fillText("Z-02 FAR", 220, 93);
+    ctx.fillStyle = coral; ctx.font = "bold 8px monospace";
+    ctx.fillText("2.8 KM", 272, 93);
+    ctx.fillStyle = "rgba(180, 236, 255, 0.72)"; ctx.font = "7px monospace";
+    ctx.fillText("PWR", 220, 108); ctx.fillText("ICE", 220, 121);
+    ctx.fillStyle = "rgba(63, 216, 255, 0.16)";
+    ctx.fillRect(240, 103, 62, 4); ctx.fillRect(240, 116, 62, 4);
+    ctx.fillStyle = coral;
+    ctx.fillRect(240, 103, 50, 4);
+    ctx.fillStyle = ice;
+    ctx.fillRect(240, 116, 58, 4);
+
+    // Card 3: Cryo-Core Thermal & Purity Strip (`y: 136..178`)
+    ctx.fillStyle = "rgba(8, 30, 46, 0.85)";
+    ctx.fillRect(212, 136, 96, 42);
+    ctx.strokeStyle = midCyan;
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(212, 136, 96, 42);
+    // Mini wireframe ice-core cylinder icon
+    ctx.strokeStyle = cyan; ctx.lineWidth = 1;
+    ctx.strokeRect(219, 144, 10, 24);
+    ctx.beginPath(); ctx.ellipse(224, 144, 5, 2, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(63, 216, 255, 0.35)";
+    ctx.fillRect(220, 152, 8, 15);
+    // Crisp numeric readouts
+    ctx.fillStyle = ice; ctx.font = "bold 11px monospace";
+    ctx.fillText("-68°C", 236, 153);
+    ctx.fillStyle = cyan; ctx.font = "bold 8.5px monospace";
+    ctx.fillText("H2O  94%", 236, 165);
+    ctx.fillStyle = "rgba(63, 216, 255, 0.16)";
+    ctx.fillRect(236, 170, 66, 3.5);
+    ctx.fillStyle = ice;
+    ctx.fillRect(236, 170, 56, 3.5);
     return;
   }
 
@@ -1247,19 +1413,21 @@ function drawExtraHud(ctx: CanvasRenderingContext2D, key: ExtraScreenKey): void 
 }
 
 export function screenCellGeometry(source: BufferGeometry, index: number): BufferGeometry {
-  if (!Number.isInteger(index) || index < 0 || index >= 4 * SCREEN_ROWS) {
+  if (!Number.isInteger(index) || index < 0 || index >= SCREEN_COLS * SCREEN_ROWS) {
     throw new Error("Invalid screen atlas cell");
   }
   const geometry = source.clone();
   const uv = geometry.getAttribute("uv");
   if (!uv) throw new Error("Screen geometry requires UV coordinates");
-  const insetU = 0.5 / (SCREEN_WIDTH * ATLAS_SCALE * 4);
+  const insetU = 0.5 / (SCREEN_WIDTH * ATLAS_SCALE * SCREEN_COLS);
   const insetV = 0.5 / (SCREEN_HEIGHT * ATLAS_SCALE * SCREEN_ROWS);
+  const colSpan = 1 / SCREEN_COLS;
+  const rowSpan = 1 / SCREEN_ROWS;
   for (let vertex = 0; vertex < uv.count; vertex++) {
     uv.setXY(vertex,
-      index % 4 / 4 + insetU + uv.getX(vertex) * (0.25 - 2 * insetU),
-      1 - (Math.floor(index / 4) + 1) / SCREEN_ROWS + insetV +
-        uv.getY(vertex) * (1 / SCREEN_ROWS - 2 * insetV),
+      (index % SCREEN_COLS) * colSpan + insetU + uv.getX(vertex) * (colSpan - 2 * insetU),
+      1 - (Math.floor(index / SCREEN_COLS) + 1) * rowSpan + insetV +
+        uv.getY(vertex) * (rowSpan - 2 * insetV),
     );
   }
   return geometry;

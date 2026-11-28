@@ -15,8 +15,10 @@ import {
   extrudedMesh,
   parseChoice,
   parseRecord,
+  wallBoardMesh,
   type PaletteKey,
 } from "./helpers";
+import { wallBoardKeys, type WallBoardKey } from "../../../materials/screens";
 
 function cyl(radius: number, length: number, color: PaletteKey, segs = 8, tint?: [number, number, number]): Mesh {
   const geo = cachedGeometry(["pendingCyl", radius, length, color, segs, tint?.join(",") ?? ""], () => {
@@ -562,13 +564,15 @@ function buildCrewLounge(tone: "blue" | "slate"): Group {
   return alignBaseCenter(group);
 }
 
-/* ── AP-05 Desert Sunset Framed Wall Painting (prop / furniture) ── */
+/* ── AP-05 Framed Wall Art, Planning Whiteboards & Technical Wall Guides (prop, 50..400 tris) ── */
+const wallArtVariants = ["sunset", ...wallBoardKeys] as const;
+export type WallArtVariant = typeof wallArtVariants[number];
 export interface WallArtParams {
-  variant: "sunset";
+  variant: WallArtVariant;
 }
 export function parseWallArt(input: unknown): WallArtParams {
-  parseRecord(input, ["variant"]);
-  return { variant: "sunset" };
+  const rec = parseRecord(input, ["variant"]);
+  return { variant: parseChoice(rec.variant, wallArtVariants, "sunset") };
 }
 
 function buildDesertPainting(): Group {
@@ -581,6 +585,40 @@ function buildDesertPainting(): Group {
   group.add(canvas);
   group.add(boxAt([0.88, 0.03, 0.04], "cyan", [0, 1.95, 0.04], 0.005));
   return alignBaseCenter(group);
+}
+
+function buildPlanningWhiteboard(key: WallBoardKey): Group {
+  const group = new Group();
+  // Sleek horizontal aluminum/slate annotated planning whiteboard with marker tray & 2 markers (~266 tris)
+  group.add(boxAt([1.56, 0.96, 0.05], "white", [0, 0.02, 0], 0.014));
+  group.add(boxAt([1.46, 0.86, 0.056], "steelSlate", [0, 0.07, 0.006], 0.010));
+  group.add(boxAt([0.78, 0.032, 0.088], "hull", [0, 0, 0.042], 0.008));
+  group.add(boxAt([0.14, 0.022, 0.022], "cyan", [-0.18, 0.032, 0.056], 0.005));
+  group.add(boxAt([0.14, 0.022, 0.022], "oxide", [0.10, 0.032, 0.056], 0.005));
+  group.add(boxAt([0.92, 0.024, 0.032], "cyan", [0, 0.965, 0.028], 0.005));
+  const board = wallBoardMesh(1.38, 0.80, key, false);
+  board.position.set(0, 0.50, 0.041);
+  group.add(board);
+  return alignBaseCenter(group);
+}
+
+function buildTechnicalPoster(key: WallBoardKey): Group {
+  const group = new Group();
+  // Slim vertical NASA-style technical guide / protocol wall poster with top/bottom clamp bars (~178 tris)
+  group.add(boxAt([0.86, 1.24, 0.042], "deepSlate", [0, 0, 0], 0.012));
+  group.add(boxAt([0.78, 1.16, 0.048], "white", [0, 0.04, 0.006], 0.010));
+  group.add(boxAt([0.62, 0.036, 0.058], "steelSlate", [0, 1.205, 0.012], 0.008));
+  group.add(boxAt([0.62, 0.036, 0.058], "steelSlate", [0, 0.002, 0.012], 0.008));
+  const poster = wallBoardMesh(0.72, 1.12, key, true);
+  poster.position.set(0, 0.62, 0.036);
+  group.add(poster);
+  return alignBaseCenter(group);
+}
+
+function buildWallArt(variant: WallArtVariant): Group {
+  if (variant === "sunset") return buildDesertPainting();
+  if (variant.endsWith("-guide")) return buildTechnicalPoster(variant);
+  return buildPlanningWhiteboard(variant);
 }
 
 /* ── AP-08 Desk Vignette: Lamp, Books & Drink Can (prop, 50..400 tris) ── */
@@ -654,9 +692,13 @@ export function registerPendingRoomPieces(registry: PieceRegistry): void {
 
   registry.register<WallArtParams>("AP-05", {
     parse: parseWallArt,
-    variants: { sunset: { variant: "sunset" } },
+    variants: {
+      sunset: { variant: "sunset" },
+      polarPlan: { variant: "polar-plan" },
+      polarGuide: { variant: "polar-guide" },
+    },
     metadata: { category: "prop", pivot: "base-center" },
-    build: () => buildDesertPainting(),
+    build: ({ variant }) => buildWallArt(variant),
   });
 
   registry.register<DeskPropsParams>("AP-08", {

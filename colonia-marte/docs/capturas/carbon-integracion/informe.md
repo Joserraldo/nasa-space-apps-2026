@@ -37,7 +37,7 @@ Every room opened cleanly in `/room/<id>` with `0` console/page errors and `<= 4
 | `NW-07` Infirmary | `/room/nw-07` | `room-nw-07.jpg` | 35 | 29,880 | 119 | 85 | 0 |
 | `NW-10` Science Lab | `/room/nw-10` | `room-nw-10.jpg` | 35 | 40,256 | 118 | 117 | 0 |
 | `NW-18` Orbital Satellite Bay | `/room/nw-18` | `room-nw-18.jpg` | 35 | 37,494 | 115 | 103 | 0 |
-| `NW-19` Polar Ice Station | `/room/nw-19` | `room-nw-19.jpg` | 35 | 32,154 | 126 | 82 | 0 |
+| `NW-19` Polar Ice Station | `/room/nw-19` | `room-nw-19.jpg` | 35 | 32,390 | 107 | 84 | 0 |
 | `AP` Crew Quarters | `/room/ap` | `room-ap.jpg` | 29 | 19,110 | 139 | 57 | 0 |
 | `NW-16` Ship Common Room (updated) | `/room/nw-16` | `room-nw-16.jpg` | 36 | 41,010 | 119 | 102 | 0 |
 
