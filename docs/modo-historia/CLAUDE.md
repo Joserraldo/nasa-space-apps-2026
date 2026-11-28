@@ -2,9 +2,11 @@
 
 Estas reglas se suman a las del `CLAUDE.md` de la raíz del repo; si chocan, manda el de la raíz.
 
-1. Tu encargo está en `PROMPT.md`. Léelo completo antes de actuar, y también `README.md` y `ESTADO.md`.
+1. Tu encargo está en `PROMPT.md`. Léelo completo antes de actuar, y también `README.md`, `ACUERDO-DE-TRABAJO.md`, `ENLACES.md` y `ESTADO.md`.
 2. **Solo escribes dentro de `docs/modo-historia/`.** No toques código, `colonia-marte/src/**` (salas y kit de piezas), `colonia-marte/data/story/**`, `ui/`, `design/`, `missions/`, `data/`, `engine/` ni `agents/`. Lo que necesites de ahí se pide por issue.
-3. Eres investigador y diseñador: entregas **propuestas con fuentes**, no escenas ni capítulos terminados. Los capítulos 3 a 5 los está escribiendo alguien más; pregunta en el hilo antes de proponer cambios.
+3. Eres investigador y diseñador: entregas **propuestas con fuentes y reglas**, no escenas ni capítulos terminados. El esquema aprobado de C3 a C5 está en `contexto/HISTORIA-C3-C5.md`: no lo reescribas; propón cambios por issue `decisión`.
+3b. **Tú escribes las reglas de integración (E13) y la guía de micro-interacciones (E14).** E13 versión 0 va antes que el capítulo 1, y se espera el visto bueno de María Paula y Santiago. Hasta entonces rigen las reglas mínimas de `ACUERDO-DE-TRABAJO.md`.
+3c. Usa las skills de diseño y metodología de `ENLACES.md` que tengas; si te falta una, dilo y no inventes su contenido.
 4. **Dónde leer el juego:** `develop` no tiene `colonia-marte/`. Usa la tabla «Dónde leerlo» de `PROMPT.md`. Lo no publicado se pide en el issue #471; no se inventa.
 5. **Tú defines** interacciones, inventario de objetos e inventario de salas (E10 a E12). **No modeles ni toques** el kit de piezas ni las salas: eso lo deciden María Paula y Santiago.
 6. **Imágenes de referencia:** solo se suben si su licencia permite redistribuirlas, con su fila en `inventario/referencias-objetos/FUENTES.md`, hasta 1600 px, unos 400 KB cada una y 10 MB por PR. Licencia desconocida = no se sube (enlace y descripción en la ficha).

@@ -21,7 +21,9 @@ Lee primero, en este orden, y cita lo que uses. **Ojo con dónde está cada cosa
 | `DISENO-JUEGO.md` (público, R1 a R10, premisa, personajes, intro, campaña), `DECISIONES.md`, `restricciones-visuales.md`, `INVENTARIO.md` (201 elementos), `ESPECIFICACION-TECNICA.md` | `git show origin/feat/ui-colonia-marte:colonia-marte/docs/<archivo>` | publicado |
 | Salas ya publicadas: `colonia-marte/data/layouts/rooms/` (9 archivos, versión anterior) | `origin/feat/ui-colonia-marte` | publicado, **desactualizado** |
 | Formato del guion y de las salas: `colonia-marte/data/story/intro.json`, `c1.json`, `c2.json`, `i18n/en.json` y `es.json`, `src/game/salas.ts` | `origin/feat/ui-conectar-colonia` (worktree de solo lectura: `git worktree add ../colonia-marte-lectura origin/feat/ui-conectar-colonia`) | publicado, **versión anterior: la historia cambió. Úsalo solo como referencia de formato, no como guion vigente.** |
-| `c3.json`, `HISTORIA-C3-C5.md` (esquema aprobado de C3 a C5), correcciones de QA, salas de segunda pasada | copias locales de María Paula | **NO publicado.** Pídelo en el issue #471. **No inventes su contenido.** |
+| **`HISTORIA-C3-C5.md`**: esquema aprobado de C3, C4, C5 y el final (pasos, salas, textos EN y ES, costos, derrotas, victorias, continuidad y fuentes) | `docs/modo-historia/contexto/HISTORIA-C3-C5.md` | publicado. **Es tu base para C3 a C5.** No lo reescribas: propón cambios por issue |
+| `c3.json` (código del capítulo 3), correcciones de QA, salas de segunda pasada | copias locales de María Paula | **NO publicado** (en curso). Pídelo en el issue #471. **No inventes su contenido.** |
+| **`ACUERDO-DE-TRABAJO.md`** (quién hace qué, cadena, reglas mínimas, canal) y **`ENLACES.md`** (herramientas y fuentes verificadas) | esta carpeta | publicado |
 | `docs/modo-historia/contexto/*` | esta carpeta | publicado; los estados de la interfaz son del 28 de noviembre y pueden haber cambiado |
 | Trabajo previo de misiones: ramas `feat/frente-e-misiones-*` y `docs/referenciapau/estado/frente-e.md` | remoto y esta rama | publicado, del 16 de noviembre y de la versión anterior de la interfaz; revísalo para **no duplicar** |
 
@@ -59,6 +61,8 @@ Documentos nuevos, solo dentro de `docs/modo-historia/` (subcarpetas `investigac
 | E10 | `docs/modo-historia/historia/interacciones.md` | **Catálogo de todas las interacciones** del juego (principales y secundarias). Ver «Interacciones, inventario, objetos y salas». |
 | E11 | `docs/modo-historia/inventario/objetos.md` y `inventario/objetos/<id>.md` | **Inventario de todos los objetos** que el niño ve o toca, con ficha de referencia real para cada objeto nuevo. |
 | E12 | `docs/modo-historia/inventario/salas.md` | **Inventario de salas**: las que existen, las que cambian y las nuevas que haga falta. |
+| E13 | `docs/modo-historia/integracion/REGLAS-DE-INTEGRACION.md` | **Las reglas con las que Santiago integra**: ids, contrato de una interacción, definición de hecho, control de cambios, pruebas, rendimiento y orden de integración. Ver «Reglas de integración y micro-interacciones». |
+| E14 | `docs/modo-historia/integracion/MICROINTERACCIONES.md` | **Guía de micro-interacciones y micro-animaciones** de cada interacción: evento, respuesta visual, sonido, estado reducido. |
 
 ### Reglas del catálogo de misiones secundarias (E5)
 
@@ -114,6 +118,41 @@ Debes **buscar la referencia del objeto real, descargar la imagen y añadirla en
 4. Ruta: `inventario/referencias-objetos/<id-objeto>/<id-objeto>-01.webp`.
 5. **Si la imagen no es redistribuible, no la subas.** En la ficha pon el enlace, una descripción de qué muestra y marca «no versionable». Guarda la copia **fuera del repo** (por ejemplo en una carpeta tuya ignorada con `.git/info/exclude`).
 6. Cada imagen subida se menciona en la ficha con su crédito.
+
+## Reglas de integración y micro-interacciones (E13 y E14): las defines tú
+
+María Paula ya tiene la interfaz y las salas; **Santiago hará la integración** en el juego. Para que todo sea coherente, **tú escribes las reglas con las que se integra**, partiendo de tu investigación. Empieza por `ACUERDO-DE-TRABAJO.md`: sus reglas mínimas rigen hasta que E13 se apruebe, y E13 las confirma, las corrige o las amplía con evidencia.
+
+### E13: reglas de integración
+
+1. **Cadena y dueños:** confirma o corrige el reparto del acuerdo. Si propones otro, explica por qué.
+2. **Ids y nombres:** una convención única para interacciones, escenas, misiones secundarias y claves de texto (inglés primero). Los ids existentes de `INVENTARIO.md` y de las salas no se renombran.
+3. **Contrato de una interacción:** los campos mínimos que necesita Santiago (id, verbo, sala, objeto, disparador, efecto sobre los recursos, textos, sonido, estado reducido, pruebas). Dalo como tabla y un JSON de ejemplo. Lee primero el formato real del guion (`respuestas`, `hace`) en la rama de lectura y **marca como nuevo** todo campo que no exista hoy.
+4. **Definición de hecho** por tipo (interacción, objeto, sala, escena): qué tiene que estar aprobado y probado antes de integrar.
+5. **Control de cambios:** qué cambio exige issue `decisión` o `contrato`, quién aprueba cada cosa y cómo se avisa en el #471.
+6. **Pruebas obligatorias:** como mínimo las del acuerdo (Playwright y axe, 4 tamaños horizontales, inglés y español, teclado, movimiento reducido), más las que pidan tus interacciones.
+7. **Rendimiento:** el presupuesto de las salas (40 draw calls por sala, 50 por zona) y cómo se mide el costo de una interacción antes y después. El juego ya va justo de fotogramas: no propongas efectos sin medir.
+8. **Orden de integración:** qué entra primero y por qué (por capítulo y por dependencia), sin tocar `develop`.
+9. **Qué te haría cambiar el rumbo:** los criterios con los que reabrirías una decisión ya tomada.
+
+### E14: micro-interacciones y micro-animaciones
+
+Parte de `contexto/vida-y-primera-experiencia.md` (capas de hover, presión, consecuencia, fondo, llegada, tutorial en consola y celebración). Para **cada interacción de E10**, una fila: evento, respuesta visual (qué se mueve y cuánto), duración dentro de los tokens del acuerdo, sonido (los efectos que ya existen en el juego: `boton`, `clic`, `aceptada`, `rechazada`, `gasto`, `beneficio`, `recursoBajo`, `alerta`, `iris`, `mapa`, `confirmar`, `paso`...), vibración opcional y versión con movimiento reducido.
+
+Reglas: lo que se repite cientos de veces casi no se anima; lo que ocurre una vez puede sorprender. Solo `transform` y `opacity`; nada de destellos. **Los tokens de movimiento (duraciones, curva, presión) los fija la interfaz**: si tu investigación pide cambiarlos, abre un issue `decisión`. Usa las skills de movimiento de `ENLACES.md` (`emil-design-eng`, `animate`) y `modern-web-guidance` para la parte web.
+
+## Skills y metodología
+
+Trabaja con método, y usa las skills de diseño y metodología que tengas (lista y enlaces en `ENLACES.md`):
+
+1. **Investigar:** preguntas focalizadas, fuentes primarias y verificación (reglas de «Cómo investigar»).
+2. **Diseñar:** `brainstorming` para abrir opciones; compara 2 o 3 con sus ventajas y desventajas, y recomienda una.
+3. **Planificar:** `blueprint` o `writing-plans`, con puntos de parada.
+4. **Interfaz y movimiento:** `emil-design-eng`, `animate`, `impeccable`, `design-taste-frontend` y `modern-web-guidance`.
+5. **Lo visual, por piezas:** `produccion-visual`: una pieza representativa con su referencia antes del lote.
+6. **Verificar antes de entregar:** `verification-before-completion`.
+
+Si no tienes una skill, dilo y sigue con el método; no inventes su contenido.
 
 ## Preguntas abiertas del proyecto (de `ESTADO-PARA-JOSE.md` §6)
 
@@ -172,12 +211,13 @@ Esas siete preguntas son parte de tu investigación. No todas van en el primer p
 
 1. **APIs y datos abiertos oficiales**: el portal `api.nasa.gov`, la API de la biblioteca de imágenes y video de NASA, el servidor de informes técnicos de NASA (NTRS), el Sistema de Datos Planetarios y `data.nasa.gov`. **Verifica que cada uno existe, qué ofrece, sus límites y su licencia antes de usarlo**; no lo des por hecho.
 2. **`WebSearch` y `WebFetch`** para leer páginas de NASA, JPL y ESA.
-3. **Scrapling (repositorio `D4Vinci/Scrapling`)** para páginas sin API. En este equipo ya está instalado como servidor MCP (`make_request` para HTML estático; `browser_fetch_once` solo si hace falta JavaScript) y como entorno en `~/.venvs/scrapling`. **Verifica la URL del repositorio y su licencia antes de recomendarlo en un documento.** Úsalo así:
+3. **Scrapling** (https://github.com/D4Vinci/Scrapling, licencia BSD-3-Clause, verificado) para páginas sin API. Tiene servidor MCP (`scrapling-mcp`) y una Agent Skill oficial (`npx skills add D4Vinci/Scrapling --skill scrapling-official`); los enlaces y la instalación están en `ENLACES.md`. Úsalo así:
    - Pocas peticiones y **pausa de al menos 1 segundo** entre ellas. Un agente de usuario genérico, sin datos de la persona ni del proyecto.
    - Respeta `robots.txt` y los términos del sitio.
    - **Prohibido** evadir protecciones: nada de modo sigiloso, resolver desafíos ni cambiar de identidad. **Si recibes 403 o 429, para y repórtalo.** (Hoy, tras unas 170 descargas seguidas, un sitio devolvió 403: se respetó y se siguió solo con las páginas que respondían.)
    - Guarda copias de lo leído en `_descargas/` (git la ignora). En los documentos pones solo citas cortas y enlaces.
-4. **Derechos**: antes de usar cualquier imagen o video de NASA, lee su política de uso de medios y anota qué exige. No versiones material de terceros.
+4. **Modern Web Guidance** (https://github.com/GoogleChrome/modern-web-guidance) para todo lo de HTML, CSS y JavaScript del navegador que propongas en E13 y E14.
+5. **Derechos**: antes de usar cualquier imagen o video de NASA, lee su política de uso de medios y anota qué exige. No versiones material de terceros.
 
 Si quieres paralelizar, puedes usar hasta 3 subagentes de investigación (aprendizaje, NASA, narrativa) con **estas mismas reglas**, y verificas tú cada resultado antes de incluirlo.
 
@@ -185,16 +225,17 @@ Si quieres paralelizar, puedes usar hasta 3 subagentes de investigación (aprend
 
 Se entrega **una pieza representativa antes del lote**, y se espera el visto bueno de María Paula.
 
-1. **Lee** los archivos de «Qué ya está decidido». Resume en 10 líneas lo que entendiste, con las dudas.
+1. **Lee** los archivos de «Qué ya está decidido», `ACUERDO-DE-TRABAJO.md` y `ENLACES.md`. Resume en 10 líneas lo que entendiste, con las dudas.
 2. **Plan de investigación** de una página: preguntas, fuentes previstas, qué verificarás primero, cuánto te llevará cada entregable.
-3. **Pieza representativa**: investiga y entrega, completos y con fuentes:
+3. **Reglas de integración, versión 0** (E13, de 2 a 3 páginas): confirma o corrige el acuerdo, la convención de ids y el contrato de una interacción. **Para y espera el visto bueno de María Paula y Santiago**: sin esto, la integración no tiene reglas comunes.
+4. **Pieza representativa**: investiga y entrega, completos y con fuentes:
    - E4 solo del **Capítulo 1** (más el gancho recomendado de E3),
    - **5 misiones secundarias** de E5 ligadas al Capítulo 1 y a otro capítulo posterior (con su gancho a futuro),
    - **E6 completa** (cinemática de intro),
-   - las **prácticas de E1** que esas piezas usan.
-   - **E10, E11 y E12 solo de esas piezas**: sus interacciones, y los objetos y salas que necesitan.
-4. **Para y presenta** un resumen de una página. **No continúes** con los demás capítulos ni con el resto del catálogo hasta que María Paula lo apruebe.
-5. Después del OK: resto de E1 a E9, en tandas.
+   - las **prácticas de E1** que esas piezas usan,
+   - **E10, E11, E12 y E14 solo de esas piezas**: sus interacciones, sus micro-animaciones, y los objetos y salas que necesitan.
+5. **Para y presenta** un resumen de una página. **No continúes** con los demás capítulos ni con el resto del catálogo hasta que María Paula lo apruebe.
+6. Después del OK: resto de E1 a E14, en tandas. Para C3 a C5 parte de `contexto/HISTORIA-C3-C5.md`.
 
 ## Criterios de calidad (autoevalúate antes de entregar)
 
@@ -228,4 +269,4 @@ Reglas del repo (de `CLAUDE.md` y `docs/COMO-TRABAJAMOS.md`); si algo choca con 
   - Trabajo concreto para alguien: plantilla `tarea` con `rol:<rol>` y prioridad.
   - Todo lo de este trabajo lleva además la etiqueta **`historia`**, para filtrarlo: `gh issue list --label historia`.
   - El hilo principal es el issue #471 «Modo historia». Entregas, dudas y avisos van como comentarios ahí. Lee antes de empezar: `gh issue view <n> --comments`.
-- **Coordinación antes de arrancar:** hay trabajo de historia en curso en otras copias (por ejemplo una rama local `feat/historia-c3-c5` sobre los capítulos 3 a 5, no publicada). **No escribas capítulos ni escenas**: tu entrega es investigación y diseño. Pregunta en el hilo principal quién está en qué capítulo antes de proponer cambios sobre C3 a C5.
+- **Coordinación antes de arrancar:** el esquema aprobado de C3 a C5 está en `contexto/HISTORIA-C3-C5.md`; el código del capítulo 3 y las salas de segunda pasada siguen en curso. **No escribas capítulos ni escenas**: tu entrega es investigación, diseño y reglas. Cualquier cambio sobre C3 a C5 se propone por issue `decisión`.
