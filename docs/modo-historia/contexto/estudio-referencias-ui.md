@@ -4,7 +4,6 @@
 >
 > Copia del repo visual de María Paula, 2026-11-28. Solo texto: las imágenes de referencia no se versionan (derechos de terceros) y viven en su equipo. Rutas citadas dentro de este documento que no existan en esta rama están en su rama local `feat/integracion-ninos`, pendiente de aprobación.
 
-
 Fecha: 2026-11-28. Juego: sci-fi educativo para niños de 7 a 10 años; PC, iPad y celular en horizontal. Contrato visual vigente: `colonia-marte/docs/DESIGN.md` (no está en esta rama; vive en la rama local de María Paula). Imágenes locales: ver `referencias-ui-externas.md` (no se versionan).
 
 Marcas de este documento: **Visto** = lo miré en imagen. **Código** = lo comprobé leyendo o buscando en el código. **Criterio mío** = juicio de diseño, no medición.
@@ -34,13 +33,15 @@ Límite: una hoja de contacto muestra el diseño, no la animación ni el comport
 
 ## 3. Referencias elegidas, por función
 
+**Decisión de María Paula, 2026-11-28:** se aprueban **Star Wars: Galactic Racer + Ratchet & Clank** y **Astro Bot**. **Pikmin 4 y Kirby quedan fuera**, así que el diálogo, las respuestas, confirmar, el fracaso y la carga se reasignaron a las aprobadas (filas marcadas «reasignado»).
+
 | Función | Mejor referencia | Qué tomar | Qué no tomar |
 | --- | --- | --- | --- |
-| Diálogo de tripulación | **Pikmin 4** (diálogo) | Caja baja y ancha, nombre pequeño arriba, 2 líneas, flecha para seguir, aviso de historial. Sin barra de desplazamiento | El fondo translúcido con rejilla fina |
-| Respuestas del diálogo | **Pikmin 4** (elección) | Lista corta a la derecha de la caja, la elegida con flecha | Texto de la lista en tamaño pequeño |
-| Confirmar | **Kirby** (modales) y **Pikmin 4** | Pregunta en 1 a 3 líneas, dos botones, el principal resaltado y a la derecha. Kirby: botones grandes en píldora | El botón secundario casi sin borde (Pikmin): debe seguir siendo claramente un botón |
+| Diálogo de tripulación (reasignado) | **Star Wars** (comunicación en carrera y subtítulos de cinemática) y **Ratchet** (subtítulo con nombre) | Retrato en marco con acento, nombre del hablante en su color, una o dos líneas, la escena sigue visible detrás | Los subtítulos pequeños de Star Wars: aquí el texto va a 20 px en celular |
+| Respuestas del diálogo (reasignado) | **Astro Bot** (botones en píldora) con el marco de **Star Wars** | Dos o tres botones grandes, el elegido resaltado, un ícono y una frase corta | Botones del mismo peso que no se distinguen |
+| Confirmar (reasignado) | **Star Wars** («EXIT PHOTO MODE?») y **Ratchet** («QUIT GAME?») | Título corto con «/», una frase, dos botones; el principal resaltado | Texto pequeño (Star Wars) y acciones que solo se ven como glifo de mando (Ratchet) |
 | Pausa | **Astro Bot** | Tres botones grandes en píldora, el principal («Resume») resaltado, sin textos largos | El resto de botones muy apagados, con poco contraste |
-| Mapa | **Astro Bot** (mapa de mundos) y **Ratchet** (mapa de zona) | Nodos grandes, pocas cifras, nombre del lugar en cabecera. Ratchet: leyenda lateral con pocos símbolos | Las cifras de progreso sobre cada nodo (Astro) y una leyenda de más de 6 símbolos (Ratchet) |
+| Mapa | **Astro Bot** (mapa de mundos) y **Ratchet** (mapa de zona) | Nodos grandes, pocas cifras, nombre del lugar en cabecera. Ratchet: columna derecha con **la lista de objetivos de la misión** (con marcas de hecho), que llena el hueco bajo «Misiones» | Las cifras de progreso sobre cada nodo (Astro) y una leyenda de más de 6 símbolos (Ratchet) |
 | Ajustes | **Ratchet** y **Star Wars** | Pestañas arriba, lista a la izquierda, panel de descripción a la derecha (el que ya tenemos) | Listas de 10 o más filas por pestaña |
 | Accesibilidad | **Astro Bot** | Opción «Visual Aid» que agranda lo importante; una opción por fila con interruptor | Menús de accesibilidad con muchas filas (Star Wars, LEGO) |
 | Lenguaje de formas | **Star Wars: Galactic Racer** (las 7 de María Paula) | Esquinas cortadas, títulos con «/», barras de acento, líneas finas de circuito, marcos en capas | Texto fino y pequeño sobre fondo claro desenfocado (pausa de Star Wars) |
@@ -48,10 +49,11 @@ Límite: una hoja de contacto muestra el diseño, no la animación ni el comport
 | HUD en juego | **Star Wars** (HUD de carrera) | Pocas cifras grandes, barra de objetivo fina arriba, avisos cortos en el borde | Cualquier cifra suelta sin ícono ni nombre |
 | Marcador del mundo y aviso contextual | **Star Wars** («TALK» sobre el personaje) | Una etiqueta corta junto al objeto, con el botón de acción | Marcadores sin etiqueta |
 | Pantalla de resultado | **Star Wars** («FINISHED», «PASSED») | Una palabra grande y un solo botón «Continue» | Tablas de posiciones y tiempos |
-| Fracaso | **Star Wars** («KNOCKED OUT») con tono de **Kirby** | Una palabra grande, causa en una línea, un solo botón | Tono de castigo; el niño debe saber qué probar |
+| Fracaso (reasignado) | **Star Wars** («KNOCKED OUT», «LEAGUE TOKEN LOST») con nuestro tono amable | Una palabra grande, causa en una línea, un solo botón | Tono de castigo; el niño debe saber qué probar |
 | Recompensa o desbloqueo | **Star Wars** («NEW UNLOCK», 5 tarjetas) | Una tarjeta destacada con el ícono grande y «Continue» | Cuadrícula de 9 mejoras con letra diminuta |
 | Tutorial y pista de Iris | **Ratchet** (tutorial guiado) y **Star Wars** (QTE) | Globo corto con el botón a pulsar, resaltando el objeto | Tutoriales de 3 pasos seguidos |
-| Carga | **Pikmin 4** (carga con consejos) | Título del nivel grande, un consejo de 2 líneas abajo | Consejos largos en letra pequeña |
+| Carga (reasignado) | **Star Wars** (presentación de etapa: «SCRAP SPIRAL», «DEBRIS DUNES») | Nombre del lugar grande sobre la escena y un dato de Marte en una línea | Consejos largos en letra pequeña |
+| Avisos breves | **Star Wars** (notificaciones cortas en la esquina) | Una píldora corta que aparece y se va, sin tapar la guía | Avisos que se acumulan |
 | Mochila y equipo | **Ratchet** (galería) | Cuadrícula de íconos con ficha grande al seleccionar | Árboles de habilidades (Star Wars, Ratchet) |
 
 ### Referencias que no se deben copiar para esta edad (Visto)
@@ -62,13 +64,13 @@ Límite: una hoja de contacto muestra el diseño, no la animación ni el comport
 | Star Wars, equipo, mejoras, tienda, logbook, banner, tablas de posiciones y espectador | Listas de estadísticas con letra muy pequeña (a ojo, en capturas de 1080p) y sin guía. |
 | Ratchet, ajustes | Listas largas con interruptores y barras sin ícono. |
 
-### Las cinco que sirven como norte
+### Referencias aprobadas (María Paula, 2026-11-28)
 
-1. **Pikmin 4**: diálogo, elección, información y confirmar.
-2. **Astro Bot**: pausa, mapa de mundos y accesibilidad.
-3. **Kirby**: modales con botones grandes y tono amable.
-4. **Star Wars: Galactic Racer**: lenguaje de formas, carrusel, resultado, HUD.
-5. **Ratchet & Clank**: mapa de zona y panel de descripción en ajustes.
+1. **Star Wars: Galactic Racer**: lenguaje de formas, diálogo, confirmar, carrusel de tarjetas, carga, avisos, resultado y fracaso, HUD.
+2. **Ratchet & Clank**: mapa de zona con la lista de objetivos, ajustes con panel de descripción, tutorial guiado, confirmar.
+3. **Astro Bot**: pausa, respuestas en píldora, mapa de nodos grandes, accesibilidad («Visual Aid»).
+
+**No aprobadas:** Pikmin 4 y Kirby. No se usan como guía.
 
 ## 4. Inventario de piezas de UI
 
@@ -84,23 +86,23 @@ Estados: **Nueva** = construida en la ronda 1 con pruebas; **Vieja** = código p
 | 4 | Aviso de radiación | Avisa dosis | Nueva (sin texto; pendiente de tu OK y del ámbar) | Star Wars | 1 |
 | 5 | Marcador del mundo | Dice dónde ir | Nueva (posición provisional, sin proyección 3D ni flecha de borde) | Star Wars «TALK» | 1 |
 | 6 | Pista de Iris | Ayuda si se traba | Nueva (los 15 s no están validados) | Ratchet tutorial | 1 |
-| 7 | Popup de tripulación | Cuenta por qué | Nueva (botón de audio aún tapa parte de la cara) | Pikmin 4 | 1 |
-| 8 | Respuestas con costo | Decide qué hacer | Vieja, con maqueta | Pikmin 4 elección | 1 |
+| 7 | Popup de tripulación | Cuenta por qué | Nueva (botón de audio aún tapa parte de la cara) | Star Wars y Ratchet | 1 |
+| 8 | Respuestas con costo | Decide qué hacer | Vieja, con maqueta | Astro Bot (píldoras) | 1 |
 | 9 | Mapa | Ubica y abre misiones | Nueva (Mochila y Equipo quitados; hueco bajo «Misiones») | Astro Bot, Ratchet | 1 |
 | 10 | Pausa | Detiene y da salida | Vieja, con maqueta | Astro Bot | 1 |
-| 11 | Confirmar | Evita errores | Vieja, con maqueta | Kirby, Pikmin 4 | 1 |
+| 11 | Confirmar | Evita errores | Vieja, con maqueta | Star Wars, Ratchet | 1 |
 | 12 | Alerta solar (velo rojo) | Marca urgencia | Vieja, sin diseño | Star Wars HUD (aviso en el borde) | 2 |
-| 13 | Vitales con costo al elegir | Muestra el efecto de cada respuesta | Falta (decisión abierta) | Pikmin 4 | 2 |
+| 13 | Vitales con costo al elegir | Muestra el efecto de cada respuesta | Falta (decisión abierta) | Star Wars HUD | 2 |
 
 ### 4.2 Flujo del juego
 
 | # | Pieza | Estado | Referencia | Prioridad |
 | --- | --- | --- | --- | --- |
-| 14 | Selección de idioma | Vieja, sin diseño | Kirby | 2 |
+| 14 | Selección de idioma | Vieja, sin diseño | Astro Bot (píldoras grandes) | 2 |
 | 15 | Menú principal (continuar, nuevo, ajustes) | Vieja, sin diseño | Star Wars (carrusel y título) | 2 |
 | 16 | Introducción ilustrada | Vieja, sin diseño | Star Wars (título) | 3 |
 | 17 | Tarjeta de capítulo y de misión | Vieja, con maqueta | Star Wars carrusel | 2 |
-| 18 | Carga con hecho de Marte | Vieja, con maqueta | Pikmin 4 carga | 2 |
+| 18 | Carga con hecho de Marte | Vieja, con maqueta | Star Wars (presentación de etapa) | 2 |
 | 19 | Resultado de éxito | Vieja (usa la tarjeta de capítulo), sin diseño propio | Star Wars «FINISHED» | 2 |
 | 20 | Fracaso y reintento | Código reparte por `intento`; sin diseño | Star Wars «KNOCKED OUT» | 2 |
 | 21 | Pantalla final (`terminado`) | Vieja: título y un botón, sin diseño | Star Wars «NEW TOUR» | 3 |
@@ -114,13 +116,13 @@ Estados: **Nueva** = construida en la ronda 1 con pruebas; **Vieja** = código p
 | 24 | Accesibilidad: hoy solo `bigText`, lectura en voz alta, volúmenes, dificultad | Vieja; falta contraste, subtítulos y movimiento | Astro Bot «Visual Aid» | 3 |
 | 25 | Créditos (dentro de ajustes) | Vieja, sin diseño | Star Wars créditos | 4 |
 | 26 | Aviso de fotosensibilidad | Falta; no se verificó si el juego tiene destellos | Star Wars (aviso inicial) | por confirmar |
-| 27 | Aviso breve (toast) | Sin uso en el juego | Pikmin 4 aviso | 3 |
+| 27 | Aviso breve (toast) | Sin uso en el juego | Star Wars (notificaciones) | 3 |
 | 28 | Barra de navegación | Sin uso en el juego | no aplica | 4 |
-| 29 | Mantener pulsado para confirmar (hold gate) | Sin uso en el juego | Kirby confirmar | 3 |
+| 29 | Mantener pulsado para confirmar (hold gate) | Sin uso en el juego | Star Wars (confirmar) | 3 |
 | 30 | Selector por pasos (stepper) | Sin uso en el juego | no aplica | 4 |
 | 31 | Mochila | Falta contenido; botón quitado del mapa | Ratchet galería | 3 |
 | 32 | Equipo (tripulación) | Falta contenido; botón quitado del mapa | Ratchet galería | 3 |
-| 33 | Registro de misiones | Hoy es una línea de texto dentro del mapa | Pikmin 4 misiones | 3 |
+| 33 | Registro de misiones | Hoy es una línea de texto dentro del mapa | Ratchet (lista de objetivos) | 3 |
 
 ### 4.4 De la lista de Codex que **no** aparece en el juego (Código)
 
