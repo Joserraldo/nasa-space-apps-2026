@@ -8,7 +8,7 @@ Un modo historia tipo campaña principal que atrape, con trasfondo y una cinemá
 
 ## Cómo empezar (3 pasos)
 
-1. Trae la rama y trabaja desde ella, o crea la tuya a partir de ella:
+1. Trae la rama y crea la tuya a partir de ella. **Tus PR van hacia `docs/modo-historia-investigacion`, no hacia `develop`** (hoy no se modifica `develop`):
    ```
    git fetch origin
    git switch -c feat/historia-investigacion origin/docs/modo-historia-investigacion
@@ -27,7 +27,21 @@ Un modo historia tipo campaña principal que atrape, con trasfondo y una cinemá
 | `contexto/estudio-referencias-ui.md` | Estudio de referencias de interfaz e inventario de 33 piezas. |
 | `contexto/vida-y-primera-experiencia.md` | Animaciones, llegada y tutorial («consola»). |
 | `contexto/referencias-ui-externas.md` | Índice de fuentes de las referencias. Las imágenes no están: son de terceros y viven en el equipo de María Paula. |
-| `investigacion/` y `historia/` | Aquí van los entregables (vacías por ahora). |
+| `REVISION.md` | Plantilla con la que María Paula y su Claude revisan cada entrega. |
+| `investigacion/`, `historia/`, `inventario/` | Aquí van los entregables (vacías por ahora). |
+| `revisiones/` | Resultado de cada revisión. |
+
+## Dónde leer el juego (importante)
+
+`develop` **no** tiene la carpeta `colonia-marte/`. La tabla completa está en `PROMPT.md`; el resumen:
+
+- Documentos de diseño: `git show origin/feat/integracion-colonia-marte:colonia-marte/docs/DISENO-JUEGO.md` (y `DECISIONES.md`, `INVENTARIO.md`...).
+- Guion, salas y piezas: crea un worktree de solo lectura con `git worktree add ../colonia-marte-lectura origin/feat/ui-conectar-colonia`. Puede estar desactualizado.
+- **No publicado todavía** (está en copias locales de María Paula): `c3.json`, `HISTORIA-C3-C5.md`, el reproductor de la intro y las correcciones de QA. Pídelo en el issue #471; no lo inventes.
+
+## Qué entregas, además de la investigación
+
+Tú defines las **interacciones**, el **inventario de objetos** y el **inventario de salas** (E10 a E12 en `PROMPT.md`). Para cada objeto nuevo buscas la referencia real y, **si la licencia permite redistribuirla**, subes la imagen en el PR con su fila en `inventario/referencias-objetos/FUENTES.md`. Si no, solo el enlace. Construir objetos y salas no es tuyo: lo deciden María Paula y Santiago.
 
 ## No toques (hay trabajo en curso)
 
@@ -54,15 +68,15 @@ Se usa el sistema que el repo ya tiene: issues con plantillas y etiquetas. Todo 
 | Algo que hay que decidir | Issue, plantilla `decisión`, `[D<n>] ...` | `gh issue create -t "[D<n>] ..." -l decisión -l historia` |
 | Algo te frena de otra carpeta | Issue, plantilla `bloqueo` | etiqueta `bloquea:<rol>` y `historia` |
 | Trabajo concreto para alguien | Issue, plantilla `tarea` | `rol:<rol>`, prioridad y `historia` |
-| Entregar un documento para revisión | PR pequeño hacia `develop` | plantilla del repo; lo fusiona una persona |
+| Entregar un documento para revisión | PR pequeño hacia `docs/modo-historia-investigacion` | plantilla del repo; lo revisan María Paula y su Claude y lo fusiona ella |
 | Ver todo lo del tema | Lista filtrada | `gh issue list --label historia` |
 
-Quién revisa qué: lo narrativo y de diseño, Camilo y Santiago; los hechos de NASA, Daniel (antes de pasar a `docs/science/`); la interfaz, María Paula.
+Quién revisa qué: María Paula y su Claude revisan **cada entrega verificando por su cuenta** (fuentes, citas, fechas, licencias, imágenes e inventarios), con la plantilla `REVISION.md`. Después, lo narrativo y de diseño lo ven Camilo y Santiago, y los hechos de NASA, Daniel (antes de pasar a `docs/science/`).
 
 ## Seguridad y derechos
 
 - El repo es **público**: no pongas claves, correos ni datos de menores en documentos, issues ni commits.
-- No subas imágenes, videos ni textos largos de terceros; cita con enlace y fragmentos cortos. Antes de usar un medio de NASA, lee su política de uso.
+- Imágenes: solo si su licencia permite redistribuirlas y con su fila en `FUENTES.md`. Licencia desconocida significa que no se sube. Sin videos ni textos largos de terceros; cita con enlace y fragmentos cortos.
 - Commits en español, sin atribución a IA. Nunca merge ni push a `develop` o `main`.
 
 ## Contacto

@@ -12,15 +12,18 @@ Meta de producto, en sus palabras: que el niño **aprenda de verdad** sobre la m
 
 ## Qué ya está decidido (no lo discutas, úsalo)
 
-Lee primero, en este orden, y cita lo que uses:
+Lee primero, en este orden, y cita lo que uses. **Ojo con dónde está cada cosa:** `develop` **no** tiene la carpeta `colonia-marte/`. Los documentos y el guion del juego viven en otras ramas, y una parte todavía no está publicada.
 
-0. `CLAUDE.md` (reglas de todos los agentes), `docs/COMO-TRABAJAMOS.md` y `docs/GUIA-AGENTES.md`.
-1. `colonia-marte/docs/DISENO-JUEGO.md`: público, reglas R1 a R10, ideas erróneas a corregir (§1.4), premisa (§3.1), personajes (§3.2), intro de 7 tomas (§3.3), campaña de 5 capítulos más final (§4), mecánicas (§5), fuentes (§10).
-2. `colonia-marte/docs/DECISIONES.md`: DV-01 (campaña de 5 capítulos en Marte, misiones lunares aparte) y DV-02 (la tripulación tiene nombre: Tess, Nia, Vera, Teo; Iris es el rover; Control de Misión).
-3. `docs/modo-historia/contexto/estudio-referencias-ui.md` y `docs/modo-historia/contexto/vida-y-primera-experiencia.md` (referencias de interfaz y propuesta de llegada y tutorial).
-4. `colonia-marte/docs/restricciones-visuales.md` (lo que María Paula ya rechazó; relee antes de cada entrega).
-5. `colonia-marte/data/story/intro.json`, `c1.json`, `c2.json`, `c3.json` y `colonia-marte/data/story/i18n/en.json` y `es.json`: el guion actual. **Solo lectura. No lo edites.** Entiende su forma (escenas, hablantes, respuestas con costo, `hace`) para que tus propuestas se puedan convertir después.
-6. **Trabajo previo de misiones**: ramas `feat/frente-e-misiones-*` (selector, guía, mundo, motor, radio, extras, experimental) y `docs/referenciapau/estado/frente-e.md`. Son del 16 de noviembre y de la versión anterior de la interfaz. Revísalas para **no duplicar** y reutilizar lo bueno.
+| Qué | Dónde leerlo | Estado |
+| --- | --- | --- |
+| `CLAUDE.md`, `docs/COMO-TRABAJAMOS.md`, `docs/GUIA-AGENTES.md` | esta rama | publicado |
+| `DISENO-JUEGO.md` (público, R1 a R10, premisa, personajes, intro de 7 tomas, campaña), `DECISIONES.md`, `restricciones-visuales.md`, `INVENTARIO.md`, `ESPECIFICACION-TECNICA.md` | `git show origin/feat/integracion-colonia-marte:colonia-marte/docs/<archivo>` | publicado |
+| Guion: `colonia-marte/data/story/intro.json`, `c1.json`, `c2.json`, `i18n/en.json` y `es.json`. Salas: `colonia-marte/src/game/salas.ts`. Piezas: `colonia-marte/src/kit/pieces/`. Cámara: `colonia-marte/src/camera/player.ts` | `origin/feat/ui-conectar-colonia`. Crea un worktree **de solo lectura**: `git worktree add ../colonia-marte-lectura origin/feat/ui-conectar-colonia` | publicado, **puede estar desactualizado** |
+| `c3.json`, `HISTORIA-C3-C5.md`, el reproductor de la intro (`intro-reproductor.ts`) y las correcciones de QA de C1 y C2 | copias locales de María Paula | **NO publicado.** Pídelo en el issue #471. **No inventes su contenido.** |
+| `docs/modo-historia/contexto/*` | esta carpeta | publicado |
+| Trabajo previo de misiones: ramas `feat/frente-e-misiones-*` y `docs/referenciapau/estado/frente-e.md` | remoto y esta rama | publicado, del 16 de noviembre y de la versión anterior de la interfaz; revísalo para **no duplicar** |
+
+Si un archivo no está donde lo buscas, **para y no lo inventes**: pregunta en el hilo. Léelos como referencia; no los edites.
 
 Reglas fijas del juego que tu diseño debe respetar:
 - Premisa: las primeras familias llegan a Marte en 100 soles; el niño es el astronauta junior que, con Iris y la tripulación, deja lista la primera colonia.
@@ -49,6 +52,9 @@ Documentos nuevos, solo dentro de `docs/modo-historia/` (subcarpetas `investigac
 | E7 | `docs/modo-historia/historia/matriz-aprendizaje.md` | Matriz objetivo × misión (principal o secundaria) × concepto × hecho de NASA × fuente. |
 | E8 | `docs/modo-historia/historia/plan-prueba-con-ninos.md` | Cómo probar con niños de 7 a 10: tareas, qué observar, preguntas, criterio de éxito. Marcado **REQUIERE INTERVENCIÓN**. |
 | E9 | `docs/modo-historia/historia/resumen-para-maria-paula.md` | Una página: qué propones, qué recomiendas, decisiones abiertas, qué no pudiste verificar. |
+| E10 | `docs/modo-historia/historia/interacciones.md` | **Catálogo de todas las interacciones** del juego (principales y secundarias). Ver «Interacciones, inventario, objetos y salas». |
+| E11 | `docs/modo-historia/inventario/objetos.md` y `inventario/objetos/<id>.md` | **Inventario de todos los objetos** que el niño ve o toca, con ficha de referencia real para cada objeto nuevo. |
+| E12 | `docs/modo-historia/inventario/salas.md` | **Inventario de salas**: las que existen, las que cambian y las nuevas que haga falta. |
 
 ### Reglas del catálogo de misiones secundarias (E5)
 
@@ -62,10 +68,48 @@ Documentos nuevos, solo dentro de `docs/modo-historia/` (subcarpetas `investigac
 ### Reglas de la cinemática (E6)
 
 - Parte de las 7 tomas de `DISENO-JUEGO.md` §3.3 y mejóralas, o justifica por qué no. Debe haber **un gancho en los primeros 10 segundos** y la **primera decisión con costo antes de los 60 s**.
-- Para cada toma: duración, imagen, cámara (en el lenguaje del sistema de cámara existente, que lee tomas en JSON; revisa `colonia-marte/src/game/intro-reproductor.ts`, `colonia-marte/src/camera/player.ts` y `colonia-marte/data/story/intro.json`), voz o texto (12 palabras o menos, primero en inglés y luego en español), sonido y música descritos, escenario.
+- Para cada toma: duración, imagen, cámara (en el lenguaje del sistema de cámara existente, que lee tomas en JSON; revisa `colonia-marte/src/camera/player.ts` y `colonia-marte/data/story/intro.json` en `origin/feat/ui-conectar-colonia` (el reproductor `intro-reproductor.ts` no está publicado)), voz o texto (12 palabras o menos, primero en inglés y luego en español), sonido y música descritos, escenario.
 - Debe poder **omitirse** al instante, tener subtítulos, **sin destellos** ni sacudidas de cámara, y una versión con movimiento reducido.
 - Incluye un **guion gráfico por toma** (descripción en texto) y una lista de qué activos 3D o ilustraciones haría falta tener. No los produzcas.
 - Tono: asombro y calidez. Nada de miedo ni de «cuenta regresiva» angustiosa.
+
+## Interacciones, inventario, objetos y salas (E10 a E12)
+
+**Tú defines qué se hace en el juego y qué hace falta para hacerlo.** Es la pieza que une la historia con lo que se construye. Tu entrega es el inventario y las referencias; **construir salas y modelar objetos lo deciden María Paula y Santiago, no tú.** No modeles, no toques el kit de piezas ni las salas.
+
+### E10: interacciones
+
+Una fila por interacción: id, nombre (EN y ES), verbo (tocar, arrastrar, apuntar, mantener pulsado, ordenar, comparar...), dónde ocurre (sala o zona), cómo se activa, entrada en táctil, ratón y teclado, respuesta visual y sonora, **qué enseña** (una idea, 12 palabras o menos), si es principal o secundaria y de qué capítulo, duración (90 s o menos), versión accesible, qué objetos y salas necesita, tamaño estimado de construcción (S, M o L) y estado (propuesta, aprobada, construida).
+
+### E11: objetos
+
+1. **Primero mira lo que ya existe** en `colonia-marte/src/kit/pieces/` y en `INVENTARIO.md` (ver «Dónde leerlo»). Marca cada objeto como **existente** (con la pieza del kit que lo cubre) o **nuevo**.
+2. Tabla `inventario/objetos.md`: id, nombre EN y ES, existente o nuevo, sala, interacciones que lo usan, prioridad, enlace a su ficha.
+3. **Cada objeto nuevo tiene una ficha** `inventario/objetos/<id>.md` con:
+   - **Qué es en la realidad**: nombre técnico y función, con fuente, fecha y marca. Nada inventado.
+   - **Por qué lo necesitamos**: qué interacción y qué aprendizaje lo exigen.
+   - **Referencia visual real**: imágenes (reglas de abajo), con las vistas útiles (frente, lado, detalle), medidas aproximadas con fuente, materiales y colores reales.
+   - **Cómo se ve en el juego**: qué parte se toca, estados (apagado, encendido, dañado), qué se puede simplificar sin falsear.
+   - **Riesgos** de falsear la ciencia al simplificarlo.
+
+### E12: salas
+
+Tabla `inventario/salas.md`: las salas existentes (lee `salas.ts`), qué interacciones vive cada una, qué objetos le faltan, y las **salas nuevas o cambios** que propones, con justificación, capítulo y referencia real de la instalación (cita la fuente). Una sala nueva se justifica solo si una interacción aprobada no cabe en las existentes.
+
+### Cómo se convierte en trabajo
+
+Nada de lo que propones se construye sin aprobación. Cuando María Paula apruebe un objeto o una sala, se abre un issue `tarea` con `rol:ui` y `historia`, enlazado a su ficha. Lo construye quien ella y Santiago decidan.
+
+### Reglas para las imágenes de referencia
+
+Debes **buscar la referencia del objeto real, descargar la imagen y añadirla en el PR**, pero este repo es **público** y lo que se sube queda en el historial para siempre. Por eso:
+
+1. **Solo se sube una imagen si su licencia permite redistribuirla.** Por ejemplo, material de NASA (verifica su política de uso de medios y anota qué exige), de Wikimedia Commons con licencia libre o de ESA con licencia abierta. **Licencia desconocida = no redistribuible.**
+2. Cada imagen subida lleva una fila en `inventario/referencias-objetos/FUENTES.md`: objeto, URL de la página, URL directa, autor o crédito, licencia, **enlace que prueba la licencia**, fecha de consulta, tamaño y `sha256`.
+3. Tamaño: lado largo máximo de 1600 px, hasta unos 400 KB por imagen (WebP o JPG), **hasta 10 MB por PR**. Sin videos.
+4. Ruta: `inventario/referencias-objetos/<id-objeto>/<id-objeto>-01.webp`.
+5. **Si la imagen no es redistribuible, no la subas.** En la ficha pon el enlace, una descripción de qué muestra y marca «no versionable». Guarda la copia **fuera del repo** (por ejemplo en una carpeta tuya ignorada con `.git/info/exclude`).
+6. Cada imagen subida se menciona en la ficha con su crédito.
 
 ## Cómo investigar
 
@@ -130,6 +174,7 @@ Se entrega **una pieza representativa antes del lote**, y se espera el visto bue
    - **5 misiones secundarias** de E5 ligadas al Capítulo 1 y a otro capítulo posterior (con su gancho a futuro),
    - **E6 completa** (cinemática de intro),
    - las **prácticas de E1** que esas piezas usan.
+   - **E10, E11 y E12 solo de esas piezas**: sus interacciones, y los objetos y salas que necesitan.
 4. **Para y presenta** un resumen de una página. **No continúes** con los demás capítulos ni con el resto del catálogo hasta que María Paula lo apruebe.
 5. Después del OK: resto de E1 a E9, en tandas.
 
@@ -154,7 +199,8 @@ Responde con: qué entregaste, **VERIFICADO / NO VERIFICADO / REQUIERE INTERVENC
 Reglas del repo (de `CLAUDE.md` y `docs/COMO-TRABAJAMOS.md`); si algo choca con este prompt, **mandan ellas**:
 
 - **Roles y dueños.** `docs/` sin dueño específico es de José. El diseño de misiones es de Camilo (`design/`, `missions/`, con Santiago supervisando). Los datos de NASA y la ciencia son de Daniel (`data/`, `docs/science/`). La interfaz es de María Paula (`ui/`). Tus documentos son **propuestas**: Camilo y Santiago revisan lo narrativo y de diseño; Daniel revisa los hechos de NASA antes de que pasen a `docs/science/`.
-- **Rama.** Trabaja en `feat/historia-<tema>` creada **desde `develop`** (o desde la rama `docs/modo-historia-investigacion` mientras ese kit no haya entrado a `develop`). PR pequeños (menos de unas 300 líneas) hacia `develop`, con la plantilla. **Nunca hagas merge ni empujes a `main` ni a `develop`**; el merge lo hace una persona.
+- **Rama de trabajo y rama de revisión (excepción para esta tarea, decidida por María Paula).** Hoy no se modifica `develop`. Crea tu rama `feat/historia-<tema>` **desde `docs/modo-historia-investigacion`** y abre tus PR **hacia `docs/modo-historia-investigacion`**, no hacia `develop`. Esa rama es la de revisión. PR pequeños (menos de unas 300 líneas de texto; las imágenes se cuentan aparte, hasta 10 MB), con la plantilla del repo. **Nunca hagas merge** (lo hace María Paula tras revisar) **ni empujes a `main` ni a `develop`.** Cuando todo esté aprobado, María Paula y Santiago deciden si y cómo pasa a `develop`.
+- **Revisión conjunta.** Cada entrega la revisan María Paula y su Claude **verificando por su cuenta**, sin dar por buena la tuya: abren las fuentes, comprueban las citas, fechas y licencias, miran las imágenes y revisan los inventarios contra el kit y las salas existentes. El resultado queda en `docs/modo-historia/revisiones/` y como comentarios en el PR. Si pides cambios o aclaraciones, responde en el mismo PR.
 - **Commits** pequeños y descriptivos, en español, **sin líneas `Co-Authored-By` ni atribución a IA**.
 - **Antes de cada loop:** `git fetch origin && git rebase origin/develop`. Si hay conflicto fuera de tu carpeta, para y avisa.
 - **Al terminar cada loop:** actualiza `docs/modo-historia/ESTADO.md` (máximo 15 líneas: hecho, sigue, bloquea, consumo `🟢/🟡/🔴`).
