@@ -277,26 +277,242 @@ function drawContents(context: CanvasRenderingContext2D, type: ScreenType) {
     context.fillStyle = cyan;
     context.fillText("STORAGE  78% / 42 kW", 32, 64);
   } else if (type === "communications") {
-    circle(context, 52, 92, 18, "#1E6FA8");
-    circle(context, 47, 88, 7, green);
-    circle(context, 268, 92, 14, paletteHex("oxide"));
-    context.setLineDash([6, 5]);
+    // High-tech NASA Deep Space Network (DSN) Earth-Mars optical/RF link telemetry HUD matching colony-map fidelity.
+    const softCyan = "rgba(63, 216, 255, 0.22)";
+    const midCyan = "rgba(63, 216, 255, 0.56)";
+    const ice = "#DDF7FF";
+
+    context.fillStyle = "#061622";
+    context.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    const panelBg = context.createLinearGradient(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    panelBg.addColorStop(0, "#091F30");
+    panelBg.addColorStop(0.5, "#0D2E45");
+    panelBg.addColorStop(1, "#071A28");
+    context.fillStyle = panelBg;
+    context.fillRect(6, 6, SCREEN_WIDTH - 12, SCREEN_HEIGHT - 12);
+
+    // Fine telemetry coordinate grid
+    context.strokeStyle = "rgba(63, 216, 255, 0.09)";
+    context.lineWidth = 0.75;
+    for (let gx = 16; gx < SCREEN_WIDTH - 10; gx += 16) {
+      context.beginPath(); context.moveTo(gx, 10); context.lineTo(gx, SCREEN_HEIGHT - 10); context.stroke();
+    }
+    for (let gy = 16; gy < SCREEN_HEIGHT - 10; gy += 16) {
+      context.beginPath(); context.moveTo(10, gy); context.lineTo(SCREEN_WIDTH - 10, gy); context.stroke();
+    }
+
+    // Outer frame & top NASA DSN header strip
+    context.strokeStyle = midCyan;
+    context.lineWidth = 1.25;
+    context.strokeRect(8, 8, SCREEN_WIDTH - 16, SCREEN_HEIGHT - 16);
+    context.fillStyle = "rgba(14, 52, 78, 0.85)";
+    context.fillRect(10, 10, SCREEN_WIDTH - 20, 16);
+    context.fillStyle = ice;
+    context.font = "bold 9px monospace";
+    context.fillText("DSN LINK // X-BAND 8.4 GHz", 16, 21);
+    context.fillStyle = cyan;
+    context.fillRect(228, 15, 32, 5);
+    context.fillStyle = green;
+    context.fillRect(265, 15, 22, 5);
+    context.fillStyle = amber;
+    context.fillRect(292, 15, 14, 5);
+
+    // 1. Left telemetry column: HGA dish azimuth/elevation tracking reticle + RF spectrum histogram
+    context.strokeStyle = midCyan;
+    context.lineWidth = 1;
+    context.strokeRect(12, 30, 68, 66);
+    const rx = 46, ry = 63;
+    context.fillStyle = softCyan;
     context.beginPath();
-    context.moveTo(76, 92);
-    context.quadraticCurveTo(162, 54, 248, 92);
+    context.moveTo(rx, ry);
+    context.arc(rx, ry, 23, -1.35, -0.35);
+    context.closePath();
+    context.fill();
+    for (const r of [9, 17, 24]) {
+      context.strokeStyle = r === 24 ? cyan : midCyan;
+      context.beginPath(); context.arc(rx, ry, r, 0, Math.PI * 2); context.stroke();
+    }
+    context.beginPath();
+    context.moveTo(rx - 26, ry); context.lineTo(rx + 26, ry);
+    context.moveTo(rx, ry - 26); context.lineTo(rx, ry + 26);
+    context.stroke();
+    circle(context, rx + 11, ry - 12, 2.8, amber);
+    circle(context, rx, ry, 2.2, ice);
+
+    // RF carrier spectrum analyzer bars
+    context.strokeStyle = midCyan;
+    context.strokeRect(12, 101, 68, 44);
+    const spec = [10, 16, 24, 34, 28, 19, 12];
+    spec.forEach((h, i) => {
+      context.fillStyle = i === 3 ? ice : i === 2 || i === 4 ? cyan : "rgba(63, 216, 255, 0.55)";
+      context.fillRect(18 + i * 8, 140 - h, 5, h);
+    });
+    context.fillStyle = amber;
+    context.fillRect(41, 104, 7, 3);
+
+    // TX / RX lock status cells
+    context.strokeRect(12, 150, 68, 28);
+    for (let s = 0; s < 4; s++) {
+      context.fillStyle = s < 3 ? cyan : green;
+      context.fillRect(18 + s * 14, 156, 10, 6);
+      context.fillStyle = "rgba(63, 216, 255, 0.30)";
+      context.fillRect(18 + s * 14, 166, 10, 5);
+    }
+
+    // 2. Center Hero: Earth-Mars Orbital Deep-Space Telemetry Arc + Live Light-Time Delay Counter
+    context.strokeStyle = midCyan;
+    context.fillStyle = "rgba(8, 28, 44, 0.65)";
+    context.fillRect(84, 30, 152, 88);
+    context.strokeRect(84, 30, 152, 88);
+
+    // Subtle concentric heliocentric orbital tracks
+    context.save();
+    context.beginPath(); context.rect(85, 31, 150, 86); context.clip();
+    context.strokeStyle = "rgba(63, 216, 255, 0.16)";
+    context.lineWidth = 1;
+    for (const or of [54, 82, 110]) {
+      context.beginPath(); context.arc(160, 142, or, Math.PI, Math.PI * 2); context.stroke();
+    }
+
+    // Translucent cyan RF signal cone & modulated dashed carrier arc (Earth -> Mars)
+    const ex = 108, ey = 76;
+    const mx = 212, my = 76;
+    context.strokeStyle = "rgba(63, 216, 255, 0.24)";
+    context.lineWidth = 8;
+    context.beginPath();
+    context.moveTo(ex + 15, ey - 4);
+    context.quadraticCurveTo(160, 36, mx - 14, my - 4);
+    context.stroke();
+
+    context.strokeStyle = cyan;
+    context.lineWidth = 2;
+    context.setLineDash([5, 3]);
+    context.beginPath();
+    context.moveTo(ex + 15, ey - 4);
+    context.quadraticCurveTo(160, 36, mx - 14, my - 4);
     context.stroke();
     context.setLineDash([]);
-    circle(context, 162, 73, 9, amber);
+
+    // Active signal packet diamond node + concentric propagation pulse rings in transit
+    const px = 166, py = 56;
+    for (const pr of [13, 8]) {
+      context.strokeStyle = pr === 13 ? "rgba(255, 176, 32, 0.40)" : "rgba(255, 176, 32, 0.78)";
+      context.lineWidth = 1.2;
+      context.beginPath(); context.arc(px, py, pr, 0, Math.PI * 2); context.stroke();
+    }
     context.fillStyle = amber;
-    context.fillRect(150, 56, 24, 11);
+    context.beginPath();
+    context.moveTo(px, py - 5);
+    context.lineTo(px + 6, py);
+    context.lineTo(px, py + 5);
+    context.lineTo(px - 6, py);
+    context.closePath();
+    context.fill();
+    circle(context, px, py, 2, "#FFF7DF");
+
+    // Holographic Earth (left) with atmospheric rim & stylized continents
+    const earthGrad = context.createRadialGradient(ex - 4, ey - 5, 2, ex, ey, 15);
+    earthGrad.addColorStop(0, "#4CB8FF");
+    earthGrad.addColorStop(0.65, "#1B69A8");
+    earthGrad.addColorStop(1, "#0B3258");
+    context.fillStyle = earthGrad;
+    context.beginPath(); context.arc(ex, ey, 14, 0, Math.PI * 2); context.fill();
+    context.fillStyle = "rgba(105, 224, 154, 0.72)";
+    context.beginPath(); context.ellipse(ex - 4, ey - 3, 5, 3.2, -0.3, 0, Math.PI * 2); context.fill();
+    context.beginPath(); context.ellipse(ex + 4, ey + 4, 4, 2.5, 0.4, 0, Math.PI * 2); context.fill();
+    context.strokeStyle = cyan; context.lineWidth = 1.4;
+    context.beginPath(); context.arc(ex, ey, 16.5, 0, Math.PI * 2); context.stroke();
+
+    // Holographic Mars (right) with terracotta shading, polar frost cap & reticle ring
+    const marsGrad = context.createRadialGradient(mx - 4, my - 4, 2, mx, my, 13);
+    marsGrad.addColorStop(0, "#EE8A56");
+    marsGrad.addColorStop(0.6, "#B94E32");
+    marsGrad.addColorStop(1, "#5E231B");
+    context.fillStyle = marsGrad;
+    context.beginPath(); context.arc(mx, my, 12, 0, Math.PI * 2); context.fill();
+    circle(context, mx, my - 9, 3.2, "#E4F2FF");
+    context.strokeStyle = amber; context.lineWidth = 1.4;
+    context.beginPath(); context.arc(mx, my, 14.5, 0, Math.PI * 2); context.stroke();
+
+    context.fillStyle = ice;
+    context.font = "bold 8px monospace";
+    context.fillText("EARTH", ex - 13, 108);
+    context.fillStyle = amber;
+    context.fillText("MARS", mx - 11, 108);
     context.fillStyle = cyan;
-    context.font = "bold 12px monospace";
-    context.fillText("EARTH", 32, 125);
-    context.fillText("MARS", 252, 125);
-    context.strokeRect(72, 134, 176, 38);
+    context.fillText("228M KM", 142, 108);
+    context.restore();
+
+    // Sleek illuminated light-time delay readout & signal transit progress bar (`y = 123..178`)
+    context.fillStyle = "rgba(12, 34, 52, 0.92)";
+    context.fillRect(84, 123, 152, 55);
+    context.strokeStyle = amber;
+    context.lineWidth = 1.6;
+    context.strokeRect(84, 123, 152, 55);
+    context.fillStyle = cyan;
+    context.font = "bold 8px monospace";
+    context.fillText("LIGHT-TIME DELAY // TX ACTIVE", 92, 135);
     context.fillStyle = amber;
     context.font = "bold 17px monospace";
-    context.fillText("WAIT 12:40", 108, 159);
+    context.fillText("WAIT 12:40", 110, 156);
+    // Segmented progress bar showing signal transit across space
+    context.strokeStyle = midCyan;
+    context.lineWidth = 1;
+    context.strokeRect(92, 163, 136, 9);
+    for (let b = 0; b < 11; b++) {
+      context.fillStyle = b < 7 ? cyan : b === 7 ? amber : "rgba(63, 216, 255, 0.16)";
+      context.fillRect(95 + b * 12, 165, 9, 5);
+    }
+
+    // 3. Right telemetry column: SNR donut gauge + modulated carrier waveform + bitrate bars
+    context.strokeStyle = midCyan;
+    context.lineWidth = 1;
+    context.strokeRect(240, 30, 68, 44);
+    context.strokeStyle = "rgba(63, 216, 255, 0.24)";
+    context.lineWidth = 4.5;
+    context.beginPath(); context.arc(260, 52, 12, 0, Math.PI * 2); context.stroke();
+    context.strokeStyle = cyan;
+    context.beginPath(); context.arc(260, 52, 12, -Math.PI / 2, Math.PI * 1.15); context.stroke();
+    context.fillStyle = ice; context.font = "bold 8px monospace";
+    context.fillText("SNR", 279, 46);
+    context.fillStyle = green;
+    context.fillText("94%", 279, 59);
+
+    // Live RF waveform oscilloscope panel
+    context.lineWidth = 1;
+    context.strokeStyle = midCyan;
+    context.strokeRect(240, 79, 68, 48);
+    context.fillStyle = "rgba(63, 216, 255, 0.16)";
+    context.beginPath();
+    context.moveTo(244, 103);
+    for (let wx = 0; wx <= 60; wx += 4) {
+      const env = Math.sin((wx / 60) * Math.PI);
+      const wy = 103 - Math.sin(wx * 0.42) * 14 * (0.45 + 0.55 * env);
+      context.lineTo(244 + wx, wy);
+    }
+    context.lineTo(304, 103);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = ice;
+    context.lineWidth = 1.4;
+    context.beginPath();
+    for (let wx = 0; wx <= 60; wx += 4) {
+      const env = Math.sin((wx / 60) * Math.PI);
+      const wy = 103 - Math.sin(wx * 0.42) * 14 * (0.45 + 0.55 * env);
+      if (wx === 0) context.moveTo(244 + wx, wy); else context.lineTo(244 + wx, wy);
+    }
+    context.stroke();
+
+    // Uplink / downlink signal bars
+    context.lineWidth = 1;
+    context.strokeStyle = midCyan;
+    context.strokeRect(240, 132, 68, 46);
+    [48, 56, 40, 52].forEach((w, i) => {
+      context.fillStyle = "rgba(63, 216, 255, 0.18)";
+      context.fillRect(246, 139 + i * 9, 56, 5);
+      context.fillStyle = i === 1 ? amber : i === 3 ? green : cyan;
+      context.fillRect(246, 139 + i * 9, w, 5);
+    });
   } else if (type === "greenhouse") {
     for (const x of [65, 155, 245]) {
       context.fillStyle = green;
@@ -353,7 +569,7 @@ function buildScreens() {
     bg.addColorStop(1, "#0E283A");
     context.fillStyle = bg;
     context.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    if (type !== "colony-map") {
+    if (type !== "colony-map" && type !== "communications") {
       context.strokeStyle = "rgba(63, 216, 255, 0.16)";
       context.lineWidth = 1;
       for (let gx = 40; gx < SCREEN_WIDTH; gx += 40) {

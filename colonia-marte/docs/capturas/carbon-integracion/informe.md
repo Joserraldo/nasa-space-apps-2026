@@ -43,14 +43,14 @@ Every room opened cleanly in `/room/<id>` with `0` console/page errors and `<= 4
 
 ### 3. Approved Rooms Touched by Shared Pieces (Before / After)
 
-All 4 approved rooms affected by shared piece changes (`NW-06-A`, `ST-W04 mars`, `BR-04` + `colony-map`) plus intentionally updated `NW-16` were captured before patching and after patching on port `5203`:
+All 4 approved rooms affected by shared piece changes (`NW-06-A`, `ST-W04 mars`, `BR-04` + `colony-map`/`communications`) plus intentionally updated `NW-16` were captured before patching and after patching on port `5203`:
 
 | Room | Shared piece changed | Before / After capture | Draw calls (before -> after) | Triangles (before -> after) | Visual difference |
 |---|---|---|---|---|---|
 | `NW-05` Airlock | `NW-06-A` EVA suit | `before-after-nw-05.jpg` | 35 -> 35 | 29,780 -> 32,962 | Boxy robot suit replaced by realistic pressurized white EVA suit with bubble helmet, visor, and PLSS backpack (clear improvement, zero clipping). |
 | `NW-15` Ship Bridge | `ST-W04` `mars` viewport | `before-after-nw-15.jpg` | 36 -> 36 | 42,542 -> 42,218 | Flat brown hemisphere replaced by detailed 3D spherical Mars with Valles Marineris, craters, and North Polar Ice Cap (explicitly approved by María Paula). |
 | `NW-12` Command Center | `BR-04` frame + `colony-map` HUD | `before-after-nw-12.jpg` | 39 -> 39 | 50,794 -> 50,842 | Chunky cyan-hooped schematic screen replaced by sleek widescreen dark-bezel mural display with holographic colony topography, radar, and telemetry; fits cleanly between wall columns. |
-| `NW-13` Comms | `BR-04` frame | `before-after-nw-13.jpg` | 35 -> 35 | 39,804 -> 39,852 | Sleeker widescreen dark-bezel frame around `WAIT 12:40` Earth–Mars display; fits cleanly between wall columns with zero clipping. |
+| `NW-13` Comms | `BR-04` frame + `communications` HUD | `before-after-nw-13.jpg` | 35 -> 35 | 39,804 -> 39,852 | Sleeker widescreen dark-bezel frame plus upgraded 3-column NASA DSN (`X-BAND 8.4 GHz`) telemetry HUD: dish azimuth/elevation radar reticle, RF carrier spectrum, shaded Earth–Mars orbital relay arc with `228M KM` link & `WAIT 12:40` progress bar, `SNR 94%` gauge, and carrier waveform (`87 FPS`, `0` console errors in isolated re-capture). |
 | `NW-16` Ship Common Room | Intentional Option B update | `before-after-nw-16.jpg` | 36 -> 36 | 43,350 -> 41,010 | Replaced round table layout with approved Option B (`CF-01` conference table, panoramic starfield windows, widescreen tactical screen, docked Iris). |
 
 *(No existing variants of `ST-F01`, `ST-R01`, `ST-R02`, `ST-W03`, `NW-08-A` oxygen/recycler, `NW-03-A` iris/rover, `CR-03`, `CF-02`, or `CF-03` were altered; approved rooms `NW-01`, `NW-02`, `NW-08`, `NW-09`, `NW-14`, `NW-17`, and `canteen` remain unchanged.)*
@@ -78,6 +78,6 @@ All 4 approved rooms affected by shared piece changes (`NW-06-A`, `ST-W04 mars`,
 
 ## NOT VERIFIED
 
-1. **Isolated desktop FPS for `NW-12` and `NW-13` after-captures:** At the end of the uninterrupted 13-room Playwright batch, Chromium throttled the unattended window to 30 Hz v-sync (`fps: 30` recorded on `nw-12` and `nw-13`), whereas the `before` run on the same rooms measured `113 FPS` and `112 FPS` with virtually identical geometry (`+48` tris, identical `39` and `35` draw calls). An isolated focused-window FPS re-measurement for `NW-12`/`NW-13` was not rerun.
+1. **Isolated desktop FPS for `NW-12` after-capture:** At the end of the uninterrupted 13-room Playwright batch, Chromium throttled the unattended window to 30 Hz v-sync (`fps: 30` recorded on `nw-12` and `nw-13`). Re-capturing `NW-13` in an isolated focused window confirmed `87 FPS` (`35` draw calls, `0` errors); `NW-12` (`+48` tris, identical `39` draw calls vs. `113 FPS` before) was not re-measured in isolation.
 2. **Chapters 4 and 5 gameplay wiring:** Per the integration brief, the 8 new rooms are registered in `src/game/escenario3d.ts` and `src/game/salas.ts` and verified through `/room/<id>`, not wired into unwritten chapters 4 and 5.
 3. **Full Playwright E2E suites and parallel UI agent changes:** `npm run test:browser` / `npm run e2e` were not run, and the pre-existing unstaged UI agent modifications in `C:/tmp/colonia-integra` (`src/ui/**`, `src/game/main.ts`, `src/game/juego.css`, `src/game/jezero-map.ts`, `docs/restricciones-visuales.md`, and `"c2.mapa.esquema"` in `data/story/i18n/{en,es}.json`) were intentionally left untouched and excluded from this commit.
