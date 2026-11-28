@@ -78,7 +78,9 @@
     { "id": "ST-C01", "position": [13.62, 0, 11.62], "params": { "accent": "cyan" } },
 
     { "id": "NW-03-C", "position": [7.0, 0, 0.34], "rot": 0, "params": { "mode": "chargeMeter" } },
-    { "id": "NW-03-C", "position": [13.48, 0, 6.20], "rot": -90, "params": { "mode": "tools" } },
+    { "id": "NW-03-C", "position": [13.48, 0, 5.85], "rot": -90, "params": { "mode": "tools" } },
+    { "id": "AP-05", "position": [12.68, 1.30, 0.20], "rot": 0, "params": { "variant": "garage-guide" } },
+    { "id": "AP-05", "position": [13.80, 1.38, 8.05], "rot": -90, "params": { "variant": "garage-plan" } },
 
     { "id": "NW-03-B", "position": [10.0, 0, 4.45], "rot": 0, "params": { "state": "raised", "detail": "near" } },
     { "id": "MV-03", "position": [10.0, 0.68, 4.45], "rot": 0, "params": { "detail": "middle" } },

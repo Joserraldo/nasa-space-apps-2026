@@ -10,9 +10,9 @@
 
 ### 1. Integrated Scope & Game Registration
 
-- **Patched from `b5a7d82..d5cc09d`:**
-  - 8 new room layouts (`nw-03`, `nw-04`, `nw-06`, `nw-07`, `nw-10`, `nw-18`, `nw-19`, `ap`) + updated `nw-16` (Option B with `CF-01` conference table and docked Iris).
-  - New and updated interior/exterior pieces (`NW-03-B/C/D`, `NW-03-A polarWork`, `NW-04-A`, `NW-04-B` including `vacuumBulkhead`, `NW-06-A`, `NW-07-A` including `medCart`, `NW-08-A` polar modes with sealed `drillBase`, `NW-10-A`, `NW-18` stowed/deployed, `CF-01/02/03`, `BR-04` widescreen + room HUDs, `ST-W03 marsSurface`, `ST-W04` `mars`/`marsSurface`/`marsPolar`/`panorama`, `ST-F01`/`ST-R01`/`ST-R02` seamless & plaza slabs, T4.4/T4.5 architecture & furniture, vehicles `MV-02`, `MV-04..08`, `MI-08`), `src/materials/mars-viewport.ts`, `src/materials/mars-surface-viewport.ts`, `src/materials/screens.ts`, and fast buffer-hash piece validation (`tools/geometry-inspection.ts`, `tools/validate-pieces.ts`).
+- **Patched from `b5a7d82..ws4-interior-kit` (including full holographic HUD & wall-board rollout):**
+  - 8 new room layouts (`nw-03`, `nw-04`, `nw-06`, `nw-07`, `nw-10`, `nw-18`, `nw-19`, `ap`) + updated `nw-16` (Option B with `CF-01` conference table and docked Iris) + upgraded wall boards/guides and collision cleanup in `nw-12` and `nw-13`.
+  - New and updated interior/exterior pieces (`NW-03-B/C/D`, `NW-03-A polarWork`, `NW-04-A`, `NW-04-B` including `vacuumBulkhead`, `NW-06-A`, `NW-07-A` including `medCart`, `NW-08-A` polar modes with sealed `drillBase`, `NW-10-A`, `NW-18` stowed/deployed, `CF-01/02/03`, `BR-04` widescreen + room HUDs, `AP-05` 17 horizontal planning whiteboards & portrait technical wall guides, `ST-W03 marsSurface`, `ST-W04` `mars`/`marsSurface`/`marsPolar`/`panorama`, `ST-F01`/`ST-R01`/`ST-R02` seamless & plaza slabs, T4.4/T4.5 architecture & furniture, vehicles `MV-02`, `MV-04..08`, `MI-08`), `src/materials/mars-viewport.ts`, `src/materials/mars-surface-viewport.ts`, `src/materials/screens.ts` (`6x10` `M_screen` atlas at `3840x3840`, `56/60` cells used, `0` extra draw calls; all 12 hero & legacy HUDs unified to obsidian/ice-cyan holographic aerospace style), `src/materials/wall-boards.ts` (17 room-specific planning boards & portrait guides with `1:1` square pixels), and fast buffer-hash piece validation (`tools/geometry-inspection.ts`, `tools/validate-pieces.ts`).
   - Target game files preserved on conflicts: kept target's `src/kit/pieces/mars/family-lander.ts`, `src/catalog/layout.ts`, `palette.json`, and `InteriorRoomHooks` support in `src/scenes/room-viewer.ts`.
   - Hard boundaries respected: zero edits to `src/ui/**`, `src/game/juego.css`, `src/game/jezero-map.ts`, `src/game/main.ts`, or `docs/restricciones-visuales.md`.
 - **Registered in `src/game/intro.ts`, `src/game/escenario3d.ts`, `src/game/salas.ts`, `src/main.ts` (`/room/<id>`), `data/story/i18n/{en,es}.json`, and `docs/INVENTARIO.md`** (registered only; NOT wired into chapters 4–5):
@@ -31,29 +31,29 @@ Every room opened cleanly in `/room/<id>` with `0` console/page errors and `<= 4
 
 | Room | Route | Capture | Draw calls | Triangles | FPS | Pieces | Console errors |
 |---|---|---|---:|---:|---:|---:|---:|
-| `NW-03` Vehicle Garage | `/room/nw-03` | `room-nw-03.jpg` | 29 | 54,006 | 97 | 126 | 0 |
-| `NW-04` Landing Hangar | `/room/nw-04` | `room-nw-04.jpg` | 35 | 67,362 | 114 | 207 | 0 |
-| `NW-06` EVA Suit Room | `/room/nw-06` | `room-nw-06.jpg` | 35 | 41,286 | 113 | 69 | 0 |
-| `NW-07` Infirmary | `/room/nw-07` | `room-nw-07.jpg` | 35 | 29,880 | 119 | 85 | 0 |
-| `NW-10` Science Lab | `/room/nw-10` | `room-nw-10.jpg` | 35 | 40,256 | 118 | 117 | 0 |
-| `NW-18` Orbital Satellite Bay | `/room/nw-18` | `room-nw-18.jpg` | 35 | 37,494 | 115 | 103 | 0 |
+| `NW-03` Vehicle Garage | `/room/nw-03` | `room-nw-03.jpg` | 29 | 54,450 | 97 | 128 | 0 |
+| `NW-04` Landing Hangar | `/room/nw-04` | `room-nw-04.jpg` | 35 | 67,806 | 112 | 209 | 0 |
+| `NW-06` EVA Suit Room | `/room/nw-06` | `room-nw-06.jpg` | 35 | 41,730 | 92 | 71 | 0 |
+| `NW-07` Infirmary | `/room/nw-07` | `room-nw-07.jpg` | 35 | 30,324 | 105 | 87 | 0 |
+| `NW-10` Science Lab | `/room/nw-10` | `room-nw-10.jpg` | 35 | 40,700 | 124 | 119 | 0 |
+| `NW-18` Orbital Satellite Bay | `/room/nw-18` | `room-nw-18.jpg` | 35 | 37,938 | 92 | 105 | 0 |
 | `NW-19` Polar Ice Station | `/room/nw-19` | `room-nw-19.jpg` | 35 | 32,390 | 107 | 84 | 0 |
-| `AP` Crew Quarters | `/room/ap` | `room-ap.jpg` | 29 | 19,110 | 139 | 57 | 0 |
-| `NW-16` Ship Common Room (updated) | `/room/nw-16` | `room-nw-16.jpg` | 36 | 41,010 | 119 | 102 | 0 |
+| `AP` Crew Quarters | `/room/ap` | `room-ap.jpg` | 29 | 19,376 | 108 | 58 | 0 |
+| `NW-16` Ship Common Room (updated) | `/room/nw-16` | `room-nw-16.jpg` | 36 | 41,454 | 104 | 104 | 0 |
 
 ### 3. Approved Rooms Touched by Shared Pieces (Before / After)
 
-All 4 approved rooms affected by shared piece changes (`NW-06-A`, `ST-W04 mars`, `BR-04` + `colony-map`/`communications`) plus intentionally updated `NW-16` were captured before patching and after patching on port `5203`:
+All 4 approved rooms affected by shared piece changes (`NW-06-A`, `ST-W04 mars`, `BR-04` + upgraded holographic HUDs, `AP-05` planning boards & wall guides) plus intentionally updated `NW-16` were captured before patching and after patching on port `5203`:
 
 | Room | Shared piece changed | Before / After capture | Draw calls (before -> after) | Triangles (before -> after) | Visual difference |
 |---|---|---|---|---|---|
-| `NW-05` Airlock | `NW-06-A` EVA suit | `before-after-nw-05.jpg` | 35 -> 35 | 29,780 -> 32,962 | Boxy robot suit replaced by realistic pressurized white EVA suit with bubble helmet, visor, and PLSS backpack (clear improvement, zero clipping). |
-| `NW-15` Ship Bridge | `ST-W04` `mars` viewport | `before-after-nw-15.jpg` | 36 -> 36 | 42,542 -> 42,218 | Flat brown hemisphere replaced by detailed 3D spherical Mars with Valles Marineris, craters, and North Polar Ice Cap (explicitly approved by María Paula). |
-| `NW-12` Command Center | `BR-04` frame + `colony-map` HUD + overlap cleanup | `before-after-nw-12.jpg` | 39 -> 39 | 50,794 -> 50,622 | Sleek widescreen dark-bezel mural display (`colony-map`), removed ceiling/screen-colliding `NW-01-C` duct, separated `CR-02` pilot chairs and `NW-01-D` holo-table (`102 FPS`, `0` interior sub-mesh collisions, `0` console errors). |
-| `NW-13` Comms | `BR-04` frame + holographic `communications` HUD + overlap cleanup | `before-after-nw-13.jpg` | 35 -> 35 | 39,804 -> 39,632 | Redesigned asymmetric 2-zone holographic aerospace HUD (`DSN // X-BAND 8.4 GHz`): 3D tilted wireframe Earth–Mars orbital relay beam, 46-band SDR spectral waterfall, 3D wireframe parabolic dish hologram, smooth RF carrier oscilloscope, and frosted-glass `DELAY 12:40` strip; removed ceiling/screen-colliding `NW-01-C` duct, centered `BR-04`, re-seated `CR-02` chairs and exterior dish props (`113 FPS`, `0` interior sub-mesh collisions, `0` console errors). |
-| `NW-16` Ship Common Room | Intentional Option B update + overlap cleanup | `before-after-nw-16.jpg` | 36 -> 36 | 43,350 -> 41,010 | Replaced round table layout with approved Option B (`CF-01` conference table, panoramic starfield windows, widescreen tactical screen, docked Iris), cleared east column planter and Iris dock mast (`119 FPS`, `0` sub-mesh collisions). |
+| `NW-05` Airlock | `NW-06-A` EVA suit + upgraded `solar-alert`/`terminal` HUDs | `before-after-nw-05.jpg` | 35 -> 35 | 29,780 -> 32,962 | Realistic pressurized white EVA suit with bubble helmet/PLSS plus obsidian/ice-cyan holographic `solar-alert` and `terminal` screens (`110 FPS`, `0` console errors). |
+| `NW-15` Ship Bridge | `ST-W04` `mars` viewport + upgraded `energy`/`terminal` HUDs | `before-after-nw-15.jpg` | 36 -> 36 | 42,542 -> 42,218 | Detailed 3D spherical Mars with Valles Marineris and North Polar Ice Cap plus holographic `energy` and `terminal` telemetry screens (`110 FPS`, `0` console errors). |
+| `NW-12` Command Center | `BR-04` + `colony-map` + `comms-guide` + `mission-plan` + overlap cleanup | `before-after-nw-12.jpg` | 39 -> 39 | 50,794 -> 51,066 | Sleek widescreen `colony-map`, mounted `comms-guide` technical poster and `mission-plan` master whiteboard, upgraded desk HUDs, and `0` interior sub-mesh collisions (`83 FPS`, `0` console errors). |
+| `NW-13` Comms | `BR-04` + holographic `communications` HUD + `comms-guide` + `mission-plan` + overlap cleanup | `before-after-nw-13.jpg` | 35 -> 35 | 39,804 -> 40,076 | Asymmetric 2-zone holographic aerospace HUD (`DSN // X-BAND 8.4 GHz`) plus mounted `comms-guide` wall protocol and `mission-plan` whiteboard, `0` interior sub-mesh collisions (`106 FPS`, `0` console errors). |
+| `NW-16` Ship Common Room | Option B update + `comms-guide` + `mission-plan` + overlap cleanup | `before-after-nw-16.jpg` | 36 -> 36 | 43,350 -> 41,454 | Approved Option B (`CF-01` conference table, panoramic starfield windows, widescreen tactical screen, docked Iris) plus mounted `comms-guide` and `mission-plan` whiteboard (`104 FPS`, `0` sub-mesh collisions). |
 
-*(3D sub-mesh collision audit across all 10 edited layouts — `NW-03`, `NW-04`, `NW-07`, `NW-10`, `NW-12`, `NW-13`, `NW-16`, `NW-18`, `NW-19`, `AP` — plus `NW-06` verified `0` unintended interior prop overlaps; approved untouched rooms `NW-01`, `NW-02`, `NW-08`, `NW-09`, `NW-14`, `NW-17`, and `canteen` remain unchanged.)*
+*(3D sub-mesh collision audit across all 11 edited layouts — `NW-03`, `NW-04`, `NW-06`, `NW-07`, `NW-10`, `NW-12`, `NW-13`, `NW-16`, `NW-18`, `NW-19`, `AP` — verified `0` unintended interior prop overlaps; all 17 bespoke planning whiteboards and portrait technical guides fit inside the shared `6x10` `M_screen` atlas (`56/60` cells) at `0` additional draw calls.)*
 
 ### 4. Live Game Chapter Verification (`/play`, `1280x800`, port `5203`)
 
@@ -67,9 +67,9 @@ All 4 approved rooms affected by shared piece changes (`NW-06-A`, `ST-W04 mars`,
 
 - `colonia-marte/`:
   - `npx tsc --noEmit`: exit `0` (0 errors)
-  - `npm run build`: exit `0` (`vite build`, 498 modules transformed, built in `1.12s`)
-  - `npm run validate:pieces`: exit `0` (`tests/unit/validate-pieces.test.ts`, 12/12 passed in `21.51s`, 0 issues across all production variants)
-  - `npx vitest run --maxWorkers=2`: exit `0` (`54 passed (54)`, `349 passed (349)` in `90.69s`)
+  - `npm run build`: exit `0` (`vite build`, 499 modules transformed, built in `1.16s`)
+  - `tests/unit/validate-pieces.test.ts` (included in full Vitest run): exit `0` (12/12 passed in `28.21s`, 0 issues across all production variants including all 17 `AP-05` boards/guides)
+  - `npx vitest run --maxWorkers=2`: exit `0` (`54 passed (54)`, `349 passed (349)` in `97.60s`)
 - Root `C:/tmp/colonia-integra/`:
   - `npm run typecheck`: exit `0` (`tsc -b contracts design engine agents data missions ui infra/worker`)
   - `npm test`: exit `0` (`172 passed (172)`, `1233 passed (1233)` in `20.98s`)

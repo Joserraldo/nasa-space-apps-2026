@@ -75,6 +75,8 @@
   },
   "pieces": [
     { "id": "BR-04", "position": [5.00, 1.04, 0.24], "rot": 0, "params": { "screen": "colony-map", "view": "vitals-monitor" } },
+    { "id": "AP-05", "position": [2.55, 1.26, 0.20], "rot": 0, "params": { "variant": "med-guide" } },
+    { "id": "AP-05", "position": [7.46, 1.30, 0.20], "rot": 0, "params": { "variant": "med-plan" } },
     { "id": "CF-03", "position": [5.00, 0, 0.58], "rot": 0, "params": { "style": "standard" } },
     { "id": "AP-06", "position": [1.15, 0, 0.90], "rot": 0, "params": { "accent": "cyan" } },
     { "id": "AP-06", "position": [8.85, 0, 0.90], "rot": 0, "params": { "accent": "cyan" } },

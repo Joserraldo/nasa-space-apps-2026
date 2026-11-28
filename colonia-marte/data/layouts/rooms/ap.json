@@ -62,6 +62,7 @@
     { "id": "AP-08", "position": [2.42, 0.40, 0.72], "rot": -12, "params": { "canColor": "warning" } },
 
     { "id": "AP-05", "position": [3.82, 0.34, 0.22], "rot": 0, "params": { "variant": "sunset" } },
+    { "id": "AP-05", "position": [7.82, 1.20, 1.48], "rot": -90, "params": { "variant": "cabin-plan" } },
     { "id": "PR-02", "position": [5.15, 0, 0.72], "rot": 0, "params": { "style": "octagonal" } },
     { "id": "PR-01", "position": [5.15, 0.42, 0.72], "rot": -20, "params": { "fullness": "lush", "seed": 11 } },
 

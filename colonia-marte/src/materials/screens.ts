@@ -45,6 +45,61 @@ function circle(context: CanvasRenderingContext2D, x: number, y: number, radius:
   context.fill();
 }
 
+function drawAeroShell(
+  ctx: CanvasRenderingContext2D,
+  title: string,
+  dotColor = "#3FD8FF",
+  glowX = 116,
+  glowY = 84,
+): void {
+  const ice = "#E4FAFF";
+  const cyan = paletteHex("cyan");
+  ctx.fillStyle = "#030B14";
+  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+  const bgGrad = ctx.createRadialGradient(glowX, glowY, 12, 140, 96, 210);
+  bgGrad.addColorStop(0, "#0C2B42");
+  bgGrad.addColorStop(0.55, "#061726");
+  bgGrad.addColorStop(1, "#030A12");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(5, 5, SCREEN_WIDTH - 10, SCREEN_HEIGHT - 10);
+
+  ctx.strokeStyle = "rgba(63, 216, 255, 0.065)";
+  ctx.lineWidth = 0.6;
+  for (let gx = 16; gx < SCREEN_WIDTH - 8; gx += 14) {
+    ctx.beginPath(); ctx.moveTo(gx, 10); ctx.lineTo(gx, SCREEN_HEIGHT - 10); ctx.stroke();
+  }
+  for (let gy = 16; gy < SCREEN_HEIGHT - 8; gy += 14) {
+    ctx.beginPath(); ctx.moveTo(10, gy); ctx.lineTo(SCREEN_WIDTH - 10, gy); ctx.stroke();
+  }
+
+  ctx.strokeStyle = "rgba(63, 216, 255, 0.50)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(8, 8, SCREEN_WIDTH - 16, SCREEN_HEIGHT - 16);
+  ctx.strokeStyle = ice;
+  ctx.lineWidth = 1.6;
+  for (const [cx, cy, dx, dy] of [
+    [8, 8, 12, 12], [SCREEN_WIDTH - 8, 8, -12, 12],
+    [8, SCREEN_HEIGHT - 8, 12, -12], [SCREEN_WIDTH - 8, SCREEN_HEIGHT - 8, -12, -12],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dx, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "rgba(10, 38, 58, 0.78)";
+  ctx.fillRect(10, 10, SCREEN_WIDTH - 20, 13);
+  circle(ctx, 16, 16.5, 2.3, dotColor);
+  ctx.fillStyle = ice;
+  ctx.font = "bold 8.5px monospace";
+  ctx.fillText(title, 23, 19.5);
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i < 5 ? (i === 4 ? ice : dotColor) : "rgba(63, 216, 255, 0.25)";
+    ctx.fillRect(256 + i * 8, 14.5, 5, 4);
+  }
+  ctx.strokeStyle = cyan;
+  ctx.lineWidth = 1;
+}
+
 function drawContents(context: CanvasRenderingContext2D, type: ScreenType) {
   const cyan = paletteHex("cyan");
   const amber = paletteHex("warning");
@@ -273,12 +328,58 @@ function drawContents(context: CanvasRenderingContext2D, type: ScreenType) {
     context.stroke();
     for (const [wx, wy] of wave) circle(context, wx, wy, 2, cyan);
   } else if (type === "energy") {
-    for (let index = 0; index < 8; index++) {
-      context.fillStyle = index < 6 ? cyan : "#284856";
-      context.fillRect(32 + index * 33, 124 - index * 9, 23, 20 + index * 9);
+    // Sleek holographic Mars Colony Microgrid & Solar Storage Telemetry HUD
+    const ice = "#E4FAFF";
+    const coral = "#FF7E5F";
+    drawAeroShell(context, "POWER GRID // 42 kW SOLAR BUS", cyan);
+    // Left: 32-column harmonic load spectrum + smooth power output curve
+    context.strokeStyle = "rgba(63, 216, 255, 0.36)";
+    context.strokeRect(12, 26, 192, 152);
+    for (let i = 0; i < 32; i++) {
+      const u = i / 31;
+      const h = 16 + Math.sin(u * Math.PI) * 56 + ((i * 13) % 11);
+      const colG = context.createLinearGradient(0, 170 - h, 0, 170);
+      colG.addColorStop(0, h > 64 ? ice : cyan);
+      colG.addColorStop(1, "rgba(14, 72, 104, 0.28)");
+      context.fillStyle = colG;
+      context.fillRect(18 + i * 5.7, 170 - h, 3.6, h);
     }
-    context.fillStyle = cyan;
-    context.fillText("STORAGE  78% / 42 kW", 32, 64);
+    context.strokeStyle = ice; context.lineWidth = 1.3;
+    context.beginPath();
+    for (let s = 0; s <= 180; s += 3) {
+      const u = s / 180;
+      const y = 84 - Math.sin(u * Math.PI * 1.4) * 28 - Math.sin(u * Math.PI * 5) * 6;
+      if (s === 0) context.moveTo(18 + s, y); else context.lineTo(18 + s, y);
+    }
+    context.stroke();
+    context.fillStyle = "rgba(180, 236, 255, 0.78)"; context.font = "bold 7.5px monospace";
+    context.fillText("SOLAR ARRAY + Li-S STORAGE", 18, 39);
+    // Right: Storage ring gauge + bus load cards
+    context.fillStyle = "rgba(6, 24, 38, 0.72)";
+    context.fillRect(210, 26, 98, 86);
+    context.strokeStyle = "rgba(63, 216, 255, 0.40)";
+    context.strokeRect(210, 26, 98, 86);
+    context.strokeStyle = "rgba(63, 216, 255, 0.18)"; context.lineWidth = 5;
+    context.beginPath(); context.arc(259, 68, 24, 0, Math.PI * 2); context.stroke();
+    context.strokeStyle = cyan;
+    context.beginPath(); context.arc(259, 68, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 1.56); context.stroke();
+    context.fillStyle = ice; context.font = "bold 12px monospace";
+    context.fillText("78%", 247, 72);
+    context.fillStyle = "rgba(180, 236, 255, 0.75)"; context.font = "bold 7px monospace";
+    context.fillText("CHARGE", 245, 105);
+
+    context.fillStyle = "rgba(8, 30, 46, 0.85)";
+    context.fillRect(210, 118, 98, 60);
+    context.strokeStyle = "rgba(63, 216, 255, 0.40)"; context.lineWidth = 0.9;
+    context.strokeRect(210, 118, 98, 60);
+    [["GEN", "42 kW", 76, ice], ["HAB", "18 kW", 44, cyan], ["EVA", "09 kW", 24, coral]].forEach(([lbl, val, wBar, col], idx) => {
+      const y = 131 + idx * 17;
+      context.fillStyle = ice; context.font = "bold 7.2px monospace";
+      context.fillText(String(lbl), 216, y);
+      context.fillStyle = String(col); context.fillText(String(val), 270, y);
+      context.fillStyle = "rgba(63, 216, 255, 0.16)"; context.fillRect(216, y + 3, 84, 3);
+      context.fillStyle = String(col); context.fillRect(216, y + 3, Number(wBar), 3);
+    });
   } else if (type === "communications") {
     // Sleek holographic deep-space interferometry & parabolic dish telemetry HUD (asymmetric 2-zone aerospace UI).
     const ice = "#E4FAFF";
@@ -627,36 +728,123 @@ function drawContents(context: CanvasRenderingContext2D, type: ScreenType) {
     context.fillStyle = coral;
     context.fillRect(277, 168.5, 4, 4.5);
   } else if (type === "greenhouse") {
-    for (const x of [65, 155, 245]) {
-      context.fillStyle = green;
-      context.fillRect(x - 3, 85, 6, 46);
-      context.beginPath();
-      context.ellipse(x - 13, 88, 18, 8, 0.5, 0, Math.PI * 2);
-      context.ellipse(x + 12, 103, 18, 8, -0.5, 0, Math.PI * 2);
-      context.fill();
-      context.strokeRect(x - 29, 132, 58, 9);
+    // Sleek holographic Bio-Hydroponics & PAR Growth Telemetry HUD
+    const ice = "#E4FAFF";
+    const mint = "#58E8A4";
+    drawAeroShell(context, "BIO-DOME // HYDROPONIC TELEMETRY", mint);
+    context.strokeStyle = "rgba(88, 232, 164, 0.36)";
+    context.strokeRect(12, 26, 192, 152);
+    // 3 wireframe hydroponic bay pods with glowing leaf silhouettes
+    for (let b = 0; b < 3; b++) {
+      const bx = 46 + b * 62;
+      context.strokeStyle = "rgba(88, 232, 164, 0.55)"; context.lineWidth = 1;
+      context.strokeRect(bx - 24, 38, 48, 80);
+      context.fillStyle = "rgba(88, 232, 164, 0.14)";
+      context.fillRect(bx - 23, 39, 46, 78);
+      // Stylized botanical wireframe stem & paired leaves
+      context.strokeStyle = mint; context.lineWidth = 1.3;
+      context.beginPath(); context.moveTo(bx, 110); context.lineTo(bx, 60); context.stroke();
+      for (const [dy, side] of [[72, -1], [86, 1], [98, -1]] as const) {
+        context.fillStyle = "rgba(88, 232, 164, 0.42)";
+        context.beginPath();
+        context.ellipse(bx + side * 11, dy, 10, 4.5, side * -0.45, 0, Math.PI * 2);
+        context.fill(); context.stroke();
+      }
+      context.fillStyle = ice; context.font = "bold 7.2px monospace";
+      context.fillText(`BAY 0${b + 1}`, bx - 14, 114);
     }
-    context.fillStyle = cyan;
-    context.fillText("WATER OK / CYCLE 04", 44, 162);
-  } else if (type === "solar-alert") {
-    context.strokeStyle = amber;
+    // Smooth PAR light & O2 generation curve along bottom of left panel
+    context.strokeStyle = cyan; context.lineWidth = 1.2;
     context.beginPath();
-    context.moveTo(67, 62); context.lineTo(27, 137); context.lineTo(107, 137); context.closePath();
+    for (let s = 0; s <= 176; s += 2) {
+      const u = s / 176;
+      const y = 152 - Math.sin(u * Math.PI * 3.2) * 14 * Math.sin(u * Math.PI);
+      if (s === 0) context.moveTo(20 + s, y); else context.lineTo(20 + s, y);
+    }
     context.stroke();
-    context.fillStyle = amber;
-    context.font = "bold 42px monospace";
-    context.fillText("!", 54, 126);
-    context.font = "14px monospace";
-    context.fillText("SOLAR STORM", 137, 84);
-    context.fillText("ENTER SHELTER", 137, 111);
-    context.fillText("AIRLOCK SEALED", 137, 138);
+    // Right telemetry cards
+    [["H2O LOOP", "98%", 78, cyan], ["PAR LED", "420 uM", 64, mint], ["CO2 MIX", "0.12%", 52, ice], ["CYCLE", "SOL 04", 70, mint]].forEach(([lbl, val, wBar, col], i) => {
+      const y = 26 + i * 39;
+      context.fillStyle = "rgba(6, 26, 36, 0.78)"; context.fillRect(210, y, 98, 34);
+      context.strokeStyle = "rgba(88, 232, 164, 0.36)"; context.strokeRect(210, y, 98, 34);
+      context.fillStyle = String(col); context.fillRect(210, y, 3, 34);
+      context.fillStyle = ice; context.font = "bold 7.5px monospace";
+      context.fillText(String(lbl), 218, y + 13);
+      context.fillStyle = String(col); context.fillText(String(val), 266, y + 13);
+      context.fillStyle = "rgba(63, 216, 255, 0.16)"; context.fillRect(218, y + 21, 82, 4);
+      context.fillStyle = String(col); context.fillRect(218, y + 21, Number(wBar), 4);
+    });
+  } else if (type === "solar-alert") {
+    // Sleek aerospace Solar Particle Event (SPE) Radiation Alert HUD
+    const ice = "#E4FAFF";
+    const coral = "#FF6B4A";
+    drawAeroShell(context, "RAD-WARN // SOLAR PARTICLE EVENT", coral);
+    context.strokeStyle = "rgba(255, 107, 74, 0.48)";
+    context.strokeRect(12, 26, 192, 152);
+    // Wireframe solar flare limb + coronal shock wavefront arcs
+    const sx = 46, sy = 102;
+    const flareGlow = context.createRadialGradient(sx, sy, 6, sx, sy, 54);
+    flareGlow.addColorStop(0, "rgba(255, 166, 70, 0.65)");
+    flareGlow.addColorStop(0.45, "rgba(255, 107, 74, 0.22)");
+    flareGlow.addColorStop(1, "rgba(255, 107, 74, 0)");
+    context.fillStyle = flareGlow;
+    context.fillRect(13, 27, 180, 150);
+    context.strokeStyle = coral; context.lineWidth = 1.4;
+    context.beginPath(); context.arc(sx, sy, 22, -Math.PI * 0.6, Math.PI * 0.6); context.stroke();
+    for (const r of [42, 68, 98, 128]) {
+      context.strokeStyle = r === 98 ? ice : "rgba(255, 107, 74, 0.50)";
+      context.lineWidth = r === 98 ? 1.5 : 1;
+      context.setLineDash(r === 68 ? [4, 3] : []);
+      context.beginPath(); context.arc(sx, sy, r, -0.58, 0.58); context.stroke();
+    }
+    context.setLineDash([]);
+    // Mars colony shield arc & target dot on right
+    context.strokeStyle = cyan; context.lineWidth = 1.4;
+    context.beginPath(); context.arc(178, sy, 18, Math.PI * 0.68, Math.PI * 1.32); context.stroke();
+    circle(context, 178, sy, 4, ice);
+    context.fillStyle = coral; context.font = "bold 8px monospace";
+    context.fillText("CME FLUX  X4.2", 22, 42);
+    // Right shelter & airlock interlocks
+    [["STATUS", "STORM ACTIVE", coral], ["ACTION", "ENTER SHELTER", amber], ["AIRLOCK", "SEALED 101kPa", cyan], ["SHIELD", "REGOLITH OK", "#58E8A4"]].forEach(([lbl, val, col], i) => {
+      const y = 26 + i * 39;
+      context.fillStyle = "rgba(26, 16, 22, 0.82)"; context.fillRect(210, y, 98, 34);
+      context.strokeStyle = String(col); context.lineWidth = 0.9; context.strokeRect(210, y, 98, 34);
+      context.fillStyle = String(col); context.fillRect(210, y, 3, 34);
+      context.fillStyle = "rgba(228, 250, 255, 0.72)"; context.font = "bold 7px monospace";
+      context.fillText(String(lbl), 218, y + 12);
+      context.fillStyle = String(col); context.font = "bold 8.2px monospace";
+      context.fillText(String(val), 218, y + 26);
+    });
   } else {
-    const rows = type === "terminal"
-      ? ["> SYSTEM CHECK", "> OXYGEN: NOMINAL", "> PRESSURE: 101 kPa", "> ALL SYSTEMS READY"]
-      : ["01  COLONY STATUS", "02  CREW DIRECTORY", "03  SUPPLY LOG", "04  SETTINGS"];
-    rows.forEach((text, index) => {
-      context.fillStyle = index === 0 ? amber : cyan;
-      context.fillText(text, 30, 69 + index * 25);
+    // Sleek holographic aerospace diagnostics terminal or canteen nutrition display
+    const ice = "#E4FAFF";
+    const isTerminal = type === "terminal";
+    drawAeroShell(context, isTerminal ? "SYS-DIAG // LIFE SUPPORT BUS" : "GALLEY // DAILY RATION MATRIX", cyan);
+    const rows: [string, string, number, string][] = isTerminal
+      ? [
+        ["O2 PARTIAL", "21.2 %", 86, cyan],
+        ["CABIN PRESS", "101.3 kPa", 94, ice],
+        ["CO2 SCRUB", "0.04 %", 78, "#58E8A4"],
+        ["THERMAL BUS", "21.4 °C", 82, cyan],
+      ]
+      : [
+        ["01 HYDROPONIC SOUP", "340 kcal", 74, "#58E8A4"],
+        ["02 PROTEIN BOWL", "520 kcal", 88, cyan],
+        ["03 VITAMIN SHAKE", "210 kcal", 62, ice],
+        ["04 HYDRATION MIX", "0.5 L", 92, cyan],
+      ];
+    rows.forEach(([label, val, pct, col], i) => {
+      const y = 30 + i * 36;
+      context.fillStyle = "rgba(6, 24, 38, 0.76)";
+      context.fillRect(14, y, 292, 30);
+      context.strokeStyle = "rgba(63, 216, 255, 0.34)";
+      context.strokeRect(14, y, 292, 30);
+      context.fillStyle = col; context.fillRect(14, y, 3, 30);
+      context.fillStyle = ice; context.font = "bold 8.5px monospace";
+      context.fillText(label, 24, y + 13);
+      context.fillStyle = col; context.fillText(val, 232, y + 13);
+      context.fillStyle = "rgba(63, 216, 255, 0.16)"; context.fillRect(24, y + 20, 270, 3.5);
+      context.fillStyle = col; context.fillRect(24, y + 20, (270 * pct) / 100, 3.5);
     });
   }
 }
@@ -685,7 +873,7 @@ function buildScreens() {
     bg.addColorStop(1, "#0E283A");
     context.fillStyle = bg;
     context.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    if (type !== "colony-map" && type !== "communications") {
+    if (type === "dispenser") {
       context.strokeStyle = "rgba(63, 216, 255, 0.16)";
       context.lineWidth = 1;
       for (let gx = 40; gx < SCREEN_WIDTH; gx += 40) {
@@ -1096,225 +1284,308 @@ function drawExtraHud(ctx: CanvasRenderingContext2D, key: ExtraScreenKey): void 
     return;
   }
 
-  // "lab-analysis" — Science Lab Spectroscopy & Rock/Ice Sample Matrix
-  ctx.fillStyle = cyan;
-  ctx.font = "bold 11px monospace";
-  ctx.fillText("GEO-CRYO LAB // SAMPLE ANALYSIS", 14, 23);
-  ctx.fillStyle = green;
-  ctx.fillRect(256, 15, 48, 8);
-
-  // Top-left spectroscopy graph
-  ctx.strokeStyle = "rgba(63, 216, 255, 0.48)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(14, 30, 146, 76);
-  ctx.fillStyle = "#CFEFFF";
-  ctx.font = "8px monospace";
-  ctx.fillText("SPECTROSCOPY  H2O / Fe2O3", 20, 42);
-  ctx.strokeStyle = cyan;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  [
-    [22, 96], [38, 86], [54, 92], [70, 54], [86, 88], [104, 62], [122, 91], [150, 84],
-  ].forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-  ctx.stroke();
-  ctx.strokeStyle = oxide;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  [
-    [22, 92], [44, 68], [64, 94], [88, 72], [110, 95], [134, 58], [150, 90],
-  ].forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-  ctx.stroke();
-
-  // Bottom-left bar assays
-  ctx.strokeStyle = "rgba(63, 216, 255, 0.45)";
-  ctx.strokeRect(14, 112, 146, 66);
-  ctx.fillStyle = cyan;
-  ctx.font = "9px monospace";
-  ctx.fillText("H2O  94%", 20, 128);
-  ctx.fillRect(74, 121, 78, 8);
-  ctx.fillStyle = oxide;
-  ctx.fillText("FeO  62%", 20, 146);
-  ctx.fillRect(74, 139, 52, 8);
-  ctx.fillStyle = green;
-  ctx.fillText("OPT  400X", 20, 164);
-  ctx.fillRect(74, 157, 66, 8);
-
-  // Right dual sample chamber cards
-  ctx.strokeStyle = cyan;
-  ctx.fillStyle = "rgba(16, 56, 80, 0.55)";
-  ctx.fillRect(166, 30, 140, 148);
-  ctx.strokeRect(166, 30, 140, 148);
-
-  // Polar ice crystal reticle (left half of right panel)
-  ctx.fillStyle = cyan;
-  ctx.font = "bold 9px monospace";
-  ctx.fillText("ICE-01", 178, 46);
-  ctx.fillText("ROCK-02", 248, 46);
-  ctx.strokeStyle = "#B9F1FF";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
-    const x = 198 + Math.cos(a) * 20;
-    const y = 84 + Math.sin(a) * 20;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  ctx.stroke();
-  circle(ctx, 198, 84, 5, cyan);
-
-  // Rock mineral sample reticle (right half of right panel)
-  ctx.strokeStyle = amber;
-  ctx.beginPath();
-  [
-    [254, 70], [274, 65], [288, 82], [278, 102], [256, 98], [248, 82],
-  ].forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-  ctx.closePath();
-  ctx.stroke();
-  circle(ctx, 268, 84, 5, oxide);
-
-  // Cryo & stability waveform footer
-  ctx.fillStyle = "#D8F6FF";
-  ctx.font = "8px monospace";
-  ctx.fillText("CRYO -68C   GLOVEBOX SEALED", 174, 126);
-  ctx.strokeStyle = cyan;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  for (let x = 174; x <= 296; x += 6) {
-    const y = 152 + Math.sin((x - 174) * 0.22) * 10;
-    if (x === 174) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-
-  if (key === "lab-analysis") return;
-
-  // Overwrite canvas cleanly for each additional dedicated room HUD panel.
-  ctx.fillStyle = "#071824";
-  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-  ctx.fillStyle = bg;
-  ctx.fillRect(6, 6, SCREEN_WIDTH - 12, SCREEN_HEIGHT - 12);
-  ctx.strokeStyle = "rgba(63, 216, 255, 0.55)";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(8, 8, SCREEN_WIDTH - 16, SCREEN_HEIGHT - 16);
-
-  if (key === "microscope-scan") {
-    ctx.fillStyle = cyan;
-    ctx.font = "bold 11px monospace";
-    ctx.fillText("OPTICAL MICROSCOPE // 400X LIVE SCAN", 14, 23);
-    // Circular microscope ocular field on left
-    const cx = 92, cy = 104;
-    ctx.fillStyle = "#0A2B3D";
-    ctx.beginPath(); ctx.arc(cx, cy, 62, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = cyan; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cx, cy, 62, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = "rgba(63, 216, 255, 0.35)"; ctx.lineWidth = 1;
+  if (key === "lab-analysis") {
+    // Sleek holographic Raman & XRF Spectroscopy Console for NW-10 Science Lab
+    const ice = "#E4FAFF";
+    const coral = "#FF7E5F";
+    drawAeroShell(ctx, "RAMAN-XRF // GEO-CRYO ASSAY", cyan);
+    // Left 62%: 46-column high-density Raman spectral waterfall + smooth continuous curve + dual wireframe scan nodes
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.34)";
+    ctx.strokeRect(12, 26, 194, 152);
+    // Upper high-res Raman spectroscopy plot (`y: 28..112`)
+    for (let i = 0; i < 46; i++) {
+      const u = i / 45;
+      const pH2O = Math.exp(-Math.pow((u - 0.32) / 0.065, 2)) * 52;
+      const pFe = Math.exp(-Math.pow((u - 0.62) / 0.055, 2)) * 38;
+      const pSi = Math.exp(-Math.pow((u - 0.80) / 0.075, 2)) * 24;
+      const h = Math.min(64, pH2O + pFe + pSi + 4 + ((i * 11) % 5));
+      const bx = 16 + i * 4;
+      const colG = ctx.createLinearGradient(0, 108 - h, 0, 108);
+      colG.addColorStop(0, u > 0.54 && u < 0.70 ? coral : h > 40 ? ice : cyan);
+      colG.addColorStop(1, "rgba(14, 72, 104, 0.22)");
+      ctx.fillStyle = colG;
+      ctx.fillRect(bx, 108 - h, 2.5, h);
+    }
+    ctx.strokeStyle = ice; ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(cx - 56, cy); ctx.lineTo(cx + 56, cy);
-    ctx.moveTo(cx, cy - 56); ctx.lineTo(cx, cy + 56);
+    for (let i = 0; i <= 45; i++) {
+      const u = i / 45;
+      const y = 104 - Math.exp(-Math.pow((u - 0.32) / 0.065, 2)) * 52 - Math.exp(-Math.pow((u - 0.62) / 0.055, 2)) * 38 - Math.exp(-Math.pow((u - 0.80) / 0.075, 2)) * 24;
+      if (i === 0) ctx.moveTo(16 + i * 4, y); else ctx.lineTo(16 + i * 4, y);
+    }
     ctx.stroke();
-    // Magnified polar ice hexagonal crystals + Martian hematite grains
-    for (const [hx, hy, hr] of [[cx - 18, cy - 12, 18], [cx + 20, cy + 10, 15], [cx - 4, cy + 22, 12]] as const) {
-      ctx.strokeStyle = "#C6F5FF"; ctx.lineWidth = 1.6;
+    ctx.fillStyle = ice; ctx.font = "bold 7.2px monospace";
+    ctx.fillText("H2O 3400cm-1", 46, 39);
+    ctx.fillStyle = coral;
+    ctx.fillText("Fe2O3", 122, 52);
+
+    // Lower dual wireframe sample molecular reticles (`y: 114..176`)
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.30)";
+    ctx.beginPath(); ctx.moveTo(12, 113); ctx.lineTo(206, 113); ctx.stroke();
+    // Ice hexagonal crystal wireframe (left)
+    const ix = 62, iy = 146;
+    ctx.strokeStyle = cyan; ctx.lineWidth = 1.1;
+    for (const r of [18, 10]) {
       ctx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const px = hx + Math.cos(a) * hr, py = hy + Math.sin(a) * hr;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 - Math.PI / 2;
+        const px = ix + Math.cos(a) * r, py = iy + Math.sin(a) * r;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.closePath(); ctx.stroke();
     }
-    circle(ctx, cx + 12, cy - 20, 7, oxide);
-    circle(ctx, cx - 22, cy + 16, 5, amber);
-    // Right diagnostics panel
-    ctx.strokeStyle = "rgba(63, 216, 255, 0.45)";
-    ctx.strokeRect(168, 34, 136, 140);
-    ctx.fillStyle = "#D8F6FF"; ctx.font = "bold 9px monospace";
-    ctx.fillText("LATTICE: HEX-Ih ICE", 176, 52);
-    ctx.fillStyle = cyan; ctx.font = "9px monospace";
-    ctx.fillText("PURITY     94.2 %", 176, 72);
-    ctx.fillText("GRAIN      12.4 um", 176, 88);
-    ctx.fillStyle = oxide;
-    ctx.fillText("OXIDE      Fe2O3", 176, 108);
-    ctx.fillStyle = green;
-    ctx.fillText("BIO-SAFE   CLEAN", 176, 126);
-    ctx.fillStyle = cyan;
-    for (let i = 0; i < 7; i++) {
-      const bh = 12 + ((i * 19) % 24);
-      ctx.fillRect(178 + i * 17, 166 - bh, 11, bh);
+    circle(ctx, ix, iy, 2.5, ice);
+    ctx.fillStyle = ice; ctx.font = "bold 7.2px monospace";
+    ctx.fillText("ICE-01", 20, 127);
+
+    // Hematite/basalt wireframe polygon (right)
+    const rx = 152, ry = 146;
+    ctx.strokeStyle = coral; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    [[0, -18], [16, -8], [13, 14], [-6, 18], [-17, 4], [-11, -14]].forEach(([dx, dy], i) =>
+      (i === 0 ? ctx.moveTo(rx + dx, ry + dy) : ctx.lineTo(rx + dx, ry + dy)),
+    );
+    ctx.closePath(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 126, 95, 0.45)";
+    ctx.beginPath(); ctx.moveTo(rx, ry - 18); ctx.lineTo(rx - 6, ry + 18); ctx.moveTo(rx - 17, ry + 4); ctx.lineTo(rx + 16, ry - 8); ctx.stroke();
+    circle(ctx, rx, ry, 2.5, coral);
+    ctx.fillStyle = coral; ctx.fillText("ROCK-02", 112, 127);
+
+    // Right 32%: Elemental composition cards + Cryo chamber footer
+    [["H2O ICE", "94.2%", 76, ice], ["Fe2O3", "61.8%", 50, coral], ["SiO2", "41.0%", 34, cyan]].forEach(([lbl, val, bw, col], idx) => {
+      const y = 26 + idx * 38;
+      ctx.fillStyle = "rgba(6, 24, 38, 0.76)"; ctx.fillRect(212, y, 96, 33);
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.36)"; ctx.strokeRect(212, y, 96, 33);
+      ctx.fillStyle = String(col); ctx.fillRect(212, y, 3, 33);
+      ctx.fillStyle = ice; ctx.font = "bold 8px monospace"; ctx.fillText(String(lbl), 220, y + 13);
+      ctx.fillStyle = String(col); ctx.fillText(String(val), 268, y + 13);
+      ctx.fillStyle = "rgba(63, 216, 255, 0.16)"; ctx.fillRect(220, y + 21, 80, 3.5);
+      ctx.fillStyle = String(col); ctx.fillRect(220, y + 21, Number(bw), 3.5);
+    });
+    ctx.fillStyle = "rgba(8, 30, 46, 0.88)"; ctx.fillRect(212, 140, 96, 38);
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.45)"; ctx.strokeRect(212, 140, 96, 38);
+    ctx.fillStyle = cyan; ctx.font = "bold 7.2px monospace"; ctx.fillText("GLOVEBOX SEALED", 218, 153);
+    ctx.fillStyle = ice; ctx.font = "bold 11px monospace"; ctx.fillText("-68°C  OK", 218, 169);
+    return;
+  }
+
+  if (key === "microscope-scan") {
+    // Sleek holographic Optical/Electron Microscopy 400X HUD for NW-10 North Wall
+    const ice = "#E4FAFF";
+    const coral = "#FF7E5F";
+    const mint = "#58E8A4";
+    drawAeroShell(ctx, "OPT-SEM // 400X LATTICE SCAN", cyan);
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.34)";
+    ctx.strokeRect(12, 26, 194, 152);
+    // Calibrated optical ocular field (`cx=108, cy=102, r=64`)
+    const cx = 108, cy = 102;
+    const lensGlow = ctx.createRadialGradient(cx, cy, 8, cx, cy, 66);
+    lensGlow.addColorStop(0, "rgba(18, 72, 102, 0.55)");
+    lensGlow.addColorStop(0.7, "rgba(8, 34, 52, 0.42)");
+    lensGlow.addColorStop(1, "rgba(4, 16, 26, 0.90)");
+    ctx.fillStyle = lensGlow;
+    ctx.beginPath(); ctx.arc(cx, cy, 64, 0, Math.PI * 2); ctx.fill();
+    for (const r of [24, 44, 64]) {
+      ctx.strokeStyle = r === 64 ? cyan : "rgba(63, 216, 255, 0.25)";
+      ctx.lineWidth = r === 64 ? 1.3 : 0.75;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.22)"; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(cx - 64, cy); ctx.lineTo(cx + 64, cy); ctx.moveTo(cx, cy - 64); ctx.lineTo(cx, cy + 64); ctx.stroke();
+    // Faceted translucent hexagonal ice crystals (HEX-Ih) + glowing internal facets + hematite grains
+    for (const [hx, hy, hr] of [[cx - 18, cy - 10, 20], [cx + 22, cy + 12, 17], [cx - 2, cy + 24, 13]] as const) {
+      ctx.fillStyle = "rgba(130, 232, 255, 0.16)";
+      ctx.strokeStyle = ice; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+        const px = hx + Math.cos(a) * hr, py = hy + Math.sin(a) * hr;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.45)"; ctx.lineWidth = 0.7;
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+        ctx.beginPath();
+        ctx.moveTo(hx + Math.cos(a) * hr, hy + Math.sin(a) * hr);
+        ctx.lineTo(hx - Math.cos(a) * hr, hy - Math.sin(a) * hr);
+        ctx.stroke();
+      }
+    }
+    // Hematite mineral target reticles (wireframe, not flat blobs)
+    for (const [gx, gy, gr] of [[cx + 16, cy - 22, 7], [cx - 24, cy + 18, 5]] as const) {
+      ctx.strokeStyle = coral; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.stroke();
+      circle(ctx, gx, gy, 2.2, coral);
+    }
+    // Horizontal laser scanline across ocular
+    ctx.strokeStyle = "rgba(228, 250, 255, 0.55)"; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(cx - 58, cy - 14); ctx.lineTo(cx + 58, cy - 14); ctx.stroke();
+    ctx.fillStyle = cyan; ctx.font = "bold 7.2px monospace"; ctx.fillText("SCALE 10 um", 18, 172);
+
+    // Right 32%: Crystallography telemetry cards + grain size spectrum
+    [["LATTICE", "HEX-Ih", ice], ["PURITY", "94.2 %", cyan], ["OXIDE", "Fe2O3", coral], ["BIO-SAFE", "CLEAN", mint]].forEach(([lbl, val, col], i) => {
+      const y = 26 + i * 28;
+      ctx.fillStyle = "rgba(6, 24, 38, 0.76)"; ctx.fillRect(212, y, 96, 24);
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.34)"; ctx.strokeRect(212, y, 96, 24);
+      ctx.fillStyle = String(col); ctx.fillRect(212, y, 3, 24);
+      ctx.fillStyle = "rgba(180, 236, 255, 0.75)"; ctx.font = "bold 7px monospace"; ctx.fillText(String(lbl), 219, y + 15);
+      ctx.fillStyle = String(col); ctx.font = "bold 8.5px monospace"; ctx.fillText(String(val), 266, y + 15);
+    });
+    // Fine grain-distribution spectrum card at bottom right
+    ctx.fillStyle = "rgba(4, 18, 30, 0.85)"; ctx.fillRect(212, 140, 96, 38);
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.38)"; ctx.strokeRect(212, 140, 96, 38);
+    for (let i = 0; i < 20; i++) {
+      const u = i / 19;
+      const h = 6 + Math.exp(-Math.pow((u - 0.45) / 0.22, 2)) * 24 + ((i * 7) % 4);
+      ctx.fillStyle = h > 24 ? ice : cyan;
+      ctx.fillRect(217 + i * 4.4, 174 - h, 2.8, h);
     }
     return;
   }
 
   if (key === "landing-pad") {
-    ctx.fillStyle = cyan;
-    ctx.font = "bold 11px monospace";
-    ctx.fillText("HANGAR NW-04 // PAD MI-07 CONTROL", 14, 23);
-    // Octagonal MI-07 pad schematic on left
-    const cx = 92, cy = 104;
-    ctx.strokeStyle = cyan; ctx.lineWidth = 2;
+    // Sleek holographic Orbital Descent & Pad MI-07 Touchdown Control HUD for NW-04 Hangar
+    const ice = "#E4FAFF";
+    const coral = "#FF7E5F";
+    const mint = "#58E8A4";
+    drawAeroShell(ctx, "PAD MI-07 // APPROACH RADAR", mint);
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.34)";
+    ctx.strokeRect(12, 26, 194, 152);
+    // Upper 3D tilted wireframe octagonal landing pad + approach glide-slope corridor (`y: 28..126`)
+    const px = 109, py = 86;
+    for (const [rx, ry, col] of [[68, 28, "rgba(63, 216, 255, 0.25)"], [52, 21, cyan], [30, 12, ice]] as const) {
+      ctx.strokeStyle = col; ctx.lineWidth = rx === 52 ? 1.3 : 0.8;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const x = px + Math.cos(a) * rx, y = py + Math.sin(a) * ry;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath(); ctx.stroke();
+    }
+    // 8 perimeter emerald approach beacon lights
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      circle(ctx, px + Math.cos(a) * 52, py + Math.sin(a) * 21, 2.2, mint);
+    }
+    // Approach corridor glide-slope cone descending from upper-left to pad center
+    ctx.fillStyle = "rgba(88, 232, 164, 0.12)";
+    ctx.beginPath(); ctx.moveTo(28, 34); ctx.lineTo(66, 30); ctx.lineTo(px + 8, py); ctx.lineTo(px - 8, py); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = ice; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(46, 32); ctx.quadraticCurveTo(84, 52, px, py); ctx.stroke();
+    ctx.setLineDash([]);
+    circle(ctx, px, py, 3, mint);
+    ctx.fillStyle = ice; ctx.font = "bold 7.5px monospace"; ctx.fillText("GLIDE 14°", 18, 42);
+    ctx.fillStyle = mint; ctx.fillText("MV-12 LOCK", 142, 42);
+
+    // Lower altitude vs velocity descent profile (`y: 128..177`)
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.30)";
+    ctx.beginPath(); ctx.moveTo(12, 128); ctx.lineTo(206, 128); ctx.stroke();
+    ctx.fillStyle = "rgba(4, 18, 30, 0.85)"; ctx.fillRect(13, 129, 192, 48);
+    ctx.strokeStyle = mint; ctx.lineWidth = 1.3;
     ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      const px = cx + Math.cos(a) * 56, py = cy + Math.sin(a) * 56;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    for (let s = 0; s <= 176; s += 2) {
+      const u = s / 176;
+      const y = 136 + Math.pow(u, 0.65) * 35;
+      if (s === 0) ctx.moveTo(20 + s, y); else ctx.lineTo(20 + s, y);
     }
-    ctx.closePath(); ctx.stroke();
-    ctx.fillStyle = "rgba(63, 216, 255, 0.16)"; ctx.fill();
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      circle(ctx, cx + Math.cos(a) * 48, cy + Math.sin(a) * 48, 3.5, green);
-    }
-    ctx.fillStyle = "#E6FAFF"; ctx.font = "bold 20px monospace";
-    ctx.fillText("H", cx - 6, cy + 7);
-    // Right landing lights switch readout
-    ctx.fillStyle = "rgba(24, 96, 62, 0.45)";
-    ctx.fillRect(166, 36, 138, 48);
-    ctx.strokeStyle = green; ctx.strokeRect(166, 36, 138, 48);
-    ctx.fillStyle = green; ctx.font = "bold 10px monospace";
-    ctx.fillText("LANDING LIGHTS", 176, 54);
-    ctx.fillText("STATUS: ARMED ON", 176, 72);
-    ctx.fillStyle = "#D8F6FF"; ctx.font = "9px monospace";
-    ctx.fillText("FUEL LINES   OK", 170, 108);
-    ctx.fillText("CRANE BAY    CLEAR", 170, 126);
-    ctx.fillText("PAD GATE     READY", 170, 144);
-    ctx.fillStyle = amber;
-    ctx.fillText("APPROACH: MV-10", 170, 166);
+    ctx.stroke();
+    ctx.strokeStyle = coral; ctx.lineWidth = 0.9; ctx.setLineDash([2, 2]);
+    ctx.beginPath(); ctx.moveTo(20, 171); ctx.lineTo(196, 171); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(180, 236, 255, 0.72)"; ctx.font = "7px monospace";
+    ctx.fillText("ALT 120m -> 0m // Vz -1.4 m/s", 62, 141);
+
+    // Right 32%: Pad interlock & approach status cards
+    [["BEACONS", "ARMED ON", mint], ["FUEL BUS", "LOX/CH4 OK", cyan], ["GANTRY", "BAY CLEAR", ice], ["APPROACH", "MV-12 READY", coral]].forEach(([lbl, val, col], i) => {
+      const y = 26 + i * 39;
+      ctx.fillStyle = "rgba(6, 24, 38, 0.78)"; ctx.fillRect(212, y, 96, 34);
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.36)"; ctx.strokeRect(212, y, 96, 34);
+      ctx.fillStyle = String(col); ctx.fillRect(212, y, 3, 34);
+      ctx.fillStyle = "rgba(180, 236, 255, 0.72)"; ctx.font = "bold 7px monospace"; ctx.fillText(String(lbl), 219, y + 12);
+      ctx.fillStyle = String(col); ctx.font = "bold 8.2px monospace"; ctx.fillText(String(val), 219, y + 26);
+    });
     return;
   }
 
   if (key === "vitals-monitor") {
-    ctx.fillStyle = cyan;
-    ctx.font = "bold 11px monospace";
-    ctx.fillText("MEDBAY NW-07 // CREW VITAL SIGNS", 14, 23);
-    // ECG trace
-    ctx.strokeStyle = green; ctx.lineWidth = 2;
+    // Sleek holographic Aerospace Biotelemetry Suite for NW-07 Infirmary
+    const ice = "#E4FAFF";
+    const mint = "#58E8A4";
+    const coral = "#FF7E5F";
+    drawAeroShell(ctx, "MED-BIO // CREW TELEMETRY", mint);
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.34)";
+    ctx.strokeRect(12, 26, 194, 152);
+    // Fine medical waveform graticule (`y: 26..178`)
+    ctx.strokeStyle = "rgba(88, 232, 164, 0.11)"; ctx.lineWidth = 0.6;
+    for (let gy = 40; gy < 176; gy += 16) {
+      ctx.beginPath(); ctx.moveTo(14, gy); ctx.lineTo(204, gy); ctx.stroke();
+    }
+    // Realistic smooth 120-sample P-QRS-T Lead-II ECG trace (`y ~ 68`)
+    const ecgSample = (phase: number) => {
+      const p = Math.exp(-Math.pow((phase - 0.18) / 0.045, 2)) * 5;
+      const q = -Math.exp(-Math.pow((phase - 0.31) / 0.018, 2)) * 6;
+      const r = Math.exp(-Math.pow((phase - 0.35) / 0.016, 2)) * 28;
+      const s = -Math.exp(-Math.pow((phase - 0.39) / 0.018, 2)) * 10;
+      const t = Math.exp(-Math.pow((phase - 0.56) / 0.065, 2)) * 8;
+      return p + q + r + s + t;
+    };
+    ctx.strokeStyle = "rgba(88, 232, 164, 0.25)"; ctx.lineWidth = 4;
     ctx.beginPath();
-    [
-      [18, 76], [56, 76], [68, 76], [76, 46], [84, 94], [92, 68], [104, 76],
-      [148, 76], [156, 46], [164, 94], [172, 68], [186, 76], [214, 76],
-    ].forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-    ctx.stroke();
-    // Pleth / respiration cyan wave
-    ctx.strokeStyle = cyan; ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    for (let x = 18; x <= 214; x += 6) {
-      const y = 136 + Math.sin(x * 0.14) * 14;
-      if (x === 18) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    for (let x = 0; x <= 184; x += 1.5) {
+      const y = 74 - ecgSample(((x / 184) * 2.4) % 1);
+      if (x === 0) ctx.moveTo(17 + x, y); else ctx.lineTo(17 + x, y);
     }
     ctx.stroke();
-    // Right numeric vital readouts
-    ctx.strokeStyle = "rgba(63, 216, 255, 0.45)";
-    ctx.strokeRect(224, 34, 82, 142);
-    ctx.fillStyle = green; ctx.font = "bold 18px monospace";
-    ctx.fillText("72", 236, 62);
-    ctx.font = "8px monospace"; ctx.fillText("BPM", 272, 62);
-    ctx.fillStyle = cyan; ctx.font = "bold 16px monospace";
-    ctx.fillText("99%", 236, 102);
-    ctx.font = "8px monospace"; ctx.fillText("SpO2", 274, 102);
-    ctx.fillStyle = "#E6FAFF"; ctx.font = "bold 13px monospace";
-    ctx.fillText("36.8C", 236, 138);
-    ctx.fillStyle = green; ctx.font = "8px monospace";
-    ctx.fillText("RAD: SAFE", 236, 162);
+    ctx.strokeStyle = mint; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = mint; ctx.font = "bold 7.2px monospace"; ctx.fillText("ECG LEAD-II", 18, 38);
+
+    // Smooth 100-sample SpO2 Plethysmograph wave with dicrotic notch (`y ~ 118`)
+    ctx.fillStyle = "rgba(63, 216, 255, 0.12)";
+    ctx.beginPath(); ctx.moveTo(17, 134);
+    for (let x = 0; x <= 184; x += 1.8) {
+      const ph = ((x / 184) * 3.1) % 1;
+      const pulse = Math.exp(-Math.pow((ph - 0.22) / 0.11, 2)) * 17 + Math.exp(-Math.pow((ph - 0.48) / 0.14, 2)) * 8;
+      ctx.lineTo(17 + x, 130 - pulse);
+    }
+    ctx.lineTo(201, 134); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = cyan; ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    for (let x = 0; x <= 184; x += 1.8) {
+      const ph = ((x / 184) * 3.1) % 1;
+      const pulse = Math.exp(-Math.pow((ph - 0.22) / 0.11, 2)) * 17 + Math.exp(-Math.pow((ph - 0.48) / 0.14, 2)) * 8;
+      if (x === 0) ctx.moveTo(17 + x, 130 - pulse); else ctx.lineTo(17 + x, 130 - pulse);
+    }
+    ctx.stroke();
+    ctx.fillStyle = cyan; ctx.fillText("PLETH SpO2", 18, 103);
+
+    // Smooth respiration / capnography curve (`y ~ 158`)
+    ctx.strokeStyle = ice; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (let x = 0; x <= 184; x += 2) {
+      const y = 160 - Math.sin((x / 184) * Math.PI * 5) * 9;
+      if (x === 0) ctx.moveTo(17 + x, y); else ctx.lineTo(17 + x, y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "rgba(228, 250, 255, 0.72)"; ctx.fillText("RESP 14/MIN // 0.38G ADAPT", 18, 147);
+
+    // Right 32%: 3 crisp biometric telemetry cards
+    const cards: [string, string, string, string, number][] = [
+      ["HEART RATE", "72", "BPM", mint, 72],
+      ["OXYGEN SAT", "99%", "SpO2", cyan, 94],
+      ["CORE TEMP", "36.8°C", "RAD OK", ice, 82],
+    ];
+    cards.forEach(([lbl, big, unit, col, pct], i) => {
+      const y = 26 + i * 52;
+      ctx.fillStyle = "rgba(6, 24, 38, 0.78)"; ctx.fillRect(212, y, 96, 47);
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.36)"; ctx.strokeRect(212, y, 96, 47);
+      ctx.fillStyle = col; ctx.fillRect(212, y, 3, 47);
+      ctx.fillStyle = "rgba(180, 236, 255, 0.72)"; ctx.font = "bold 7px monospace"; ctx.fillText(lbl, 219, y + 11);
+      ctx.fillStyle = col; ctx.font = "bold 14px monospace"; ctx.fillText(big, 219, y + 30);
+      ctx.fillStyle = "rgba(228, 250, 255, 0.72)"; ctx.font = "bold 7px monospace"; ctx.fillText(unit, 272, y + 30);
+      ctx.fillStyle = "rgba(63, 216, 255, 0.16)"; ctx.fillRect(219, y + 38, 82, 3.5);
+      ctx.fillStyle = i === 2 ? coral : col; ctx.fillRect(219, y + 38, (82 * pct) / 100, 3.5);
+    });
     return;
   }
 
@@ -1387,29 +1658,70 @@ function drawExtraHud(ctx: CanvasRenderingContext2D, key: ExtraScreenKey): void 
     return;
   }
 
-  // "satellite-telemetry" — NW-18 MV-09 Orbital Deployment Bay telemetry & vacuum bay interlocks HUD
-  ctx.fillStyle = cyan;
-  ctx.font = "bold 11px monospace";
-  ctx.fillText("MV-09 ORBITAL BAY // MARS DEPLOY", 14, 23);
-  ctx.strokeStyle = cyan; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.ellipse(98, 108, 68, 34, -0.22, 0, Math.PI * 2); ctx.stroke();
-  circle(ctx, 98, 108, 22, oxide);
-  circle(ctx, 152, 86, 6, cyan);
-  ctx.fillStyle = "#D8F6FF"; ctx.font = "8px monospace";
-  ctx.fillText("MARS 400 KM", 66, 156);
-  ctx.strokeStyle = amber; ctx.lineWidth = 1.4;
-  ctx.strokeRect(184, 36, 122, 140);
-  ctx.fillStyle = amber; ctx.font = "bold 9px monospace";
-  ctx.fillText("BAY: VACUUM 0 kPa", 192, 56);
-  ctx.fillStyle = "#D8F6FF"; ctx.font = "9px monospace";
-  ctx.fillText("SAT-01  STOWED", 192, 78);
-  ctx.fillStyle = cyan;
-  ctx.fillText("ARRAYS  FOLDED", 192, 98);
-  ctx.fillText("ARM     GRAPPLED", 192, 118);
-  ctx.fillStyle = green;
-  ctx.fillText("GLASS   SEALED", 192, 138);
-  ctx.fillStyle = amber;
-  ctx.fillText("HATCH   ARMED", 192, 160);
+  // "satellite-telemetry" — Sleek holographic MV-09 Orbital Deployment Bay & Vacuum Interlocks HUD
+  const ice = "#E4FAFF";
+  const coral = "#FF7E5F";
+  const mint = "#58E8A4";
+  drawAeroShell(ctx, "MV-09 BAY // ORBITAL DEPLOY", cyan);
+  ctx.strokeStyle = "rgba(63, 216, 255, 0.34)";
+  ctx.strokeRect(12, 26, 194, 152);
+
+  // Upper 3D wireframe Mars globe + inclined polar orbital track + orbiter glyph (`y: 28..134`)
+  const mx = 108, my = 84;
+  const marsHalo = ctx.createRadialGradient(mx, my, 8, mx, my, 42);
+  marsHalo.addColorStop(0, "rgba(255, 126, 95, 0.30)");
+  marsHalo.addColorStop(1, "rgba(255, 126, 95, 0)");
+  ctx.fillStyle = marsHalo;
+  ctx.beginPath(); ctx.arc(mx, my, 42, 0, Math.PI * 2); ctx.fill();
+
+  // Orbital trajectory ellipses (inclined 400 km polar insertion)
+  ctx.strokeStyle = "rgba(63, 216, 255, 0.25)"; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.ellipse(mx, my, 78, 30, -0.24, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = cyan; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.ellipse(mx, my, 62, 24, -0.24, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Holographic wireframe Mars sphere (meridians + latitude lines, zero flat brown blob)
+  ctx.strokeStyle = coral; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.arc(mx, my, 24, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "rgba(255, 154, 124, 0.45)"; ctx.lineWidth = 0.75;
+  for (const ry of [8, 17]) {
+    ctx.beginPath(); ctx.ellipse(mx, my, 24, ry, -0.18, 0, Math.PI * 2); ctx.stroke();
+  }
+  for (const rx of [9, 18]) {
+    ctx.beginPath(); ctx.ellipse(mx, my, rx, 24, -0.18, 0, Math.PI * 2); ctx.stroke();
+  }
+  // Wireframe orbiter glyph locked on apoapsis node
+  const ox = 160, oy = 68;
+  ctx.strokeStyle = ice; ctx.lineWidth = 1.1;
+  ctx.strokeRect(ox - 4, oy - 3, 8, 6);
+  ctx.strokeStyle = cyan;
+  ctx.strokeRect(ox - 13, oy - 2, 7, 4);
+  ctx.strokeRect(ox + 6, oy - 2, 7, 4);
+  circle(ctx, ox, oy, 2, ice);
+
+  ctx.fillStyle = ice; ctx.font = "bold 7.5px monospace";
+  ctx.fillText("ALT 400 KM // INC 92.6°", 20, 130);
+  // Velocity / delta-V telemetry strip at bottom of left panel
+  ctx.strokeStyle = "rgba(63, 216, 255, 0.30)";
+  ctx.beginPath(); ctx.moveTo(12, 138); ctx.lineTo(206, 138); ctx.stroke();
+  ctx.fillStyle = "rgba(4, 18, 30, 0.85)"; ctx.fillRect(13, 139, 192, 38);
+  ctx.fillStyle = cyan; ctx.font = "bold 8px monospace";
+  ctx.fillText("V-ORB 3.36 KM/S", 20, 154);
+  ctx.fillStyle = coral; ctx.fillText("BAY 0.00 kPa", 128, 154);
+  ctx.fillStyle = "rgba(63, 216, 255, 0.16)"; ctx.fillRect(20, 162, 178, 4.5);
+  ctx.fillStyle = cyan; ctx.fillRect(20, 162, 138, 4.5);
+  ctx.fillStyle = coral; ctx.fillRect(158, 161.5, 5, 5.5);
+
+  // Right 32%: Bay interlock cards
+  [["SAT-01", "STOWED", ice], ["ARRAYS", "FOLDED", cyan], ["GRAPPLE", "LOCKED", mint], ["HATCH", "ARMED", coral]].forEach(([lbl, val, col], i) => {
+    const y = 26 + i * 39;
+    ctx.fillStyle = "rgba(6, 24, 38, 0.78)"; ctx.fillRect(212, y, 96, 34);
+    ctx.strokeStyle = "rgba(63, 216, 255, 0.36)"; ctx.strokeRect(212, y, 96, 34);
+    ctx.fillStyle = String(col); ctx.fillRect(212, y, 3, 34);
+    ctx.fillStyle = "rgba(180, 236, 255, 0.72)"; ctx.font = "bold 7px monospace"; ctx.fillText(String(lbl), 219, y + 12);
+    ctx.fillStyle = String(col); ctx.font = "bold 8.5px monospace"; ctx.fillText(String(val), 219, y + 26);
+  });
 }
 
 export function screenCellGeometry(source: BufferGeometry, index: number): BufferGeometry {

@@ -66,6 +66,8 @@
     { "id": "ST-C01", "position": [0.3, 0, 6.1], "rot": 90, "params": { "accent": "cyan" } },
 
     { "id": "BR-04", "position": [5.00, 0.98, 0.22], "rot": 0, "params": { "screen": "communications" } },
+    { "id": "AP-05", "position": [1.02, 1.22, 0.20], "rot": 0, "params": { "variant": "comms-guide" } },
+    { "id": "AP-05", "position": [11.80, 1.26, 2.05], "rot": -90, "params": { "variant": "mission-plan" } },
 
     { "id": "CR-01", "position": [5.55, 0.08, 4.65], "rot": 24, "params": { "mode": "comms" } },
     { "id": "CR-02", "position": [5.05, 0.08, 3.58], "rot": 24, "params": { "accent": "cyan" } },

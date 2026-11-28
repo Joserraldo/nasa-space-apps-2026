@@ -76,9 +76,11 @@
     { "id": "NW-06-A", "position": [0.76, 0, 5.15], "rot": 74, "params": { "suit": "white", "detail": "near" } },
     { "id": "NW-06-A", "position": [0.76, 0, 6.70], "rot": 74, "params": { "suit": "teal", "detail": "near" } },
 
-    { "id": "AP-07", "position": [2.25, 0, 0.42], "rot": 0, "params": { "mode": "helmets" } },
-    { "id": "NW-05-B", "position": [4.00, 0, 0.34], "rot": 0, "params": { "status": "nominal" } },
+    { "id": "AP-07", "position": [2.85, 0, 0.42], "rot": 0, "params": { "mode": "helmets" } },
+    { "id": "NW-05-B", "position": [4.20, 0, 0.34], "rot": 0, "params": { "status": "nominal" } },
     { "id": "NW-05-A", "position": [5.65, 0, 0.42], "rot": 0, "params": { "state": "unlocked" } },
+    { "id": "AP-05", "position": [1.05, 1.24, 0.20], "rot": 0, "params": { "variant": "eva-plan" } },
+    { "id": "AP-05", "position": [7.22, 1.16, 0.20], "rot": 0, "params": { "variant": "eva-guide" } },
 
     { "id": "AP-06", "position": [7.52, 0, 1.85], "rot": -90, "params": { "accent": "cyan" } },
     { "id": "AP-06", "position": [7.52, 0, 2.85], "rot": -90, "params": { "accent": "cyan" } },

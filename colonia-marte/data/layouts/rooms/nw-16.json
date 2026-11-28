@@ -74,6 +74,8 @@
 
     { "id": "BR-04", "position": [4.68, 0.86, 0.22], "rot": 0, "params": { "screen": "colony-map" } },
     { "id": "BR-04", "position": [9.78, 0.94, 7.95], "rot": -90, "params": { "screen": "colony-map" } },
+    { "id": "AP-05", "position": [0.92, 1.18, 0.20], "rot": 0, "params": { "variant": "comms-guide" } },
+    { "id": "AP-05", "position": [9.80, 1.26, 2.35], "rot": -90, "params": { "variant": "mission-plan" } },
 
     { "id": "CF-01", "position": [4.15, 0, 5.55], "rot": 0, "params": { "detail": "near" } },
     { "id": "CF-02", "position": [2.88, 0, 4.15], "rot": 82, "params": { "accent": "white" } },

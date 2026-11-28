@@ -107,8 +107,10 @@
     { "id": "NW-04-B", "position": [6.00, 0, 6.20], "rot": 0, "params": { "mode": "vacuumBulkhead" } },
 
     { "id": "BR-04", "position": [0.24, 1.04, 8.35], "rot": 90, "params": { "screen": "colony-map", "view": "satellite-telemetry" } },
-    { "id": "NW-05-B", "position": [11.66, 0, 7.65], "rot": -90, "params": { "status": "nominal" } },
-    { "id": "AP-06", "position": [11.20, 0, 9.25], "rot": -90, "params": { "accent": "cyan" } }
+    { "id": "AP-05", "position": [1.05, 1.24, 0.20], "rot": 0, "params": { "variant": "sat-guide" } },
+    { "id": "AP-05", "position": [11.80, 1.28, 8.65], "rot": -90, "params": { "variant": "sat-plan" } },
+    { "id": "NW-05-B", "position": [11.66, 0, 7.25], "rot": -90, "params": { "status": "nominal" } },
+    { "id": "AP-06", "position": [11.20, 0, 10.25], "rot": -90, "params": { "accent": "cyan" } }
   ],
   "lights": [
     { "position": [5.85, 2.48, 3.60], "color": "#f6f9ff", "intensity": 1.85, "distance": 11.8, "decay": 1.40 },
