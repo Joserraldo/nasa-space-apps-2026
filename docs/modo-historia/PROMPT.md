@@ -163,5 +163,5 @@ Reglas del repo (de `CLAUDE.md` y `docs/COMO-TRABAJAMOS.md`); si algo choca con 
   - Algo que te frena de otra carpeta: plantilla `bloqueo` con la etiqueta `bloquea:<rol>`.
   - Trabajo concreto para alguien: plantilla `tarea` con `rol:<rol>` y prioridad.
   - Todo lo de este trabajo lleva además la etiqueta **`historia`**, para filtrarlo: `gh issue list --label historia`.
-  - El hilo principal es el issue «Modo historia» (número en `README.md`). Entregas, dudas y avisos van como comentarios ahí. Lee antes de empezar: `gh issue view <n> --comments`.
+  - El hilo principal es el issue #471 «Modo historia». Entregas, dudas y avisos van como comentarios ahí. Lee antes de empezar: `gh issue view <n> --comments`.
 - **Coordinación antes de arrancar:** hay trabajo de historia en curso en otras copias (por ejemplo una rama local `feat/historia-c3-c5` sobre los capítulos 3 a 5, no publicada). **No escribas capítulos ni escenas**: tu entrega es investigación y diseño. Pregunta en el hilo principal quién está en qué capítulo antes de proponer cambios sobre C3 a C5.

@@ -15,7 +15,7 @@ Un modo historia tipo campaña principal que atrape, con trasfondo y una cinemá
    ```
 2. Abre Claude Code en la raíz del repo y dile:
    > Lee `docs/modo-historia/README.md`, `docs/modo-historia/CLAUDE.md` y `docs/modo-historia/PROMPT.md`. Sigue el prompt hasta el primer punto de parada y no avances sin el visto bueno de María Paula.
-3. Lee el hilo del issue «Modo historia» (etiqueta `historia`) antes de empezar y deja ahí tus avisos.
+3. Lee el hilo, el issue **#471** «Modo historia» (etiqueta `historia`), antes de empezar: `gh issue view 471 --comments`. Deja ahí tus avisos.
 
 ## Qué hay en esta carpeta
 
@@ -50,7 +50,7 @@ Se usa el sistema que el repo ya tiene: issues con plantillas y etiquetas. Todo 
 
 | Qué quieres decir | Dónde | Cómo |
 | --- | --- | --- |
-| Avance, entrega, duda corta | Comentario en el issue «Modo historia» | `gh issue comment <n> -b "..."` |
+| Avance, entrega, duda corta | Comentario en el issue #471 «Modo historia» | `gh issue comment 471 -b "..."` |
 | Algo que hay que decidir | Issue, plantilla `decisión`, `[D<n>] ...` | `gh issue create -t "[D<n>] ..." -l decisión -l historia` |
 | Algo te frena de otra carpeta | Issue, plantilla `bloqueo` | etiqueta `bloquea:<rol>` y `historia` |
 | Trabajo concreto para alguien | Issue, plantilla `tarea` | `rol:<rol>`, prioridad y `historia` |
