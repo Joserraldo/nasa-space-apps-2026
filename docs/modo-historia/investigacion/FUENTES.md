@@ -37,13 +37,14 @@ El repo es público, así que **las copias no se versionan** (`PROMPT.md` §7): 
 | `nar-03-clark-sri` | https://sri.com/publication/digital-games-design-and-learning-a-systematic-review-and-meta-analysis-executive-summary/ | `nar-03-clark-sri.html` | 138376 | `3f97896b78e74f073d645f1cf580b603a5369d904c8de4e434529e7cadc82dce` | descargada | VERIFICADO (lo leyó el agente): resumen de Clark et al. 2016 |
 | `nar-04-calvert-georgetown` | https://college.georgetown.edu/news-story/study-finds-childrens-math-learning-improves-by-interacting-with-intelligent-characters/ | `nar-04-calvert-georgetown.html` | 154072 | `441a505f490f01df3b21fef96061071fdba0d25e843197b4e48e8c9b691df1df` | descargada | VERIFICADO (lo leyó el agente): comunicado de Georgetown |
 | `nar-05-cooney-libros` | https://joanganzcooneycenter.org/2026/02/26/designing-digital-books-that-truly-help-children-understand-stories/ | `nar-05-cooney-libros.html` | 81547 | `7755bb54f51e2d5d724c197bbae53be333be8c9b2bb21e91bfe37e7148ab9b1e` | descargada | VERIFICADO (lo leyó el agente). Es un blog: solo pista |
+| `nasa-13-superficie-rad` | https://www.nasa.gov/news-release/nasa-rover-results-include-first-age-measurement-on-mars-and-help-for-human-exploration/ | `nasa-13-superficie-rad.html` | — | `520f21f4a84e90e6efdb617e69e94c206f2d5f0f23d17f1adac19b9f0f5c226d` | descargada | VERIFICADO: «an average of 0.67 millisieverts per day from August 2012 to June 2013» |
 
 ## Fuentes que no se pudieron abrir (REQUIERE INTERVENCIÓN)
 
 | Fuente | Qué pasó | Qué hacer |
 | --- | --- | --- |
-| Zeitlin et al. 2013, Science, doi 10.1126/science.1235989 (1,84 mSv/día exacto) | science.org: desafío de Cloudflare, 403. PubMed 23723233: abre, pero sin resumen | Que una persona abra el DOI en su navegador. Mientras, el juego usa el 1,8 de la nota de JPL (VERIFICADO) |
-| Hassler et al. 2014, Science, doi 10.1126/science.1244797 (0,64 mSv/día en superficie) | science.org: 403. PubMed 24324275: reCAPTCHA | Igual que arriba |
+| Zeitlin et al. 2013, Science, doi 10.1126/science.1235989 (1,84 mSv/día exacto) | science.org: Cloudflare, 403. El resumen en Europe PMC (API oficial) solo da «0.66 ± 0.12 sievert» para el viaje de ida y vuelta más corto | La cifra por día está dentro del artículo, que no es de acceso abierto. Se usa el 1,8 de la nota de JPL (VERIFICADO) |
+| Hassler et al. 2014, Science, doi 10.1126/science.1244797 (0,64 mSv/día en superficie) | science.org: 403. PubMed: reCAPTCHA. El resumen en Europe PMC no trae cifra por día | Hace falta acceso al artículo. La nota de NASA da 0,67 (VERIFICADO, `nasa-13-superficie-rad`) |
 | Código de diseño para la edad del ICO | 403 en la primera pasada | Abrirlo a mano |
 | Ofcom, uso de medios de niños | 403 en la primera pasada | Abrirlo a mano |
 ## Nota de método
