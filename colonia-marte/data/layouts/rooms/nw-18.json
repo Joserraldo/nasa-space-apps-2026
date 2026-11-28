@@ -101,8 +101,8 @@
     { "id": "NW-04-B", "position": [2.85, 0, 3.15], "rot": -14, "params": { "mode": "robotArm" } },
     { "id": "NW-04-B", "position": [9.05, 0, 3.35], "rot": -162, "params": { "mode": "robotArm" } },
 
-    { "id": "NW-04-B", "position": [5.40, 0, 4.72], "rot": 8, "params": { "mode": "cableRun" } },
-    { "id": "NW-04-B", "position": [6.85, 0, 4.72], "rot": -10, "params": { "mode": "cableRun" } },
+    { "id": "NW-04-B", "position": [3.65, 0, 4.60], "rot": 0, "params": { "mode": "cableRun" } },
+    { "id": "NW-04-B", "position": [8.45, 0, 4.60], "rot": 0, "params": { "mode": "cableRun" } },
 
     { "id": "NW-04-B", "position": [6.00, 0, 6.20], "rot": 0, "params": { "mode": "vacuumBulkhead" } },
 

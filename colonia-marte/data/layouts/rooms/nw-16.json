@@ -93,11 +93,11 @@
 
     { "id": "PR-02", "position": [1.05, 0, 1.45], "rot": 0, "params": { "style": "octagonal" } },
     { "id": "PR-01", "position": [1.05, 0.42, 1.45], "rot": 25, "params": { "fullness": "lush", "seed": 4 } },
-    { "id": "PR-02", "position": [8.95, 0, 5.25], "rot": 0, "params": { "style": "octagonal" } },
-    { "id": "PR-01", "position": [8.95, 0.42, 5.25], "rot": -35, "params": { "fullness": "lush", "seed": 9 } },
+    { "id": "PR-02", "position": [8.76, 0, 4.72], "rot": 0, "params": { "style": "octagonal" } },
+    { "id": "PR-01", "position": [8.76, 0.42, 4.72], "rot": -35, "params": { "fullness": "lush", "seed": 9 } },
 
     { "id": "NW-03-A", "position": [8.15, 0, 2.45], "rot": -38, "params": { "mode": "iris" } },
-    { "id": "CH-09", "position": [7.95, 0.045, 2.68], "rot": -38, "params": { "expression": "happy" } }
+    { "id": "CH-09", "position": [7.62, 0.08, 3.08], "rot": -38, "params": { "expression": "happy" } }
   ],
   "lights": [
     { "position": [4.2, 2.15, 5.6], "color": "#f4f6ff", "intensity": 1.35, "distance": 9.8, "decay": 1.5 },

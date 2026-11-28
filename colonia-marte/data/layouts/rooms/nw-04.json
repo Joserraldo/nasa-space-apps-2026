@@ -167,21 +167,21 @@
     { "id": "ST-W01", "position": [14, 2.66, 16], "rot": 180, "params": { "style": "alcove" } },
     { "id": "ST-W01", "position": [16, 2.66, 16], "rot": 180, "params": { "style": "alcove" } },
 
-    { "id": "MV-12", "position": [7.20, 0, 5.70], "rot": 22, "params": { "detail": "near" } },
+    { "id": "MV-12", "position": [7.20, 0, 5.95], "rot": 22, "params": { "detail": "near" } },
     { "id": "NW-04-A", "position": [8.00, 0, 5.20], "rot": 0, "params": { "detail": "near" } },
 
-    { "id": "NW-08-A", "position": [1.65, 0, 1.35], "rot": 0, "params": { "mode": "pipeArch" } },
-    { "id": "NW-04-B", "position": [0.95, 0, 2.75], "rot": 90, "params": { "mode": "fuel" } },
-    { "id": "NW-04-B", "position": [0.95, 0, 7.35], "rot": 90, "params": { "mode": "fuel" } },
+    { "id": "NW-08-A", "position": [2.45, 0, 0.95], "rot": 0, "params": { "mode": "pipeArch" } },
+    { "id": "NW-04-B", "position": [0.95, 0, 2.70], "rot": 90, "params": { "mode": "fuel" } },
+    { "id": "NW-04-B", "position": [0.95, 0, 8.10], "rot": 90, "params": { "mode": "fuel" } },
     { "id": "BR-04", "position": [0.24, 2.45, 5.20], "rot": 90, "params": { "screen": "colony-map", "view": "landing-pad" } },
 
     { "id": "NW-04-B", "position": [4.75, 0, 10.85], "rot": 74, "params": { "mode": "forklift" } },
-    { "id": "MI-09", "position": [1.55, 0, 10.75], "rot": 8, "params": { "style": "standard" } },
-    { "id": "MI-09", "position": [1.75, 0, 12.40], "rot": -6, "params": { "style": "standard" } },
+    { "id": "MI-09", "position": [1.55, 0, 10.50], "rot": 8, "params": { "style": "standard" } },
+    { "id": "MI-09", "position": [1.75, 0, 12.65], "rot": -6, "params": { "style": "standard" } },
 
-    { "id": "NW-04-B", "position": [11.95, 0, 8.20], "rot": -28, "params": { "mode": "booth" } },
-    { "id": "MI-09", "position": [13.95, 0, 2.65], "rot": -12, "params": { "style": "standard" } },
-    { "id": "MI-11", "position": [13.95, 0, 4.15], "rot": 14, "params": { "state": "standby" } },
+    { "id": "NW-04-B", "position": [12.75, 0, 8.80], "rot": -28, "params": { "mode": "booth" } },
+    { "id": "MI-09", "position": [14.20, 0, 2.20], "rot": -12, "params": { "style": "standard" } },
+    { "id": "MI-11", "position": [14.65, 0, 7.60], "rot": 14, "params": { "state": "standby" } },
     { "id": "MI-09", "position": [14.10, 0, 12.10], "rot": -18, "params": { "style": "standard" } },
 
     { "id": "NX-02", "position": [4.25, 0, 2.65], "rot": 0, "params": {} },

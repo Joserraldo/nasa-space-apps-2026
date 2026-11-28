@@ -84,12 +84,12 @@
     { "id": "BR-04", "position": [0.24, 1.00, 5.30], "rot": 90, "params": { "screen": "colony-map", "view": "lab-analysis" } },
 
     { "id": "CF-03", "position": [6.00, 0, 0.58], "rot": 0, "params": { "style": "standard" } },
-    { "id": "CR-03", "position": [10.45, 0, 2.25], "rot": -90, "params": { "screen": "energy", "view": "lab-analysis" } },
-    { "id": "CF-02", "position": [9.62, 0, 2.25], "rot": 90, "params": { "accent": "white" } },
+    { "id": "CR-03", "position": [10.45, 0, 2.58], "rot": -90, "params": { "screen": "energy", "view": "lab-analysis" } },
+    { "id": "CF-02", "position": [9.62, 0, 2.58], "rot": 90, "params": { "accent": "white" } },
 
     { "id": "CF-03", "position": [0.58, 0, 4.35], "rot": 90, "params": { "style": "standard" } },
     { "id": "CF-03", "position": [0.58, 0, 6.25], "rot": 90, "params": { "style": "standard" } },
-    { "id": "CF-03", "position": [0.64, 0, 8.25], "rot": 90, "params": { "style": "console" } },
+    { "id": "CF-03", "position": [0.64, 0, 9.20], "rot": 90, "params": { "style": "console" } },
     { "id": "DN-06", "position": [0.58, 0.89, 3.55], "rot": 0, "params": { "tone": "cyan" } },
 
     { "id": "CF-03", "position": [11.40, 0, 4.35], "rot": -90, "params": { "style": "standard" } },
@@ -105,8 +105,8 @@
 
     { "id": "PR-02", "position": [1.15, 0, 1.50], "rot": 0, "params": { "style": "octagonal" } },
     { "id": "PR-01", "position": [1.15, 0.42, 1.50], "rot": 25, "params": { "fullness": "lush", "seed": 4 } },
-    { "id": "PR-02", "position": [10.85, 0, 1.15], "rot": 0, "params": { "style": "octagonal" } },
-    { "id": "PR-01", "position": [10.85, 0.42, 1.15], "rot": -35, "params": { "fullness": "lush", "seed": 9 } }
+    { "id": "PR-02", "position": [11.05, 0, 0.85], "rot": 0, "params": { "style": "octagonal" } },
+    { "id": "PR-01", "position": [11.05, 0.42, 0.85], "rot": -35, "params": { "fullness": "lush", "seed": 9 } }
   ],
   "lights": [
     { "position": [6.0, 2.38, 6.0], "color": "#f4f6ff", "intensity": 1.38, "distance": 10.5, "decay": 1.5 },

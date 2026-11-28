@@ -82,19 +82,19 @@
     { "id": "BR-04", "position": [5.00, 1.04, 0.24], "rot": 0, "params": { "screen": "colony-map", "view": "polar-zones" } },
     { "id": "CF-03", "position": [5.00, 0, 0.58], "rot": 0, "params": { "style": "standard" } },
 
-    { "id": "NW-08-A", "position": [2.80, 0, 4.35], "rot": 10, "params": { "mode": "drillBase" } },
-    { "id": "NW-08-A", "position": [1.28, 0, 3.85], "rot": 18, "params": { "mode": "iceTank" } },
-    { "id": "NW-08-A", "position": [1.95, 0, 2.05], "rot": 0, "params": { "mode": "pipeArch" } },
+    { "id": "NW-08-A", "position": [3.05, 0, 4.45], "rot": 10, "params": { "mode": "drillBase" } },
+    { "id": "NW-08-A", "position": [1.05, 0, 3.65], "rot": 18, "params": { "mode": "iceTank" } },
+    { "id": "NW-08-A", "position": [2.25, 0, 2.25], "rot": 0, "params": { "mode": "pipeArch" } },
 
     { "id": "NW-08-A", "position": [7.15, 0, 4.95], "rot": -22, "params": { "mode": "melter" } },
-    { "id": "NW-08-A", "position": [8.15, 0, 1.75], "rot": -20, "params": { "mode": "iceTank" } },
-    { "id": "NW-08-A", "position": [8.05, 0, 0.95], "rot": 0, "params": { "mode": "pipeArch" } },
+    { "id": "NW-08-A", "position": [8.15, 0, 1.95], "rot": -20, "params": { "mode": "iceTank" } },
+    { "id": "NW-08-A", "position": [8.05, 0, 0.90], "rot": 0, "params": { "mode": "pipeArch" } },
 
     { "id": "NW-03-A", "position": [7.55, 0, 6.75], "rot": -28, "params": { "mode": "polarWork" } },
     { "id": "NW-02-C", "position": [9.10, 0.06, 5.95], "rot": 0, "params": { "level": "full" } },
-    { "id": "MI-09", "position": [1.05, 0, 1.05], "rot": 10, "params": { "style": "standard" } },
+    { "id": "MI-09", "position": [1.45, 0, 0.95], "rot": 0, "params": { "style": "standard" } },
     { "id": "NW-05-B", "position": [0.36, 0, 5.55], "rot": 90, "params": { "status": "nominal" } },
-    { "id": "MI-09", "position": [1.10, 0, 6.95], "rot": 18, "params": { "style": "standard" } }
+    { "id": "MI-09", "position": [1.42, 0, 7.15], "rot": 0, "params": { "style": "standard" } }
   ],
   "lights": [
     { "position": [5.0, 2.38, 3.0], "color": "#f4f6ff", "intensity": 1.48, "distance": 10.5, "decay": 1.5 },

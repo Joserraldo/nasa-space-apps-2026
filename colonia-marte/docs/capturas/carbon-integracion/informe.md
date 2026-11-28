@@ -31,15 +31,15 @@ Every room opened cleanly in `/room/<id>` with `0` console/page errors and `<= 4
 
 | Room | Route | Capture | Draw calls | Triangles | FPS | Pieces | Console errors |
 |---|---|---|---:|---:|---:|---:|---:|
-| `NW-03` Vehicle Garage | `/room/nw-03` | `room-nw-03.jpg` | 29 | 54,006 | 114 | 126 | 0 |
-| `NW-04` Landing Hangar | `/room/nw-04` | `room-nw-04.jpg` | 35 | 67,362 | 109 | 207 | 0 |
+| `NW-03` Vehicle Garage | `/room/nw-03` | `room-nw-03.jpg` | 29 | 54,006 | 97 | 126 | 0 |
+| `NW-04` Landing Hangar | `/room/nw-04` | `room-nw-04.jpg` | 35 | 67,362 | 114 | 207 | 0 |
 | `NW-06` EVA Suit Room | `/room/nw-06` | `room-nw-06.jpg` | 35 | 41,286 | 113 | 69 | 0 |
-| `NW-07` Infirmary | `/room/nw-07` | `room-nw-07.jpg` | 35 | 29,880 | 102 | 85 | 0 |
-| `NW-10` Science Lab | `/room/nw-10` | `room-nw-10.jpg` | 35 | 40,256 | 100 | 117 | 0 |
-| `NW-18` Orbital Satellite Bay | `/room/nw-18` | `room-nw-18.jpg` | 35 | 37,494 | 100 | 103 | 0 |
-| `NW-19` Polar Ice Station | `/room/nw-19` | `room-nw-19.jpg` | 35 | 32,154 | 90 | 82 | 0 |
-| `AP` Crew Quarters | `/room/ap` | `room-ap.jpg` | 29 | 19,110 | 103 | 57 | 0 |
-| `NW-16` Ship Common Room (updated) | `/room/nw-16` | `room-nw-16.jpg` | 36 | 41,010 | 91 | 102 | 0 |
+| `NW-07` Infirmary | `/room/nw-07` | `room-nw-07.jpg` | 35 | 29,880 | 119 | 85 | 0 |
+| `NW-10` Science Lab | `/room/nw-10` | `room-nw-10.jpg` | 35 | 40,256 | 118 | 117 | 0 |
+| `NW-18` Orbital Satellite Bay | `/room/nw-18` | `room-nw-18.jpg` | 35 | 37,494 | 115 | 103 | 0 |
+| `NW-19` Polar Ice Station | `/room/nw-19` | `room-nw-19.jpg` | 35 | 32,154 | 126 | 82 | 0 |
+| `AP` Crew Quarters | `/room/ap` | `room-ap.jpg` | 29 | 19,110 | 139 | 57 | 0 |
+| `NW-16` Ship Common Room (updated) | `/room/nw-16` | `room-nw-16.jpg` | 36 | 41,010 | 119 | 102 | 0 |
 
 ### 3. Approved Rooms Touched by Shared Pieces (Before / After)
 
@@ -49,11 +49,11 @@ All 4 approved rooms affected by shared piece changes (`NW-06-A`, `ST-W04 mars`,
 |---|---|---|---|---|---|
 | `NW-05` Airlock | `NW-06-A` EVA suit | `before-after-nw-05.jpg` | 35 -> 35 | 29,780 -> 32,962 | Boxy robot suit replaced by realistic pressurized white EVA suit with bubble helmet, visor, and PLSS backpack (clear improvement, zero clipping). |
 | `NW-15` Ship Bridge | `ST-W04` `mars` viewport | `before-after-nw-15.jpg` | 36 -> 36 | 42,542 -> 42,218 | Flat brown hemisphere replaced by detailed 3D spherical Mars with Valles Marineris, craters, and North Polar Ice Cap (explicitly approved by María Paula). |
-| `NW-12` Command Center | `BR-04` frame + `colony-map` HUD | `before-after-nw-12.jpg` | 39 -> 39 | 50,794 -> 50,842 | Chunky cyan-hooped schematic screen replaced by sleek widescreen dark-bezel mural display with holographic colony topography, radar, and telemetry; fits cleanly between wall columns. |
-| `NW-13` Comms | `BR-04` frame + `communications` HUD | `before-after-nw-13.jpg` | 35 -> 35 | 39,804 -> 39,852 | Sleeker widescreen dark-bezel frame plus upgraded 3-column NASA DSN (`X-BAND 8.4 GHz`) telemetry HUD: dish azimuth/elevation radar reticle, RF carrier spectrum, shaded Earth–Mars orbital relay arc with `228M KM` link & `WAIT 12:40` progress bar, `SNR 94%` gauge, and carrier waveform (`87 FPS`, `0` console errors in isolated re-capture). |
-| `NW-16` Ship Common Room | Intentional Option B update | `before-after-nw-16.jpg` | 36 -> 36 | 43,350 -> 41,010 | Replaced round table layout with approved Option B (`CF-01` conference table, panoramic starfield windows, widescreen tactical screen, docked Iris). |
+| `NW-12` Command Center | `BR-04` frame + `colony-map` HUD + overlap cleanup | `before-after-nw-12.jpg` | 39 -> 39 | 50,794 -> 50,622 | Sleek widescreen dark-bezel mural display (`colony-map`), removed ceiling/screen-colliding `NW-01-C` duct, separated `CR-02` pilot chairs and `NW-01-D` holo-table (`102 FPS`, `0` interior sub-mesh collisions, `0` console errors). |
+| `NW-13` Comms | `BR-04` frame + holographic `communications` HUD + overlap cleanup | `before-after-nw-13.jpg` | 35 -> 35 | 39,804 -> 39,632 | Redesigned asymmetric 2-zone holographic aerospace HUD (`DSN // X-BAND 8.4 GHz`): 3D tilted wireframe Earth–Mars orbital relay beam, 46-band SDR spectral waterfall, 3D wireframe parabolic dish hologram, smooth RF carrier oscilloscope, and frosted-glass `DELAY 12:40` strip; removed ceiling/screen-colliding `NW-01-C` duct, centered `BR-04`, re-seated `CR-02` chairs and exterior dish props (`113 FPS`, `0` interior sub-mesh collisions, `0` console errors). |
+| `NW-16` Ship Common Room | Intentional Option B update + overlap cleanup | `before-after-nw-16.jpg` | 36 -> 36 | 43,350 -> 41,010 | Replaced round table layout with approved Option B (`CF-01` conference table, panoramic starfield windows, widescreen tactical screen, docked Iris), cleared east column planter and Iris dock mast (`119 FPS`, `0` sub-mesh collisions). |
 
-*(No existing variants of `ST-F01`, `ST-R01`, `ST-R02`, `ST-W03`, `NW-08-A` oxygen/recycler, `NW-03-A` iris/rover, `CR-03`, `CF-02`, or `CF-03` were altered; approved rooms `NW-01`, `NW-02`, `NW-08`, `NW-09`, `NW-14`, `NW-17`, and `canteen` remain unchanged.)*
+*(3D sub-mesh collision audit across all 10 edited layouts — `NW-03`, `NW-04`, `NW-07`, `NW-10`, `NW-12`, `NW-13`, `NW-16`, `NW-18`, `NW-19`, `AP` — plus `NW-06` verified `0` unintended interior prop overlaps; approved untouched rooms `NW-01`, `NW-02`, `NW-08`, `NW-09`, `NW-14`, `NW-17`, and `canteen` remain unchanged.)*
 
 ### 4. Live Game Chapter Verification (`/play`, `1280x800`, port `5203`)
 
@@ -78,6 +78,5 @@ All 4 approved rooms affected by shared piece changes (`NW-06-A`, `ST-W04 mars`,
 
 ## NOT VERIFIED
 
-1. **Isolated desktop FPS for `NW-12` after-capture:** At the end of the uninterrupted 13-room Playwright batch, Chromium throttled the unattended window to 30 Hz v-sync (`fps: 30` recorded on `nw-12` and `nw-13`). Re-capturing `NW-13` in an isolated focused window confirmed `87 FPS` (`35` draw calls, `0` errors); `NW-12` (`+48` tris, identical `39` draw calls vs. `113 FPS` before) was not re-measured in isolation.
-2. **Chapters 4 and 5 gameplay wiring:** Per the integration brief, the 8 new rooms are registered in `src/game/escenario3d.ts` and `src/game/salas.ts` and verified through `/room/<id>`, not wired into unwritten chapters 4 and 5.
-3. **Full Playwright E2E suites and parallel UI agent changes:** `npm run test:browser` / `npm run e2e` were not run, and the pre-existing unstaged UI agent modifications in `C:/tmp/colonia-integra` (`src/ui/**`, `src/game/main.ts`, `src/game/juego.css`, `src/game/jezero-map.ts`, `docs/restricciones-visuales.md`, and `"c2.mapa.esquema"` in `data/story/i18n/{en,es}.json`) were intentionally left untouched and excluded from this commit.
+1. **Chapters 4 and 5 gameplay wiring:** Per the integration brief, the 8 new rooms are registered in `src/game/escenario3d.ts` and `src/game/salas.ts` and verified through `/room/<id>`, not wired into unwritten chapters 4 and 5.
+2. **Full Playwright E2E suites and parallel UI agent changes:** `npm run test:browser` / `npm run e2e` were not run, and the pre-existing unstaged UI agent modifications in `C:/tmp/colonia-integra` (`src/ui/**`, `src/game/main.ts`, `src/game/juego.css`, `src/game/jezero-map.ts`, `docs/restricciones-visuales.md`, and `"c2.mapa.esquema"` in `data/story/i18n/{en,es}.json`) were intentionally left untouched and excluded from this commit.

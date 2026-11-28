@@ -68,15 +68,14 @@
     { "id": "ST-C01", "position": [0.3, 0, 1.9], "rot": 90, "params": { "accent": "cyan" } },
     { "id": "ST-C01", "position": [0.3, 0, 6.1], "rot": 90, "params": { "accent": "cyan" } },
 
-    { "id": "BR-04", "position": [5.0, 1.04, 0.22], "rot": 0, "params": { "screen": "colony-map" } },
-    { "id": "NW-01-C", "position": [5.0, 2.66, 0.48], "rot": 0, "params": { "shape": "straight" } },
+    { "id": "BR-04", "position": [5.0, 0.98, 0.22], "rot": 0, "params": { "screen": "colony-map" } },
 
-    { "id": "NW-01-D", "position": [7.45, 0.02, 3.85], "rot": 0, "params": { "topic": "colony" } },
+    { "id": "NW-01-D", "position": [7.92, 0.02, 3.72], "rot": 0, "params": { "topic": "colony" } },
 
-    { "id": "CR-01", "position": [5.15, 0.08, 4.95], "rot": 18, "params": { "mode": "command" } },
-    { "id": "CR-02", "position": [4.88, 0.08, 4.10], "rot": 18, "params": { "accent": "cyan" } },
-    { "id": "CR-02", "position": [3.98, 0.08, 4.34], "rot": -2, "params": { "accent": "cyan" } },
-    { "id": "CR-02", "position": [5.82, 0.08, 3.78], "rot": 38, "params": { "accent": "cyan" } },
+    { "id": "CR-01", "position": [5.25, 0.08, 4.92], "rot": 18, "params": { "mode": "command" } },
+    { "id": "CR-02", "position": [4.90, 0.08, 3.88], "rot": 18, "params": { "accent": "cyan" } },
+    { "id": "CR-02", "position": [3.86, 0.00, 4.26], "rot": 4, "params": { "accent": "cyan" } },
+    { "id": "CR-02", "position": [6.02, 0.08, 3.42], "rot": 36, "params": { "accent": "cyan" } },
 
     { "id": "CR-03", "position": [1.18, 0, 2.95], "rot": 90, "params": { "screen": "energy" } },
     { "id": "CF-02", "position": [1.96, 0, 2.95], "rot": -90, "params": { "accent": "cyan" } },
@@ -87,16 +86,16 @@
     { "id": "CF-02", "position": [2.85, 0, 1.92], "rot": 180, "params": { "accent": "blue" } },
 
     { "id": "AT-02", "position": [8.65, 0, 1.85], "rot": -35, "params": { "screen": "colony-map", "accent": "cyan" } },
-    { "id": "CH-09", "position": [8.25, 0, 5.35], "rot": -52, "params": { "expression": "curious" } },
+    { "id": "CH-09", "position": [8.62, 0, 5.62], "rot": -52, "params": { "expression": "curious" } },
 
     { "id": "CF-03", "position": [11.38, 0, 3.6], "rot": -90, "params": { "style": "standard" } },
     { "id": "PR-05", "position": [11.82, 1.58, 3.6], "rot": -90, "params": { "screen": "energy", "mount": "wall" } },
     { "id": "PR-02", "position": [11.08, 0, 6.4], "rot": 0, "params": { "style": "octagonal" } },
-    { "id": "PR-01", "position": [11.08, 0.36, 6.4], "rot": 25, "params": { "fullness": "lush", "seed": 3 } },
+    { "id": "PR-01", "position": [11.08, 0.42, 6.4], "rot": 25, "params": { "fullness": "lush", "seed": 3 } },
 
     { "id": "MT-T06", "position": [-3.6, -0.08, 3.4], "rot": 18, "params": { "biome": "jezero", "seed": 1 } },
-    { "id": "MI-04", "position": [-2.4, 0.25, 2.5], "rot": 42, "params": { "mode": "tracking" } },
-    { "id": "MI-06", "position": [-3.4, 0.12, 4.6], "rot": 30, "params": { "tone": "cyan" } }
+    { "id": "MI-04", "position": [-2.85, 0.35, 2.20], "rot": 42, "params": { "mode": "tracking" } },
+    { "id": "MI-06", "position": [-4.25, 0.22, 5.20], "rot": 30, "params": { "tone": "cyan" } }
   ],
   "lights": [
     { "position": [6.0, 2.38, 4.0], "color": "#faf8ff", "intensity": 0.25, "distance": 9.0, "decay": 2 },

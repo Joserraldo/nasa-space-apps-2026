@@ -66,10 +66,10 @@
     { "id": "PR-01", "position": [5.15, 0.42, 0.72], "rot": -20, "params": { "fullness": "lush", "seed": 11 } },
 
     { "id": "AP-07", "position": [0.46, 0, 3.85], "rot": 90, "params": { "mode": "personal" } },
-    { "id": "AP-04", "position": [1.85, 0, 5.20], "rot": 58, "params": { "tone": "blue" } },
+    { "id": "AP-04", "position": [2.05, 0, 5.25], "rot": 58, "params": { "tone": "blue" } },
 
     { "id": "AP-03", "position": [7.04, 0, 3.25], "rot": -90, "params": { "accent": "cyan" } },
-    { "id": "AP-08", "position": [7.12, 0.82, 2.68], "rot": -90, "params": { "canColor": "cyan" } },
+    { "id": "AP-08", "position": [6.88, 0.85, 2.68], "rot": -90, "params": { "canColor": "cyan" } },
     { "id": "PR-02", "position": [7.18, 0, 1.55], "rot": 0, "params": { "style": "octagonal" } },
     { "id": "PR-01", "position": [7.18, 0.42, 1.55], "rot": 35, "params": { "fullness": "standard", "seed": 23 } },
     { "id": "AP-06", "position": [7.30, 0, 5.88], "rot": -90, "params": { "accent": "cyan" } }

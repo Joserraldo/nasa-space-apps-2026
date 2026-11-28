@@ -90,8 +90,8 @@
     { "id": "CF-03", "position": [9.40, 0, 4.10], "rot": -90, "params": { "style": "standard" } },
 
     { "id": "CR-03", "position": [3.35, 0, 6.45], "rot": 18, "params": { "screen": "energy", "view": "vitals-monitor" } },
-    { "id": "CF-02", "position": [3.08, 0, 7.35], "rot": 196, "params": { "accent": "white" } },
-    { "id": "AP-08", "position": [3.98, 0.78, 6.55], "rot": 18, "params": { "canColor": "cyan" } },
+    { "id": "CF-02", "position": [3.00, 0, 7.46], "rot": 196, "params": { "accent": "white" } },
+    { "id": "AP-08", "position": [4.06, 0.82, 6.55], "rot": 18, "params": { "canColor": "cyan" } },
 
     { "id": "PR-02", "position": [8.75, 0, 6.55], "rot": 0, "params": { "style": "octagonal" } },
     { "id": "PR-01", "position": [8.75, 0.42, 6.55], "rot": -30, "params": { "fullness": "lush", "seed": 7 } }
