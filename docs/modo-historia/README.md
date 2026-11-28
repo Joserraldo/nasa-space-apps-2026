@@ -35,9 +35,11 @@ Un modo historia tipo campaña principal que atrape, con trasfondo y una cinemá
 
 `develop` **no** tiene la carpeta `colonia-marte/`. La tabla completa está en `PROMPT.md`; el resumen:
 
-- Documentos de diseño: `git show origin/feat/integracion-colonia-marte:colonia-marte/docs/DISENO-JUEGO.md` (y `DECISIONES.md`, `INVENTARIO.md`...).
-- Guion, salas y piezas: crea un worktree de solo lectura con `git worktree add ../colonia-marte-lectura origin/feat/ui-conectar-colonia`. Puede estar desactualizado.
-- **No publicado todavía** (está en copias locales de María Paula): `c3.json`, `HISTORIA-C3-C5.md`, el reproductor de la intro y las correcciones de QA. Pídelo en el issue #471; no lo inventes.
+- **Empieza por `ESTADO-PARA-JOSE.md`**, el estado oficial del 28 de noviembre: `git show origin/feat/ui-colonia-marte:colonia-marte/docs/ESTADO-PARA-JOSE.md`. Dice qué se puede compartir, qué está en curso o sin aprobar y qué falta.
+- Documentos de diseño e `INVENTARIO.md` (201 elementos): en esa misma rama, carpeta `colonia-marte/docs/`.
+- El guion de `origin/feat/ui-conectar-colonia` es una **versión anterior**: la historia cambió. Sirve de referencia de formato, no de guion vigente.
+- **No publicado** (copias locales de María Paula): `c3.json`, `HISTORIA-C3-C5.md`, correcciones de QA y las salas de segunda pasada. Pídelo en el #471; no lo inventes.
+- Lo que ese documento marca como «en curso» o «no aprobado» no es definitivo y no se copia a este repo.
 
 ## Qué entregas, además de la investigación
 

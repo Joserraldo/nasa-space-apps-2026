@@ -17,11 +17,15 @@ Lee primero, en este orden, y cita lo que uses. **Ojo con dónde está cada cosa
 | Qué | Dónde leerlo | Estado |
 | --- | --- | --- |
 | `CLAUDE.md`, `docs/COMO-TRABAJAMOS.md`, `docs/GUIA-AGENTES.md` | esta rama | publicado |
-| `DISENO-JUEGO.md` (público, R1 a R10, premisa, personajes, intro de 7 tomas, campaña), `DECISIONES.md`, `restricciones-visuales.md`, `INVENTARIO.md`, `ESPECIFICACION-TECNICA.md` | `git show origin/feat/integracion-colonia-marte:colonia-marte/docs/<archivo>` | publicado |
-| Guion: `colonia-marte/data/story/intro.json`, `c1.json`, `c2.json`, `i18n/en.json` y `es.json`. Salas: `colonia-marte/src/game/salas.ts`. Piezas: `colonia-marte/src/kit/pieces/`. Cámara: `colonia-marte/src/camera/player.ts` | `origin/feat/ui-conectar-colonia`. Crea un worktree **de solo lectura**: `git worktree add ../colonia-marte-lectura origin/feat/ui-conectar-colonia` | publicado, **puede estar desactualizado** |
-| `c3.json`, `HISTORIA-C3-C5.md`, el reproductor de la intro (`intro-reproductor.ts`) y las correcciones de QA de C1 y C2 | copias locales de María Paula | **NO publicado.** Pídelo en el issue #471. **No inventes su contenido.** |
-| `docs/modo-historia/contexto/*` | esta carpeta | publicado |
+| **`ESTADO-PARA-JOSE.md`**: estado oficial al 28 de noviembre (qué se puede compartir, qué está en curso o sin aprobar, inventario que falta y 7 preguntas de investigación) | `git show origin/feat/ui-colonia-marte:colonia-marte/docs/ESTADO-PARA-JOSE.md` | publicado. **Léelo primero; manda sobre el resto.** |
+| `DISENO-JUEGO.md` (público, R1 a R10, premisa, personajes, intro, campaña), `DECISIONES.md`, `restricciones-visuales.md`, `INVENTARIO.md` (201 elementos), `ESPECIFICACION-TECNICA.md` | `git show origin/feat/ui-colonia-marte:colonia-marte/docs/<archivo>` | publicado |
+| Salas ya publicadas: `colonia-marte/data/layouts/rooms/` (9 archivos, versión anterior) | `origin/feat/ui-colonia-marte` | publicado, **desactualizado** |
+| Formato del guion y de las salas: `colonia-marte/data/story/intro.json`, `c1.json`, `c2.json`, `i18n/en.json` y `es.json`, `src/game/salas.ts` | `origin/feat/ui-conectar-colonia` (worktree de solo lectura: `git worktree add ../colonia-marte-lectura origin/feat/ui-conectar-colonia`) | publicado, **versión anterior: la historia cambió. Úsalo solo como referencia de formato, no como guion vigente.** |
+| `c3.json`, `HISTORIA-C3-C5.md` (esquema aprobado de C3 a C5), correcciones de QA, salas de segunda pasada | copias locales de María Paula | **NO publicado.** Pídelo en el issue #471. **No inventes su contenido.** |
+| `docs/modo-historia/contexto/*` | esta carpeta | publicado; los estados de la interfaz son del 28 de noviembre y pueden haber cambiado |
 | Trabajo previo de misiones: ramas `feat/frente-e-misiones-*` y `docs/referenciapau/estado/frente-e.md` | remoto y esta rama | publicado, del 16 de noviembre y de la versión anterior de la interfaz; revísalo para **no duplicar** |
+
+**Lo que `ESTADO-PARA-JOSE.md` marca como «en curso» o «no aprobado» no es definitivo.** No lo des por hecho, no lo cites como definitivo y **no copies su contenido a este repo**. Eso incluye las salas de segunda pasada, la interfaz del juego, la intro 2D y el código del capítulo 3. La historia de C4, C5 y el final **no está escrita**: tu trabajo es proponer, no continuarla.
 
 Si un archivo no está donde lo buscas, **para y no lo inventes**: pregunta en el hilo. Léelos como referencia; no los edites.
 
@@ -83,7 +87,7 @@ Una fila por interacción: id, nombre (EN y ES), verbo (tocar, arrastrar, apunta
 
 ### E11: objetos
 
-1. **Primero mira lo que ya existe** en `colonia-marte/src/kit/pieces/` y en `INVENTARIO.md` (ver «Dónde leerlo»). Marca cada objeto como **existente** (con la pieza del kit que lo cubre) o **nuevo**.
+1. **No rehagas el inventario: amplíalo.** `INVENTARIO.md` lista 201 elementos y, según `ESTADO-PARA-JOSE.md` §5, 161 están registrados en el kit (María Paula lo verificó volcando el registro real). Parte de ahí. Marca cada objeto como **registrado** (con su id y la pieza del kit), **listado pero sin registrar** o **nuevo**. Lo que ya se sabe que falta está en ese §5 (NW-11, CH-01 a CH-08, CH-10 y los preajustes de luz AMB); no lo repitas, enlázalo.
 2. Tabla `inventario/objetos.md`: id, nombre EN y ES, existente o nuevo, sala, interacciones que lo usan, prioridad, enlace a su ficha.
 3. **Cada objeto nuevo tiene una ficha** `inventario/objetos/<id>.md` con:
    - **Qué es en la realidad**: nombre técnico y función, con fuente, fecha y marca. Nada inventado.
@@ -94,7 +98,7 @@ Una fila por interacción: id, nombre (EN y ES), verbo (tocar, arrastrar, apunta
 
 ### E12: salas
 
-Tabla `inventario/salas.md`: las salas existentes (lee `salas.ts`), qué interacciones vive cada una, qué objetos le faltan, y las **salas nuevas o cambios** que propones, con justificación, capítulo y referencia real de la instalación (cita la fuente). Una sala nueva se justifica solo si una interacción aprobada no cabe en las existentes.
+Tabla `inventario/salas.md`: las salas existentes (los layouts de `colonia-marte/data/layouts/rooms/` y `INVENTARIO.md`; **las de segunda pasada existen pero no están aprobadas ni conectadas al juego**), qué interacciones vive cada una, qué objetos le faltan, y las **salas nuevas o cambios** que propones, con justificación, capítulo y referencia real de la instalación (cita la fuente). Una sala nueva se justifica solo si una interacción aprobada no cabe en las existentes.
 
 ### Cómo se convierte en trabajo
 
@@ -110,6 +114,20 @@ Debes **buscar la referencia del objeto real, descargar la imagen y añadirla en
 4. Ruta: `inventario/referencias-objetos/<id-objeto>/<id-objeto>-01.webp`.
 5. **Si la imagen no es redistribuible, no la subas.** En la ficha pon el enlace, una descripción de qué muestra y marca «no versionable». Guarda la copia **fuera del repo** (por ejemplo en una carpeta tuya ignorada con `.git/info/exclude`).
 6. Cada imagen subida se menciona en la ficha con su crédito.
+
+## Preguntas abiertas del proyecto (de `ESTADO-PARA-JOSE.md` §6)
+
+Esas siete preguntas son parte de tu investigación. No todas van en el primer punto de parada:
+
+| # | Pregunta | Dónde entra | ¿Primera entrega? |
+| --- | --- | --- | --- |
+| 1 | Qué capítulo usa cada sala (NW-03, 06, 07, 10, 13, 18, 19 y AP). El esquema aprobado usa NW-03, 06, 10, 19 y 04 | E12 y E10 | Sí, para el capítulo 1 y las 5 secundarias |
+| 2 | Personaje 3D y personalización (CH-01 a CH-10): ¿hace falta, o basta el retrato 2D? | E11 | No, después |
+| 3 | Caminar por la colonia y cómo se conecta con el motor | issue `decisión` | No |
+| 4 | Marte en la ventana de la nave y zonas exteriores en C4 y C5 | E12 y E4 | No, después |
+| 5 | Pruebas en dispositivos reales (iPad, celulares) y presupuesto de carga | **REQUIERE INTERVENCIÓN** | No |
+| 6 | Voces y licencias de audio (ElevenLabs de pago: ¿lo permite el reto?) | issue `decisión`, leyendo las reglas del reto | No |
+| 7 | Pase de ganchos para la historia: una sorpresa por capítulo, nombres de la planta y el rover, un Iris más gracioso | E3 y E4 | Sí, para el capítulo 1 |
 
 ## Cómo investigar
 

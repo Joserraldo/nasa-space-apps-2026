@@ -1,5 +1,7 @@
 # Vida del juego y primera experiencia
 
+> **Vigencia:** los estados de la interfaz y de las salas citados aquí son del 2026-11-28 y no son aprobaciones; `ESTADO-PARA-JOSE.md` manda sobre ellos.
+>
 > Copia del repo visual de María Paula, 2026-11-28. Solo texto: las imágenes de referencia no se versionan (derechos de terceros) y viven en su equipo. Rutas citadas dentro de este documento que no existan en esta rama están en su rama local `feat/integracion-ninos`, pendiente de aprobación.
 
 
