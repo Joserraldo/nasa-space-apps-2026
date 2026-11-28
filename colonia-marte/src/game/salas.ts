@@ -26,6 +26,14 @@ export const SALAS = {
   "colonia-reciclador": { nombre: "c3.sala.reciclador", area: "juego.area.jezero", glyph: "objective", rumbo: 0, objeto: "c3.objeto.reciclador", escenario: "nw-08", ambiente: "AMB-02" },
   "colonia-invernadero": { nombre: "c3.sala.invernadero", area: "juego.area.jezero", glyph: "canteen", rumbo: 0, objeto: "c3.objeto.bandeja", escenario: "nw-02", ambiente: "AMB-02" },
   "colonia-despensa": { nombre: "c3.sala.despensa", area: "juego.area.jezero", glyph: "canteen", rumbo: 0, objeto: "c3.objeto.despensa", escenario: "canteen", ambiente: "AMB-02" },
+  "colonia-garaje": { nombre: "juego.sala.garaje", area: "juego.area.jezero", glyph: "objective", rumbo: 0, objeto: "juego.objeto.vehiculos", escenario: "nw-03", ambiente: "AMB-02" },
+  "colonia-trajes": { nombre: "juego.sala.trajes", area: "juego.area.jezero", glyph: "objective", rumbo: 0, objeto: "juego.objeto.trajes", escenario: "nw-06", ambiente: "AMB-02" },
+  "colonia-laboratorio": { nombre: "juego.sala.laboratorio", area: "juego.area.jezero", glyph: "iris", rumbo: 0, objeto: "juego.objeto.muestras", escenario: "nw-10", ambiente: "AMB-02" },
+  "colonia-hielo": { nombre: "juego.sala.hielo", area: "juego.area.polo", glyph: "map", rumbo: 0, objeto: "juego.objeto.taladro", escenario: "nw-19", ambiente: "AMB-02" },
+  "colonia-hangar": { nombre: "juego.sala.hangar", area: "juego.area.jezero", glyph: "map", rumbo: 0, objeto: "juego.objeto.lucesPista", escenario: "nw-04", ambiente: "AMB-02" },
+  "colonia-enfermeria": { nombre: "juego.sala.enfermeria", area: "juego.area.jezero", glyph: "objective", rumbo: 0, objeto: "juego.objeto.escanerMedico", escenario: "nw-07", ambiente: "AMB-02" },
+  "nave-satelite": { nombre: "juego.sala.satelite", area: "juego.area.nave", glyph: "map", rumbo: 0, objeto: "juego.objeto.satelite", escenario: "nw-18", ambiente: "AMB-02" },
+  "colonia-camarote": { nombre: "juego.sala.camarote", area: "juego.area.jezero", glyph: "canteen", rumbo: 0, objeto: "juego.objeto.escritorio", escenario: "ap", ambiente: "AMB-02" },
 } as const satisfies Record<string, Sala>;
 
 export type SalaId = keyof typeof SALAS;

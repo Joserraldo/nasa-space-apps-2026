@@ -99,6 +99,30 @@ if (game) {
 } else if (path === "/room/nw-08") {
   const { mountLifeSupportRoom } = await import("./scenes/nw08-room");
   mountLifeSupportRoom();
+} else if (path === "/room/nw-03") {
+  const { mountGarageRoom } = await import("./scenes/nw03-room");
+  mountGarageRoom();
+} else if (path === "/room/nw-04") {
+  const { mountHangarRoom } = await import("./scenes/nw04-room");
+  mountHangarRoom();
+} else if (path === "/room/nw-06") {
+  const { mountEvaRoom } = await import("./scenes/nw06-room");
+  mountEvaRoom();
+} else if (path === "/room/nw-07") {
+  const { mountInfirmaryRoom } = await import("./scenes/nw07-room");
+  mountInfirmaryRoom();
+} else if (path === "/room/nw-10") {
+  const { mountLabRoom } = await import("./scenes/nw10-room");
+  mountLabRoom();
+} else if (path === "/room/nw-18") {
+  const { mountSatelliteBayRoom } = await import("./scenes/nw18-room");
+  mountSatelliteBayRoom();
+} else if (path === "/room/nw-19") {
+  const { mountPolarStationRoom } = await import("./scenes/nw19-room");
+  mountPolarStationRoom();
+} else if (path === "/room/ap") {
+  const { mountOwnRoom } = await import("./scenes/ap-room");
+  mountOwnRoom();
 } else if (path === "/exterior-pilot") {
   const { mountExteriorPilot } = await import("./scenes/exterior-pilot");
   await mountExteriorPilot();

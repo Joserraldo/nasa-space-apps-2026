@@ -4,7 +4,7 @@ import type { PieceRegistry } from "../../registry";
 import { materials } from "../../../materials/shared";
 import { coloredGeometry } from "../../../materials/uv";
 import {
-  boxAt, extrudedMesh, parseChoice, parseRecord, skyViewportMesh,
+  boxAt, extraScreenMesh, extrudedMesh, parseChoice, parseRecord, skyViewportMesh,
   type PaletteKey,
 } from "./helpers";
 
@@ -43,7 +43,7 @@ function parseWall02(input: unknown): Wall02Params {
   };
 }
 
-const w03Styles = ["standard", "reinforced"] as const;
+const w03Styles = ["standard", "reinforced", "marsSurface"] as const;
 interface Wall03Params { style: typeof w03Styles[number] }
 
 function parseWall03(input: unknown): Wall03Params {
@@ -168,6 +168,7 @@ export function registerStationWalls(registry: PieceRegistry): void {
     variants: {
       standard: { style: "standard" },
       reinforced: { style: "reinforced" },
+      marsSurface: { style: "marsSurface" },
     },
     metadata: {
       category: "architecture",
@@ -189,7 +190,9 @@ export function registerStationWalls(registry: PieceRegistry): void {
       const innerRim = chamferRect(1.16, 1.16, 0.28);
       innerRim.holes.push(chamferRect(0.96, 0.96, 0.22));
       group.add(extrudedMesh(innerRim, 0.08, 0.012, "hull", [1, 1.55, 0.04]));
-      const sky = skyViewportMesh(1.06, 1.06);
+      const sky = style === "marsSurface"
+        ? extraScreenMesh(1.06, 1.06, "mars-surface")
+        : skyViewportMesh(1.06, 1.06);
       sky.position.set(1, 1.55, 0);
       group.add(sky);
       for (const x of [0.22, 1.78]) {

@@ -1,7 +1,9 @@
 import type { PieceRegistry } from "../../registry";
+import { registerMarsArmoredRover } from "./armored-rover";
 import { registerMarsBatteryBank } from "./battery-bank";
 import { registerMarsCircularCorridor } from "./circular-corridor";
 import { registerMarsCommsRelay } from "./comms-relay";
+import { registerMarsCraftAndTurret } from "./craft-and-turret";
 import { registerMarsDeepSpaceDish } from "./deep-space-dish";
 import { registerMarsIceDrillRig } from "./ice-drill-rig";
 import { registerMarsKilopower } from "./kilopower-reactor";
@@ -49,6 +51,8 @@ export function registerMarsPieces(registry: PieceRegistry): void {
   registerMarsTransit(registry);
   registerFamilyLander(registry);
   registerMarsRoverTruck(registry);
+  registerMarsArmoredRover(registry);
+  registerMarsCraftAndTurret(registry);
   registerRoverTracks(registry);
   registerMarsStrandedRover(registry);
   registerMarsReconBuggy(registry);

@@ -98,8 +98,13 @@ export interface InteriorRoomHooks {
 }
 
 export function mountInteriorRoom(
-  rawLayout: unknown, cacheKey: string, walkStart?: [number, number, number], hooks: InteriorRoomHooks = {},
+  rawLayout: unknown,
+  cacheKey: string,
+  walkStart?: [number, number, number],
+  hooksOrExposure: InteriorRoomHooks | number = {},
 ): void {
+  const hooks: InteriorRoomHooks = typeof hooksOrExposure === "number" ? {} : hooksOrExposure;
+  const exposureOverride = typeof hooksOrExposure === "number" ? hooksOrExposure : undefined;
   const shell = createShell(false);
   const query = new URLSearchParams(location.search);
   const rendering = createRendering(shell.viewport);
@@ -112,6 +117,9 @@ export function mountInteriorRoom(
   document.title = `${layout.name} | Mars Colony`;
 
   applyInteriorCalibration(rendering, layout.environment);
+  if (exposureOverride !== undefined) {
+    renderer.toneMappingExposure = exposureOverride;
+  }
 
   const built = buildRoomFromLayout(layout, registry);
   const versionedKey = `${cacheKey}-cool1`;

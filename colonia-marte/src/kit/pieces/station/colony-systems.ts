@@ -13,6 +13,7 @@ import {
   weldedColoredGeometry,
   type PaletteKey,
 } from "./helpers";
+import { buildPolarIceModule, type PolarModuleMode } from "./polar-pieces";
 
 const coreModes = ["nominal", "rationing"] as const;
 export type EnergyCoreMode = typeof coreModes[number];
@@ -26,7 +27,7 @@ export function parseEnergyCore(input: unknown): EnergyCoreParams {
   return { mode: parseChoice(rec.mode, coreModes, "nominal") };
 }
 
-const electrolyzerModes = ["oxygen", "recycler"] as const;
+const electrolyzerModes = ["oxygen", "recycler", "drillBase", "melter", "iceTank", "pipeArch"] as const;
 export type ElectrolyzerMode = typeof electrolyzerModes[number];
 
 export interface ElectrolyzerParams {
@@ -164,10 +165,18 @@ export function registerColonySystemPieces(registry: PieceRegistry): void {
     variants: {
       oxygen: { mode: "oxygen" },
       recycler: { mode: "recycler" },
+      drillBase: { mode: "drillBase" },
+      melter: { mode: "melter" },
+      iceTank: { mode: "iceTank" },
+      pipeArch: { mode: "pipeArch" },
     },
     metadata: { category: "furniture", pivot: "base-center" },
     build: ({ mode }) => {
       const group = new Group();
+      if (mode !== "oxygen" && mode !== "recycler") {
+        buildPolarIceModule(group, mode as PolarModuleMode);
+        return alignBaseCenter(group);
+      }
       const isO2 = mode === "oxygen";
       const cellTint: PaletteKey = isO2 ? "blue" : "teal";
       const badge: PaletteKey = isO2 ? "cyan" : "doorOpen";

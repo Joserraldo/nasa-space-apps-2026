@@ -6,7 +6,8 @@ import { chamferBox, extrudeProfile } from "../../primitives";
 import { cachedGeometry } from "../../primitives/cache";
 import type { HiddenFace } from "../../primitives/normals";
 import {
-  mealScreenGeometry, screenGeometry, type MealScreenType, type ScreenType,
+  extraScreenGeometry, mealScreenGeometry, screenGeometry,
+  type ExtraScreenKey, type MealScreenType, type ScreenType,
 } from "../../../materials/screens";
 import { materials } from "../../../materials/shared";
 import { coloredGeometry } from "../../../materials/uv";
@@ -137,6 +138,19 @@ export function mealScreenMesh(width: number, height: number, meal: MealScreenTy
   if (!geometry) {
     const plane = new PlaneGeometry(width, height);
     geometry = mealScreenGeometry(plane, meal);
+    plane.dispose();
+    screenPlanes.set(key, geometry);
+  }
+  return new Mesh(geometry, materials.M_screen);
+}
+
+/** Create a shared-atlas extra HUD quad (polar zone map / lab spectroscopy) facing +Z. */
+export function extraScreenMesh(width: number, height: number, extraKey: ExtraScreenKey): Mesh {
+  const key = `extra:${width}:${height}:${extraKey}`;
+  let geometry = screenPlanes.get(key);
+  if (!geometry) {
+    const plane = new PlaneGeometry(width, height);
+    geometry = extraScreenGeometry(plane, extraKey);
     plane.dispose();
     screenPlanes.set(key, geometry);
   }

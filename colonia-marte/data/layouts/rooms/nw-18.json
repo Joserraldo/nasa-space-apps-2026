@@ -1,0 +1,135 @@
+{
+  "id": "nw-18",
+  "name": "NW-18 Orbital Satellite Deployment Bay",
+  "module": 2,
+  "size": [6, 6],
+  "clearHeight": 2.98,
+  "environment": "AMB-02",
+  "walls": {
+    "north": [
+      { "id": "ST-W07", "params": { "pattern": "stepped" } },
+      { "id": "ST-W04", "params": { "mode": "mars" } },
+      "skip",
+      { "id": "ST-W02", "params": { "mode": "dual", "accent": "warning" } },
+      { "id": "ST-W01", "params": { "style": "alcove" } },
+      { "id": "ST-W07", "params": { "pattern": "stepped" } }
+    ],
+    "south": [
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-D01", "params": { "opening": "standard", "state": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-D01", "params": { "opening": "standard", "state": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "banded" } }
+    ],
+    "west": [
+      { "id": "ST-W05", "params": { "mode": "vent" } },
+      { "id": "ST-W02", "params": { "mode": "horizontal", "accent": "warning" } },
+      { "id": "ST-W07", "params": { "pattern": "chevron" } },
+      { "id": "ST-W01", "params": { "style": "alcove" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W01", "params": { "style": "banded" } }
+    ],
+    "east": [
+      { "id": "ST-W05", "params": { "mode": "vent" } },
+      { "id": "ST-W02", "params": { "mode": "horizontal", "accent": "warning" } },
+      { "id": "ST-W07", "params": { "pattern": "chevron" } },
+      { "id": "ST-W01", "params": { "style": "alcove" } },
+      { "id": "ST-W02", "params": { "mode": "horizontal", "accent": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "banded" } }
+    ]
+  },
+  "floor": {
+    "default": { "id": "ST-F01", "params": { "style": "seamless" } },
+    "overrides": [
+      { "cell": [0, 0], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [1, 0], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [2, 0], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [3, 0], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [4, 0], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [5, 0], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [0, 1], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [1, 1], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [2, 1], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [3, 1], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [4, 1], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [5, 1], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [0, 2], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [1, 2], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [2, 2], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [3, 2], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [4, 2], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [5, 2], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [0, 3], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [0, 4], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [0, 5], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [5, 3], "id": "ST-F01", "params": { "style": "border", "side": "east" } },
+      { "cell": [5, 4], "id": "ST-F01", "params": { "style": "border", "side": "east" } },
+      { "cell": [5, 5], "id": "ST-F01", "params": { "style": "border", "side": "east" } },
+      { "cell": [2, 4], "id": "ST-F01", "params": { "style": "accent" } },
+      { "cell": [3, 4], "id": "ST-F01", "params": { "style": "accent" } }
+    ]
+  },
+  "ceiling": {
+    "default": { "id": "ST-R01", "params": { "layout": "plain" } },
+    "overrides": [
+      { "cell": [0, 0], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 1], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 2], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 3], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 4], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 5], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [5, 0], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [5, 1], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [5, 2], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [5, 3], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [5, 4], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [5, 5], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [2, 1], "span": [2, 2], "id": "ST-R02", "params": { "tone": "cyan" } },
+      { "cell": [1, 1], "id": "ST-R05", "params": { "mode": "cyan" } },
+      { "cell": [4, 1], "id": "ST-R05", "params": { "mode": "cyan" } },
+      { "cell": [2, 4], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [3, 4], "id": "ST-R01", "params": { "layout": "single" } }
+    ]
+  },
+  "pieces": [
+    { "id": "NW-05-A", "position": [9.00, 0, 0.42], "rot": 0, "params": { "state": "unlocked" } },
+    { "id": "NW-05-B", "position": [7.25, 0, 0.34], "rot": 0, "params": { "status": "nominal" } },
+
+    { "id": "NW-18", "position": [6.22, 0, 3.60], "rot": -8, "params": { "detail": "near", "config": "stowed" } },
+
+    { "id": "NW-04-B", "position": [2.85, 0, 3.15], "rot": -14, "params": { "mode": "robotArm" } },
+    { "id": "NW-04-B", "position": [9.05, 0, 3.35], "rot": -162, "params": { "mode": "robotArm" } },
+
+    { "id": "NW-04-B", "position": [5.40, 0, 4.72], "rot": 8, "params": { "mode": "cableRun" } },
+    { "id": "NW-04-B", "position": [6.85, 0, 4.72], "rot": -10, "params": { "mode": "cableRun" } },
+
+    { "id": "NW-04-B", "position": [6.00, 0, 6.20], "rot": 0, "params": { "mode": "vacuumBulkhead" } },
+
+    { "id": "BR-04", "position": [0.24, 1.04, 8.35], "rot": 90, "params": { "screen": "colony-map", "view": "satellite-telemetry" } },
+    { "id": "NW-05-B", "position": [11.66, 0, 7.65], "rot": -90, "params": { "status": "nominal" } },
+    { "id": "AP-06", "position": [11.20, 0, 9.25], "rot": -90, "params": { "accent": "cyan" } }
+  ],
+  "lights": [
+    { "position": [5.85, 2.48, 3.60], "color": "#f6f9ff", "intensity": 1.85, "distance": 11.8, "decay": 1.40 },
+    { "position": [2.80, 2.25, 3.50], "color": "#f4f6ff", "intensity": 1.42, "distance": 9.8, "decay": 1.45 },
+    { "position": [9.00, 2.25, 3.50], "color": "#f4f6ff", "intensity": 1.48, "distance": 9.8, "decay": 1.45 },
+    { "position": [6.00, 2.25, 8.40], "color": "#f4f6ff", "intensity": 1.38, "distance": 9.6, "decay": 1.45 }
+  ],
+  "views": [
+    {
+      "id": "sat-main",
+      "label": "View 1 (MV-09 Orbital Deployment Bay / Pressurized Glass Observation Deck, Stowed Mars Orbiter, Robotic Grapple Arms & Space Hatch)",
+      "position": [6.00, 1.82, 10.15],
+      "target": [5.85, 1.30, 3.30],
+      "fov": 58
+    },
+    {
+      "id": "sat-closeup",
+      "label": "View 2 (Stowed Orbiter Folded Solar Arrays, PAF Clamp-Band Cradle & Space Deployment Hatch)",
+      "position": [3.95, 1.68, 5.85],
+      "target": [6.05, 1.38, 3.45],
+      "fov": 48
+    }
+  ]
+}

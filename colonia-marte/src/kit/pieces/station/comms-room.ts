@@ -1,15 +1,16 @@
 import { Group, Mesh } from "three";
-import { chamferBox, chamferRect, geodesicHalf, polygonRing, polygonShape } from "../../primitives";
+import { chamferBox, chamferRect, polygonRing, polygonShape } from "../../primitives";
 import type { PieceRegistry } from "../../registry";
-import { screenTypes, type ScreenType } from "../../../materials/screens";
-import { materials } from "../../../materials/shared";
-import { coloredGeometry } from "../../../materials/uv";
 import {
-  alignBaseCenter, boxAt, boxCenter, createRng, extrudedMesh, parseChoice, parseRecord,
-  screenMesh, skyViewportMesh, type PaletteKey,
+  extraScreenKeys, screenTypes, type ExtraScreenKey, type ScreenType,
+} from "../../../materials/screens";
+import { materials } from "../../../materials/shared";
+import {
+  alignBaseCenter, boxAt, boxCenter, createRng, extraScreenMesh, extrudedMesh, parseChoice,
+  parseRecord, screenMesh, skyViewportMesh, type PaletteKey,
 } from "./helpers";
 
-const windowModes = ["transparent", "space", "mars"] as const;
+const windowModes = ["transparent", "space", "mars", "panorama", "marsSurface", "marsPolar"] as const;
 interface PanoramicWindowParams { mode: typeof windowModes[number] }
 function parsePanoramicWindow(input: unknown): PanoramicWindowParams {
   const rec = parseRecord(input, ["mode"]);
@@ -30,10 +31,17 @@ function parsePilotChair(input: unknown): PilotChairParams {
   return { accent: parseChoice(rec.accent, pilotChairAccents, "cyan") };
 }
 
-interface GiantScreenParams { screen: ScreenType }
+const giantScreenViews = ["default", ...extraScreenKeys] as const;
+interface GiantScreenParams {
+  screen: ScreenType;
+  view: "default" | ExtraScreenKey;
+}
 function parseGiantScreen(input: unknown): GiantScreenParams {
-  const rec = parseRecord(input, ["screen"]);
-  return { screen: parseChoice(rec.screen, screenTypes, "communications") };
+  const rec = parseRecord(input, ["screen", "view"]);
+  return {
+    screen: parseChoice(rec.screen, screenTypes, "communications"),
+    view: parseChoice(rec.view, giantScreenViews, "default"),
+  };
 }
 
 export function registerCommsRoomPieces(registry: PieceRegistry): void {
@@ -43,6 +51,9 @@ export function registerCommsRoomPieces(registry: PieceRegistry): void {
       transparent: { mode: "transparent" },
       space: { mode: "space" },
       mars: { mode: "mars" },
+      panorama: { mode: "panorama" },
+      marsSurface: { mode: "marsSurface" },
+      marsPolar: { mode: "marsPolar" },
     },
     metadata: {
       category: "architecture",
@@ -52,6 +63,41 @@ export function registerCommsRoomPieces(registry: PieceRegistry): void {
     },
     build: ({ mode }) => {
       const group = new Group();
+      if (mode === "panorama") {
+        // Wide uninterrupted dark-framed panoramic starfield gallery window with upper header pills (v2-t042.60).
+        group.add(boxAt([4, 0.16, 0.3], "steelSlate", [2, 0, 0], 0.014, ["bottom"]));
+        group.add(boxAt([4, 0.68, 0.22], "white", [2, 0.16, 0], 0.018));
+        group.add(boxAt([4, 0.24, 0.3], "white", [2, 2.76, 0], 0.016, ["top"]));
+        group.add(boxAt([4, 0.34, 0.26], "hull", [2, 2.42, 0], 0.016));
+        for (const px of [0.44, 3.56]) {
+          group.add(boxAt([0.46, 0.10, 0.04], "deepSlate", [px, 2.54, 0.12], 0.008));
+          group.add(boxAt([0.38, 0.052, 0.03], "cyan", [px, 2.564, 0.132], 0.005));
+        }
+        for (const sx of [0.12, 3.88]) {
+          group.add(boxAt([0.24, 1.62, 0.24], "deepSlate", [sx, 0.82, 0], 0.014));
+        }
+        const pFrame = chamferRect(3.84, 1.62, 0.18);
+        pFrame.holes.push(chamferRect(3.56, 1.40, 0.12));
+        group.add(extrudedMesh(pFrame, 0.22, 0.012, "deepSlate", [2, 1.62, 0]));
+
+        const sky = skyViewportMesh(3.60, 1.44);
+        sky.position.set(2, 1.62, -0.06);
+        group.add(sky);
+
+        // Distant station horizon dash lights + crisp deep-space starfield matching v2-t042.60.
+        for (let d = 0; d < 5; d++) {
+          const dx = 0.56 + d * 0.72;
+          group.add(boxCenter([0.14, 0.020, 0.016], "cyan", [dx, 1.72, -0.048], 0.005));
+        }
+        const rng = createRng(53);
+        for (let i = 0; i < 6; i++) {
+          const sx = 0.34 + rng() * 3.32;
+          const sy = 0.98 + rng() * 0.62;
+          const sz = 0.022 + (i % 3) * 0.006;
+          group.add(boxCenter([sz, sz, 0.016], i % 3 === 0 ? "cyan" : "ice", [sx, sy, -0.048], 0.005));
+        }
+        return group;
+      }
       // 4x3x0.3m panoramic chamfered viewport wall (v1-t016.10 / v2-t039.70).
       group.add(boxAt([4, 0.18, 0.3], "steelSlate", [2, 0, 0], 0.016, ["bottom"]));
       group.add(boxAt([4, 0.32, 0.3], "hull", [2, 2.68, 0], 0.02, ["top"]));
@@ -79,33 +125,30 @@ export function registerCommsRoomPieces(registry: PieceRegistry): void {
         const glass = new Mesh(chamferBox(3.16, 1.6, 0.026, 0.006), materials.M_glass);
         glass.position.set(2, 1.71, 0.01);
         group.add(glass);
+      } else if (mode === "mars") {
+        // High-detail procedural 3D spherical Mars orbital viewport on shared M_screen atlas (zero extra draw calls).
+        const marsPane = extraScreenMesh(3.2, 1.64, "mars-viewport");
+        marsPane.position.set(2, 1.71, -0.06);
+        group.add(marsPane);
+      } else if (mode === "marsSurface" || mode === "marsPolar") {
+        // Daytime Jezero Crater or North Polar Ice Cap surface exterior panorama on shared M_screen atlas.
+        const surfacePane = extraScreenMesh(3.2, 1.64, mode === "marsPolar" ? "mars-polar" : "mars-surface");
+        surfacePane.position.set(2, 1.71, -0.06);
+        group.add(surfacePane);
       } else {
         const sky = skyViewportMesh(3.2, 1.64);
         sky.position.set(2, 1.71, -0.08);
         group.add(sky);
 
         // Deterministic low-poly starfield clusters across both bow panes (avoiding center mullion x=2).
-        const rng = createRng(mode === "mars" ? 19 : 37);
+        const rng = createRng(37);
         for (let i = 0; i < 9; i++) {
           const paneSign = i % 2 === 0 ? -1 : 1;
           const sx = 2 + paneSign * (0.26 + rng() * 1.18);
           const sy = 1.04 + rng() * 1.34;
-          if (mode === "mars" && Math.hypot(sx - 2.82, sy - 1.74) < 0.68) continue;
           const starSize = 0.02 + (i % 3) * 0.007;
           const starCol: PaletteKey = i % 3 === 0 ? "cyan" : "ice";
           group.add(boxCenter([starSize, starSize, 0.012], starCol, [sx, sy, -0.062], 0.005));
-        }
-
-        if (mode === "mars") {
-          // 3D faceted geodesic Mars hemisphere with real directional shading + north polar ice cap.
-          const mars = new Mesh(coloredGeometry(geodesicHalf(0.56, 1), "oxide"), materials.M_palette);
-          mars.rotation.set(Math.PI / 2, 0, 0);
-          mars.scale.set(1, 0.12, 1);
-          mars.position.set(2.82, 1.74, -0.05);
-
-          const polar = extrudedMesh(polygonShape(0.2, 8), 0.028, 0.006, "ice", [2.74, 2.16, -0.02]);
-          polar.scale.set(1.22, 0.42, 1);
-          group.add(mars, polar);
         }
       }
       return group;
@@ -222,29 +265,40 @@ export function registerCommsRoomPieces(registry: PieceRegistry): void {
   registry.register<GiantScreenParams>("BR-04", {
     parse: parseGiantScreen,
     variants: {
-      communications: { screen: "communications" },
-      colonyMap: { screen: "colony-map" },
-      solarAlert: { screen: "solar-alert" },
+      communications: { screen: "communications", view: "default" },
+      colonyMap: { screen: "colony-map", view: "default" },
+      solarAlert: { screen: "solar-alert", view: "default" },
+      polarZones: { screen: "colony-map", view: "polar-zones" },
+      labAnalysis: { screen: "colony-map", view: "lab-analysis" },
+      microscopeScan: { screen: "colony-map", view: "microscope-scan" },
+      landingPad: { screen: "colony-map", view: "landing-pad" },
+      vitalsMonitor: { screen: "colony-map", view: "vitals-monitor" },
+      satelliteTelemetry: { screen: "colony-map", view: "satellite-telemetry" },
     },
     metadata: { category: "furniture", pivot: "base-center" },
-    build: ({ screen }) => {
+    build: ({ screen, view }) => {
       const group = new Group();
-      // Giant chamfered slate-and-cyan mural display (2.76 x 1.58m) with mounting brackets (v2-t053.50 / INVENTARIO BR-04).
-      for (const x of [-0.96, 0.96]) {
-        group.add(boxAt([0.22, 0.12, 0.16], "hull", [x, 0, 0], 0.014, ["bottom"]));
+      // Sleek widescreen dark-bezel mural display (3.64 x 1.56 m) matching v2-t042.60 (no heavy cyan hoop).
+      for (const x of [-1.24, 1.24]) {
+        group.add(boxAt([0.28, 0.12, 0.14], "hull", [x, 0, 0], 0.012, ["bottom"]));
       }
-      const outer = chamferRect(2.76, 1.54, 0.24);
-      group.add(extrudedMesh(outer, 0.1, 0.016, "deepSlate", [0, 0.85, 0]));
+      const outer = chamferRect(3.64, 1.56, 0.10);
+      group.add(extrudedMesh(outer, 0.085, 0.012, "deepSlate", [0, 0.86, 0]));
 
-      const cyanRim = chamferRect(2.6, 1.38, 0.2);
-      cyanRim.holes.push(chamferRect(2.48, 1.26, 0.16));
-      group.add(extrudedMesh(cyanRim, 0.055, 0.008, "cyan", [0, 0.85, 0.045]));
+      // Subtle architectural steelSlate clamping rails top, bottom & sides + minimal cyan corner indicators.
+      group.add(boxCenter([2.40, 0.075, 0.105], "steelSlate", [0, 1.63, 0.012], 0.012));
+      group.add(boxCenter([2.40, 0.065, 0.105], "steelSlate", [0, 0.09, 0.012], 0.012));
+      for (const sx of [-1.81, 1.81]) {
+        group.add(boxCenter([0.09, 0.96, 0.105], "steelSlate", [sx, 0.86, 0.012], 0.012));
+      }
+      for (const lx of [-1.42, 1.42]) {
+        group.add(boxCenter([0.16, 0.026, 0.028], "cyan", [lx, 1.635, 0.062], 0.005));
+      }
 
-      group.add(boxCenter([1.12, 0.09, 0.13], "white", [0, 1.62, 0.01], 0.014));
-      group.add(boxCenter([0.74, 0.04, 0.04], "cyan", [0, 1.62, 0.072], 0.006));
-
-      const ui = screenMesh(2.44, 1.22, screen);
-      ui.position.set(0, 0.85, 0.058);
+      const ui = view === "default"
+        ? screenMesh(3.40, 1.38, screen)
+        : extraScreenMesh(3.40, 1.38, view);
+      ui.position.set(0, 0.86, 0.049);
       group.add(ui);
 
       return alignBaseCenter(group);

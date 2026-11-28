@@ -1,0 +1,99 @@
+{
+  "id": "ap",
+  "name": "AP Crew Quarters (Own Cabin)",
+  "module": 2,
+  "size": [4, 4],
+  "clearHeight": 2.64,
+  "environment": "AMB-02",
+  "walls": {
+    "north": [
+      { "id": "ST-W03", "params": { "style": "marsSurface" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-D01", "params": { "opening": "standard", "state": "cyan" } }
+    ],
+    "south": [
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W02", "params": { "mode": "horizontal", "accent": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "alcove" } },
+      { "id": "ST-W01", "params": { "style": "banded" } }
+    ],
+    "west": [
+      { "id": "ST-W01", "params": { "style": "alcove" } },
+      { "id": "ST-W02", "params": { "mode": "horizontal", "accent": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "split" } },
+      { "id": "ST-W01", "params": { "style": "banded" } }
+    ],
+    "east": [
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W02", "params": { "mode": "horizontal", "accent": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "alcove" } },
+      { "id": "ST-W01", "params": { "style": "banded" } }
+    ]
+  },
+  "floor": {
+    "default": { "id": "ST-F01", "params": { "style": "seamless" } },
+    "overrides": [
+      { "cell": [0, 0], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [1, 1], "id": "ST-F01", "params": { "style": "accent" } },
+      { "cell": [1, 2], "id": "ST-F01", "params": { "style": "accent" } },
+      { "cell": [0, 2], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [0, 3], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [3, 1], "id": "ST-F01", "params": { "style": "border", "side": "east" } },
+      { "cell": [3, 2], "id": "ST-F01", "params": { "style": "border", "side": "east" } }
+    ]
+  },
+  "ceiling": {
+    "default": { "id": "ST-R01", "params": { "layout": "plain" } },
+    "overrides": [
+      { "cell": [0, 0], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [1, 1], "span": [2, 2], "id": "ST-R02", "params": { "tone": "warm" } },
+      { "cell": [3, 0], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [3, 1], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [3, 2], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [3, 3], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [0, 1], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 2], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 3], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } }
+    ]
+  },
+  "pieces": [
+    { "id": "AP-01", "position": [1.35, 0, 1.48], "rot": 0, "params": { "accent": "cyan" } },
+    { "id": "AP-08", "position": [2.42, 0.40, 0.72], "rot": -12, "params": { "canColor": "warning" } },
+
+    { "id": "AP-05", "position": [3.82, 0.34, 0.22], "rot": 0, "params": { "variant": "sunset" } },
+    { "id": "PR-02", "position": [5.15, 0, 0.72], "rot": 0, "params": { "style": "octagonal" } },
+    { "id": "PR-01", "position": [5.15, 0.42, 0.72], "rot": -20, "params": { "fullness": "lush", "seed": 11 } },
+
+    { "id": "AP-07", "position": [0.46, 0, 3.85], "rot": 90, "params": { "mode": "personal" } },
+    { "id": "AP-04", "position": [1.85, 0, 5.20], "rot": 58, "params": { "tone": "blue" } },
+
+    { "id": "AP-03", "position": [7.04, 0, 3.25], "rot": -90, "params": { "accent": "cyan" } },
+    { "id": "AP-08", "position": [7.12, 0.82, 2.68], "rot": -90, "params": { "canColor": "cyan" } },
+    { "id": "PR-02", "position": [7.18, 0, 1.55], "rot": 0, "params": { "style": "octagonal" } },
+    { "id": "PR-01", "position": [7.18, 0.42, 1.55], "rot": 35, "params": { "fullness": "standard", "seed": 23 } },
+    { "id": "AP-06", "position": [7.30, 0, 5.88], "rot": -90, "params": { "accent": "cyan" } }
+  ],
+  "lights": [
+    { "position": [1.4, 2.08, 1.4], "color": "#f4f7ff", "intensity": 1.48, "distance": 7.8, "decay": 1.45 },
+    { "position": [4.0, 2.22, 3.2], "color": "#f4f7ff", "intensity": 1.58, "distance": 9.8, "decay": 1.45 },
+    { "position": [6.4, 2.08, 3.6], "color": "#f4f7ff", "intensity": 1.42, "distance": 8.2, "decay": 1.45 },
+    { "position": [3.4, 2.05, 6.2], "color": "#f4f7ff", "intensity": 1.25, "distance": 8.4, "decay": 1.45 }
+  ],
+  "views": [
+    {
+      "id": "ap-main",
+      "label": "View 1 (Cozy Crew Cabin / Bed Niche, Porthole Window, Sunset Art, Study Desk & Personal Shelves)",
+      "position": [3.35, 1.44, 7.35],
+      "target": [4.25, 1.04, 1.75],
+      "fov": 58
+    },
+    {
+      "id": "ap-study",
+      "label": "View 2 (Study Desk, Overhead Shelf, Monitor & Plant Detail)",
+      "position": [3.10, 1.42, 5.20],
+      "target": [6.95, 1.08, 3.55],
+      "fov": 50
+    }
+  ]
+}
