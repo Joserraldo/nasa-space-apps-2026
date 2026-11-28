@@ -33,7 +33,7 @@ Son **arquetipos, no personas reales**: no tienen nombre a propósito. Cada rasg
 | Campo | Contenido |
 | --- | --- |
 | Quién es | 7 años, segundo grado (o equivalente), inglés, tableta familiar, en casa |
-| Cómo lee y aprende | Lee palabras sueltas y frases cortas, con esfuerzo [NNG-U]. Toma las instrucciones al pie de la letra [NNG-C]. Razona con lo que ve [PIA]. Cree que Marte es caliente por ser rojo (NO VERIFICADO: PDF de Explorify ilegible) |
+| Cómo lee y aprende | Lee palabras sueltas y frases cortas, con esfuerzo [NNG-U]. Toma las instrucciones al pie de la letra [NNG-C]. Razona con lo que ve [PIA]. Puede creer que Marte es caliente por ser rojo (Explorify, VERIFICADO en E3 §3) |
 | Cómo juega | Juegos de tocar y explorar; sesión corta (sin cifra de fuente). Le encanta que un personaje responda al tocarlo [NNG-U]. Lo frustra no saber qué tocar |
 | Cuerpo y sentidos | Toque simple bien; arrastre preciso difícil [NNG-F]. Necesita objetivos grandes, cerca de 2 cm [NNG-F] |
 | Motivación | Competencia: que algo salga bien pronto [SDT]. Relación: Iris como amiga [SDT] |

@@ -6,7 +6,8 @@
 - **Verificado con fuente abierta:** Opportunity, conjunción 2023, chiles de la Estación, MOXIE, agua 98 %, tormenta del 20 de mayo de 2024, 1,8 mSv/día, sol de 24 h 39 min, media de unos -63 °C.
 - **Correcciones encontradas:** -59 °C no está en las fuentes; 10 y 20 de mayo de 2024 son eventos distintos; la conjunción dura de 11 días a 2 semanas; la voz grabada depende del texto exacto.
 - **Sigue:** esperar el visto bueno de María Paula (y el de Santiago para E12). Después, la Parada 2: biblia, capítulo 1, intro y 5 misiones secundarias.
-- **Bloquea:** nada. **REQUIERE INTERVENCIÓN:** abrir en el navegador Hassler 2014 y Zeitlin 2013 (science.org bloqueó), el PDF de Explorify y el código del ICO; confirmar el estado de Artemis II.
+- **Bloquea:** nada. **REQUIERE INTERVENCIÓN:** que una persona abra Hassler 2014 y Zeitlin 2013 (science.org y PubMed piden verificación anti-bots) y el código del ICO.
+- **Referencias:** 18 copias en la carpeta local `nasa-space-apps-2026-referencias/`, fuera del repo; índice con `sha256` en `investigacion/FUENTES.md`.
 - **Skills:** instaladas `scrapling-official` y `modern-web-guidance`. Faltan las de `ENLACES.md` §5 que no son públicas.
 
 Tokens: verde.
