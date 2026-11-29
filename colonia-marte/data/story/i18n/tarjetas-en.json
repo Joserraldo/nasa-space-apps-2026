@@ -1,0 +1,9 @@
+{
+  "tarjetas.artemis.titulo": "A real ship measured the trip",
+  "tarjetas.artemis.texto": "From {desde} to {hasta}, the Artemis I spaceship flew around the Moon with no crew. Its detector, {instrumento}, read about {mediana} µGy/h on a quiet day. Right after launch it read {pico} µGy/h: about {veces} times more.",
+  "tarjetas.radiacion.titulo": "Ship or surface?",
+  "tarjetas.radiacion.texto": "Inside a ship on the way to Mars, a detector measured {crucero} ± {cruceroInc} mSv per day. On the surface of Mars it measured {superficie} ± {superficieInc} mSv per day. Arriving helps: the planet itself blocks part of the radiation.",
+  "tarjetas.luna.titulo": "Your storm, seen from the Moon",
+  "tarjetas.luna.texto": "A NASA spacecraft flying around the Moon (not on the ground) felt the same storm. Radiation went from {fondo} to {pico} µGy/h on {dia}: about {factor} times more than in the five days before.",
+  "tarjetas.luna.textoRevuelto": "A NASA spacecraft flying around the Moon (not on the ground) felt the same storm. Radiation reached {pico} µGy/h on {dia}. Other storms were already around, so the jump looks smaller than it was."
+}

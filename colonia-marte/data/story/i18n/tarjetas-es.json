@@ -1,0 +1,9 @@
+{
+  "tarjetas.artemis.titulo": "Una nave de verdad midió el viaje",
+  "tarjetas.artemis.texto": "Del {desde} al {hasta}, la nave Artemis I voló alrededor de la Luna sin tripulación. Su detector, {instrumento}, leía unos {mediana} µGy/h en un día tranquilo. Justo después del despegue leyó {pico} µGy/h: unas {veces} veces más.",
+  "tarjetas.radiacion.titulo": "¿Nave o superficie?",
+  "tarjetas.radiacion.texto": "Dentro de una nave rumbo a Marte, un detector midió {crucero} ± {cruceroInc} mSv por día. En la superficie de Marte midió {superficie} ± {superficieInc} mSv por día. Llegar ayuda: el propio planeta frena parte de la radiación.",
+  "tarjetas.luna.titulo": "Tu tormenta, vista desde la Luna",
+  "tarjetas.luna.texto": "Una nave de la NASA que da vueltas a la Luna (no en el suelo) sintió la misma tormenta. La radiación pasó de {fondo} a {pico} µGy/h el {dia}: unas {factor} veces más que en los cinco días anteriores.",
+  "tarjetas.luna.textoRevuelto": "Una nave de la NASA que da vueltas a la Luna (no en el suelo) sintió la misma tormenta. La radiación llegó a {pico} µGy/h el {dia}. Ya había otras tormentas cerca, así que el salto se ve menor de lo que fue."
+}
