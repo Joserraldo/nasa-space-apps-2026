@@ -14,6 +14,7 @@ import type { MisionHistoria } from "./historia";
 import { traducir, type Idioma, type Vars } from "./i18n";
 import { dosisMaximaTripulacion, esMisionCultivo, resumenPartida, tormentaEnCurso, type BaseAiLevel, type EfectoOpcion, type GameState, type Resource } from "./motor";
 import { SALAS, type SalaId } from "./salas";
+import { fichaDeTormenta, lineaDeAviso, tormentaDeCapitulo, type CapituloVariable } from "./variedad";
 
 /** Lo que el flujo del juego sabe y el motor no: capítulo, paso de la historia y sala. */
 export interface EstadoJuego {
@@ -131,6 +132,24 @@ export interface LineaGuion {
 }
 
 export const MAX_RESPUESTAS = 3;
+
+const AVISO_DE_TORMENTA: Record<string, CapituloVariable> = { "c1-aviso": "c1", "c2-aviso": "c2" };
+
+/**
+ * Avisos de Vera en C1 y C2: si la partida juega una tormenta distinta de la dorada (#476), la línea
+ * y la fuente (nombre y enlace) cuentan esa tormenta real. Con la dorada, la escena queda igual (línea grabada).
+ */
+export function avisoDeTormenta<E extends LineaGuion & { id: string; fuente?: string; urlFuente?: string }>(
+  escena: E, semilla: string | undefined, idioma: Idioma,
+): { escena: E; vars?: Vars } {
+  const capitulo = AVISO_DE_TORMENTA[escena.id];
+  if (!capitulo || !semilla) return { escena };
+  const aviso = lineaDeAviso(capitulo, semilla, idioma);
+  if (!aviso) return { escena };
+  const ficha = fichaDeTormenta(tormentaDeCapitulo(capitulo, semilla));
+  // La fuente también cuenta esa tormenta: su nombre real del dataset y su página en DONKI.
+  return { escena: { ...escena, linea: aviso.clave, ...(ficha && { fuente: ficha.tituloKey, urlFuente: ficha.url }) }, vars: aviso.vars };
+}
 
 function comparar(efectos: readonly EfectoOpcion[], idioma: Idioma, cifras: boolean): ReplyEffect[] {
   const t = (clave: string, vars?: Vars) => traducir(idioma, clave, vars);

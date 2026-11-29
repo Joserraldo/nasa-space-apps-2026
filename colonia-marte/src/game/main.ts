@@ -16,11 +16,12 @@ import { createMainMenu } from "../ui/organisms/main-menu";
 import { createPauseMenu } from "../ui/organisms/pause-menu";
 import { createSettingsMenu } from "../ui/organisms/settings-menu";
 import { loadStartupSettings, resetProgress, saveSettings, SETTINGS_KEY, type SettingsState } from "../ui/state/settings";
-import { estadoDialogo, estadoHud, estadoPausa, estadoTarjeta } from "./adaptador";
+import { avisoDeTormenta, estadoDialogo, estadoHud, estadoPausa, estadoTarjeta } from "./adaptador";
 import { muestraNumeros } from "./dificultad";
 import { crearEscenario3d } from "./escenario3d";
 import {
-  continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, responder, vistaDe, type Juego, type Plan,
+  conCosto, continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, partesDeCosto, responder, vistaDe,
+  type Juego, type Plan,
 } from "./flujo";
 import { borrar, cargar, guardar } from "./guardado";
 import { hablante } from "./hablantes";
@@ -49,6 +50,16 @@ function crear<K extends keyof HTMLElementTagNameMap>(tag: K, clase: string, tex
     nodo.dataset.voiceLine = texto;
   }
   return nodo;
+}
+
+/**
+ * #476: cada partida nueva juega otra tormenta real del catálogo curado. `?semilla=` la fija:
+ * `?semilla=jezero-2024-05-20` es la ruta dorada de la demo, con todas sus voces grabadas.
+ */
+function semillaDePartida(): string {
+  const fija = new URLSearchParams(location.search).get("semilla");
+  if (fija) return fija;
+  return `partida-${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(36)}`;
 }
 
 export function mountJuego(): void {
@@ -185,7 +196,7 @@ export function mountJuego(): void {
       onContinue: () => void salirDeMenu(portada.dialog, () => { juego = guardada; mostrar(); }),
       onNewGame: () => void salirDeMenu(portada.dialog, () => {
         borrar(almacen);
-        juego = nuevoJuego(ajustes);
+        juego = nuevoJuego(ajustes, semillaDePartida());
         verIntro();
       }),
       onSettings: () => ajustesMenu.open(),
@@ -286,7 +297,14 @@ export function mountJuego(): void {
       }
       mostrarLinea(cue.linea!, i === decision ? undefined : () => ver(siguienteLinea(secuencia, i)));
       if (i === decision) {
-        vista.showDecision(cue.toma.decision!.map(r => boton(t(r.texto), r.icono, () => elegir(r.id as Plan))));
+        vista.showDecision(cue.toma.decision!.map(r => {
+          // #473: cada plan dice lo que cuesta antes de elegirlo («Baja la energía · Sube el escudo»), sin números.
+          const conTexto = conCosto(t(r.texto), partesDeCosto(juego!, { tipo: "elegir-plan", opcion: r.id as Plan }, idiomaDe(ajustes)));
+          const b = createHudReply({ label: conTexto.label, glyph: r.icono, voiceLine: conTexto.voiceLine });
+          b.classList.add("juego__boton");
+          b.addEventListener("click", () => elegir(r.id as Plan));
+          return b;
+        }));
       }
     }
 
@@ -363,8 +381,8 @@ export function mountJuego(): void {
 
   function escena(paginaDialogo?: number, foco = false): void {
     const actual = juego!;
-    const datos = escenaActual(actual);
     const idioma = idiomaDe(ajustes);
+    const { escena: datos, vars: varsAviso } = avisoDeTormenta(escenaActual(actual), actual.semilla, idioma);
     const sala = SALAS[datos.sala];
     escenario.mostrar(sala.escenario, sala.ambiente);
     escenario.vista(sala.escenario);
@@ -429,7 +447,7 @@ export function mountJuego(): void {
 
     function hablar(initialPage = 0): void {
       if (dialogo) return;
-      const estadoDialogoActual = estadoDialogo(datos, idioma, undefined, muestraNumeros(ajustes));
+      const estadoDialogoActual = estadoDialogo(datos, idioma, varsAviso, muestraNumeros(ajustes));
       const leerBotones = actual.capitulo === 0 && ajustes.readAloud;
       const compactEffects = datos.id === "c1-modulo1" || datos.id === "c1-modulo2";
       let confirmando = false;
