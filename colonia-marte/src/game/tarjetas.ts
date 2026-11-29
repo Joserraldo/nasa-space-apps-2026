@@ -200,6 +200,7 @@ export function listaColeccion(coleccion: Coleccion): { vistas: TarjetaDato[]; t
 export function momentoDeEscena(escenaId: string): MomentoTarjeta | null {
   if (["c1-nia", "c1-iris", "c1-dilema"].includes(escenaId)) return "c1-refugio";
   if (escenaId === "c1-espera") return "c1-cierre";
+  // c2-nia ocurre en colonia-refugio (la tormenta). Aún no hay escena de después de la tormenta en colonia-enfermeria.
   if (escenaId === "c2-nia") return "c2-enfermeria";
   if (escenaId === "c3-despensa") return "c3-despensa";
   if (escenaId.startsWith("c3-invernadero-")) return "c3-invernadero";

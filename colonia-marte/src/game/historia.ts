@@ -2,12 +2,16 @@
 import c1 from "../../data/story/c1.json";
 import c2 from "../../data/story/c2.json";
 import c3 from "../../data/story/c3.json";
+import c4 from "../../data/story/c4.json";
+import c5 from "../../data/story/c5.json";
 import type { LineaGuion, RespuestaGuion } from "./adaptador";
 import { HABLANTES } from "./hablantes";
 import {
   costoDe as costoDeAccion, esAccionCultivo, esMisionCultivo, modulosColocados, MISION_CULTIVO, MISION_JEZERO, MISION_VIAJE_MARTE,
   type AccionCultivo, type Equipment, type GameState, type Mision, type MisionCultivo, type Resource,
 } from "./motor";
+import { esAccionPolvo, esMisionPolvo, MISION_POLVO, type AccionPolvo } from "./polvo-c4";
+import { esAccionSilencio, esMisionSilencio, MISION_SILENCIO, type AccionSilencio } from "./silencio-c5";
 import { SALAS, type SalaId } from "./salas";
 
 /** Qué hace el juego cuando el niño toca una respuesta. */
@@ -23,7 +27,11 @@ export type Hecho =
   | { tipo: "esperar-final" }
   /** Iris se equivocó y el niño la corrige. Si falla, vuelve a la escena `vuelve` sin costo ni castigo. */
   | { tipo: "corregir-iris"; correcta: boolean; vuelve?: string }
-  | { tipo: "cultivo"; accion: AccionCultivo };
+  | { tipo: "cultivo"; accion: AccionCultivo }
+  /** C4: una acción de la tormenta de polvo (polvo-c4.ts). */
+  | { tipo: "polvo"; accion: AccionPolvo }
+  /** C5: una acción del silencio con la Tierra (silencio-c5.ts). */
+  | { tipo: "silencio"; accion: AccionSilencio };
 
 export interface Respuesta extends RespuestaGuion { hace: Hecho; irA?: string }
 
@@ -36,7 +44,11 @@ export interface Escena extends LineaGuion {
   /** El tiempo avanza hasta la tormenta antes de mostrarla. */
   antes?: "tormenta";
   /** «sin-corregir»: solo si aún no corrigió a Iris en C1; el resto lo explica el flujo. */
-  si?: "sin-plan" | "sin-corregir" | "con-reciclador" | "sin-reciclador" | "sin-invernadero" | "reactivar-invernadero" | "iris-reparada" | "iris-estable";
+  si?: "sin-plan" | "sin-corregir" | "con-reciclador" | "sin-reciclador" | "sin-invernadero" | "reactivar-invernadero" | "iris-reparada" | "iris-estable"
+    /** C4: qué decidió en el paso 2 (cuántos estantes de cultivo dejó encendidos). */
+    | "un-estante" | "ambos-estantes"
+    /** C5: la antena de C2 (módulo instalado o no) y el destino polar que sale de la semilla. */
+    | "con-antena" | "sin-antena" | "destino-louth" | "destino-escorial" | "destino-chasma";
   /** Fuente del dato real que menciona la línea; se muestra como «dato real, no en vivo». */
   fuente?: string;
   urlFuente?: string;
@@ -46,7 +58,7 @@ export type MisionHistoria = Mision | MisionCultivo;
 export interface Capitulo { capitulo: number; mision: MisionHistoria; escenas: Escena[] }
 
 const MISIONES: Record<string, MisionHistoria> = {
-  [MISION_VIAJE_MARTE.id]: MISION_VIAJE_MARTE, [MISION_JEZERO.id]: MISION_JEZERO, [MISION_CULTIVO.id]: MISION_CULTIVO,
+  [MISION_VIAJE_MARTE.id]: MISION_VIAJE_MARTE, [MISION_JEZERO.id]: MISION_JEZERO, [MISION_CULTIVO.id]: MISION_CULTIVO, "jezero-polvo": MISION_POLVO, "jezero-silencio": MISION_SILENCIO,
 };
 
 function falla(donde: string, motivo: string): never {
@@ -55,6 +67,14 @@ function falla(donde: string, motivo: string): never {
 
 function comprobarHecho(hace: Hecho, mision: MisionHistoria, donde: string, idsDelCapitulo: ReadonlySet<string>): void {
   if (esMisionCultivo(mision)) {
+    if (esMisionSilencio(mision)) {
+      if (hace.tipo !== "seguir" && !(hace.tipo === "silencio" && esAccionSilencio(hace.accion))) falla(donde, "acción de silencio desconocida");
+      return;
+    }
+    if (esMisionPolvo(mision)) {
+      if (hace.tipo !== "seguir" && !(hace.tipo === "polvo" && esAccionPolvo(hace.accion))) falla(donde, "acción de polvo desconocida");
+      return;
+    }
     if (hace.tipo !== "seguir" && !(hace.tipo === "cultivo" && esAccionCultivo(hace.accion))) falla(donde, "acción de cultivo desconocida");
     return;
   }
@@ -106,7 +126,7 @@ export function validarCapitulo(entrada: { capitulo: number; mision: string; esc
   return { capitulo: entrada.capitulo, mision, escenas };
 }
 
-export const CAPITULOS: readonly Capitulo[] = [validarCapitulo(c1), validarCapitulo(c2), validarCapitulo(c3)];
+export const CAPITULOS: readonly Capitulo[] = [validarCapitulo(c1), validarCapitulo(c2), validarCapitulo(c3), validarCapitulo(c4), validarCapitulo(c5)];
 
 /** Los medidores, en el orden en que se nombran. */
 const RECURSOS: readonly Resource[] = ["energia", "soporte_vital", "blindaje"];
@@ -167,6 +187,8 @@ export function costoDe(hace: Hecho, mision: Mision, estado?: GameState, plan?: 
     case "esperar-final":
     case "corregir-iris":
     case "cultivo":
+    case "polvo":
+    case "silencio":
       return null;
   }
   if (!neto) return null;

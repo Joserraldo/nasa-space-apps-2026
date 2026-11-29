@@ -34,6 +34,10 @@ export const SALAS = {
   "colonia-enfermeria": { nombre: "juego.sala.enfermeria", area: "juego.area.jezero", glyph: "objective", rumbo: 0, objeto: "juego.objeto.escanerMedico", escenario: "nw-07", ambiente: "AMB-02" },
   "nave-satelite": { nombre: "juego.sala.satelite", area: "juego.area.nave", glyph: "map", rumbo: 0, objeto: "juego.objeto.satelite", escenario: "nw-18", ambiente: "AMB-02" },
   "colonia-camarote": { nombre: "juego.sala.camarote", area: "juego.area.jezero", glyph: "canteen", rumbo: 0, objeto: "juego.objeto.escritorio", escenario: "ap", ambiente: "AMB-02" },
+  "colonia-servidores": { nombre: "juego.sala.servidores", area: "juego.area.jezero", glyph: "iris", rumbo: 0, objeto: "juego.objeto.servidores", escenario: "nw-01", ambiente: "AMB-02" },
+  "colonia-esclusa": { nombre: "juego.sala.esclusa", area: "juego.area.jezero", glyph: "objective", rumbo: 0, objeto: "juego.objeto.esclusa", escenario: "nw-05", ambiente: "AMB-02" },
+  "colonia-energia": { nombre: "juego.sala.energia", area: "juego.area.jezero", glyph: "objective", rumbo: 0, objeto: "juego.objeto.energia", escenario: "nw-09", ambiente: "AMB-02" },
+  "colonia-comunicaciones": { nombre: "juego.sala.comunicaciones", area: "juego.area.jezero", glyph: "map", rumbo: 0, objeto: "juego.objeto.antena", escenario: "nw-13", ambiente: "AMB-02" },
 } as const satisfies Record<string, Sala>;
 
 export type SalaId = keyof typeof SALAS;
