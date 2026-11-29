@@ -12,6 +12,11 @@ construidos y probados, pero el juego casi no los usa.
 La tarea es **transformar el dataset en jugabilidad**: que cada dato real
 cambie algo que el niño ve, decide o siente.
 
+Jose es también **dueño de la coherencia**: que historia, mecánicas, agentes,
+salas, misiones y lo que muestra la UI v2 cuenten una sola historia con
+sentido. La primera entrega es un mapa de coherencia por capítulo
+(`PROMPT-JOSE.md`, paso 3).
+
 ## 2. Lo que existe y el juego no usa
 
 Revisado sobre `feat/colonia-base-actual`. El juego (`colonia-marte/`) solo

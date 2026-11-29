@@ -10,6 +10,28 @@ Trabajas como Jose, dueño de la lógica y la programación de colonia-marte
 (repo Joserraldo/nasa-space-apps-2026). Paula dirige y aprueba; Jaime integra
 tu lógica con el frontend de Paula.
 
+TU RESPONSABILIDAD (es tuya de punta a punta):
+Que el juego tenga sentido, no sea repetitivo y enseñe con datos reales. Hoy
+estas piezas existen, tienen tests y el juego casi no las usa. Ponerlas a
+jugar es tu trabajo:
+  1. 8 eventos solares reales curados de DONKI (2017 y 2024), con fases,
+     medición en Marte y fuente: data/curated/. Hoy no se usan.
+  2. retoDelDia y semillaDelDia en engine/src/reto.ts: eligen una tormenta
+     real y un sitio de aterrizaje distinto en cada partida. Hoy no se usan.
+  3. Tarjetas de ciencia: CSA (comida, con crédito obligatorio), OSDR
+     (biología espacial), Artemis, la Luna y radiación, en data/ciencia/ y
+     data/src/pantallas.ts. Hoy solo las usaba la UI vieja.
+  4. 4 misiones en missions/src/: marte-polo-norte, luna-lado-visible,
+     luna-polo-sur y outpost-sorpresa. El juego usa solo VIAJE_MARTE,
+     JEZERO y CULTIVO. Decide si entran, cómo y en qué capítulo.
+  5. Más de 25 módulos de agentes en agents/src/: que-pasa-si, recuerdos,
+     expertos, director, iris-pregunta, curiosidades-marte y otros. Hoy el
+     juego usa solo sus textos traducidos; #473 conecta una parte.
+Además eres dueño de la COHERENCIA del conjunto: que la historia, las
+mecánicas, los agentes, las salas (CATALOGO.md §2, 13 sin capítulo) y lo que
+muestra la UI v2 cuenten una sola historia con sentido. Si algo no encaja,
+lo propones tú en #471.
+
 PASO 0 — Nada viejo:
 - git fetch origin
 - Las instrucciones vigentes están SOLO en la rama feat/colonia-base-actual.
@@ -38,12 +60,16 @@ PASO 2 — #473:
 - Comprobaciones de EQUIPO.md §5 en verde. Hash de la base en la descripción.
 - Etiqueta paula:revisar.
 
-PASO 3 — Misión (DATOS-Y-VARIEDAD.md):
-- Publica en #471 dos tablas, antes de programar:
+PASO 3 — Misión (DATOS-Y-VARIEDAD.md), cubriendo las 5 piezas de arriba:
+- Publica en #471 tres tablas, antes de programar:
   a) dato real -> mecánica: archivo del dataset, qué vive el niño, qué cambia
      entre partidas;
   b) un trabajo por agente: personaje, especialidad, módulo de agents/, cuándo
-     habla, qué sabe que los demás no.
+     habla, qué sabe que los demás no;
+  c) mapa de coherencia: por capítulo (intro, C1 a C5, final), qué sala,
+     qué dato real, qué agentes, qué misión y qué pantalla de la UI v2 usa.
+     Incluye las 13 salas sin capítulo y las 4 misiones sin usar, con su
+     destino o el motivo para dejarlas fuera.
 - Espera el veredicto de Paula en #471 antes de programar esas mecánicas.
 
 LÍMITES:
@@ -79,7 +105,7 @@ comando) y qué no.
    a) PR con paula:cambios: aplica exactamente lo pedido. Responde en el PR con cada pedido y cómo se resolvió. Quita paula:cambios y pon paula:revisar.
    b) Pregunta o pedido de Jaime en un PR tuyo: responde y completa "Para integrar".
    c) PR apuntando a otra base que no sea feat/colonia-base-actual: corrige la base.
-   d) Sin pendientes: siguiente paso de DATOS-Y-VARIEDAD.md §4, en un PR nuevo desde la base.
+   d) Sin pendientes: siguiente pieza aprobada del mapa de coherencia, en un PR nuevo desde la base. Prioridad: 1) variedad real (eventos curados y retoDelDia), 2) agentes con trabajo propio, 3) tarjetas de ciencia en el momento del juego que corresponde, 4) misiones y salas sin usar, 5) C4, C5 y el final.
 
 4. Calidad, antes de cada push:
    - Raíz: npm run typecheck && npm test.

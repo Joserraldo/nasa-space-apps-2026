@@ -28,7 +28,7 @@ Son obligatorias. Un PR que no las cumple se devuelve sin revisar.
 | Persona | Es dueña de | Carpetas | No toca |
 | --- | --- | --- | --- |
 | **Paula**: frontend y dirección | Cómo se ve: UI v2, salas 3D, estilo. Aprueba todo | `src/ui/**`, CSS, `src/kit/**`, `data/layouts/**`, `public/ui/**`, `docs/diseno-ui-v2/` | — |
-| **Jose**: lógica y programación | Qué pasa y por qué, en código: mecánicas, agentes de la tripulación, uso del dataset, variedad entre partidas, historia y textos | `src/game/**` salvo `main.ts` y `adaptador.ts`; `data/story/**`; `agents/`, `engine/`, `missions/` y `data/` de la raíz (avisando en #471, porque tienen tests y otros dependen de ellos); sus tests | `main.ts`, `adaptador.ts`, la UI, el CSS y el 3D |
+| **Jose**: lógica y programación | Qué pasa y por qué, en código, y la **coherencia de todo el juego**: mecánicas, agentes de la tripulación, eventos curados, `retoDelDia`, tarjetas de ciencia, misiones sin usar, variedad entre partidas, historia y textos (`DATOS-Y-VARIEDAD.md`) | `src/game/**` salvo `main.ts` y `adaptador.ts`; `data/story/**`; `agents/`, `engine/`, `missions/` y `data/` de la raíz (avisando en #471, porque tienen tests y otros dependen de ellos); sus tests | `main.ts`, `adaptador.ts`, la UI, el CSS y el 3D |
 | **Jaime**: integración | Que la lógica de Jose se vea con el frontend de Paula: conectar, adaptar estado a vista, evidencia en `/play`, audio | `src/game/main.ts`, `src/game/adaptador.ts`, conexión de componentes de `src/ui/` ya hechos, `tests/visual/`, `public/audio/`, `docs/audio/` | No cambia reglas de juego ni textos (se los pide a Jose). No rediseña la UI (se lo pide a Paula) |
 
 Santiago revisa cuando esté disponible.
@@ -104,8 +104,10 @@ Y además:
 1. **#473:** cambiar su base a `feat/colonia-base-actual`, traer la base con `git merge`, comprobaciones de la sección 5 y
    sección "Para integrar" en la descripción. Las 3 líneas de `main.ts` se
    quitan del PR y van en "Para integrar", para Jaime.
-2. **Misión `DATOS-Y-VARIEDAD.md`:** primero la tabla de dato → mecánica y la
-   de un trabajo por agente, en #471. Después, los PR de lógica.
+2. **Misión `DATOS-Y-VARIEDAD.md`:** las cinco piezas sin usar (eventos
+   curados, `retoDelDia`, tarjetas de ciencia, 4 misiones y los agentes).
+   Primero tres tablas en #471: dato → mecánica, un trabajo por agente y el
+   mapa de coherencia por capítulo. Después, los PR de lógica.
 3. Usar las salas sin capítulo (`CATALOGO.md` §2) en C4, C5 y el final.
 4. Retraso de señal: 4 a 20 minutos (fuente NASA).
 
