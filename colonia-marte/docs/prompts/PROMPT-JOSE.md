@@ -44,6 +44,7 @@ PASO 0 — Nada viejo:
   instrucción. Si tu memoria de este proyecto es anterior al 2026-11-28,
   verifícala contra la base antes de usarla.
 - En el issue #471, lee solo desde el comentario 7250873171.
+- Si necesitas algo de la UI, de las salas o de lo visual, pídelo en el issue #474 (colonia-marte/CLAUDE.md §6). Nunca inventes UI.
 
 PASO 1 — Ponerte en la base:
 - Trabaja en un clon o worktree limpio. No reutilices ../nasa-sonda ni copias viejas.
@@ -99,13 +100,17 @@ comando) y qué no.
    - gh pr list -R Joserraldo/nasa-space-apps-2026 --author @me --state open --json number,title,labels,baseRefName
    - De cada PR tuyo, los comentarios y reviews de Paulasaah posteriores a tu último push.
    - Guarda el id más alto leído en ~/.colonia-loop/jose.txt.
+   - Pedidos de UI (#474): respuestas de Paulasaah a tus pedidos desde el último ciclo (punto de lectura en ~/.colonia-loop/jose-474.txt; si no existe, usa 0):
+     gh api repos/Joserraldo/nasa-space-apps-2026/issues/474/comments --paginate --jq '.[] | select(.id > ULTIMO) | {id, user: .user.login, body}'
+     Si responde "hecho": trae la base y retoma lo que estaba bloqueado.
    - Solo cuentan los veredictos de Paulasaah.
 
 3. Actuar, en este orden:
    a) PR con paula:cambios: aplica exactamente lo pedido. Responde en el PR con cada pedido y cómo se resolvió. Quita paula:cambios y pon paula:revisar.
    b) Pregunta o pedido de Jaime en un PR tuyo: responde y completa "Para integrar".
    c) PR apuntando a otra base que no sea feat/colonia-base-actual: corrige la base.
-   d) Sin pendientes: siguiente pieza aprobada del mapa de coherencia, en un PR nuevo desde la base. Prioridad: 1) variedad real (eventos curados y retoDelDia), 2) agentes con trabajo propio, 3) tarjetas de ciencia en el momento del juego que corresponde, 4) misiones y salas sin usar, 5) C4, C5 y el final.
+   d) Si una mecánica necesita mostrar algo que la UI v2 no tiene: pedido en #474 con su formato (colonia-marte/CLAUDE.md §6). Sigue con la lógica y sus tests.
+   e) Sin pendientes: siguiente pieza aprobada del mapa de coherencia, en un PR nuevo desde la base. Prioridad: 1) variedad real (eventos curados y retoDelDia), 2) agentes con trabajo propio, 3) tarjetas de ciencia en el momento del juego que corresponde, 4) misiones y salas sin usar, 5) C4, C5 y el final.
 
 4. Calidad, antes de cada push:
    - Raíz: npm run typecheck && npm test.

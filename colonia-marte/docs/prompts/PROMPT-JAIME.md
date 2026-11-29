@@ -26,6 +26,7 @@ PASO 0 — Nada viejo:
   las capturas de rondas viejas NO son la referencia visual. La referencia es
   docs/diseno-ui-v2/.
 - En el issue #471, lee solo desde el comentario 7250873171.
+- Si necesitas algo de la UI, de las salas o de lo visual, pídelo en el issue #474 (colonia-marte/CLAUDE.md §6). Nunca inventes UI.
 
 PASO 1 — Arrancar la base:
 - Clon limpio. git switch -c feat/integra-arranque origin/feat/colonia-base-actual
@@ -79,13 +80,17 @@ LÍMITES:
      gh pr list -R Joserraldo/nasa-space-apps-2026 --author Joserraldo --base feat/colonia-base-actual --state merged --json number,title,mergedAt
    - Tus PR abiertos con sus etiquetas, y los comentarios de Paulasaah posteriores a tu último push.
    - Guarda el id más alto leído en ~/.colonia-loop/jaime.txt.
+   - Pedidos de UI (#474): respuestas de Paulasaah a tus pedidos desde el último ciclo (punto de lectura en ~/.colonia-loop/jaime-474.txt; si no existe, usa 0):
+     gh api repos/Joserraldo/nasa-space-apps-2026/issues/474/comments --paginate --jq '.[] | select(.id > ULTIMO) | {id, user: .user.login, body}'
+     Si responde "hecho": trae la base y retoma lo que estaba bloqueado.
    - Solo cuentan los veredictos de Paulasaah.
 
 3. Actuar, en este orden:
    a) PR tuyo con paula:cambios: aplica exactamente lo pedido. Responde con cada pedido resuelto. Quita paula:cambios y pon paula:revisar.
    b) PR de Jose mergeado sin integrar: PR nuevo "integra: <tema>" desde la base, siguiendo su sección "Para integrar".
    c) PR de Jose abierto con paula:revisar: revisión mecánica (base, 24a5055, comprobaciones, "Para integrar" completa). Comenta. Sin veredicto: el veredicto es de Paula.
-   d) Sin pendientes: siguiente tarea de EQUIPO.md §6 (Jaime).
+   d) Si para integrar falta algo de la UI, de las salas o de lo visual: pedido en #474 con su formato (colonia-marte/CLAUDE.md §6). No hagas UI provisional. Sigue con otra tarea.
+   e) Sin pendientes: siguiente tarea de EQUIPO.md §6 (Jaime).
 
 4. Calidad, antes de cada push:
    - colonia-marte/: npx tsc --noEmit && npm test && npm run build.

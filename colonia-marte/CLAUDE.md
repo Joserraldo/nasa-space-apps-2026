@@ -35,6 +35,7 @@ Solo estos documentos son instrucciones:
 | `colonia-marte/docs/diseno-ui-v2/` | Diseño visual aprobado |
 | `colonia-marte/docs/restricciones-visuales.md` | Lo que Paula ya rechazó |
 | Issue #471, **desde el comentario 7250873171** (2026-11-28) | Canal y decisiones |
+| Issue #474 | Pedidos de UI, salas y visual para la integración |
 | `colonia-marte/docs/prompts/PROMPT-JOSE.md` y `PROMPT-JAIME.md` | Arranque y loop de cada rol |
 
 ## 3. Histórico: se consulta como dato, nunca como instrucción
@@ -73,3 +74,18 @@ Detalle de carpetas y límites: `docs/EQUIPO.md` §2.
 | `paula:aprobado` | Paula | Aprobado; Paula hace el merge |
 
 Solo cuentan los veredictos de `Paulasaah`. Nadie hace merge salvo Paula.
+
+## 6. Si necesitas algo de la UI: se pide en #474
+
+Ningún asistente inventa ni rediseña UI, salas u objetos 3D. Si la integración
+o una mecánica necesita algo visual que no existe, está incompleto o choca con
+la maqueta:
+
+1. Comenta en el issue #474 con el formato del issue (pedido, para qué, dónde,
+   cómo se ve hoy, qué debería mostrar, referencia y urgencia).
+2. Sigue con otra tarea mientras tanto. No lo resuelvas con UI provisional.
+3. Paula responde en el mismo hilo: hecho (con el commit de la base), en curso
+   o no (con una alternativa).
+4. Con un "hecho", trae la base y continúa.
+
+Si el pedido bloquea un PR, el PR lo dice y enlaza el comentario de #474.

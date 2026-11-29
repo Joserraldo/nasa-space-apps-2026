@@ -1,6 +1,6 @@
 # Equipo: reglas, roles y flujo de trabajo
 
-Actualizado: 2026-11-28. Canal de coordinación: issue #471.
+Actualizado: 2026-11-28. Canal de coordinación: issue #471. Pedidos de UI: issue #474.
 Reglas vigentes y fuente de verdad: `colonia-marte/CLAUDE.md`.
 Qué existe para construir el juego: `CATALOGO.md`.
 Misión de lógica de Jose: `DATOS-Y-VARIEDAD.md`.
@@ -64,7 +64,9 @@ Si a Jaime le falta algo, lo pide en el PR de Jose y no adivina.
 - Jose puede adelantar varios PR de lógica mientras Jaime integra otros.
 - Paula también sube a la base sus avances de UI con commits `wip(base): ...`.
 - Si Jaime encuentra un fallo de lógica, comenta en el PR de Jose con captura.
-  Si encuentra que la UI no tiene la pieza que hace falta, comenta en #471 para Paula.
+- **Cualquier pedido de UI, salas o visual va al issue #474**, con su formato.
+  Lo puede hacer Jaime o Jose. Nadie inventa UI provisional: se pide y se sigue
+  con otra tarea hasta que Paula responda.
 - Una propuesta que cambia una decisión anterior lo dice y cita su fuente.
 
 ## 5. Comprobaciones por rol
