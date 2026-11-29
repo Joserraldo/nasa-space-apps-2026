@@ -1,13 +1,12 @@
 # Estado: modo historia
 
-**Actualizado:** 2026-11-28 · José · Rama `feat/historia-investigacion` · PR hacia `docs/modo-historia-investigacion`.
+**Actualizado:** 2026-11-28 · José · Parada 2. Docs en `feat/historia-investigacion` (PR #472); código en `feat/historia-mecanicas` (PR hacia `feat/ui-conectar-colonia`).
 
-- **Hecho (Parada 1):** plan (`investigacion/plan.md`), E1 hallazgos, E3 aprendizaje de 7 a 10, E4 perfiles (6 niños y 2 adultos) y recorridos con 15 cambios propuestos (RC-1 a RC-15), E12 v0 reglas de integración.
-- **Verificado con fuente abierta:** Opportunity, conjunción 2023, chiles de la Estación, MOXIE, agua 98 %, tormenta del 20 de mayo de 2024, 1,8 mSv/día, sol de 24 h 39 min, media de unos -63 °C.
-- **Correcciones encontradas:** -59 °C no está en las fuentes; 10 y 20 de mayo de 2024 son eventos distintos; la conjunción dura de 11 días a 2 semanas; la voz grabada depende del texto exacto.
-- **Sigue:** esperar el visto bueno de María Paula (y el de Santiago para E12). Después, la Parada 2: biblia, capítulo 1, intro y 5 misiones secundarias.
-- **Bloquea:** nada. **REQUIERE INTERVENCIÓN:** que una persona abra Hassler 2014 y Zeitlin 2013 (science.org y PubMed piden verificación anti-bots) y el código del ICO.
-- **Referencias:** 18 copias en la carpeta local `nasa-space-apps-2026-referencias/`, fuera del repo; índice con `sha256` en `investigacion/FUENTES.md`.
-- **Skills:** instaladas `scrapling-official` y `modern-web-guidance`. Faltan las de `ENLACES.md` §5 que no son públicas.
+- **Hecho (Parada 2):** informes `investigacion/agentes/A.md` a `D.md`; `historia/MECANICAS.md` de C1 (construir el refugio) y C2 (escanear y marcar el sitio); `historia/TRIPULACION.md`; `historia/VOCES-PENDIENTES.md`; capturas en `historia/capturas/`.
+- **Código:** pieza 1 (costo visible, lógica y tests), pieza 2 (Iris se equivoca en C1), pieza 3 (espera de la Tierra en C2) y `tripulacion.ts` (agents conectado como punto único, sin red). `npm test` 312/312 y `npm run build` en verde.
+- **Hallazgo de datos:** NASA da de 4 a 20 minutos de retraso de señal, no de 3 a 22. El refugio de Orion con bolsas es un plan de 2016, no algo ya usado.
+- **Bloquea:** el cableado en `src/game/main.ts` (fuera de la lista permitida) para que la pieza 1 y la tripulación se vean en /play. Diff listo en `TRIPULACION.md` y en el PR; lo decide Santiago o María Paula.
+- **Sigue (con visto bueno):** piezas 4 y 5, §5 quater puntos 2 a 5 en pantalla, segunda ola de agentes (E a I), `RITMO.md`, `CONSECUENCIAS.md` y prototipos de §5 bis.
+- **REQUIERE INTERVENCIÓN:** grabar las 13 voces nuevas; medir tiempos con niños; abrir el PDF de NASA del «22 minutos»; Hassler 2014 y Zeitlin 2013.
 
 Tokens: verde.
