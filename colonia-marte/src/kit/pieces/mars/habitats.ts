@@ -12,8 +12,9 @@ import {
   parseChoice, parseRecord, weldedColoredGeometry, type PaletteKey,
 } from "../station/helpers";
 import {
-  cyanEquipPod, exteriorWhiteGeometry, stickerPlacard, twinPostRedValve,
-  ventGrilleGroup, whiteBoxAt, whiteExtruded,
+  cyanEquipPod, exteriorWhiteGeometry, MISSION_DARK_NAVY_RGB, MISSION_NAVY_RGB,
+  MISSION_STEEL_RGB, stickerPlacard, tintedBoxAt, tintedExtruded, TITANIUM_GRAY_RGB,
+  twinPostRedValve, ventGrilleGroup, whiteBoxAt, whiteExtruded,
 } from "./mars-helpers";
 
 interface PolyFace { normal: Vector3; center: Vector3; ring: Vector3[] }
@@ -155,17 +156,20 @@ export function registerMarsHabitats(registry: PieceRegistry): void {
     metadata: { category: "capsule", pivot: "base-center" },
     build: ({ mode, unit }) => {
       const group = new Group();
-      const base = extrudedMesh(polygonShape(2.48, 8), 0.36, 0.035, "darkGray", [0, 0.18, 0]);
+      const base = tintedExtruded(polygonShape(2.48, 8), 0.36, 0.035, MISSION_DARK_NAVY_RGB, "mb01Base", [0, 0.18, 0]);
       base.rotation.x = -Math.PI / 2;
-      const collar = whiteExtruded(polygonRing(2.58, 2.04, 8), 0.26, 0.025, [0, 0.44, 0]);
+      const collar = tintedExtruded(polygonRing(2.58, 2.04, 8), 0.26, 0.025, TITANIUM_GRAY_RGB, "mb01Collar", [0, 0.44, 0]);
       collar.rotation.x = -Math.PI / 2;
-      const lowerSkirt = extrudedMesh(polygonRing(2.12, 1.78, 10), 0.78, 0.03, "darkGray", [0, 0.78, 0]);
+      const lowerSkirt = tintedExtruded(polygonRing(2.12, 1.78, 10), 0.78, 0.03, MISSION_NAVY_RGB, "mb01Skirt", [0, 0.78, 0]);
       lowerSkirt.rotation.x = -Math.PI / 2;
-      // Interior white/blue deck visible through the M_glass hexagonal dome panes
+      // Interior deck visible through the Fresnel cobalt-mist M_glass geodesic panes
       const innerDeck = whiteExtruded(polygonShape(1.92, 10), 0.16, 0.02, [0, 1.08, 0]);
       innerDeck.rotation.x = -Math.PI / 2;
-      const innerWell = extrudedMesh(
-        polygonRing(1.36, 0.72, 8), 0.24, 0.02, mode === "standard" ? "blue" : "teal", [0, 1.24, 0],
+      const innerWell = tintedExtruded(
+        polygonRing(1.36, 0.72, 8), 0.24, 0.02,
+        mode === "standard" ? MISSION_STEEL_RGB : TITANIUM_GRAY_RGB,
+        `mb01Well_${mode}`,
+        [0, 1.24, 0],
       );
       innerWell.rotation.x = -Math.PI / 2;
       const innerCore = whiteExtruded(polygonShape(0.58, 8), 0.72, 0.025, [0, 1.52, 0]);
@@ -179,7 +183,7 @@ export function registerMarsHabitats(registry: PieceRegistry): void {
 
       // Rear docking collar (-Z) + crisp aerospace unit placard
       group.add(whiteBoxAt([1.74, 1.68, 0.56], [0, 0.32, -2.35], 0.04, ["bottom"]));
-      group.add(boxAt([1.48, 1.46, 0.24], "darkGray", [0, 0.42, -2.62], 0.03));
+      group.add(tintedBoxAt([1.48, 1.46, 0.24], MISSION_DARK_NAVY_RGB, "mb01Dock", [0, 0.42, -2.62], 0.03));
 
       const decal = stickerPlacard(0.72, 0.43, `hab-${unit}`, "black");
       decal.position.set(0.86, 0.72, 1.98);
@@ -199,15 +203,15 @@ export function registerMarsHabitats(registry: PieceRegistry): void {
     build: ({ style }) => {
       const group = new Group();
       const accent: PaletteKey = "cyan";
-      const plinth = extrudedMesh(polygonShape(3.78, 8), 0.38, 0.035, "black", [0, 0.19, 0]);
+      const plinth = tintedExtruded(polygonShape(3.78, 8), 0.38, 0.035, MISSION_DARK_NAVY_RGB, "mb02Plinth", [0, 0.19, 0]);
       plinth.rotation.x = -Math.PI / 2;
       const bodyLow = whiteExtruded(polygonShape(3.52, 8), 1.68, 0.05, [0, 1.20, 0]);
       bodyLow.rotation.x = -Math.PI / 2;
       const bodyHigh = whiteExtruded(polygonShape(3.18, 8), 0.94, 0.05, [0, 2.40, 0]);
       bodyHigh.rotation.x = -Math.PI / 2;
-      const roofRim = extrudedMesh(polygonRing(3.08, 2.44, 8), 0.28, 0.03, "gray", [0, 2.94, 0]);
+      const roofRim = tintedExtruded(polygonRing(3.08, 2.44, 8), 0.28, 0.03, MISSION_STEEL_RGB, "mb02RoofRim", [0, 2.94, 0]);
       roofRim.rotation.x = -Math.PI / 2;
-      const roofCap = extrudedMesh(polygonShape(2.48, 8), 0.22, 0.025, "darkGray", [0, 2.96, 0]);
+      const roofCap = tintedExtruded(polygonShape(2.48, 8), 0.22, 0.025, MISSION_NAVY_RGB, "mb02RoofCap", [0, 2.96, 0]);
       roofCap.rotation.x = -Math.PI / 2;
       group.add(plinth, bodyLow, bodyHigh, roofRim, roofCap);
 
@@ -222,11 +226,11 @@ export function registerMarsHabitats(registry: PieceRegistry): void {
         const isDocked = dockedSides.has(side);
         const spoke = new Group();
         spoke.add(whiteBoxAt([1.86, 1.94, 0.42], [0, 0.22, 3.24], 0.035, ["bottom"]));
-        spoke.add(boxAt([1.48, 1.56, 0.24], "darkGray", [0, 0.34, 3.40], 0.025));
+        spoke.add(tintedBoxAt([1.48, 1.56, 0.24], MISSION_NAVY_RGB, "mb02SpokeFrame", [0, 0.34, 3.40], 0.025));
         spoke.add(boxAt([0.92, 0.055, 0.055], accent, [0, 2.02, 3.38], 0.01));
 
         // Manifold block seated on spoke ledge; 4 pipes emerge vertically from its top face (zero front/bottom overlap)
-        spoke.add(boxAt([1.16, 0.16, 0.22], "black", [0, 2.15, 3.16], 0.015));
+        spoke.add(tintedBoxAt([1.16, 0.16, 0.22], MISSION_DARK_NAVY_RGB, "mb02Manifold", [0, 2.15, 3.16], 0.015));
         for (const rx of [-0.42, -0.14, 0.14, 0.42]) {
           const rib = new Mesh(
             weldedColoredGeometry(
@@ -279,14 +283,14 @@ export function registerMarsHabitats(registry: PieceRegistry): void {
     metadata: { category: "capsule", pivot: "base-center" },
     build: ({ style }) => {
       const group = new Group();
-      // Crisp white armored connector tunnel + gray roof conduit + darkGray collar rings (v3-t054.60).
+      // Crisp aerospace-white pressurized connector tunnel + mission-navy bellows collars & skids
       group.add(whiteBoxAt([1.92, 1.72, 4.2], [0, 0.36, 0], 0.08));
-      group.add(boxAt([1.42, 0.20, 4.12], "gray", [0, 2.04, 0], 0.03));
+      group.add(tintedBoxAt([1.42, 0.20, 4.12], MISSION_NAVY_RGB, "mb03RoofConduit", [0, 2.04, 0], 0.03));
       for (const z of [-1.46, 0, 1.46]) {
-        group.add(boxAt([2.18, 1.98, 0.42], "gray", [0, 0.24, z], 0.055));
-        group.add(boxAt([2.24, 0.32, 0.36], "darkGray", [0, 0, z], 0.04, ["bottom"]));
+        group.add(tintedBoxAt([2.18, 1.98, 0.42], MISSION_NAVY_RGB, "mb03Collar", [0, 0.24, z], 0.055));
+        group.add(tintedBoxAt([2.24, 0.32, 0.36], MISSION_DARK_NAVY_RGB, "mb03Skid", [0, 0, z], 0.04, ["bottom"]));
         for (const x of [-0.90, 0.90]) {
-          group.add(boxAt([0.24, 0.38, 0.32], "black", [x, 0, z], 0.03, ["bottom"]));
+          group.add(tintedBoxAt([0.24, 0.38, 0.32], MISSION_DARK_NAVY_RGB, "mb03Foot", [x, 0, z], 0.03, ["bottom"]));
         }
       }
 

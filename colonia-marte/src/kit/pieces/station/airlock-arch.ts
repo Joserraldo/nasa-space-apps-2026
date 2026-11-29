@@ -32,9 +32,13 @@ function parseCeiling05(input: unknown): Ceiling05Params {
 }
 
 function angularBandShape(): Shape {
+  // Clean symmetric chamfered architectural deck inlay (tiles cleanly in any orientation without jagged diagonals)
   const shape = new Shape();
+  const s = 0.72;
+  const c = 0.16;
   const pts: [number, number][] = [
-    [-0.96, -0.96], [0.22, -0.96], [0.96, 0.18], [0.96, 0.96], [-0.18, 0.96], [-0.96, -0.18],
+    [-s + c, -s], [s - c, -s], [s, -s + c], [s, s - c],
+    [s - c, s], [-s + c, s], [-s, s - c], [-s, -s + c],
   ];
   pts.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
   shape.closePath();
@@ -105,20 +109,21 @@ export function registerAirlockArchitecture(registry: PieceRegistry): void {
     },
     build: ({ pattern }) => {
       const group = new Group();
-      group.add(boxAt([2, 0.14, 2], "steelSlate", [1, 0, 1], 0.015, ["bottom"]));
-      group.add(boxAt([1.96, 0.052, 1.96], "offWhite", [1, 0.14, 1], 0.012, ["bottom"]));
-      group.add(segmentedFloorTop([1.88, 1.88], [6, 6], "offWhite", [1, 0.194, 1]));
+      group.add(boxAt([2, 0.14, 2], "steelSlate", [1, 0, 1], 0.015, ["bottom", "top"]));
+      group.add(boxAt([1.96, 0.052, 1.96], "offWhite", [1, 0.14, 1], 0.010, ["bottom", "top"]));
+      group.add(segmentedFloorTop([1.94, 1.94], [6, 6], "offWhite", [1, 0.192, 1]));
       if (pattern === "angular") {
-        // Soft cool steel-slate diagonal inlay zone ordering the room floor (v1-t016.10 / v2-t053.50)
-        const band = extrudedMesh(angularBandShape(), 0.038, 0.006, "steelSlate", [1, 0.181, 1]);
+        // Symmetric chamfered steel-slate anti-slip deck plate cleanly stepped above the tile (maxY = 0.199, zero Z-fighting)
+        const band = extrudedMesh(angularBandShape(), 0.014, 0.004, "steelSlate", [1, 0.192, 1]);
         band.rotation.x = -Math.PI / 2;
         group.add(band);
       } else {
-        group.add(boxAt([1.76, 0.056, 1.76], "hull", [1, 0.141, 1], 0.01, ["bottom"]));
-        for (const x of [0.52, 1.0, 1.48]) {
-          group.add(boxAt([0.14, 0.059, 1.44], "steelSlate", [x, 0.141, 1], 0.008, ["bottom"]));
+        // Recessed drainage pan + raised ribbed steel-slate deck grates (h >= 0.014, maxY = 0.200, zero Z-fighting)
+        group.add(boxAt([1.72, 0.016, 1.72], "hull", [1, 0.178, 1], 0.005, ["bottom"]));
+        for (const x of [0.54, 1.0, 1.46]) {
+          group.add(boxAt([0.16, 0.016, 1.44], "steelSlate", [x, 0.184, 1], 0.005, ["bottom"]));
         }
-        group.add(boxAt([1.62, 0.059, 0.08], "cyan", [1, 0.141, 0.20], 0.006, ["bottom"]));
+        group.add(boxAt([1.58, 0.016, 0.075], "cyan", [1, 0.184, 0.21], 0.005, ["bottom"]));
       }
       return group;
     },

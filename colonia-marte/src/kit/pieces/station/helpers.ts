@@ -6,8 +6,8 @@ import { chamferBox, extrudeProfile } from "../../primitives";
 import { cachedGeometry } from "../../primitives/cache";
 import type { HiddenFace } from "../../primitives/normals";
 import {
-  extraScreenGeometry, mealScreenGeometry, screenGeometry, wallBoardGeometry,
-  type ExtraScreenKey, type MealScreenType, type ScreenType, type WallBoardKey,
+  decalScreenGeometry, extraScreenGeometry, mealScreenGeometry, screenGeometry, wallBoardGeometry,
+  type DecalType, type ExtraScreenKey, type MealScreenType, type ScreenType, type WallBoardKey,
 } from "../../../materials/screens";
 import { materials } from "../../../materials/shared";
 import { coloredGeometry } from "../../../materials/uv";
@@ -151,6 +151,19 @@ export function extraScreenMesh(width: number, height: number, extraKey: ExtraSc
   if (!geometry) {
     const plane = new PlaneGeometry(width, height);
     geometry = extraScreenGeometry(plane, extraKey);
+    plane.dispose();
+    screenPlanes.set(key, geometry);
+  }
+  return new Mesh(geometry, materials.M_screen);
+}
+
+/** Create a shared-atlas printed retro-aerospace decal / pictogram signage quad facing +Z. */
+export function decalScreenMesh(width: number, height: number, decal: DecalType): Mesh {
+  const key = `decal:${width}:${height}:${decal}`;
+  let geometry = screenPlanes.get(key);
+  if (!geometry) {
+    const plane = new PlaneGeometry(width, height);
+    geometry = decalScreenGeometry(plane, decal);
     plane.dispose();
     screenPlanes.set(key, geometry);
   }

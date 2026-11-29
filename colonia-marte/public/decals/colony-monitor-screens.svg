@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="1000" height="640">
+  <title>Colonia Marte - 4 Official Monitor Screen Vector Templates</title>
+  <defs>
+    <radialGradient id="oledBg" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#0E2644"/>
+      <stop offset="68%" stop-color="#071426"/>
+      <stop offset="100%" stop-color="#040D1B"/>
+    </radialGradient>
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1.2" fill="#B4E2FF" fill-opacity="0.045"/>
+    </pattern>
+    <radialGradient id="amberHalo">
+      <stop offset="0%" stop-color="#F7B93E" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#F7B93E" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#F7B93E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9BDEFF" stop-opacity="0.0"/>
+      <stop offset="100%" stop-color="#CBEBFF" stop-opacity="0.34"/>
+    </linearGradient>
+    <clipPath id="globeClip"><circle cx="240" cy="145" r="118"/></clipPath>
+    <path id="shellPath" d="M26,8 L454,8 L472,26 L472,264 L454,282 L26,282 L8,264 L8,26 Z"/>
+  </defs>
+
+  <!-- Screen 1: Telemetry Line Graph -->
+  <g id="screen-graph" transform="translate(16,16)">
+    <use href="#shellPath" fill="url(#oledBg)"/>
+    <use href="#shellPath" fill="url(#scanlines)"/>
+    <use href="#shellPath" fill="none" stroke="#CBEBFF" stroke-width="3.2"/>
+    <g stroke="#AADCFF" stroke-opacity="0.32" stroke-width="1">
+      <rect x="34" y="38" width="412" height="214" fill="none" stroke-opacity="0.65" stroke-width="1.4"/>
+      <line x1="75" y1="38" x2="75" y2="252"/><line x1="116" y1="38" x2="116" y2="252"/>
+      <line x1="158" y1="38" x2="158" y2="252"/><line x1="199" y1="38" x2="199" y2="252"/>
+      <line x1="240" y1="38" x2="240" y2="252"/><line x1="281" y1="38" x2="281" y2="252"/>
+      <line x1="322" y1="38" x2="322" y2="252"/><line x1="364" y1="38" x2="364" y2="252"/>
+      <line x1="405" y1="38" x2="405" y2="252"/>
+      <line x1="34" y1="81" x2="446" y2="81"/><line x1="34" y1="124" x2="446" y2="124"/>
+      <line x1="34" y1="167" x2="446" y2="167"/><line x1="34" y1="210" x2="446" y2="210"/>
+    </g>
+    <polyline points="34,214 60,192 84,198 112,162 138,146 164,116 196,158 222,190 256,160 288,166 322,174 358,136 392,102 418,108 442,74" fill="none" stroke="#82D2FF" stroke-opacity="0.35" stroke-width="7" stroke-linejoin="round"/>
+    <polyline points="34,214 60,192 84,198 112,162 138,146 164,116 196,158 222,190 256,160 288,166 322,174 358,136 392,102 418,108 442,74" fill="none" stroke="#CBEBFF" stroke-width="2.8" stroke-linejoin="round"/>
+    <circle cx="442" cy="74" r="18" fill="url(#amberHalo)"/>
+    <circle cx="442" cy="74" r="6.5" fill="#F7B93E"/>
+  </g>
+
+  <!-- Screen 2: Concentric Dotted Radar Sweep -->
+  <g id="screen-radar" transform="translate(504,16)">
+    <use href="#shellPath" fill="url(#oledBg)"/>
+    <use href="#shellPath" fill="url(#scanlines)"/>
+    <use href="#shellPath" fill="none" stroke="#CBEBFF" stroke-width="3.2"/>
+    <path d="M240,145 L240,26 A119,119 0 0,1 324,61 Z" fill="url(#sweepGrad)"/>
+    <g fill="none" stroke="#CBEBFF" stroke-width="2.4" stroke-dasharray="2 7">
+      <circle cx="240" cy="145" r="30"/><circle cx="240" cy="145" r="60"/>
+      <circle cx="240" cy="145" r="90"/><circle cx="240" cy="145" r="119"/>
+    </g>
+    <line x1="240" y1="145" x2="324" y2="61" stroke="#CBEBFF" stroke-width="3"/>
+    <circle cx="272" cy="96" r="18" fill="url(#amberHalo)"/>
+    <circle cx="272" cy="96" r="6.5" fill="#F7B93E"/>
+  </g>
+
+  <!-- Screen 3: 3D Wireframe Mars Globe -->
+  <g id="screen-globe" transform="translate(16,332)">
+    <use href="#shellPath" fill="url(#oledBg)"/>
+    <use href="#shellPath" fill="url(#scanlines)"/>
+    <use href="#shellPath" fill="none" stroke="#CBEBFF" stroke-width="3.2"/>
+    <g clip-path="url(#globeClip)">
+      <g fill="none" stroke="#B6E0FF" stroke-opacity="0.45" stroke-width="1.3">
+        <ellipse cx="240" cy="145" rx="34" ry="118"/><ellipse cx="240" cy="145" rx="68" ry="118"/><ellipse cx="240" cy="145" rx="98" ry="118"/>
+        <line x1="240" y1="27" x2="240" y2="263"/><line x1="122" y1="145" x2="358" y2="145"/>
+        <ellipse cx="240" cy="72" rx="93" ry="14"/><ellipse cx="240" cy="108" rx="112" ry="15"/>
+        <ellipse cx="240" cy="182" rx="112" ry="15"/><ellipse cx="240" cy="218" rx="93" ry="14"/>
+      </g>
+      <g fill="none" stroke="#CBEBFF" stroke-width="2.1">
+        <path d="M155,124 C186,76 234,84 226,124 C218,154 172,162 155,124 Z"/>
+        <path d="M234,150 C284,118 326,158 302,208 C268,230 210,200 234,150 Z"/>
+        <ellipse cx="280" cy="186" rx="22" ry="15"/><ellipse cx="280" cy="186" rx="10" ry="7"/>
+      </g>
+    </g>
+    <circle cx="240" cy="145" r="118" fill="none" stroke="#CBEBFF" stroke-width="2.6"/>
+    <circle cx="295" cy="124" r="18" fill="url(#amberHalo)"/>
+    <circle cx="295" cy="124" r="6.5" fill="#F7B93E"/>
+  </g>
+
+  <!-- Screen 4: 3 Segmented Status Bars + 3 Glowing Amber Dots -->
+  <g id="screen-bars" transform="translate(504,332)">
+    <use href="#shellPath" fill="url(#oledBg)"/>
+    <use href="#shellPath" fill="url(#scanlines)"/>
+    <use href="#shellPath" fill="none" stroke="#CBEBFF" stroke-width="3.2"/>
+    <!-- Bar 1 (8/11) -->
+    <g transform="translate(36,54)">
+      <rect width="346" height="38" fill="none" stroke="#CBEBFF" stroke-width="2.2"/>
+      <g fill="#CBEBFF">
+        <rect x="4" y="4" width="24" height="30"/><rect x="35" y="4" width="24" height="30"/><rect x="66" y="4" width="24" height="30"/><rect x="97" y="4" width="24" height="30"/>
+        <rect x="128" y="4" width="24" height="30"/><rect x="159" y="4" width="24" height="30"/><rect x="190" y="4" width="24" height="30"/><rect x="221" y="4" width="24" height="30"/>
+      </g>
+      <circle cx="394" cy="19" r="24" fill="url(#amberHalo)"/><circle cx="394" cy="19" r="11" fill="#F7B93E"/>
+    </g>
+    <!-- Bar 2 (4/11) -->
+    <g transform="translate(36,126)">
+      <rect width="346" height="38" fill="none" stroke="#CBEBFF" stroke-width="2.2"/>
+      <g fill="#CBEBFF">
+        <rect x="4" y="4" width="24" height="30"/><rect x="35" y="4" width="24" height="30"/><rect x="66" y="4" width="24" height="30"/><rect x="97" y="4" width="24" height="30"/>
+      </g>
+      <circle cx="394" cy="19" r="24" fill="url(#amberHalo)"/><circle cx="394" cy="19" r="11" fill="#F7B93E"/>
+    </g>
+    <!-- Bar 3 (10/11) -->
+    <g transform="translate(36,198)">
+      <rect width="346" height="38" fill="none" stroke="#CBEBFF" stroke-width="2.2"/>
+      <g fill="#CBEBFF">
+        <rect x="4" y="4" width="24" height="30"/><rect x="35" y="4" width="24" height="30"/><rect x="66" y="4" width="24" height="30"/><rect x="97" y="4" width="24" height="30"/>
+        <rect x="128" y="4" width="24" height="30"/><rect x="159" y="4" width="24" height="30"/><rect x="190" y="4" width="24" height="30"/><rect x="221" y="4" width="24" height="30"/>
+        <rect x="252" y="4" width="24" height="30"/><rect x="283" y="4" width="24" height="30"/>
+      </g>
+      <circle cx="394" cy="19" r="24" fill="url(#amberHalo)"/><circle cx="394" cy="19" r="11" fill="#F7B93E"/>
+    </g>
+  </g>
+</svg>

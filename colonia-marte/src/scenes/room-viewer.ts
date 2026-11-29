@@ -68,9 +68,11 @@ export function applyInteriorCalibration(
       sun.color.set("#eff2ff");
       sun.intensity = 1.90;
     }
-    rendering.renderer.toneMappingExposure = 0.90;
-    rendering.bloom.intensity = 0.28;
+    rendering.renderer.toneMappingExposure = 0.92;
+    rendering.bloom.intensity = 0.26;
     rendering.bloom.mipmapBlurPass.radius = 0.36;
+    rendering.ao.configuration.intensity = 1.65;
+    rendering.ao.configuration.aoRadius = 0.45;
   } else if (environmentId === "AMB-03") {
     // Shelter alert: keep fill lighting neutral so white/gray walls read crisp (|R-B| < 8);
     // amber lives exclusively in emergency LED strips and localized bunk point lights.
@@ -88,6 +90,8 @@ export function applyInteriorCalibration(
     rendering.renderer.toneMappingExposure = 1.18;
     rendering.bloom.intensity = 0.28;
     rendering.bloom.mipmapBlurPass.radius = 0.35;
+    rendering.ao.configuration.intensity = 1.65;
+    rendering.ao.configuration.aoRadius = 0.45;
   }
 }
 
@@ -122,7 +126,7 @@ export function mountInteriorRoom(
   }
 
   const built = buildRoomFromLayout(layout, registry);
-  const versionedKey = `${cacheKey}-cool1`;
+  const versionedKey = `${cacheKey}-clean2`;
   const aoCache = loadCachedAO(versionedKey);
   const baked = bakeRoomAO(built.staticGroup, { samples: 48, radius: 0.90, strength: 0.70 }, aoCache);
   try {

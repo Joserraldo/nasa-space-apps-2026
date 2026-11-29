@@ -1,3 +1,10 @@
+import {
+  applyPrintGrain, ART, drawBarcodeLabel, drawChamferNameplate, drawChargeBarLabel,
+  drawCheckerStrip, drawChevronStrip, drawCornerReticleBadge, drawDialBank, drawHazardStrip,
+  drawMarsGlobeBadge, drawPictogram, drawPressureGauge, drawRadarBadge, drawSineScopeLabel,
+  type PictogramId,
+} from "./colony-svg-art";
+
 export const decalTypes = [
   "hab-01",
   "hab-02",
@@ -11,131 +18,32 @@ export const decalTypes = [
   "bay-01",
   "bay-02",
   "bay-03",
+  "sign-airlock-o2",
+  "sign-bio-water",
+  "sign-med-lab",
+  "sign-ops-rover",
 ] as const;
 
 export type DecalType = typeof decalTypes[number];
 
-function drawPlateBase(
+function drawPanelPlate(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   bg: string,
-  border: string,
   seed: number,
 ): void {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
-
-  // Subtle brushed metal / matte vinyl grain + micro-weathering so decals read physical, never emissive
-  let s = (seed * 2654435761) >>> 0;
-  const rand = () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-  for (let y = 0; y < h; y += 3) {
-    const delta = (rand() - 0.5) * 10;
-    ctx.fillStyle = delta > 0
-      ? `rgba(255,255,255,${(delta / 255).toFixed(3)})`
-      : `rgba(0,0,0,${(-delta / 220).toFixed(3)})`;
-    ctx.fillRect(0, y, w, 2);
+  applyPrintGrain(ctx, 0, 0, w, h, seed, 75);
+  // Crisp aerospace panel border + subtle corner mounting rivets
+  ctx.strokeStyle = bg === ART.navy ? "rgba(240, 245, 250, 0.24)" : "rgba(17, 28, 49, 0.28)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(4, 4, w - 8, h - 8);
+  for (const [rx, ry] of [[11, 11], [w - 11, 11], [11, h - 11], [w - 11, h - 11]] as const) {
+    ctx.fillStyle = bg === ART.navy ? "#334D75" : "#445773";
+    ctx.beginPath(); ctx.arc(rx, ry, 3.2, 0, Math.PI * 2); ctx.fill();
   }
-  for (let i = 0; i < 48; i++) {
-    const px = Math.floor(rand() * w);
-    const py = Math.floor(rand() * h);
-    const pw = 2 + Math.floor(rand() * 8);
-    ctx.fillStyle = rand() > 0.5 ? "rgba(25,32,40,0.12)" : "rgba(215,222,230,0.10)";
-    ctx.fillRect(px, py, pw, 2);
-  }
-
-  // Outer die-cut bevel & inner technical hairline
-  ctx.strokeStyle = border;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(5, 5, w - 10, h - 10);
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(12, 12, w - 24, h - 24);
-
-  // Corner aerospace fasteners / rivets
-  for (const [rx, ry] of [[18, 18], [w - 18, 18], [18, h - 18], [w - 18, h - 18]] as const) {
-    ctx.fillStyle = "#2A323B";
-    ctx.beginPath();
-    ctx.arc(rx, ry, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#8C96A2";
-    ctx.fillRect(rx - 3, ry - 0.8, 6, 1.6);
-  }
-}
-
-function drawBarcode(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
-  ctx.fillStyle = color;
-  const widths = [3, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 2, 1, 2, 3, 1, 2];
-  let cx = x;
-  for (let i = 0; i < widths.length && cx < x + w - 3; i++) {
-    const bw = widths[i];
-    if (i % 2 === 0) ctx.fillRect(cx, y, bw, h);
-    cx += bw + 2;
-  }
-}
-
-function drawHazardStripes(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  amber = "#B88022",
-  dark = "#1E242B",
-): void {
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
-  ctx.clip();
-  ctx.fillStyle = amber;
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = dark;
-  const step = 24;
-  for (let sx = x - h; sx < x + w + h; sx += step) {
-    ctx.beginPath();
-    ctx.moveTo(sx, y + h);
-    ctx.lineTo(sx + 12, y + h);
-    ctx.lineTo(sx + 12 + h, y);
-    ctx.lineTo(sx + h, y);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawHexagon(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
-    const px = cx + Math.cos(a) * r;
-    const py = cy + Math.sin(a) * r;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-}
-
-function drawFittedText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  maxRight: number,
-  weight: "bold" | "normal",
-  basePx: number,
-  family: "sans-serif" | "monospace",
-): void {
-  const avail = Math.max(40, maxRight - x);
-  let px = basePx;
-  ctx.font = `${weight} ${px}px ${family}`;
-  const measured = ctx.measureText(text).width;
-  if (measured > avail) {
-    px = Math.max(9, Math.floor(((px * avail) / measured) * 10) / 10);
-    ctx.font = `${weight} ${px}px ${family}`;
-  }
-  ctx.fillText(text, x, y, avail);
 }
 
 export function drawDecalSticker(
@@ -144,194 +52,138 @@ export function drawDecalSticker(
   w: number,
   h: number,
 ): void {
-  const safeRight = w - 24;
-
+  // 1. Exterior Habitat Modules HAB-01..04 (printed pictogram + chamfered nameplate + gauge + barcode)
   if (type.startsWith("hab-")) {
     const num = type.slice(4);
-    const names: Record<string, string> = {
-      "01": "HAB-ALPHA // CREW",
-      "02": "HAB-BETA // BIO-LAB",
-      "03": "HAB-GAMMA // MED",
-      "04": "HAB-DELTA // OPS",
+    const config: Record<string, { icon: PictogramId; sub: string; charge: number }> = {
+      "01": { icon: "airlock", sub: "HAB-ALPHA // CREW", charge: 6 },
+      "02": { icon: "greenhouse", sub: "HAB-BETA // BIO", charge: 7 },
+      "03": { icon: "med", sub: "HAB-GAMMA // MED", charge: 5 },
+      "04": { icon: "oxygen", sub: "HAB-DELTA // OPS", charge: 6 },
     };
-    drawPlateBase(ctx, w, h, "#AEB6C0", "#2C3540", Number(num));
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(15, 15, w - 30, h - 30);
-    ctx.clip();
-
-    ctx.fillStyle = "#1E2630";
-    ctx.fillRect(22, 24, 98, h - 48);
-    ctx.fillStyle = "#C6CFD8";
-    drawFittedText(ctx, num, 32, 112, 114, "bold", 62, "sans-serif");
-    ctx.fillStyle = "#B87A24";
-    ctx.fillRect(22, h - 34, 98, 10);
-
-    ctx.fillStyle = "#1E2630";
-    drawFittedText(ctx, names[num] ?? "HAB MODULE", 132, 48, safeRight, "bold", 14, "monospace");
-    ctx.fillStyle = "#394450";
-    drawFittedText(ctx, "PRESSURE  101.3 kPa", 132, 74, safeRight, "bold", 11.5, "monospace");
-    drawFittedText(ctx, "SECTOR    JEZERO-N4", 132, 94, safeRight, "bold", 11.5, "monospace");
-    drawFittedText(ctx, `SERIAL    MC-H${num}-2034`, 132, 114, safeRight, "bold", 11.5, "monospace");
-
-    drawHazardStripes(ctx, 132, 126, 92, 16, "#B57B24", "#202730");
-    drawBarcode(ctx, 234, 122, 58, 24, "#202730");
-    ctx.restore();
+    const c = config[num] ?? config["01"];
+    drawPanelPlate(ctx, w, h, "#CFD9E5", Number(num) * 11);
+    drawPictogram(ctx, c.icon, 66, h * 0.50, 108);
+    drawChamferNameplate(ctx, 130, 18, 174, 52, `HAB-${num}`, c.sub);
+    drawChargeBarLabel(ctx, 130, 82, 112, 34, c.charge);
+    drawCornerReticleBadge(ctx, 252, 78, 52, num);
+    drawHazardStrip(ctx, 130, 128, 92, 26);
+    drawBarcodeLabel(ctx, 228, 128, 76, 26);
     return;
   }
 
+  // 2. Central Hub Crest (Mars globe emblem + ARES-IV chamfered nameplate + radar + barcode)
   if (type === "hub-crest") {
-    drawPlateBase(ctx, w, h, "#222A34", "#7C8794", 11);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(15, 15, w - 30, h - 30);
-    ctx.clip();
-
-    ctx.fillStyle = "#161D24";
-    drawHexagon(ctx, 72, h / 2, 52);
-    ctx.fill();
-    ctx.strokeStyle = "#B87E28";
-    ctx.lineWidth = 3.5;
-    drawHexagon(ctx, 72, h / 2, 52);
-    ctx.stroke();
-
-    ctx.fillStyle = "#8C4843";
-    ctx.beginPath();
-    ctx.arc(72, h / 2 + 2, 23, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#AEBAC6";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.ellipse(72, h / 2 + 2, 36, 12, -0.38, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = "#C4CDD6";
-    drawFittedText(ctx, "ARES-IV", 138, 52, safeRight, "bold", 20, "sans-serif");
-    ctx.fillStyle = "#8FA0B0";
-    drawFittedText(ctx, "JEZERO CENTRAL HUB", 138, 76, safeRight, "bold", 12.5, "monospace");
-    ctx.fillStyle = "#B87E28";
-    ctx.fillRect(138, 88, 148, 4);
-    ctx.fillStyle = "#A8B3BE";
-    drawFittedText(ctx, "AIRLOCK SEAL NOMINAL", 138, 112, safeRight, "normal", 11.5, "monospace");
-    drawFittedText(ctx, "NODE ID // HUB-02-A", 138, 132, safeRight, "normal", 11.5, "monospace");
-    drawBarcode(ctx, 138, 144, 140, 18, "#8FA0B0");
-    ctx.restore();
+    drawPanelPlate(ctx, w, h, ART.navy, 19);
+    drawMarsGlobeBadge(ctx, 68, h * 0.50, 50);
+    drawChamferNameplate(ctx, 130, 18, 174, 54, "ARES-IV", "JEZERO HUB // 101 kPa");
+    drawRadarBadge(ctx, 162, 124, 34);
+    drawChargeBarLabel(ctx, 206, 86, 98, 28, 6);
+    drawBarcodeLabel(ctx, 206, 124, 98, 32);
     return;
   }
 
+  // 3. Pressurized Airlock Safety Plate (Airlock <-|-> + No-Cargo + nameplate + pressure gauge)
   if (type === "hazard-airlock") {
-    drawPlateBase(ctx, w, h, "#A8B0BA", "#232A32", 23);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(15, 15, w - 30, h - 30);
-    ctx.clip();
-
-    drawHazardStripes(ctx, 18, 20, w - 36, 28, "#BA8222", "#1C2229");
-    drawHazardStripes(ctx, 18, h - 48, w - 36, 28, "#BA8222", "#1C2229");
-
-    ctx.fillStyle = "#9C362E";
-    ctx.beginPath();
-    ctx.moveTo(52, 62);
-    ctx.lineTo(24, 118);
-    ctx.lineTo(80, 118);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#D0D6DC";
-    ctx.font = "bold 30px sans-serif";
-    ctx.fillText("!", 46, 110);
-
-    ctx.fillStyle = "#1B2229";
-    drawFittedText(ctx, "CAUTION // PRESSURIZED", 90, 81, safeRight, "bold", 14.5, "sans-serif");
-    ctx.fillStyle = "#313B46";
-    drawFittedText(ctx, "O2 / CRYO TRANSFER LINE", 90, 102, safeRight, "bold", 11.5, "monospace");
-    drawFittedText(ctx, "LOCK VALVES BEFORE EVA", 90, 120, safeRight, "bold", 11.5, "monospace");
-    ctx.restore();
+    drawPanelPlate(ctx, w, h, "#CED8E3", 27);
+    drawHazardStrip(ctx, 16, 12, w - 32, 22);
+    drawPictogram(ctx, "airlock", 62, 84, 78);
+    drawPictogram(ctx, "no-cargo", 148, 84, 74);
+    drawPressureGauge(ctx, 250, 110, 40, 0.72);
+    drawChamferNameplate(ctx, 16, 130, 178, 46, "AIRLOCK", "PRESSURE 101 kPa");
+    drawBarcodeLabel(ctx, 202, 138, 102, 32);
     return;
   }
 
+  // 4. Orbital Comms Tower Plate (Radar + Sine Oscilloscope + T-07 chamfered nameplate)
   if (type === "tower-comm") {
-    drawPlateBase(ctx, w, h, "#192B35", "#6C8E9B", 37);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(15, 15, w - 30, h - 30);
-    ctx.clip();
-
-    ctx.fillStyle = "#2A8499";
-    ctx.fillRect(22, 24, 10, h - 48);
-    ctx.fillStyle = "#B8CBD4";
-    drawFittedText(ctx, "T-07", 42, 76, 206, "bold", 44, "sans-serif");
-    ctx.fillStyle = "#76A8B8";
-    drawFittedText(ctx, "ORBITAL RELAY TOWER", 42, 104, 214, "bold", 13, "monospace");
-    ctx.fillStyle = "#96B2BC";
-    drawFittedText(ctx, "ARRAY BAND  X / Ka-LINK", 42, 128, 214, "normal", 11.5, "monospace");
-    drawFittedText(ctx, "ELEVATION   +18.4 M", 42, 148, 214, "normal", 11.5, "monospace");
-
-    ctx.strokeStyle = "#5CA2B5";
-    ctx.lineWidth = 3;
-    for (const r of [15, 28, 41]) {
-      ctx.beginPath();
-      ctx.arc(252, 72, r, -2.2, -0.9);
-      ctx.stroke();
-    }
-    drawBarcode(ctx, 222, 124, 70, 26, "#76A8B8");
-    ctx.restore();
+    drawPanelPlate(ctx, w, h, ART.navy, 37);
+    drawRadarBadge(ctx, 68, 96, 50);
+    drawChamferNameplate(ctx, 130, 18, 174, 48, "T-07 RELAY", "X / Ka ORBIT LINK");
+    drawSineScopeLabel(ctx, 130, 74, 174, 58);
+    drawCheckerStrip(ctx, 130, 140, 96, 26);
+    drawBarcodeLabel(ctx, 232, 140, 72, 26);
     return;
   }
 
+  // 5. Sector 03 Atmospheric & Directional Hull Plate
   if (type === "sector-03") {
-    drawPlateBase(ctx, w, h, "#C7CED6", "#66717D", 61);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(15, 15, w - 30, h - 30);
-    ctx.clip();
-
-    // Clean painted architectural hull stencil ("03", v3-t010.60 & v3-t044.90)
-    ctx.fillStyle = "#1F262F";
-    drawFittedText(ctx, "03", 52, 134, safeRight, "bold", 118, "sans-serif");
-    ctx.fillStyle = "#485462";
-    drawFittedText(ctx, "SEC-03 // ATMOS", 56, 160, safeRight, "bold", 12, "monospace");
-    ctx.restore();
+    drawPanelPlate(ctx, w, h, "#D2DCE7", 61);
+    drawPictogram(ctx, "diamond", 64, 96, 98);
+    drawChamferNameplate(ctx, 126, 20, 178, 56, "SECTOR 03", "ATMOS // PRESSURIZED");
+    drawPictogram(ctx, "arrow", 160, 128, 62);
+    drawPressureGauge(ctx, 252, 152, 42, 0.62);
     return;
   }
 
+  // 6. Rover & Cargo Bays 01..03 (Rover pictogram + Bay chamfered nameplate + chevrons + checker)
   if (type.startsWith("bay-0")) {
     const bayNum = type.slice(4);
-    drawPlateBase(ctx, w, h, "#6B7278", "#C5922E", 70 + Number(bayNum));
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(15, 15, w - 30, h - 30);
-    ctx.clip();
-
-    ctx.fillStyle = "#CFA038";
-    ctx.fillRect(22, 22, w - 44, 14);
-    ctx.fillStyle = "#D4D8DC";
-    drawFittedText(ctx, bayNum, 78, 126, safeRight, "bold", 94, "monospace");
-    ctx.fillStyle = "#CFA038";
-    drawFittedText(ctx, `CHARGE BAY ${bayNum}`, 44, 160, safeRight, "bold", 15, "monospace");
-    ctx.restore();
+    drawPanelPlate(ctx, w, h, ART.navy, 70 + Number(bayNum));
+    drawPictogram(ctx, "rover", 68, 96, 104);
+    drawChamferNameplate(ctx, 130, 18, 174, 54, `BAY ${bayNum}`, "ROVER CHARGE // EVA");
+    drawChevronStrip(ctx, 130, 84, 174, 28);
+    drawCheckerStrip(ctx, 130, 124, 100, 30);
+    drawCornerReticleBadge(ctx, 244, 118, 48, bayNum);
     return;
   }
 
-  drawPlateBase(ctx, w, h, "#B2B9C2", "#2B333C", 53);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(15, 15, w - 30, h - 30);
-  ctx.clip();
+  // 7. Utility / Solar Power Plate (Battery lightning + 4 rotary dials + charge meter)
+  if (type === "bay-utility") {
+    drawPanelPlate(ctx, w, h, "#CFD9E5", 53);
+    drawPictogram(ctx, "battery", 64, 96, 106);
+    drawChamferNameplate(ctx, 128, 16, 176, 46, "PWR-04", "SOLAR // BUS 480V");
+    drawDialBank(ctx, 128, 70, 176, 46);
+    drawChargeBarLabel(ctx, 128, 126, 112, 34, 6);
+    drawBarcodeLabel(ctx, 246, 126, 58, 34);
+    return;
+  }
 
-  ctx.fillStyle = "#252D36";
-  ctx.fillRect(22, 22, w - 44, 34);
-  ctx.fillStyle = "#C6CFD8";
-  drawFittedText(ctx, "UTILITY BAY // SEC-10", 32, 45, w - 32, "bold", 16.5, "monospace");
+  // 8. Interior Wall Plaque A: Airlock + Oxygen Safety + Pressure Gauge + Chevrons
+  if (type === "sign-airlock-o2") {
+    drawPanelPlate(ctx, w, h, ART.navy, 81);
+    drawPictogram(ctx, "airlock", 58, 60, 80);
+    drawPictogram(ctx, "oxygen", 148, 60, 80);
+    drawPressureGauge(ctx, 250, 88, 42, 0.74);
+    drawChevronStrip(ctx, 16, 108, 130, 24);
+    drawChamferNameplate(ctx, 154, 106, 148, 44, "AIRLOCK O2", "SEAL 101 kPa");
+    drawBarcodeLabel(ctx, 16, 142, 130, 32);
+    drawHazardStrip(ctx, 154, 156, 148, 18);
+    return;
+  }
 
-  ctx.fillStyle = "#222A33";
-  drawFittedText(ctx, "M-10", 24, 102, 114, "bold", 32, "sans-serif");
-  ctx.fillStyle = "#38424D";
-  drawFittedText(ctx, "ATMOS SCRUBBER & CARGO", 120, 80, safeRight, "bold", 11.5, "monospace");
-  drawFittedText(ctx, "MAX PAYLOAD  12,500 KG", 120, 100, safeRight, "bold", 11.5, "monospace");
-  drawFittedText(ctx, "ROOF HATCHES SEALED", 120, 120, safeRight, "bold", 11.5, "monospace");
+  // 9. Interior Wall Plaque B: Hydroponics + Water + Charge Bar + Rotary Dials
+  if (type === "sign-bio-water") {
+    drawPanelPlate(ctx, w, h, ART.navy, 82);
+    drawPictogram(ctx, "greenhouse", 58, 58, 80);
+    drawPictogram(ctx, "water", 146, 58, 78);
+    drawChamferNameplate(ctx, 194, 16, 108, 44, "BIO H2O", "HYDRO LOOP");
+    drawChargeBarLabel(ctx, 194, 68, 108, 28, 6);
+    drawDialBank(ctx, 16, 108, 166, 44);
+    drawBarcodeLabel(ctx, 194, 108, 108, 28);
+    drawCheckerStrip(ctx, 16, 158, 286, 18);
+    return;
+  }
 
-  drawHazardStripes(ctx, 24, 134, 104, 20, "#B47C22", "#202730");
-  drawBarcode(ctx, 140, 132, 148, 22, "#252D36");
-  ctx.restore();
+  // 10. Interior Wall Plaque C: Medical + Science Lab + Oscilloscope + Barcode
+  if (type === "sign-med-lab") {
+    drawPanelPlate(ctx, w, h, ART.navy, 83);
+    drawPictogram(ctx, "med", 56, 60, 80);
+    drawPictogram(ctx, "lab", 144, 60, 80);
+    drawSineScopeLabel(ctx, 194, 18, 110, 74);
+    drawChamferNameplate(ctx, 18, 110, 168, 46, "MED // BIO-LAB", "ISO CLEAN BAY");
+    drawChargeBarLabel(ctx, 194, 102, 110, 28, 7);
+    drawBarcodeLabel(ctx, 194, 138, 110, 28);
+    return;
+  }
+
+  // 11. Interior Wall Plaque D: Rover Ops + Radar + Mars Globe + No-Cargo
+  drawPanelPlate(ctx, w, h, ART.navy, 84);
+  drawPictogram(ctx, "rover", 56, 56, 78);
+  drawMarsGlobeBadge(ctx, 148, 56, 37);
+  drawRadarBadge(ctx, 246, 56, 37);
+  drawPictogram(ctx, "no-cargo", 52, 140, 60);
+  drawChamferNameplate(ctx, 94, 106, 148, 44, "ROVER OPS", "JEZERO // EVA");
+  drawChevronStrip(ctx, 94, 156, 148, 20);
+  drawCornerReticleBadge(ctx, 250, 112, 52, "04");
 }

@@ -81,6 +81,8 @@
     { "id": "NW-05-A", "position": [5.65, 0, 0.42], "rot": 0, "params": { "state": "unlocked" } },
     { "id": "AP-05", "position": [1.05, 1.24, 0.20], "rot": 0, "params": { "variant": "eva-plan" } },
     { "id": "AP-05", "position": [7.22, 1.16, 0.20], "rot": 0, "params": { "variant": "eva-guide" } },
+    { "id": "AP-05", "position": [0.22, 1.52, 0.98], "rot": 90, "params": { "variant": "sign-airlock-o2" } },
+    { "id": "AP-05", "position": [7.78, 1.52, 0.92], "rot": -90, "params": { "variant": "sign-airlock-o2" } },
 
     { "id": "AP-06", "position": [7.52, 0, 1.85], "rot": -90, "params": { "accent": "cyan" } },
     { "id": "AP-06", "position": [7.52, 0, 2.85], "rot": -90, "params": { "accent": "cyan" } },
@@ -89,7 +91,11 @@
     { "id": "AP-06", "position": [7.52, 0, 6.25], "rot": -90, "params": { "accent": "cyan" } },
 
     { "id": "AT-04", "position": [4.05, 0, 3.55], "rot": 90, "params": { "style": "eva" } },
-    { "id": "AT-04", "position": [4.05, 0, 6.15], "rot": 90, "params": { "style": "eva" } }
+    { "id": "AT-04", "position": [4.05, 0, 6.15], "rot": 90, "params": { "style": "eva" } },
+    { "id": "AP-08", "position": [2.78, 0, 4.85], "rot": 18, "params": { "style": "toolCrateKit" } },
+    { "id": "AP-08", "position": [6.35, 0, 7.65], "rot": -32, "params": { "style": "toolCrateKit" } },
+    { "id": "AP-08", "position": [4.05, 0.51, 3.55], "rot": 90, "params": { "style": "medKit" } },
+    { "id": "AP-08", "position": [7.78, 1.22, 7.65], "rot": -90, "params": { "style": "softStowage" } }
   ],
   "lights": [
     { "position": [3.9, 2.02, 2.4], "color": "#f4f6ff", "intensity": 0.98, "distance": 8.8, "decay": 1.5 },
