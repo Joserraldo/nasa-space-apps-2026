@@ -1,8 +1,16 @@
+import { roundOneEn } from "./strings.en";
+import { roundOneEs } from "./strings.es";
+
 export const extraEn = {
+  ...roundOneEn,
+  "componente.hud.mapa.esquema": "Colony schematic: base, power, crops, shelter and radio.",
   "componente.ajustes.adultos.explicacion": "For grown-ups",
   "componente.ajustes.idioma.en": "English",
   "componente.ajustes.idioma.es": "Español",
-  "componente.menu.titulo": "MARS COLONY",
+  "componente.ajustes.leerBotones": "Read buttons aloud",
+  "componente.dialogo.repetir": "Hear the dialogue again",
+  "componente.hud.repetirObjetivo": "Hear the objective again",
+  "componente.menu.titulo": "SOLAR SHIELD",
   "componente.menu.continuar": "Continue",
   "componente.menu.nuevo": "New game",
   "componente.carga.progreso": "Loading progress",
@@ -17,10 +25,15 @@ export const extraEn = {
   "componente.capitulo.total.voz": "{value} achieved.",
 };
 export const extraEs: Record<keyof typeof extraEn, string> = {
+  ...roundOneEs,
+  "componente.hud.mapa.esquema": "Esquema de la colonia: base, energía, cultivos, refugio y radio.",
   "componente.ajustes.adultos.explicacion": "Para adultos",
   "componente.ajustes.idioma.en": "English",
   "componente.ajustes.idioma.es": "Español",
-  "componente.menu.titulo": "COLONIA MARTE",
+  "componente.ajustes.leerBotones": "Leer botones en voz alta",
+  "componente.dialogo.repetir": "Escuchar el diálogo otra vez",
+  "componente.hud.repetirObjetivo": "Escuchar el objetivo otra vez",
+  "componente.menu.titulo": "SOLAR SHIELD",
   "componente.menu.continuar": "Continuar",
   "componente.menu.nuevo": "Nueva partida",
   "componente.carga.progreso": "Progreso de carga",

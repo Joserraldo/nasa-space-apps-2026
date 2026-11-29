@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Solar Shield - direcciones de logo</title>
+<style>
+@font-face { font-family: "Unbounded"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 700; src: url(assets/fonts/exo-2-latin-700-normal.woff2) format("woff2"); }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1280px; background: #0b1222; font-family: "Exo 2"; color: #eef4fa; padding: 20px; display: grid; gap: 20px; }
+.opt { position: relative; height: 300px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; }
+.opt > b { position: absolute; left: 18px; top: 14px; font: 700 15px/1 "Exo 2"; letter-spacing: .2em; color: #8db0d0; }
+.dark { background: #141c33; }
+.paper { background: url(../menu-capitulos/assets/img/papel.webp) #eef4fa; background-size: 512px; color: #141c33; }
+.paper > b { color: #2f456f; }
+.scene { background: url(assets/img/fondo.webp) 70% 60% / cover; }
+svg { overflow: visible; }
+</style>
+</head>
+<body>
+  <!-- A: Star Wars approach - one ink, italic extended wordmark inside thin track lines -->
+  <section class="opt paper"><b>A · UNA TINTA CON PISTA DE ÓRBITA</b>
+    <svg width="760" height="230" viewBox="0 0 760 230">
+      <g fill="none" stroke="#141c33" stroke-width="3">
+        <path d="M70 40 H640 Q690 40 690 90 V150 Q690 200 640 200 H70 Q40 200 40 170 V70 Q40 40 70 40Z"/>
+        <path d="M86 52 H632 Q676 52 676 96 V146 Q676 188 632 188 H86 Q54 188 54 160 V80 Q54 52 86 52Z" stroke-width="1.5"/>
+        <path d="M690 120 H740" /><circle cx="748" cy="120" r="6" fill="#141c33"/>
+      </g>
+      <g transform="translate(380 118) skewX(-12)" text-anchor="middle" font-family="Unbounded" font-weight="900" fill="#141c33">
+        <text y="-6" font-size="70" letter-spacing="2">SOLAR</text>
+        <text y="64" font-size="70" letter-spacing="2">SHIELD</text>
+      </g>
+      <circle cx="604" cy="64" r="16" fill="#f2b544"/>
+      <path d="M574 78 A40 40 0 0 1 640 46" fill="none" stroke="#c96a3c" stroke-width="4"/>
+    </svg>
+  </section>
+
+  <!-- B: same, light on the dark title scene -->
+  <section class="opt scene"><b>A EN EL FONDO REAL (CLARO SOBRE OSCURO)</b>
+    <svg width="760" height="230" viewBox="0 0 760 230" style="filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))">
+      <g fill="none" stroke="#eef4fa" stroke-width="3">
+        <path d="M70 40 H640 Q690 40 690 90 V150 Q690 200 640 200 H70 Q40 200 40 170 V70 Q40 40 70 40Z"/>
+        <path d="M86 52 H632 Q676 52 676 96 V146 Q676 188 632 188 H86 Q54 188 54 160 V80 Q54 52 86 52Z" stroke-width="1.5"/>
+        <path d="M690 120 H740" /><circle cx="748" cy="120" r="6" fill="#eef4fa"/>
+      </g>
+      <g transform="translate(380 118) skewX(-12)" text-anchor="middle" font-family="Unbounded" font-weight="900" fill="#eef4fa">
+        <text y="-6" font-size="70" letter-spacing="2">SOLAR</text>
+        <text y="64" font-size="70" letter-spacing="2">SHIELD</text>
+      </g>
+      <circle cx="604" cy="64" r="16" fill="#f2b544"/>
+      <path d="M574 78 A40 40 0 0 1 640 46" fill="none" stroke="#c96a3c" stroke-width="4"/>
+    </svg>
+  </section>
+
+  <!-- C: mission patch - name around a round seal, like the approved chapter patches -->
+  <section class="opt dark"><b>B · PARCHE DE MISIÓN CON EL NOMBRE EN EL ARO</b>
+    <svg width="260" height="260" viewBox="0 0 260 260">
+      <defs><path id="ring" d="M130 130 m-96 0 a96 96 0 1 1 192 0 a96 96 0 1 1 -192 0"/></defs>
+      <circle cx="130" cy="130" r="124" fill="#2f456f"/><circle cx="130" cy="130" r="116" fill="none" stroke="#eef4fa" stroke-width="6"/>
+      <circle cx="130" cy="130" r="74" fill="#141c33"/>
+      <path d="M56 150 Q130 120 204 150 L204 160 Q130 204 56 160Z" fill="#c96a3c"/>
+      <circle cx="130" cy="104" r="22" fill="#f2b544"/>
+      <path d="M78 128 A56 56 0 0 1 182 128" fill="none" stroke="#8db0d0" stroke-width="6"/>
+      <text font-family="Unbounded" font-weight="900" font-size="24" fill="#eef4fa" letter-spacing="5"><textPath href="#ring" startOffset="25%" text-anchor="middle">SOLAR SHIELD</textPath></text>
+    </svg>
+  </section>
+
+  <!-- D: stacked wordmark with racing stripes, poster style -->
+  <section class="opt dark"><b>C · TÍTULO DE PÓSTER CON FRANJAS</b>
+    <svg width="760" height="230" viewBox="0 0 760 230">
+      <g><rect x="0" y="96" width="760" height="8" fill="#2f456f"/><rect x="0" y="110" width="760" height="8" fill="#8db0d0"/><rect x="0" y="124" width="760" height="8" fill="#f2b544"/></g>
+      <rect x="140" y="20" width="480" height="190" fill="#141c33"/>
+      <g transform="translate(380 0)" text-anchor="middle" font-family="Unbounded" font-weight="900">
+        <text y="104" font-size="84" fill="#eef4fa" letter-spacing="1">SOLAR</text>
+        <text y="190" font-size="84" fill="#f2b544" letter-spacing="1">SHIELD</text>
+      </g>
+    </svg>
+  </section>
+</body>
+</html>

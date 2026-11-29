@@ -10,7 +10,8 @@ import {
   alignBaseCenter, boxAt, boxCenter, extrudedMesh, parseChoice, parseRecord,
 } from "../station/helpers";
 import {
-  cyanEquipPod, stickerPlacard, valveRedBoxCenter,
+  cyanEquipPod, MISSION_DARK_NAVY_RGB, MISSION_NAVY_RGB, MISSION_STEEL_RGB,
+  stickerPlacard, tintedBoxAt, tintedExtruded, TITANIUM_GRAY_RGB, valveRedBoxCenter,
   ventGrilleGroup, whiteBoxAt, whiteBoxCenter, whiteExtruded,
 } from "./mars-helpers";
 
@@ -107,14 +108,14 @@ export function registerMarsBuildings(registry: PieceRegistry): void {
     build: ({ mode }) => {
       const group = new Group();
       const radius = 6.8;
-      // Glazed geodesic dome (M_glass shell) + interior atrium deck & greenery ring + crisp white/dark struts
-      const plinth = extrudedMesh(polygonShape(radius + 0.55, 16), 0.38, 0.04, "black", [0, 0.19, 0]);
+      // Sloped Martian regolith radiation-shielding berm (ESA/CHAPEA) + glazed geodesic dome + atrium greenery
+      const plinth = extrudedMesh(polygonShape(radius + 0.72, 16), 0.44, 0.06, "oxide", [0, 0.22, 0]);
       plinth.rotation.x = -Math.PI / 2;
-      const curb = whiteExtruded(polygonRing(radius + 0.32, radius - 0.35, 16), 0.34, 0.03, [0, 0.44, 0]);
+      const curb = whiteExtruded(polygonRing(radius + 0.32, radius - 0.35, 16), 0.42, 0.03, [0, 0.52, 0]);
       curb.rotation.x = -Math.PI / 2;
       const atriumFloor = whiteExtruded(polygonShape(radius - 0.38, 16), 0.18, 0.02, [0, 0.44, 0]);
       atriumFloor.rotation.x = -Math.PI / 2;
-      const innerTrack = extrudedMesh(polygonRing(4.8, 3.2, 12), 0.18, 0.02, "blue", [0, 0.58, 0]);
+      const innerTrack = tintedExtruded(polygonRing(4.8, 3.2, 12), 0.18, 0.02, MISSION_NAVY_RGB, "mb04Track", [0, 0.58, 0]);
       innerTrack.rotation.x = -Math.PI / 2;
       const bioRing = extrudedMesh(polygonRing(3.0, 1.7, 12), 0.42, 0.03, "leaf", [0, 0.72, 0]);
       bioRing.rotation.x = -Math.PI / 2;
@@ -147,7 +148,7 @@ export function registerMarsBuildings(registry: PieceRegistry): void {
         group.add(pip);
       }
 
-      const crownRim = extrudedMesh(polygonShape(2.18, 12), 0.26, 0.03, "gray", [0, radius + 0.26, 0]);
+      const crownRim = tintedExtruded(polygonShape(2.18, 12), 0.26, 0.03, MISSION_STEEL_RGB, "mb04CrownRim", [0, radius + 0.26, 0]);
       crownRim.rotation.x = -Math.PI / 2;
       const crownCap = whiteExtruded(polygonShape(1.78, 12), 0.18, 0.025, [0, radius + 0.40, 0]);
       crownCap.rotation.x = -Math.PI / 2;
@@ -155,7 +156,7 @@ export function registerMarsBuildings(registry: PieceRegistry): void {
 
       // Airlock vestibule + technical decals & equipment pod
       group.add(whiteBoxAt([2.44, 2.22, 1.42], [0, 0.22, radius - 0.2], 0.05, ["bottom"]));
-      group.add(boxAt([1.86, 1.82, 0.50], "darkGray", [0, 0.34, radius + 0.46], 0.035));
+      group.add(tintedBoxAt([1.86, 1.82, 0.50], MISSION_NAVY_RGB, "mb04Vestibule", [0, 0.34, radius + 0.46], 0.035));
       group.add(boxAt([1.22, 0.07, 0.07], "cyan", [0, 2.02, radius + 0.69], 0.012));
 
       const decalLeft = stickerPlacard(0.62, 0.38, "hub-crest", "black");
@@ -180,10 +181,10 @@ export function registerMarsBuildings(registry: PieceRegistry): void {
     metadata: { category: "building", pivot: "base-center" },
     build: ({ style }) => {
       const group = new Group();
-      // Crisp white & cool-gray tower + deep dark teal/cyan striped curtain facade (v3-t104.90 / v3-t029.40).
-      const subPad = extrudedMesh(polygonShape(4.4, 8), 0.46, 0.04, "black", [0, 0.23, 0]);
+      // Crisp white & mission-navy tower + deep cobalt curtain facade
+      const subPad = tintedExtruded(polygonShape(4.4, 8), 0.46, 0.04, MISSION_DARK_NAVY_RGB, "mb07SubPad", [0, 0.23, 0]);
       subPad.rotation.x = -Math.PI / 2;
-      const deck = extrudedMesh(polygonShape(4.65, 8), 0.28, 0.035, "darkGray", [0, 0.60, 0]);
+      const deck = tintedExtruded(polygonShape(4.65, 8), 0.28, 0.035, MISSION_NAVY_RGB, "mb07Deck", [0, 0.60, 0]);
       deck.rotation.x = -Math.PI / 2;
       group.add(subPad, deck);
       for (let i = 0; i < 8; i++) {
@@ -237,9 +238,9 @@ export function registerMarsBuildings(registry: PieceRegistry): void {
         }
       }
 
-      // Sculpted white/gray crown hood + twin comms spires with small red/cyan tips (v3-t104.90)
+      // Sculpted white/amber crown hood + twin comms spires
       group.add(whiteBoxAt([4.62, 1.38, 4.05], [0, 14.12, -0.10], 0.18));
-      group.add(boxAt([3.32, 0.58, 2.85], "gray", [0, 15.38, -0.18], 0.10));
+      group.add(tintedBoxAt([3.32, 0.58, 2.85], TITANIUM_GRAY_RGB, "mb07CrownCap", [0, 15.38, -0.18], 0.10));
       group.add(boxAt([2.25, 0.26, 1.45], "blue", [0, 14.65, 1.52], 0.04));
       for (const sx of [-1.45, 1.45]) {
         const spire = extrudedMesh(polygonShape(0.075, 6), 2.55, 0.012, "gray", [sx, 17.0, -0.18]);

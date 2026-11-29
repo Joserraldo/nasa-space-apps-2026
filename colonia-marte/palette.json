@@ -301,6 +301,27 @@
       "source": "design:WS2"
     },
     {
+      "id": "skylight", "role": "Opaque dark blue-gray solar skylight",
+      "observed": {"hex":null,"frame":null,"region":null}, "base": "#26384C",
+      "baseReason": "Opaque dark blue-gray tempered solar-glass roof panel matching the non-emissive skylight bays in v3-t050.10.jpg without translucent aqua tint.",
+      "usage": "Opaque skylight roof panels on storage and lab modules", "emissive": false,
+      "source": "design:skylight"
+    },
+    {
+      "id": "steelSlate", "role": "Interior steel-slate mid-shadow",
+      "observed": {"hex":null,"frame":null,"region":null}, "base": "#5A677A",
+      "baseReason": "Soft cool blue-slate intermediate tone matching ceiling coves, chair cushions, and console recesses in v1-t016.10.jpg (#575F71) and v2-t039.70.jpg (#607582) instead of harsh #1D2220 black.",
+      "usage": "Interior ceiling coves, cushions, pedestals, and structural recesses", "emissive": false,
+      "source": "design:interior"
+    },
+    {
+      "id": "deepSlate", "role": "Interior muted charcoal-slate trim",
+      "observed": {"hex":null,"frame":null,"region":null}, "base": "#3D4A5E",
+      "baseReason": "Muted cool slate-charcoal trim matching window bezels, portal arches, and floor accents in v1-t016.10.jpg (#263142) and v2-t039.70.jpg (#364040) without crushing to pure black.",
+      "usage": "Interior window frames, portal arches, screen housings, and dark floor inlays", "emissive": false,
+      "source": "design:interior"
+    },
+    {
       "id": "skin_warm_umber", "role": "Tess skin",
       "observed": {"hex":null,"frame":null,"region":null}, "base": "#78503C",
       "baseReason": "Tess character design tone.", "usage": "Crew skin", "emissive": false,

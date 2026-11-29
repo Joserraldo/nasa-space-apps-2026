@@ -95,7 +95,7 @@ function buildCropTray(crop: CropKind, stage: CampaignStage, seed: number): Grou
   const rng = createRng(seed);
   // Modular 0.52 x 0.36m hydroponic cultivation cassette tray.
   group.add(boxAt([0.52, 0.05, 0.36], "gray", [0, 0, 0], 0.01, ["bottom"]));
-  group.add(boxAt([0.46, 0.02, 0.3], "black", [0, 0.04, 0], 0.005, ["bottom"]));
+  group.add(boxAt([0.46, 0.02, 0.3], "steelSlate", [0, 0.04, 0], 0.005, ["bottom"]));
   const statusColor: PaletteKey = stage === "harvest" ? "doorOpen" : "cyan";
   group.add(boxAt([0.14, 0.022, 0.022], statusColor, [0, 0.028, 0.182], 0.005));
 
@@ -118,24 +118,24 @@ export function registerHydroponicPieces(registry: PieceRegistry): void {
       const lightColor: PaletteKey = powered ? "growLight" : "darkGray";
       const width = 1.76;
       const depth = 0.74;
-      // Dark structural plinth with glowing cyan floor-graze strips + corner uprights + top frame.
-      group.add(boxAt([width, 0.09, depth], "black", [0, 0, 0], 0.016, ["bottom"]));
+      // Cool slate structural plinth with glowing cyan floor-graze strips + corner uprights + top frame.
+      group.add(boxAt([width, 0.09, depth], "steelSlate", [0, 0, 0], 0.016, ["bottom"]));
       for (const zSign of [-1, 1]) {
         group.add(boxAt([1.54, 0.038, 0.042], "cyan", [0, 0.024, zSign * 0.36], 0.005));
       }
       for (const x of [-0.82, 0.82]) {
         for (const z of [-0.31, 0.31]) {
-          group.add(boxAt([0.085, 2.02, 0.085], "darkGray", [x, 0.08, z], 0.012, ["bottom"]));
+          group.add(boxAt([0.085, 2.02, 0.085], "hull", [x, 0.08, z], 0.012, ["bottom"]));
         }
         group.add(boxAt([0.034, 1.84, 0.032], "cyan", [x, 0.16, 0.355], 0.005));
       }
       group.add(boxAt([width, 0.09, depth], "white", [0, 2.08, 0], 0.018));
 
-      // Three hydroponic nutrient trays with black liners and overhead grow-light bars.
+      // Three hydroponic nutrient trays with slate liners and overhead grow-light bars.
       for (const y of [0.22, 0.86, 1.5]) {
         group.add(boxAt([1.58, 0.09, 0.66], "white", [0, y, 0], 0.016));
-        group.add(boxAt([1.46, 0.032, 0.54], "black", [0, y + 0.075, 0], 0.006, ["bottom"]));
-        group.add(boxAt([1.5, 0.055, 0.2], "black", [0, y + 0.49, 0], 0.01));
+        group.add(boxAt([1.46, 0.032, 0.54], "steelSlate", [0, y + 0.075, 0], 0.006, ["bottom"]));
+        group.add(boxAt([1.5, 0.055, 0.2], "hull", [0, y + 0.49, 0], 0.01));
         const bar = boxAt([1.4, 0.032, 0.11], lightColor, [0, y + 0.466, 0], 0.006);
         if (powered) bar.geometry = boostVertexLuminance(bar.geometry, [1.85, 0.92, 1.65]);
         group.add(bar);

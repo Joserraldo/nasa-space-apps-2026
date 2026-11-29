@@ -32,4 +32,12 @@ export const CREDITS = [
       "The project palette replaces the missing texture.",
     ],
   },
+  {
+    sources: [
+      { title: "Mars Trek", author: "NASA/JPL", url: "https://trek.nasa.gov/mars/" },
+      { title: "RadLab · MSL/RAD", author: "NASA", url: "https://visualization.osdr.nasa.gov/radlab/api/?instrument_id=MSL-RAD-Surface&timestamp%3E=2024-05-20&timestamp%3C2024-05-21&absorbed_dose_rate%3E0&format=json" },
+    ],
+    license: "",
+    details: ["Jezero maps and radiation readings for Chapter 2."],
+  },
 ] as const;

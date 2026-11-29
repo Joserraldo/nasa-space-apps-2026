@@ -60,14 +60,14 @@ export function registerGreenhousePieces(registry: PieceRegistry): void {
         group.add(boxAt([2.86, 0.075, 0.1], sideAccent, [2, 0.01, z], 0.008));
       }
 
-      // Octagonal white coffer bezel, black structural collar, and glowing cyan skylight ring.
+      // Octagonal white coffer bezel, cool slate structural collar, and glowing cyan skylight ring.
       const whiteBezel = extrudedMesh(polygonRing(1.72, 1.38, 8), 0.2, 0.02, "white", [2, 0.12, 2]);
       whiteBezel.rotation.x = -Math.PI / 2;
-      const blackCollar = extrudedMesh(polygonRing(1.42, 1.24, 8), 0.26, 0.016, "black", [2, 0.18, 2]);
-      blackCollar.rotation.x = -Math.PI / 2;
+      const slateCollar = extrudedMesh(polygonRing(1.42, 1.24, 8), 0.26, 0.016, "steelSlate", [2, 0.18, 2]);
+      slateCollar.rotation.x = -Math.PI / 2;
       const cyanRing = extrudedMesh(polygonRing(1.34, 1.2, 8), 0.055, 0.008, "cyan", [2, 0.028, 2]);
       cyanRing.rotation.x = -Math.PI / 2;
-      group.add(whiteBezel, blackCollar, cyanRing);
+      group.add(whiteBezel, slateCollar, cyanRing);
 
       // Eight radial geodesic ribs converging on a central octagonal crown boss.
       for (let i = 0; i < 4; i++) {
@@ -75,7 +75,7 @@ export function registerGreenhousePieces(registry: PieceRegistry): void {
         rib.rotation.y = (i * Math.PI) / 4;
         group.add(rib);
       }
-      const crown = extrudedMesh(polygonShape(0.24, 8), 0.12, 0.014, "black", [2, 0.36, 2]);
+      const crown = extrudedMesh(polygonShape(0.24, 8), 0.12, 0.014, "steelSlate", [2, 0.36, 2]);
       crown.rotation.x = -Math.PI / 2;
       const crownLed = extrudedMesh(polygonShape(0.14, 8), 0.04, 0.006, "cyan", [2, 0.295, 2]);
       crownLed.rotation.x = -Math.PI / 2;
@@ -105,19 +105,19 @@ export function registerGreenhousePieces(registry: PieceRegistry): void {
       const statusColor: PaletteKey = level === "full" ? "cyan" : "warning";
       const waterH = level === "full" ? 1.32 : 0.64;
 
-      // Dark octagonal plinth with cyan floor-graze ring + armored white cylindrical tank + M_glass sight strip.
-      const base = extrudedMesh(polygonShape(0.54, 8), 0.12, 0.016, "black", [0, 0.06, 0]);
+      // Cool slate octagonal plinth with cyan floor-graze ring + armored white cylindrical tank + M_glass sight strip.
+      const base = extrudedMesh(polygonShape(0.54, 8), 0.12, 0.016, "steelSlate", [0, 0.06, 0]);
       base.rotation.x = -Math.PI / 2;
       const floorGlow = extrudedMesh(polygonRing(0.56, 0.49, 8), 0.042, 0.006, "cyan", [0, 0.024, 0]);
       floorGlow.rotation.x = -Math.PI / 2;
       const shell = extrudedMesh(polygonShape(0.46, 10), 1.82, 0.022, "white", [0, 1.03, 0]);
       shell.rotation.x = -Math.PI / 2;
-      const cap = extrudedMesh(polygonShape(0.42, 10), 0.14, 0.02, "darkGray", [0, 2.0, 0]);
+      const cap = extrudedMesh(polygonShape(0.42, 10), 0.14, 0.02, "hull", [0, 2.0, 0]);
       cap.rotation.x = -Math.PI / 2;
       group.add(base, floorGlow, shell, cap);
 
       for (const y of [0.38, 1.04, 1.7]) {
-        const band = extrudedMesh(polygonRing(0.49, 0.44, 10), 0.075, 0.01, "black", [0, y, 0]);
+        const band = extrudedMesh(polygonRing(0.49, 0.44, 10), 0.075, 0.01, "steelSlate", [0, y, 0]);
         band.rotation.x = -Math.PI / 2;
         group.add(band);
       }
@@ -125,8 +125,8 @@ export function registerGreenhousePieces(registry: PieceRegistry): void {
       statusRing.rotation.x = -Math.PI / 2;
       group.add(statusRing);
 
-      // Front sight-glass recess: black frame + luminous water column + M_glass visor pane.
-      group.add(boxAt([0.22, 1.48, 0.08], "black", [0, 0.28, 0.43], 0.014));
+      // Front sight-glass recess: deepSlate frame + luminous water column + M_glass visor pane.
+      group.add(boxAt([0.22, 1.48, 0.08], "deepSlate", [0, 0.28, 0.43], 0.014));
       group.add(boxAt([0.13, waterH, 0.055], "cyan", [0, 0.32, 0.452], 0.008));
       const visorGlass = new Mesh(chamferBox(0.16, 1.4, 0.032, 0.008), materials.M_glass);
       visorGlass.position.set(0, 1.02, 0.478);
@@ -157,13 +157,13 @@ export function registerGreenhousePieces(registry: PieceRegistry): void {
     build: ({ style, seed }) => {
       const group = new Group();
       const rng = createRng(seed);
-      // Rectangular botanical planter box with black base, cyan kick-strip, white trough & low-poly foliage.
-      group.add(boxAt([1.56, 0.1, 0.56], "black", [0, 0, 0], 0.016, ["bottom"]));
+      // Rectangular botanical planter box with cool slate base, cyan kick-strip, white trough & low-poly foliage.
+      group.add(boxAt([1.56, 0.1, 0.56], "steelSlate", [0, 0, 0], 0.016, ["bottom"]));
       for (const zSign of [-1, 1]) {
         group.add(boxAt([1.38, 0.04, 0.042], "cyan", [0, 0.025, zSign * 0.275], 0.005));
       }
       group.add(boxAt([1.68, 0.42, 0.66], "white", [0, 0.1, 0], 0.024, ["bottom"]));
-      group.add(boxAt([1.52, 0.06, 0.5], "black", [0, 0.48, 0], 0.01, ["bottom"]));
+      group.add(boxAt([1.52, 0.06, 0.5], "hull", [0, 0.48, 0], 0.01, ["bottom"]));
       group.add(boxAt([1.46, 0.045, 0.44], "oxide", [0, 0.5, 0], 0.008, ["bottom"]));
 
       const blade = broadLeafGeometry(0.42, 0.15, 0.11);

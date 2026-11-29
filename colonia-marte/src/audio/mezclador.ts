@@ -1,12 +1,13 @@
 /**
  * Mezclador de tres canales (música, voz y efectos) que sigue a Ajustes (`colonia.settings.v1`).
- * Nada suena hasta el primer toque; con la pestaña oculta o el juego en pausa hay silencio.
+ * Nada suena hasta el primer toque. En pausa se detiene la mezcla de la partida.
  */
-import type { Level, SettingsState } from "../ui/state/settings";
+import type { Level, SettingsState, VolumeKey } from "../ui/state/settings";
 import { idiomaDe } from "../game/i18n";
 import { crearEfectos, type Efecto } from "./efectos";
 import { ARCHIVOS, crearAlmacen, grabacionDe, type Almacen, type Archivos, type Cargar } from "./grabados";
 import { apertura, crearReproductor, type Tema } from "./musica";
+import { nota } from "./sintesis";
 import { crearVoz, type Sintesis } from "./voz";
 
 /** Curva de volumen: el oído oye en escala logarítmica, así que los pasos bajos van más juntos. */
@@ -44,6 +45,7 @@ export function crearMezclador(ajustesIniciales: SettingsState, entorno: Entorno
   let pausado = false;
   let oculto = false;
   let temaPedido: Tema | null = null;
+  let cerrarMuestra: (() => void) | undefined;
   const lista = entorno.archivos ?? ARCHIVOS;
   let motor: {
     ctx: AudioContext; musica: GainNode; efectos: GainNode; voces: GainNode; almacen: Almacen | null;
@@ -89,6 +91,11 @@ export function crearMezclador(ajustesIniciales: SettingsState, entorno: Entorno
     if (!motor) return;
     if (pausado || oculto) { voz.callar(); void motor.ctx.suspend(); }
     else void motor.ctx.resume();
+  }
+
+  function detenerPrueba(): void {
+    cerrarMuestra?.();
+    cerrarMuestra = undefined;
   }
 
   return {
@@ -150,9 +157,35 @@ export function crearMezclador(ajustesIniciales: SettingsState, entorno: Entorno
       if (!motor || pausado || oculto || ajustes.sound === 0) return false;
       return motor.fx.tocar(nombre);
     },
+    probar(canal: Exclude<VolumeKey, "voice">): void {
+      detenerPrueba();
+      const nivel = GANANCIAS[ajustes[canal]];
+      if (!motor || oculto || nivel === 0) return;
+      // Un contexto breve e independiente deja la mezcla de la partida en pausa.
+      const ctx = entorno.crearContexto();
+      if (!ctx) return;
+      const salida = ctx.createGain();
+      salida.gain.value = nivel;
+      salida.connect(ctx.destination);
+      void ctx.resume();
+      if (canal === "music") {
+        nota(ctx, salida, { hz: 330, en: ctx.currentTime + 0.02, dura: 0.19, volumen: 0.18, onda: "sine" });
+        nota(ctx, salida, { hz: 440, en: ctx.currentTime + 0.16, dura: 0.22, volumen: 0.15, onda: "sine" });
+      } else {
+        crearEfectos(ctx, salida).tocar("clic");
+      }
+      const fin = setTimeout(detenerPrueba, 500);
+      cerrarMuestra = () => { clearTimeout(fin); void ctx.close(); };
+    },
+    detenerPrueba,
     pausar(valor: boolean): void { pausado = valor; activo(); },
-    ocultar(valor: boolean): void { oculto = valor; activo(); },
+    ocultar(valor: boolean): void {
+      oculto = valor;
+      if (oculto) detenerPrueba();
+      activo();
+    },
     cerrar(): void {
+      detenerPrueba();
       voz.callar();
       motor?.detener();
       void motor?.ctx.close();

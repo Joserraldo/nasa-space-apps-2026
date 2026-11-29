@@ -1,10 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { BoxGeometry } from "three";
+import { BoxGeometry, Mesh } from "three";
 import { bakeVertexAO, restoreAOCache, serializeAOCache, type AOCache } from "../../tools/bake-vertex-ao";
-import { bakeRoomAO } from "../../tools/bake-room-ao";
+import { bakeRoomAO, bakeRoomAOSteps } from "../../tools/bake-room-ao";
 import { createAORoom } from "../../src/scenes/ao-fixture";
 
 describe("vertex AO", () => {
+  it("can yield during a material without changing geometry, colors or cache keys", () => {
+    const room = createAORoom();
+    const options = { samples: 16, radius: 0.95, strength: 0.92 };
+    const sync = bakeRoomAO(room, options);
+    const steps = bakeRoomAOSteps(room, options);
+    let checkpoints = 0;
+    let next = steps.next();
+    while (!next.done) {
+      checkpoints++;
+      next = steps.next();
+    }
+    expect(checkpoints).toBeGreaterThan(20);
+    const snapshot = (meshes: typeof room.children) => meshes.map((node) => {
+      const { geometry } = node as Mesh;
+      return { attributes: geometry.attributes, index: geometry.index };
+    });
+    expect(snapshot(next.value.group.children)).toEqual(snapshot(sync.group.children));
+    expect(next.value.results.map((result) => result.key)).toEqual(sync.results.map((result) => result.key));
+  });
+
   it("is bounded, deterministic, preserves inputs and darkens contact areas", () => {
     const room = createAORoom();
     const a = bakeRoomAO(room, { samples: 24 });

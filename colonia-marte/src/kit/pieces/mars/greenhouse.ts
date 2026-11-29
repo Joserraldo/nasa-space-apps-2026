@@ -3,6 +3,7 @@ import { materials } from "../../../materials/shared";
 import { coloredGeometry } from "../../../materials/uv";
 import type { PieceRegistry } from "../../registry";
 import { alignBaseCenter, boxCenter, parseChoice, parseRecord } from "../station/helpers";
+import { MISSION_DARK_NAVY_RGB, MISSION_NAVY_RGB, MISSION_STEEL_RGB, tintedBoxCenter } from "./mars-helpers";
 import { beam, fusedParts, location, pipe, repeatMesh } from "./transit-details";
 
 export const GREENHOUSE_LODS = ["near", "middle", "far"] as const;
@@ -10,10 +11,9 @@ type Detail = typeof GREENHOUSE_LODS[number];
 
 const halfLength = 4.85;
 const halfWidth = 2.24;
-const eave = 2.57;
-const ridge = 3.54;
-const roofRise = ridge - eave;
-const slope = Math.hypot(halfWidth, roofRise);
+const springY = 1.24;
+const archHeight = 2.26;
+const ridge = springY + archHeight;
 
 function glazing(width: number, height: number, x: number, y: number, z: number, roll = 0) {
   const pane = new Mesh(new PlaneGeometry(width, height), materials.M_glass);
@@ -41,74 +41,109 @@ function buildPlinth(shell: Group, bays: number) {
 
 function buildEnvelope(shell: Group, detail: Detail) {
   const bays = detail === "far" ? 3 : 5;
+  const segs = detail === "near" ? 8 : detail === "middle" ? 6 : 4;
   const pitch = 2 * halfLength / bays;
+  // Reinforced thermal foundation & lower pressure knee-wall (101 kPa Mars vault physics)
   shell.add(
     boxCenter([9.90, 0.66, 4.58], "darkGray", [0, 0.33, 0], 0.095),
     boxCenter([9.82, 0.10, 4.57], "gray", [0, 0.65, 0], 0.03),
-    boxCenter([9.94, 0.118, 0.15], "offWhite", [0, ridge, 0], 0.04),
+    boxCenter([9.90, 0.12, 0.16], "white", [0, ridge + 0.02, 0], 0.038),
   );
   buildPlinth(shell, bays);
+  // Lower insulated pressure bulkhead along both long sides + mission-navy longitudinal sill rails
   for (const side of [-1, 1]) {
     const z = side * halfWidth;
     shell.add(
-      boxCenter([9.84, 0.16, 0.18], "hull", [0, eave, z], 0.046),
-      boxCenter([9.84, 0.13, 0.16], "darkGray", [0, 1.15, z], 0.027),
+      boxCenter([9.84, 0.56, 0.16], "offWhite", [0, 0.94, z], 0.04),
+      tintedBoxCenter([9.88, 0.13, 0.19], MISSION_NAVY_RGB, "mb11Sill", [0, springY, z], 0.03),
     );
-    for (let i = 0; i <= bays; i++) {
-      const x = -halfLength + i * pitch;
+  }
+  // Longitudinal structural purlin tension bars along the curved barrel vault
+  for (const frac of [0.22, 0.78]) {
+    const a = frac * Math.PI;
+    const py = springY + Math.sin(a) * archHeight;
+    const pz = Math.cos(a) * halfWidth;
+    shell.add(boxCenter([9.80, 0.095, 0.095], "darkGray", [0, py, pz], 0.02));
+  }
+  // Overhead full-spectrum horticultural LED grow-light rails inside the pressurized vault
+  if (detail !== "far") {
+    for (const side of [-1, 1]) {
       shell.add(
-        beam([x, 0.58, z], [x, eave, z], 0.125, "offWhite"),
-        beam([x, eave, z], [x, ridge, 0], 0.124, "offWhite"),
+        boxCenter([8.60, 0.06, 0.12], "darkGray", [0, 2.74, side * 1.18], 0.015),
+        boxCenter([8.40, 0.03, 0.07], "cyan", [0, 2.70, side * 1.18], 0.008),
       );
-      if (i === bays) continue;
-      const center = x + pitch / 2;
-      shell.add(
-        boxCenter([pitch - 0.045, 0.48, 0.135], "offWhite", [center, 0.88, z], 0.036),
-        glazing(pitch - 0.084, eave - 1.14, center, (eave + 1.14) / 2, z - side * 0.045),
-        glazing(pitch - 0.084, slope - 0.055, center, (eave + ridge) / 2 - 0.035,
-          z / 2, Math.PI / 2 + side * Math.atan2(roofRise, halfWidth)),
-      );
+    }
+  }
+  // Curved pressurized barrel-vault dark anodized structural hoop ribs (NASA/UArizona SSEL) + diagonal tie-down struts (NASA/JSC)
+  for (let i = 0; i <= bays; i++) {
+    const x = -halfLength + i * pitch;
+    for (const side of [-1, 1]) {
+      shell.add(boxCenter([0.16, 0.62, 0.22], "darkGray", [x, 0.92, side * (halfWidth + 0.02)], 0.03));
       if (detail === "near") {
+        // Diagonal pressure-uplift tie-down strut anchoring the vault hoop to the plinth footing
         shell.add(
-          beam([x + 0.075, 0.67, z + side * 0.02], [x + pitch - 0.075, 1.14, z + side * 0.02], 0.048, "gray"),
-          boxCenter([0.15, 0.16, 0.05], "hull", [x + 0.08, 1.16, z + side * 0.08], 0.012),
+          beam([x, 1.38, side * (halfWidth - 0.02)], [x, 0.56, side * (halfWidth + 0.11)], 0.058, "offWhite"),
+          boxCenter([0.22, 0.09, 0.18], "darkGray", [x, 0.56, side * (halfWidth + 0.06)], 0.015),
         );
       }
+    }
+    for (let s = 0; s < segs; s++) {
+      const a0 = (s / segs) * Math.PI;
+      const a1 = ((s + 1) / segs) * Math.PI;
+      const y0 = springY + Math.sin(a0) * archHeight, z0 = Math.cos(a0) * halfWidth;
+      const y1 = springY + Math.sin(a1) * archHeight, z1 = Math.cos(a1) * halfWidth;
+      shell.add(beam([x, y0, z0], [x, y1, z1], 0.135, "darkGray"));
+      if (i === bays) continue;
+      const midA = ((s + 0.5) / segs) * Math.PI;
+      const chord = Math.hypot(y1 - y0, z1 - z0);
+      const gy = springY + Math.sin(midA) * (archHeight - 0.045);
+      const gz = Math.cos(midA) * (halfWidth - 0.045);
+      // Tangent angle in YZ plane so every curved polycarbonate sheet seats flush inside the arch ribs
+      const roll = Math.atan2(y1 - y0, z1 - z0) - Math.PI / 2;
+      shell.add(glazing(pitch - 0.09, chord + 0.015, x + pitch / 2, gy, gz, roll));
     }
   }
 }
 
 function buildEndWalls(shell: Group, detail: Detail) {
+  const archSteps = detail === "far" ? 6 : 10;
   for (const side of [-1, 1]) {
     const x = side * halfLength;
-    for (const z of [-1, 1]) {
-      shell.add(
-        boxCenter([0.17, 1.88, 0.78], "offWhite", [x, 1.55, z * 1.82], 0.04),
-        boxCenter([0.14, 0.49, 0.85], "hull", [x, 0.94, z * 1.01], 0.034),
-      );
-      const pane = glazing(0.84, 1.33, x - side * 0.025, 1.87, z * 1.02);
-      pane.rotation.y = Math.PI / 2;
-      shell.add(pane);
-    }
+    // Lower insulated composite pressure bulkhead + bolted circular pressurized airlock hatch with navy/amber livery
     shell.add(
-      boxCenter([0.20, 0.18, 4.44], "offWhite", [x, eave, 0], 0.036),
-      boxCenter([0.23, 1.79, 1.28], "darkGray", [x, 1.55, 0], 0.048),
-      boxCenter([0.27, 1.55, 1.04], "hull", [x + side * 0.037, 1.53, 0], 0.055),
-      boxCenter([0.24, 0.32, 0.83], "darkGray", [x, eave + 0.25, 0], 0.039),
+      boxCenter([0.22, 0.62, halfWidth * 2 - 0.06], "offWhite", [x, 0.94, 0], 0.04),
+      tintedBoxCenter([0.24, 0.14, halfWidth * 2 + 0.04], MISSION_NAVY_RGB, "mb11EndBeam", [x, springY, 0], 0.035),
+      boxCenter([0.28, 1.84, 1.38], "offWhite", [x, 1.56, 0], 0.06),
+      tintedBoxCenter([0.30, 0.12, 1.42], MISSION_STEEL_RGB, "mb11HatchSteel", [x, 2.50, 0], 0.025),
+      tintedBoxCenter([0.32, 1.54, 1.08], MISSION_DARK_NAVY_RGB, "mb11HatchFrame", [x + side * 0.02, 1.54, 0], 0.055),
+      tintedBoxCenter([0.36, 0.92, 0.92], MISSION_NAVY_RGB, "mb11HatchLeaf", [x + side * 0.04, 1.54, 0], 0.08),
+      boxCenter([0.38, 0.30, 0.30], "darkGray", [x + side * 0.06, 1.58, 0], 0.04),
     );
-    const gable = new Shape();
-    gable.moveTo(-halfWidth + 0.11, 0);
-    gable.lineTo(halfWidth - 0.11, 0);
-    gable.lineTo(0, roofRise - 0.07);
-    gable.closePath();
-    const pane = new Mesh(new ShapeGeometry(gable), materials.M_glass);
-    pane.position.set(x - side * 0.03, eave, 0);
+    // External ECLSS CO2-scrubber & condensation heat-exchanger pack tucked cleanly inside end-wall footprint
+    if (detail !== "far") {
+      shell.add(
+        boxCenter([0.28, 0.86, 0.72], "hull", [x + side * 0.10, 1.10, side * 1.48], 0.04),
+        boxCenter([0.08, 0.64, 0.52], "darkGray", [x + side * 0.22, 1.12, side * 1.48], 0.015),
+      );
+    }
+    // Arched upper pressurized glazing lunette matching the elliptical barrel vault
+    const lunette = new Shape();
+    for (let s = 0; s <= archSteps; s++) {
+      const a = (s / archSteps) * Math.PI;
+      const lz = Math.cos(a) * (halfWidth - 0.08);
+      const ly = Math.sin(a) * (archHeight - 0.08);
+      if (s === 0) lunette.moveTo(lz, ly); else lunette.lineTo(lz, ly);
+    }
+    lunette.closePath();
+    const pane = new Mesh(new ShapeGeometry(lunette), materials.M_glass);
+    pane.position.set(x - side * 0.04, springY, 0);
     pane.rotation.y = Math.PI / 2;
     shell.add(pane);
     if (detail !== "far") {
-      shell.add(boxCenter([0.032, 0.092, 0.22], "cyan", [x + side * 0.176, 2.13, 0.25], 0.014));
+      shell.add(boxCenter([0.04, 0.06, 0.72], "cyan", [x + side * 0.16, 2.38, 0], 0.012));
     }
   }
+  // Airlock boarding steps (+X and -X)
   for (const side of [-1, 1]) {
     shell.add(
       boxCenter([0.43, 0.26, 1.37], "gray", [side * 5.00, 0.13, 0], 0.038),

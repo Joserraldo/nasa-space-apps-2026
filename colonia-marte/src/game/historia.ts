@@ -1,11 +1,12 @@
 /** Guion de los capítulos (data/story/cN.json): tipos, validación estricta y carga. */
 import c1 from "../../data/story/c1.json";
 import c2 from "../../data/story/c2.json";
+import c3 from "../../data/story/c3.json";
 import type { LineaGuion, RespuestaGuion } from "./adaptador";
 import { HABLANTES } from "./hablantes";
 import {
-  costoDe as costoDeAccion, modulosColocados, MISION_JEZERO, MISION_VIAJE_MARTE,
-  type Equipment, type GameState, type Mision, type Resource,
+  costoDe as costoDeAccion, esAccionCultivo, esMisionCultivo, modulosColocados, MISION_CULTIVO, MISION_JEZERO, MISION_VIAJE_MARTE,
+  type AccionCultivo, type Equipment, type GameState, type Mision, type MisionCultivo, type Resource,
 } from "./motor";
 import { SALAS, type SalaId } from "./salas";
 
@@ -21,9 +22,10 @@ export type Hecho =
   | { tipo: "telemetria" }
   | { tipo: "esperar-final" }
   /** Iris se equivocó y el niño la corrige. Si falla, vuelve a la escena `vuelve` sin costo ni castigo. */
-  | { tipo: "corregir-iris"; correcta: boolean; vuelve?: string };
+  | { tipo: "corregir-iris"; correcta: boolean; vuelve?: string }
+  | { tipo: "cultivo"; accion: AccionCultivo };
 
-export interface Respuesta extends RespuestaGuion { hace: Hecho }
+export interface Respuesta extends RespuestaGuion { hace: Hecho; irA?: string }
 
 export interface Escena extends LineaGuion {
   id: string;
@@ -33,21 +35,29 @@ export interface Escena extends LineaGuion {
   respuestas: Respuesta[];
   /** El tiempo avanza hasta la tormenta antes de mostrarla. */
   antes?: "tormenta";
-  /** «sin-plan»: solo si el niño no eligió plan en la intro. «sin-corregir»: solo si aún no corrigió a Iris. */
-  si?: "sin-plan" | "sin-corregir";
+  /** «sin-corregir»: solo si aún no corrigió a Iris en C1; el resto lo explica el flujo. */
+  si?: "sin-plan" | "sin-corregir" | "con-reciclador" | "sin-reciclador" | "sin-invernadero" | "reactivar-invernadero" | "iris-reparada" | "iris-estable";
   /** Fuente del dato real que menciona la línea; se muestra como «dato real, no en vivo». */
   fuente?: string;
+  urlFuente?: string;
 }
 
-export interface Capitulo { capitulo: number; mision: Mision; escenas: Escena[] }
+export type MisionHistoria = Mision | MisionCultivo;
+export interface Capitulo { capitulo: number; mision: MisionHistoria; escenas: Escena[] }
 
-const MISIONES: Record<string, Mision> = { [MISION_VIAJE_MARTE.id]: MISION_VIAJE_MARTE, [MISION_JEZERO.id]: MISION_JEZERO };
+const MISIONES: Record<string, MisionHistoria> = {
+  [MISION_VIAJE_MARTE.id]: MISION_VIAJE_MARTE, [MISION_JEZERO.id]: MISION_JEZERO, [MISION_CULTIVO.id]: MISION_CULTIVO,
+};
 
 function falla(donde: string, motivo: string): never {
   throw new Error(`guion ${donde}: ${motivo}`);
 }
 
-function comprobarHecho(hace: Hecho, mision: Mision, donde: string, idsDelCapitulo: ReadonlySet<string>): void {
+function comprobarHecho(hace: Hecho, mision: MisionHistoria, donde: string, idsDelCapitulo: ReadonlySet<string>): void {
+  if (esMisionCultivo(mision)) {
+    if (hace.tipo !== "seguir" && !(hace.tipo === "cultivo" && esAccionCultivo(hace.accion))) falla(donde, "acción de cultivo desconocida");
+    return;
+  }
   switch (hace.tipo) {
     case "elegir-plan":
       if (!mision.decisionInicial?.opciones.some((o) => o.id === hace.opcion)) falla(donde, `plan desconocido ${hace.opcion}`);
@@ -88,12 +98,15 @@ export function validarCapitulo(entrada: { capitulo: number; mision: string; esc
     if (!(e.sala in SALAS)) falla(e.id, `sala desconocida ${e.sala}`);
     if (!mision.pasos.some((p) => p.n === e.paso)) falla(e.id, `paso desconocido ${e.paso}`);
     if (e.respuestas.length < 1 || e.respuestas.length > 3) falla(e.id, "de 1 a 3 respuestas");
-    for (const r of e.respuestas) comprobarHecho(r.hace, mision, e.id, todos);
+    for (const r of e.respuestas) {
+      comprobarHecho(r.hace, mision, e.id, todos);
+      if (r.irA && !todos.has(r.irA)) falla(e.id, `destino desconocido ${r.irA}`);
+    }
   }
   return { capitulo: entrada.capitulo, mision, escenas };
 }
 
-export const CAPITULOS: readonly Capitulo[] = [validarCapitulo(c1), validarCapitulo(c2)];
+export const CAPITULOS: readonly Capitulo[] = [validarCapitulo(c1), validarCapitulo(c2), validarCapitulo(c3)];
 
 /** Los medidores, en el orden en que se nombran. */
 const RECURSOS: readonly Resource[] = ["energia", "soporte_vital", "blindaje"];
@@ -153,6 +166,7 @@ export function costoDe(hace: Hecho, mision: Mision, estado?: GameState, plan?: 
     case "seguir":
     case "esperar-final":
     case "corregir-iris":
+    case "cultivo":
       return null;
   }
   if (!neto) return null;

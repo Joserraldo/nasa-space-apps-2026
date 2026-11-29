@@ -11,6 +11,7 @@ import { uiText, type UIStrings } from "../i18n";
 export interface PauseMenuItem { id: string; label: string; glyph: UIHudGlyph; voiceLine: string }
 export interface PauseMenuState {
   items: PauseMenuItem[];
+  mobileMap?: PauseMenuItem;
   chapter: string;
   objective: string;
   voiceLine: string;
@@ -34,9 +35,10 @@ export function createPauseMenu(state: PauseMenuState, onChoose: (id: string) =>
 
   const list = document.createElement("ul");
   list.className = "ui-pause__list";
-  state.items.slice(0, 3).forEach((item, index) => {
+  const items = state.items.slice(0, 3);
+  if (state.mobileMap) items.splice(1, 0, state.mobileMap);
+  items.forEach((item) => {
     const li = document.createElement("li");
-    li.style.setProperty("--step", String(index));
     const button = document.createElement("button");
     button.type = "button";
     button.className = "ui-pause__item";

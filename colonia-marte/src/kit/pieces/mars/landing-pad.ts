@@ -1,4 +1,4 @@
-import { Group, Mesh, PlaneGeometry, ShapeGeometry, Vector3 } from "three";
+import { BoxGeometry, Group, Mesh, PlaneGeometry, ShapeGeometry, Vector3 } from "three";
 import { batchStatic } from "../../../core/batching";
 import { materials } from "../../../materials/shared";
 import { polygonRing, polygonShape } from "../../primitives";
@@ -46,10 +46,35 @@ function buildDeck(detail: PadDetail) {
   outline.position.y = surface + 0.002;
   deck.add(outline);
 
-  for (const x of [-0.77, 0.77]) {
-    deck.add(paintedStripe(0.22, 2.38, x, 0, "offWhite"));
-  }
-  deck.add(paintedStripe(1.32, 0.22, 0, 0, "offWhite"));
+  // Sintered-regolith thermal exhaust core + amber octagonal Mars touchdown ring (replaces Earth helipad "H")
+  const blastCore = new ShapeGeometry(polygonShape(2.34, 8));
+  const coreMesh = new Mesh(weldedColoredGeometry(blastCore, "darkGray"), materials.M_palette);
+  blastCore.dispose();
+  coreMesh.rotation.x = -Math.PI / 2;
+  coreMesh.position.y = surface + 0.002;
+  deck.add(coreMesh);
+
+  const targetShape = new ShapeGeometry(polygonRing(2.74, 2.40, 8));
+  const targetRing = new Mesh(weldedColoredGeometry(targetShape, "warning"), materials.M_palette);
+  targetShape.dispose();
+  targetRing.rotation.x = -Math.PI / 2;
+  targetRing.position.y = surface + 0.004;
+  deck.add(targetRing);
+
+  const innerShape = new ShapeGeometry(polygonRing(0.88, 0.66, 8));
+  const innerRing = new Mesh(weldedColoredGeometry(innerShape, "offWhite"), materials.M_palette);
+  innerShape.dispose();
+  innerRing.rotation.x = -Math.PI / 2;
+  innerRing.position.y = surface + 0.005;
+  deck.add(innerRing);
+
+  // 4 cardinal orbital approach alignment bars (N/S/E/W)
+  deck.add(
+    paintedStripe(0.18, 0.86, 0, -3.22, "offWhite", 0.004),
+    paintedStripe(0.18, 0.86, 0, 3.22, "offWhite", 0.004),
+    paintedStripe(0.86, 0.18, -3.22, 0, "offWhite", 0.004),
+    paintedStripe(0.86, 0.18, 3.22, 0, "offWhite", 0.004),
+  );
   if (detail !== "near") return deck;
   for (const offset of [-3.75, -2.50, 2.50, 3.75]) {
     const length = 2 * Math.min(apothem - 0.55, apothem * Math.SQRT2 - 0.76 - Math.abs(offset));
@@ -57,6 +82,29 @@ function buildDeck(detail: PadDetail) {
       paintedStripe(0.036, length, offset, 0, "darkGray"),
       paintedStripe(length, 0.036, 0, offset, "darkGray", 0.003),
     );
+  }
+  // Compact cryogenic LOX/CH4 fueling umbilical manifold + thermal hood tucked clear of touchdown ring & +Z stair
+  deck.add(
+    boxCenter([0.52, 0.84, 0.36], "offWhite", [-3.65, surface + 0.42, -2.25], 0.04),
+    boxCenter([0.62, 0.10, 0.48], "darkGray", [-3.65, surface + 0.92, -2.25], 0.02),
+    boxCenter([0.42, 0.06, 0.08], "cyan", [-3.65, surface + 0.72, -2.05], 0.012),
+    boxCenter([0.74, 0.14, 0.54], "darkGray", [-3.65, surface + 0.07, -2.25], 0.02),
+  );
+  // 7 angled perimeter supersonic-plume / regolith-ejecta blast deflectors on non-stair edges (NASA KSC pad physics, 12 tris each)
+  const shieldRaw = new BoxGeometry(3.55, 0.34, 0.12);
+  const shieldGeo = weldedColoredGeometry(shieldRaw, "darkGray");
+  shieldRaw.dispose();
+  for (let i = 0; i < 8; i++) {
+    const edgeAngle = i * Math.PI / 4;
+    // Skip the +Z edge (i = 2 -> sin = +1, cos = 0) where the crew access stair mounts
+    if (i === 2) continue;
+    const nx = Math.cos(edgeAngle), nz = Math.sin(edgeAngle);
+    const shield = new Mesh(shieldGeo, materials.M_palette);
+    shield.position.set(nx * (apothem - 0.10), surface + 0.14, nz * (apothem - 0.10));
+    shield.rotation.order = "YXZ";
+    shield.rotation.y = Math.atan2(nx, nz);
+    shield.rotation.x = -0.58; // tilted outward ~33 deg to deflect horizontal rocket plume upward
+    deck.add(shield);
   }
   return deck;
 }

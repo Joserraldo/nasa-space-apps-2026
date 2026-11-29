@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dialogoConCosto, empezarCapitulo, escenaActual, partesDeCosto, nuevoJuego, misionDe, responder, type Juego } from "../../src/game/flujo";
 import { estadoDialogo } from "../../src/game/adaptador";
 import { CAPITULOS, costoDe } from "../../src/game/historia";
-import { MISION_JEZERO, MISION_VIAJE_MARTE, partidaDeMision } from "../../src/game/motor";
+import { esMisionCultivo, MISION_JEZERO, MISION_VIAJE_MARTE, partidaDeMision } from "../../src/game/motor";
 import { DEFAULT_SETTINGS } from "../../src/ui/state/settings";
 
 const IDIOMAS = ["en", "es"] as const;
@@ -38,7 +38,8 @@ describe("costo visible de cada respuesta", () => {
   });
 
   it("todas las respuestas de C1 y C2 dan un costo válido o null, sin lanzar", () => {
-    for (const { mision, escenas } of CAPITULOS)
+    for (const { mision, escenas } of CAPITULOS) {
+      if (esMisionCultivo(mision)) continue;
       for (const e of escenas)
         for (const r of e.respuestas) {
           const c = costoDe(r.hace, mision, partidaDeMision(mision, "t"), "refugio");
@@ -47,6 +48,7 @@ describe("costo visible de cada respuesta", () => {
             expect(c.sube.filter((x) => c.baja.includes(x))).toEqual([]);
           }
         }
+    }
   });
 
   it("la frase aparece en label y voiceLine, en inglés y en español, sin números ni más de 12 palabras", () => {

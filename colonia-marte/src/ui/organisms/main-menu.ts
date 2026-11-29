@@ -2,24 +2,26 @@ import { createHudFrame, createHudGlyph, createHudTab, hudFrameContent, voiceTex
 import { chapterCopy, isChapterId, type ChapterId } from "../content/chapters";
 import type { UIRegistry } from "../registry";
 import { asRecord } from "../types";
-import { uiText, type UIStrings } from "../i18n";
+import { uiText, type UILanguage, type UIStrings } from "../i18n";
 
 export const GAME_TITLE = "MARS COLONY";
 interface MenuActions {
   onContinue?: (chapter: ChapterId) => void;
   onNewGame?: () => void;
   onSettings?: () => void;
+  language?: { current: UILanguage; onChange: (language: UILanguage) => void };
 }
 
 export function createMainMenu(saved?: ChapterId, actions: MenuActions = {}, strings?: UIStrings) {
   const text = uiText(strings);
   const titleText = text("componente.menu.titulo");
   const dialog = document.createElement("dialog");
-  dialog.className = "ui-pause ui-main-menu";
+  dialog.className = "ui-pause ui-main-menu ui-menu-screen";
   dialog.setAttribute("aria-label", titleText);
   dialog.addEventListener("cancel", event => event.preventDefault());
   const hex = document.createElement("div");
   hex.className = "ui-pause__hex";
+  hex.setAttribute("aria-hidden", "true");
   const slab = document.createElement("div");
   slab.className = "ui-pause__slab ui-main-menu__slab";
   const title = voiceText("h1", "ui-pause__title ui-main-menu__title", titleText);
@@ -28,7 +30,6 @@ export function createMainMenu(saved?: ChapterId, actions: MenuActions = {}, str
 
   function item(label: string, glyph: UIHudGlyph, click: () => void, subtitle?: string) {
     const li = document.createElement("li");
-    li.style.setProperty("--step", String(list.children.length));
     const button = document.createElement("button");
     button.type = "button";
     button.className = "ui-pause__item";
@@ -46,7 +47,8 @@ export function createMainMenu(saved?: ChapterId, actions: MenuActions = {}, str
 
   if (saved) {
     const chapter = chapterCopy(saved, strings);
-    item(text("componente.menu.continuar"), "play", () => actions.onContinue?.(saved), `${chapter.number}. ${chapter.title}`);
+    const resume = item(text("componente.menu.continuar"), "play", () => actions.onContinue?.(saved), `${chapter.number}. ${chapter.title}`);
+    resume.dataset.ui = "menu-continue";
   }
   item(text("componente.menu.nuevo"), "rocket", () => actions.onNewGame?.());
   const settingsButton = item(text("componente.ajustes.titulo"), "gear", () => actions.onSettings?.());
@@ -59,6 +61,25 @@ export function createMainMenu(saved?: ChapterId, actions: MenuActions = {}, str
     voiceText("p", "ui-main-menu__chapter", chapter.title));
   side.append(frame);
   slab.append(title, list);
+  if (actions.language) {
+    const { current, onChange } = actions.language;
+    const group = document.createElement("div");
+    group.className = "ui-main-menu__language";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", text("componente.ajustes.idioma"));
+    for (const language of ["en", "es"] as const) {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "ui-main-menu__language-option";
+      option.textContent = language.toUpperCase();
+      option.setAttribute("lang", language);
+      option.setAttribute("aria-label", `${option.textContent} — ${text(`componente.ajustes.idioma.${language}`)}`);
+      option.setAttribute("aria-pressed", String(language === current));
+      option.addEventListener("click", () => { if (language !== current) onChange(language); });
+      group.append(option);
+    }
+    slab.append(group);
+  }
   dialog.append(hex, slab, side);
   return { dialog, settingsButton };
 }

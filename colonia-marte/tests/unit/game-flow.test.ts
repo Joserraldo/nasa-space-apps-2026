@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cargar, CLAVE_PARTIDA, guardar } from "../../src/game/guardado";
-import { continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, responder, vistaDe, type Juego, type Plan } from "../../src/game/flujo";
+import { continuar, decidirEnIntro, empezarCapitulo, escenaActual, misionDe, nuevoJuego, responder, vistaDe, type Juego, type Plan } from "../../src/game/flujo";
+import { esMisionCultivo, partidaDeMision } from "../../src/game/motor";
 import { estadoDialogo, estadoHud, estadoPausa, estadoTarjeta } from "../../src/game/adaptador";
 import { DEFAULT_SETTINGS, resetProgress, type SettingsState } from "../../src/ui/state/settings";
 
@@ -30,12 +31,115 @@ function rutas(inicio: Juego): Ruta[] {
 
 const ganadas = (lista: Ruta[]) => lista.filter((r) => r.final.partida.resultado === "exito").length / lista.length;
 
+function elegir(juego: Juego, ...ids: string[]): Juego {
+  for (const id of ids) {
+    const paso = responder(juego, id);
+    expect(paso.rechazada, `${escenaActual(juego).id}:${id}`).toBe(false);
+    juego = paso.juego;
+  }
+  return juego;
+}
+
 function enCapitulo2(ajustes: SettingsState): Juego {
   const c1 = rutas(decidirEnIntro(nuevoJuego(ajustes), "refugio")).find((r) => r.final.partida.resultado === "exito")!;
   return continuar(c1.final, ajustes);
 }
 
 describe("flujo del juego", () => {
+  it("C2 suelta el satélite y abre su mapa antes de elegir sitio", () => {
+    const lanzamiento = empezarCapitulo(enCapitulo2(DEFAULT_SETTINGS));
+    const barrido = elegir(lanzamiento, "ok");
+    expect(barrido.partida.tick).toBe(lanzamiento.partida.tick);
+    expect(escenaActual(barrido)).toMatchObject({ id: "c2-ruta", respuestas: [{ id: "ok", texto: "c2.mapa.verSitios" }] });
+    expect(escenaActual(elegir(barrido, "ok")).respuestas.map(r => r.id)).toEqual(["llanura", "rover", "pared"]);
+  });
+
+  it("C1 orienta el siguiente intento desde una derrota real por aire", () => {
+    const inicio = decidirEnIntro(nuevoJuego(DEFAULT_SETTINGS), "refugio");
+    const derrota = rutas(inicio).find(r => r.final.partida.resultado === "fallo" &&
+      r.final.partida.recursos.soporte_vital === 0)!;
+    expect(estadoTarjeta(vistaDe(derrota.final), "es").consejo).toBe("Prueba instalar el reciclador de aire primero.");
+    expect(estadoTarjeta(vistaDe(derrota.final), "en").consejo).toBe("Try installing the air recycler first.");
+  });
+
+  it("compara los costos propios del sitio y del panel sin mezclarlos con el consumo del turno", () => {
+    const sitio = elegir(empezarCapitulo(enCapitulo2(DEFAULT_SETTINGS)), "ok", "ok");
+    const vista = (j: Juego, id: string, cifras: boolean) =>
+      estadoDialogo(escenaActual(j), "es", undefined, cifras).replies.find(r => r.id === id)?.comparison;
+    expect(vista(sitio, "llanura", true)).toMatchObject([
+      { glyph: "battery", label: "Energía −3", direction: "loss", timing: "now", amount: 3 },
+      { glyph: "shield", label: "Escudo −8", direction: "loss", timing: "now", amount: 8 },
+    ]);
+    expect(vista(sitio, "pared", false)?.map(r => r.label)).toContain("Luego: ganas un poco de escudo");
+    const modulo = elegir(sitio, "llanura");
+    expect(vista(modulo, "panel_solar", false)).toEqual([
+      { glyph: "battery", label: "Usas algo de energía", shortLabel: "Energía", direction: "loss", timing: "now" },
+      { glyph: "air", label: "Usas un poco de aire", shortLabel: "Aire", direction: "loss", timing: "now" },
+      { glyph: "battery", label: "Luego: ganas mucha energía", shortLabel: "Energía", direction: "gain", timing: "later" },
+    ]);
+    expect(estadoDialogo(escenaActual(modulo), "en").replies[0]?.comparison?.map(effect => effect.shortLabel))
+      .toEqual(["Energy", "Air", "Energy"]);
+  });
+
+  it("C2 elige el refugio desde fuera y pierde la producción del invernadero instalado", () => {
+    const dilema = elegir(empezarCapitulo(enCapitulo2(DEFAULT_SETTINGS)), "ok", "ok", "llanura",
+      "panel_solar", "invernadero", "ok", "ok", "ok", "revisar");
+    expect(escenaActual(dilema).sala).toBe("colonia-exterior");
+    expect(estadoDialogo(escenaActual(dilema), "es").replies[0]!.label).toBe("Refugio central: apagar invernadero");
+    const refugio = elegir(dilema, "refugio_y_apagar_invernadero");
+    expect(escenaActual(refugio).sala).toBe("colonia-refugio");
+    expect(refugio.partida.causas).toContainEqual(expect.objectContaining({ descripcionKey: "causa.apagar_invernadero", delta: -10 }));
+    expect(escenaActual(elegir(dilema, "subir_escudo")).sala).toBe("colonia-exterior");
+  });
+
+  it("Iris guía al inicio de C1, da pistas al inicio de C2 y se daña con la tormenta", () => {
+    const c1 = empezarCapitulo(decidirEnIntro(nuevoJuego(DEFAULT_SETTINGS), "refugio"));
+    const c2 = empezarCapitulo(enCapitulo2(DEFAULT_SETTINGS));
+    expect(c1.partida).toMatchObject({ iaBase: "tutorial", equipos: { ia_base: "ok" } });
+    expect(c2.partida).toMatchObject({ iaBase: "pistas", equipos: { ia_base: "ok" } });
+    const aviso1 = elegir(c1, "ok", "ok", "centro", "panel_solar", "escudo");
+    const aviso2 = elegir(c2, "ok", "ok", "llanura", "panel_solar", "invernadero");
+    for (const aviso of [aviso1, aviso2]) {
+      expect(escenaActual(aviso).id).toMatch(/-aviso$/);
+      expect(aviso.partida).toMatchObject({ iaBase: "danada", equipos: { ia_base: "averiado" } });
+      expect(estadoHud(vistaDe(aviso), "es", DEFAULT_SETTINGS).status.role).toBe("Dañada");
+    }
+  });
+
+  it.each(["en", "es"] as const)("C2 comprueba el escudo real en %s sin cobrar otro turno", (idioma) => {
+    const iris = elegir(empezarCapitulo(enCapitulo2(DEFAULT_SETTINGS)), "ok", "ok", "llanura",
+      "panel_solar", "invernadero", "ok", "ok", "ok");
+    expect(escenaActual(iris).id).toBe("c2-iris");
+    expect(iris.partida.recursos.blindaje).toBe(39);
+    const lectura = elegir(iris, "revisar");
+    expect(lectura.partida).toBe(iris.partida);
+    expect(estadoHud(vistaDe(lectura), idioma, DEFAULT_SETTINGS).interaction.target)
+      .toBe(idioma === "en" ? "Shield: low. Iris was wrong." : "Escudo: bajo. Iris se equivocó.");
+  });
+
+  it("C1 Difícil, intento 18: un informe sin aire se reintenta y no simula una respuesta", () => {
+    const ajustes = { ...DEFAULT_SETTINGS, difficulty: "hard" } as const;
+    const base = nuevoJuego(ajustes);
+    const mision = misionDe(base);
+    if (esMisionCultivo(mision)) throw new Error("Se esperaba C1");
+    const inicio = { ...base, intento: 18, partida: partidaDeMision(mision, "colonia-c1-18") };
+    const envio = elegir(empezarCapitulo(decidirEnIntro(inicio, "refugio")), "ok", "ok", "centro", "bateria",
+      "panel_solar", "ok", "ok", "revisar", "agua", "ok", "energia_al_aire");
+    expect(escenaActual(envio)).toMatchObject({ id: "c1-telemetria", linea: "juego.envio.aire" });
+    expect(estadoHud(vistaDe(envio), "es", ajustes).objective.step).toBe("Turnos antes del límite: 5");
+    expect(responder(envio, "enviar").rechazada).toBe(true);
+    const siguiente = elegir(envio, "otro-turno");
+    expect(siguiente.partida.tick).toBe(envio.partida.tick + 1);
+    expect(escenaActual(siguiente).id).not.toBe("c1-espera");
+  });
+
+  it("distingue falta de aire de falta de energía cuando no se puede enviar el informe", () => {
+    const inicio = empezarCapitulo(decidirEnIntro(nuevoJuego(DEFAULT_SETTINGS), "refugio"));
+    const envio = elegir(inicio, "ok", "ok", "centro", "panel_solar", "escudo", "ok", "ok", "revisar", "agua", "ok", "energia_al_aire");
+    const partida = { ...envio.partida, recursos: { ...envio.partida.recursos, energia: 5, soporte_vital: 50 } };
+    expect(escenaActual({ ...envio, partida }).linea).toBe("juego.envio.energia");
+  });
+
   it("empieza en la intro, la decisión lleva a la tarjeta y C1 no vuelve a preguntar el plan", () => {
     const juego = nuevoJuego(DEFAULT_SETTINGS);
     expect(juego.fase).toBe("intro");
@@ -61,12 +165,12 @@ describe("flujo del juego", () => {
     });
   }
 
-  it("al ganar pasa al capítulo siguiente y al final termina; al perder se repite con otra semilla", () => {
+  it("al ganar pasa al capítulo siguiente; al perder se repite con otra semilla", () => {
     const c2 = enCapitulo2(DEFAULT_SETTINGS);
     expect(c2).toMatchObject({ fase: "tarjeta", capitulo: 1, intento: 0, plan: null });
     const lista = rutas(c2);
     const exito = lista.find((r) => r.final.partida.resultado === "exito")!.final;
-    expect(continuar(exito, DEFAULT_SETTINGS).fase).toBe("terminado");
+    expect(continuar(exito, DEFAULT_SETTINGS)).toMatchObject({ fase: "tarjeta", capitulo: 2 });
     const fallo = lista.find((r) => r.final.partida.resultado === "fallo")!.final;
     const otra = continuar(fallo, DEFAULT_SETTINGS);
     expect(otra).toMatchObject({ fase: "tarjeta", capitulo: 1, intento: 1 });
@@ -80,11 +184,26 @@ describe("flujo del juego", () => {
     expect(responder(a, "escudo").juego.plan).toBe("escudo");
   });
 
-  it("una respuesta que no existe no cambia nada", () => {
+  it("una respuesta que no existe no cambia nada ni suena", () => {
     const juego = empezarCapitulo(decidirEnIntro(nuevoJuego(DEFAULT_SETTINGS), "refugio"));
     const paso = responder(juego, "no-existe");
-    expect(paso).toMatchObject({ rechazada: true, sonidos: ["rechazada"] });
+    expect(paso).toMatchObject({ rechazada: true, sonidos: [] });
     expect(paso.juego).toBe(juego);
+  });
+
+  it("distingue diálogo, objetivo cumplido y llegada de la tormenta en C1", () => {
+    let juego = empezarCapitulo(decidirEnIntro(nuevoJuego(DEFAULT_SETTINGS), "refugio"));
+    const sonidosPorEscena = new Map<string, string[]>();
+    while (juego.fase === "escena") {
+      const escena = escenaActual(juego);
+      const paso = responder(juego, escena.respuestas[0]!.id);
+      sonidosPorEscena.set(escena.id, paso.sonidos);
+      juego = paso.juego;
+    }
+    expect(sonidosPorEscena.get("c1-modulo1")).toEqual(["clic"]);
+    expect(sonidosPorEscena.get("c1-zona")).toEqual(["confirmar"]);
+    expect(sonidosPorEscena.get("c1-modulo2")).toEqual(["alerta"]);
+    expect([...sonidosPorEscena.values()].flat().every(s => ["clic", "confirmar", "alerta"].includes(s))).toBe(true);
   });
 
   it("el adaptador pinta cada escena de una partida completa", () => {
@@ -113,6 +232,33 @@ describe("guardado", () => {
       clear: () => datos.clear(),
     };
   }
+
+  it("preserva el sitio y los módulos de C2", () => {
+    const ruta = rutas(enCapitulo2(DEFAULT_SETTINGS)).find(({ final }) => final.partida.resultado === "exito")!;
+    const decisiones = ruta.elegidas.map(e => e.split(":")[1]);
+    const a = almacen();
+    guardar(a, ruta.final);
+    expect(cargar(a)).toMatchObject({
+      colonia: {
+        sitio: { llanura: "llanura-central", rover: "cerca-de-perseverance", pared: "pie-de-la-pared-sur" }[decisiones[2]!],
+        modulos: decisiones.slice(3, 5),
+        decisionIris: decisiones[8], tormenta: decisiones[9],
+        irisC2: { nivel: ruta.final.partida.iaBase, equipo: ruta.final.partida.equipos.ia_base },
+      },
+    });
+  });
+
+  it("abre C3 desde una victoria guardada con el formato original de C2", () => {
+    const { final } = rutas(enCapitulo2(DEFAULT_SETTINGS)).find(({ final, elegidas }) =>
+      final.partida.resultado === "exito" && elegidas.includes("c2-sitio:rover") &&
+      elegidas.includes("c2-iris:reparar"))!;
+    const a = almacen();
+    const { colonia, ...anterior } = final;
+    a.setItem(CLAVE_PARTIDA, JSON.stringify({ ...anterior, fase: "terminado" }));
+    const siguiente = continuar(cargar(a)!, DEFAULT_SETTINGS);
+    expect(siguiente).toMatchObject({ capitulo: 2, fase: "tarjeta", colonia });
+    expect(siguiente.partida.iaBase).toBe("pistas");
+  });
 
   it("guarda y recupera la partida, pero no la intro", () => {
     const a = almacen();

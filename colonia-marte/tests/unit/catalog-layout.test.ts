@@ -13,6 +13,19 @@ import nw14Json from "../../data/layouts/rooms/nw-14.json";
 import nw15Json from "../../data/layouts/rooms/nw-15.json";
 import nw16Json from "../../data/layouts/rooms/nw-16.json";
 import nw17Json from "../../data/layouts/rooms/nw-17.json";
+import nw12Json from "../../data/layouts/rooms/nw-12.json";
+import nw09Json from "../../data/layouts/rooms/nw-09.json";
+import nw08Json from "../../data/layouts/rooms/nw-08.json";
+import nw03Json from "../../data/layouts/rooms/nw-03.json";
+import nw06Json from "../../data/layouts/rooms/nw-06.json";
+import nw10Json from "../../data/layouts/rooms/nw-10.json";
+import nw19Json from "../../data/layouts/rooms/nw-19.json";
+import nw04Json from "../../data/layouts/rooms/nw-04.json";
+import nw18Json from "../../data/layouts/rooms/nw-18.json";
+import nw07Json from "../../data/layouts/rooms/nw-07.json";
+import apJson from "../../data/layouts/rooms/ap.json";
+import { buildVehicleLOD } from "../../src/kit/pieces/mars/rover-truck";
+import { triangleCount } from "../../tools/geometry-inspection";
 import { createProductionRegistry } from "../../src/kit/pieces";
 import { catalogPage } from "../../src/catalog/pagination";
 import { createDemoRegistry } from "../../src/core/demo-pieces";
@@ -141,6 +154,82 @@ describe("room layout schema and canteen pilot layout (T5.1)", () => {
     expect(shipShelter.id).toBe("nw-17");
     expect(shipShelter.environment).toBe("AMB-03");
     expect(buildRoomFromLayout(shipShelter, registry).pieceCount).toBeGreaterThan(50);
+
+    const command = parseRoomLayout(nw12Json, registry);
+    expect(command.id).toBe("nw-12");
+    expect(command.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(command, registry).pieceCount).toBeGreaterThan(65);
+
+    const energy = parseRoomLayout(nw09Json, registry);
+    expect(energy.id).toBe("nw-09");
+    expect(energy.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(energy, registry).pieceCount).toBeGreaterThan(65);
+
+    const lifeSupport = parseRoomLayout(nw08Json, registry);
+    expect(lifeSupport.id).toBe("nw-08");
+    expect(lifeSupport.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(lifeSupport, registry).pieceCount).toBeGreaterThan(65);
+
+    const garage = parseRoomLayout(nw03Json, registry);
+    expect(garage.id).toBe("nw-03");
+    expect(garage.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(garage, registry).pieceCount).toBeGreaterThan(80);
+    const liftLod = buildVehicleLOD(registry, "NW-03-B", { state: "lowered" }, [0, 18, 40]);
+    const [liftL0, liftL1, liftL2] = liftLod.levels.map(lv => triangleCount(lv.object));
+    expect(liftL0).toBeGreaterThan(liftL1);
+    expect(liftL1).toBeGreaterThan(liftL2);
+
+    const evaRoom = parseRoomLayout(nw06Json, registry);
+    expect(evaRoom.id).toBe("nw-06");
+    expect(evaRoom.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(evaRoom, registry).pieceCount).toBeGreaterThan(60);
+    const suitLod = buildVehicleLOD(registry, "NW-06-A", { suit: "white" }, [0, 14, 30]);
+    const [suitL0, suitL1, suitL2] = suitLod.levels.map(lv => triangleCount(lv.object));
+    expect(suitL0).toBeGreaterThan(suitL1);
+    expect(suitL1).toBeGreaterThan(suitL2);
+
+    const confTableLod = buildVehicleLOD(registry, "CF-01", {}, [0, 14, 30]);
+    const [cfL0, cfL1, cfL2] = confTableLod.levels.map(lv => triangleCount(lv.object));
+    expect(cfL0).toBeGreaterThan(cfL1);
+    expect(cfL1).toBeGreaterThan(cfL2);
+
+    const labRoom = parseRoomLayout(nw10Json, registry);
+    expect(labRoom.id).toBe("nw-10");
+    expect(labRoom.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(labRoom, registry).pieceCount).toBeGreaterThan(75);
+
+    const polarRoom = parseRoomLayout(nw19Json, registry);
+    expect(polarRoom.id).toBe("nw-19");
+    expect(polarRoom.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(polarRoom, registry).pieceCount).toBeGreaterThan(80);
+
+    const hangarRoom = parseRoomLayout(nw04Json, registry);
+    expect(hangarRoom.id).toBe("nw-04");
+    expect(hangarRoom.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(hangarRoom, registry).pieceCount).toBeGreaterThan(85);
+    const craneLod = buildVehicleLOD(registry, "NW-04-A", {}, [0, 18, 40]);
+    const [crL0, crL1, crL2] = craneLod.levels.map(lv => triangleCount(lv.object));
+    expect(crL0).toBeGreaterThan(crL1);
+    expect(crL1).toBeGreaterThan(crL2);
+
+    const satRoom = parseRoomLayout(nw18Json, registry);
+    expect(satRoom.id).toBe("nw-18");
+    expect(satRoom.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(satRoom, registry).pieceCount).toBeGreaterThan(75);
+    const satLod = buildVehicleLOD(registry, "NW-18", {}, [0, 18, 40]);
+    const [satL0, satL1, satL2] = satLod.levels.map(lv => triangleCount(lv.object));
+    expect(satL0).toBeGreaterThan(satL1);
+    expect(satL1).toBeGreaterThan(satL2);
+
+    const medRoom = parseRoomLayout(nw07Json, registry);
+    expect(medRoom.id).toBe("nw-07");
+    expect(medRoom.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(medRoom, registry).pieceCount).toBeGreaterThan(75);
+
+    const ownRoom = parseRoomLayout(apJson, registry);
+    expect(ownRoom.id).toBe("ap");
+    expect(ownRoom.environment).toBe("AMB-02");
+    expect(buildRoomFromLayout(ownRoom, registry).pieceCount).toBeGreaterThan(50);
   });
 
   it("rejects unknown or unregistered piece IDs and invalid parameters", () => {
@@ -160,7 +249,7 @@ describe("room layout schema and canteen pilot layout (T5.1)", () => {
 
     expect(() => parseRoomLayout({
       ...canteenJson,
-      pieces: [{ id: "GY-01", position: [2, 0, 2] }],
+      pieces: [{ id: "CH-01", position: [2, 0, 2] }],
     }, registry)).toThrow(/Unregistered piece ID/);
 
     expect(() => parseRoomLayout({

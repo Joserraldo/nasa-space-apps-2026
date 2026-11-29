@@ -208,6 +208,8 @@ function buildDistrictFloorDetails(spec: Plaza, outline: Point[], height: Height
     extras.push(tintGeometry(coloredGeometry(lip, "darkGray"), 0.58, 0.60, 0.64));
     lip.dispose();
 
+    const postTpl = boxCenter([0.12, 0.44, 0.16], "black", [0, 0, 0], 0.015);
+    const braceTpl = boxCenter([0.07, 0.08, 1.45], "darkGray", [0, 0, 0], 0.012);
     const edge = (area(outline) < 0 ? outline.slice().reverse() : outline).map(([x, z]) => new Vector2(x, z));
     for (let i = 0; i < edge.length; i++) {
       const a = edge[i], b = edge[(i + 1) % edge.length];
@@ -219,10 +221,8 @@ function buildDistrictFloorDetails(spec: Plaza, outline: Point[], height: Height
       for (let k = 0; k < count; k++) {
         const pt = a.clone().lerp(b, (k + 0.5) / count).addScaledVector(out, 0.14);
         const hy = height(pt.x, pt.y);
-        const post = boxCenter([0.12, 0.44, 0.16], "black", [0, 0, 0], 0.015);
-        pushMesh(post, pt.x, hy - 0.20, pt.y, yaw);
-        const brace = boxCenter([0.07, 0.08, 1.45], "darkGray", [0, 0, 0], 0.012);
-        const bg = brace.geometry.clone();
+        pushMesh(postTpl, pt.x, hy - 0.20, pt.y, yaw);
+        const bg = braceTpl.geometry.clone();
         bg.rotateX(0.26);
         bg.rotateY(yaw);
         bg.translate(pt.x, hy - 0.18, pt.y);
@@ -233,19 +233,19 @@ function buildDistrictFloorDetails(spec: Plaza, outline: Point[], height: Height
 
   // 2. Maintenance floor grates & linear storm/dust drains (`§1.3` & `§2.4`, `v3-t050.10` / `v3-t074.80`)
   if (spec.grates?.length) {
+    const frameTpl = boxCenter([1.28, 0.020, 2.24], "darkGray", [0, 0, 0], 0.006);
+    frameTpl.geometry = tintGeometry(frameTpl.geometry.clone(), 0.42, 0.44, 0.48);
+    const wellTpl = boxCenter([1.08, 0.024, 2.02], "black", [0, 0, 0], 0.005);
+    const barTpl = boxCenter([0.98, 0.026, 0.08], "gray", [0, 0, 0], 0.005);
+    barTpl.geometry = tintGeometry(barTpl.geometry.clone(), 0.36, 0.38, 0.42);
     for (const [gx, gz, rotDeg = 0] of spec.grates) {
       const yaw = (rotDeg * Math.PI) / 180;
       const gy = height(gx, gz) + top;
-      const frame = boxCenter([1.28, 0.020, 2.24], "darkGray", [0, 0, 0], 0.006);
-      frame.geometry = tintGeometry(frame.geometry.clone(), 0.42, 0.44, 0.48);
-      pushMesh(frame, gx, gy + 0.005, gz, yaw);
-
-      const well = boxCenter([1.08, 0.024, 2.02], "black", [0, 0, 0], 0.005);
-      pushMesh(well, gx, gy + 0.008, gz, yaw);
+      pushMesh(frameTpl, gx, gy + 0.005, gz, yaw);
+      pushMesh(wellTpl, gx, gy + 0.008, gz, yaw);
 
       for (let s = -4; s <= 4; s++) {
-        const bar = boxCenter([0.98, 0.026, 0.08], "gray", [0, 0, s * 0.20], 0.005);
-        const bg = tintGeometry(bar.geometry.clone(), 0.36, 0.38, 0.42);
+        const bg = barTpl.geometry.clone();
         bg.translate(0, 0, s * 0.20);
         if (yaw !== 0) bg.rotateY(yaw);
         bg.translate(gx, gy + 0.010, gz);
@@ -256,15 +256,18 @@ function buildDistrictFloorDetails(spec: Plaza, outline: Point[], height: Height
 
   // 3. Painted floor arrows & hangar threshold `[ + ]` amber/white bay pads (`v3-t074.80`)
   if (spec.markings?.length) {
+    const stemTpl = boxCenter([0.22, 0.014, 1.35], "white", [0, 0, 0], 0.004);
+    const wingTpl = boxCenter([0.18, 0.014, 0.86], "white", [0, 0, 0], 0.004);
+    const c1Tpl = boxCenter([0.52, 0.015, 0.09], "warning", [0, 0, 0], 0.004);
+    const c2Tpl = boxCenter([0.09, 0.015, 0.52], "warning", [0, 0, 0], 0.004);
+    const crossTpl = boxCenter([0.09, 0.016, 0.96], "cyan", [0, 0, 0], 0.004);
     for (const { at: [mx, mz], rot = 0, kind = "arrow" } of spec.markings) {
       const yaw = (rot * Math.PI) / 180;
       const my = height(mx, mz) + top + 0.010;
       if (kind === "arrow") {
-        const stem = boxCenter([0.22, 0.014, 1.35], "white", [0, 0, 0], 0.004);
-        pushMesh(stem, mx, my, mz - 0.15 * Math.cos(yaw), yaw);
+        pushMesh(stemTpl, mx, my, mz - 0.15 * Math.cos(yaw), yaw);
         for (const sx of [-1, 1] as const) {
-          const wing = boxCenter([0.18, 0.014, 0.86], "white", [0, 0, 0], 0.004);
-          const wg = wing.geometry.clone();
+          const wg = wingTpl.geometry.clone();
           wg.rotateY(sx * 0.68);
           wg.translate(sx * 0.24, 0, 0.42);
           wg.rotateY(yaw);
@@ -275,15 +278,13 @@ function buildDistrictFloorDetails(spec: Plaza, outline: Point[], height: Height
         // Hangar threshold `[ + ]` amber/yellow floor target pad (`v3-t074.80` depot entrance!)
         for (const sx of [-1, 1] as const) {
           for (const sz of [-1, 1] as const) {
-            const c1 = boxCenter([0.52, 0.015, 0.09], "warning", [0, 0, 0], 0.004);
-            const g1 = c1.geometry.clone();
+            const g1 = c1Tpl.geometry.clone();
             g1.translate(sx * 0.68, 0, sz * 0.94);
             g1.rotateY(yaw);
             g1.translate(mx, my, mz);
             extras.push(g1);
 
-            const c2 = boxCenter([0.09, 0.015, 0.52], "warning", [0, 0, 0], 0.004);
-            const g2 = c2.geometry.clone();
+            const g2 = c2Tpl.geometry.clone();
             g2.translate(sx * 0.94, 0, sz * 0.68);
             g2.rotateY(yaw);
             g2.translate(mx, my, mz);
@@ -292,8 +293,7 @@ function buildDistrictFloorDetails(spec: Plaza, outline: Point[], height: Height
         }
         // Central cross
         for (const r of [0, Math.PI / 2]) {
-          const cross = boxCenter([0.09, 0.016, 0.96], "cyan", [0, 0, 0], 0.004);
-          const cg = cross.geometry.clone();
+          const cg = crossTpl.geometry.clone();
           cg.rotateY(yaw + r);
           cg.translate(mx, my + 0.001, mz);
           extras.push(cg);

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de diseño de interfaz - Colonia Marte</title>
+<style>
+:root {
+  --c1: #141c33; --c2: #2f456f; --c3: #5474ac; --c4: #8db0d0; --c5: #eef4fa;
+  --alert: #f2b544;   /* añadido, pendiente de visto bueno */
+  --edge: color-mix(in srgb, var(--c3) 70%, transparent);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --c: 14px;  /* chaflan */
+}
+* { box-sizing: border-box; }
+html { background: #0d1326; }
+body { margin: 0; font-family: var(--font); color: var(--c5); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+.wrap { width: min(1360px, 100% - 64px); margin: 0 auto; padding: 48px 0 80px; }
+h1, h2, h3, p { margin: 0; }
+.tag { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 14px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c4); }
+.tag::before { content: "/"; color: var(--c3); font-weight: 800; letter-spacing: 0; }
+.hero { display: grid; gap: 10px; padding-bottom: 36px; border-bottom: 1px solid var(--edge); }
+.hero h1 { font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: 0.01em; }
+.hero p.lead { font-size: 20px; color: var(--c4); max-width: 70ch; }
+section { padding-top: 44px; }
+.sh { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+.sh h2 { font-size: 28px; font-weight: 800; }
+.sh .n { font-family: var(--mono); font-size: 14px; padding: 0 6px; border: 1px solid var(--c3); border-radius: 2px; color: var(--c5); }
+.note { font-size: 15px; color: var(--c4); line-height: 1.35; max-width: 62ch; }
+.grid { display: grid; gap: 16px; }
+.g5 { grid-template-columns: repeat(5, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g2 { grid-template-columns: repeat(2, 1fr); } .g6 { grid-template-columns: repeat(6, 1fr); }
+.cell { display: grid; gap: 10px; align-content: start; padding: 16px; border: 1px solid color-mix(in srgb, var(--c3) 45%, transparent); border-radius: 4px; background: color-mix(in srgb, var(--c1) 70%, #000); }
+.cell .cap { font-size: 15px; color: var(--c4); line-height: 1.3; }
+.cell .cap b { color: var(--c5); display: block; font-size: 16px; margin-bottom: 2px; }
+.stage { display: grid; place-items: center; min-height: 120px; }
+
+/* Color */
+.sw { height: 84px; border-radius: 4px; display: flex; align-items: flex-end; padding: 8px 10px; font-family: var(--mono); font-size: 14px; font-weight: 700; border: 1px solid rgb(255 255 255 / 0.12); }
+
+/* Marcos: dos capas, borde fino */
+.frame { position: relative; isolation: isolate; background: var(--edge); min-height: 96px; width: 100%; display: grid; place-items: center; font-weight: 700; font-size: 20px; }
+.frame::before { content: ""; position: absolute; inset: 1.5px; z-index: -1; background: color-mix(in srgb, var(--c1) 92%, transparent); }
+.frame.light { --edge: var(--c3); color: var(--c1); } .frame.light::before { background: var(--c5); }
+.f-a { clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%); }
+.f-a::before { clip-path: polygon(0 0, calc(100% - var(--c) + 1px) 0, 100% calc(var(--c) - 1px), 100% 100%, 0 100%); }
+.f-b { clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
+.f-b::before { clip-path: polygon(0 0, calc(100% - var(--c) + 1px) 0, 100% calc(var(--c) - 1px), 100% 100%, calc(var(--c) - 1px) 100%, 0 calc(100% - var(--c) + 1px)); }
+.f-c { clip-path: polygon(0 0, 46% 0, calc(46% + 18px) 18px, 100% 18px, 100% 100%, 0 100%); padding-top: 18px; }
+.f-c::before { clip-path: polygon(0 0, 46% 0, calc(46% + 17px) 17px, 100% 17px, 100% 100%, 0 100%); }
+.f-c .tab { position: absolute; left: 14px; top: 1px; font-family: var(--mono); font-size: 14px; letter-spacing: 0.1em; color: var(--c4); line-height: 18px; }
+.pill { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 24px; border-radius: 999px; background: var(--c5); color: var(--c1); font-weight: 700; font-size: 20px; border: 0; }
+.tagp { position: relative; display: inline-grid; justify-items: center; }
+.tagp .lbl { padding: 8px 18px; border-radius: 999px; background: var(--c5); color: var(--c1); font-weight: 700; font-size: 20px; }
+.tagp::after { content: ""; border: 9px solid transparent; border-top-color: var(--c5); border-bottom: 0; }
+.tagp.sq .lbl { border-radius: 4px; padding: 6px 16px; letter-spacing: 0.06em; text-transform: uppercase; font-size: 16px; }
+.tagp.dark .lbl { background: var(--c1); color: var(--c5); border: 2px solid var(--c5); } .tagp.dark::after { border-top-color: var(--c5); }
+
+/* Indicadores */
+.pips { display: flex; gap: 5px; } .pips i { width: 16px; height: 12px; border-radius: 3px; border: 1.5px solid var(--c3); } .pips i.on { background: var(--c4); border-color: var(--c4); }
+.pips.low i { border-color: var(--alert); } .pips.low i.on { background: var(--alert); }
+.steps { display: flex; gap: 6px; } .steps i { width: 28px; height: 8px; border-radius: 4px; border: 1.5px solid var(--c3); } .steps i.on { background: var(--c4); border-color: var(--c4); }
+.seg { display: flex; gap: 6px; width: 100%; } .seg i { flex: 1; height: 14px; transform: skewX(-24deg); border: 1.5px solid var(--c3); } .seg i.on { background: var(--c4); border-color: var(--c4); }
+.bar { width: 100%; height: 18px; border: 1.5px solid var(--c4); border-radius: 3px; overflow: hidden; }
+.bar b { display: block; width: 55%; height: 100%; background: repeating-linear-gradient(135deg, var(--c4) 0 10px, transparent 10px 20px); }
+.dots { display: grid; grid-template-columns: repeat(10, 12px); gap: 6px; } .dots i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--c3); } .dots i.on { background: var(--c4); border-color: var(--c4); }
+.tg { position: relative; width: 60px; height: 34px; border-radius: 999px; border: 2px solid var(--c4); background: transparent; } .tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--c4); }
+.tg.on { background: var(--c3); border-color: var(--c3); } .tg.on::after { left: 29px; background: var(--c5); }
+.tgv { position: relative; width: 34px; height: 60px; border-radius: 999px; border: 2px solid var(--c4); } .tgv::after { content: ""; position: absolute; left: 3px; bottom: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--c4); }
+.tgv.on { background: var(--c3); border-color: var(--c3); } .tgv.on::after { bottom: auto; top: 3px; background: var(--c5); }
+.cells { display: grid; width: 150px; border: 1.5px solid var(--c4); } .cells div { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; font-size: 18px; font-weight: 700; } .cells div + div { border-top: 1.5px solid var(--c4); } .cells span { font-size: 15px; font-weight: 600; color: var(--c4); }
+
+/* Marcadores */
+.mk svg { width: 96px; height: 96px; overflow: visible; fill: none; stroke: var(--c5); stroke-width: 2; stroke-linecap: round; }
+
+/* Patrones */
+.pat { width: 100%; height: 72px; border: 1.5px solid var(--c4); border-radius: 3px; }
+.p-stripe { background: repeating-linear-gradient(135deg, var(--c4) 0 12px, transparent 12px 24px); }
+.p-dots { background: radial-gradient(circle, var(--c4) 2px, transparent 2.5px) 0 0 / 14px 14px; mask-image: linear-gradient(90deg, #000, transparent); }
+.p-ticks { background: repeating-linear-gradient(90deg, var(--c4) 0 1.5px, transparent 1.5px 14px) center / 100% 24px no-repeat; }
+
+/* Iconos y controles */
+.ico { display: grid; justify-items: center; gap: 8px; font-size: 14px; color: var(--c4); }
+.ring { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid var(--c4); color: var(--c5); }
+.ring svg { width: 55%; height: 55%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 6px 26px; border-radius: 999px; font: 700 20px var(--font); cursor: default; border: 2px solid var(--c5); background: transparent; color: var(--c5); }
+.btn.p { background: var(--c5); color: var(--c1); }
+.btn.hover { background: #fff; } .btn.o.hover { background: var(--c2); border-color: var(--c4); }
+.btn.press { transform: scale(0.97); }
+.btn.focus { outline: 3px solid var(--c5); outline-offset: 3px; }
+.btn.off { opacity: 0.4; }
+.st { display: grid; gap: 10px; justify-items: center; font-size: 14px; color: var(--c4); font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Reglas */
+.rules { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rules ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.rules li { font-size: 17px; line-height: 1.3; padding-left: 26px; position: relative; }
+.rules .yes li::before, .rules .no li::before { position: absolute; left: 0; top: 2px; font-weight: 800; }
+.rules .yes li::before { content: "+"; color: var(--c4); } .rules .no li::before { content: "x"; color: var(--alert); }
+.rules h3 { font-size: 20px; margin-bottom: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; } td, th { padding: 8px 12px; border-bottom: 1px solid var(--edge); text-align: left; } th { font-family: var(--mono); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c4); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="tag">Colonia Marte</p>
+  <h1>Guía de diseño de interfaz</h1>
+  <p class="lead">Para niños de 7 a 10 años. Cinco azules, una forma, un solo patrón por pantalla y una guía que siempre dice qué hacer. Lo que se toma de las referencias son las formas; las palabras y el ruido se dejan.</p>
+</header>
+
+<!-- 01 COLOR -->
+<section>
+  <div class="sh"><span class="n">01</span><h2>Color</h2></div>
+  <div class="grid g5">
+    <div><div class="sw" style="background:#141c33;color:#eef4fa">#141C33</div><p class="note" style="margin-top:8px"><b>Noche.</b> Fondo de paneles y texto sobre claro (15.2:1 con Nube).</p></div>
+    <div><div class="sw" style="background:#2f456f;color:#eef4fa">#2F456F</div><p class="note" style="margin-top:8px"><b>Casco.</b> Relleno de botones y hover. Texto claro encima: 8.6:1.</p></div>
+    <div><div class="sw" style="background:#5474ac;color:#eef4fa">#5474AC</div><p class="note" style="margin-top:8px"><b>Acero.</b> Bordes y rellenos. Texto solo de 18 px en negrita: 4.24:1.</p></div>
+    <div><div class="sw" style="background:#8db0d0;color:#141c33">#8DB0D0</div><p class="note" style="margin-top:8px"><b>Bruma.</b> Texto secundario sobre Noche (7.4:1). Nunca sobre Nube (2.05:1).</p></div>
+    <div><div class="sw" style="background:#eef4fa;color:#141c33">#EEF4FA</div><p class="note" style="margin-top:8px"><b>Nube.</b> Superficie clara y todo lo que guía: marcador, pista de Iris, acción principal.</p></div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="cell"><div class="sw" style="background:#f2b544;color:#141c33;height:56px">#F2B544</div><p class="cap"><b>Ámbar (añadido, pendiente de OK).</b> Solo alerta y el acento de Tess: 9.2:1 sobre Noche.</p></div>
+    <div class="cell"><p class="cap"><b>Acentos de los otros personajes</b>Nia, Vera y Teo: por definir. No se inventan hexes hasta que se aprueben.</p></div>
+    <div class="cell"><p class="cap"><b>Regla de jerarquía</b>Lo que informa siempre retrocede (borde Acero, relleno 90%). Lo que llega avanza (borde Bruma, relleno 96%, barra de acento).</p></div>
+  </div>
+</section>
+
+<!-- 02 TIPO -->
+<section>
+  <div class="sh"><span class="n">02</span><h2>Tipografía</h2></div>
+  <div class="grid g2">
+    <div class="cell">
+      <p style="font-size:28px;font-weight:800">Título de hoja · 28</p>
+      <p style="font-size:24px;font-weight:700">Misión y nombre · 24</p>
+      <p style="font-size:22px">Mensaje de un personaje · 22</p>
+      <p style="font-size:20px;font-weight:700">Botones y marcadores · 20</p>
+      <p style="font-size:15px;color:var(--c4)">Rol, ayuda y datos · 15</p>
+      <p class="tag">Etiqueta mono · 14</p>
+    </div>
+    <div class="cell">
+      <p class="cap"><b>Escala cerrada: 14 · 15 · 20 · 22 · 24 · 28.</b>Nada por debajo de 14 px. Lo importante, a 20 px o más.</p>
+      <p class="cap"><b>Mono solo para etiquetas</b>Con barra <span style="color:var(--c3)">/</span>, en mayúsculas y letra espaciada. Una etiqueta por pieza, y solo si informa.</p>
+      <p class="cap"><b>Cifras alineadas</b>Siempre <span style="font-family:var(--mono)">tabular-nums</span> donde cambie un número.</p>
+      <p class="cap"><b>Pendiente:</b> Bahnschrift es solo de Windows. La fuente final se empaqueta en woff2 para que iPad y celular se vean igual.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 03 MARCOS -->
+<section>
+  <div class="sh"><span class="n">03</span><h2>Marcos y formas</h2></div>
+  <p class="note" style="margin-bottom:16px">Una familia de cinco. Todas con borde fino de 1.5 px y una o dos esquinas cortadas del mismo tamaño (12 px; 16 px en popups y hojas). Cualquier forma nueva sale de estas.</p>
+  <div class="grid g5">
+    <div class="cell"><div class="stage"><div class="frame f-a">Card</div></div><p class="cap"><b>A · Chaflán simple</b>Estado, misión, popup. Es la card base del HUD.</p></div>
+    <div class="cell"><div class="stage"><div class="frame f-b light">Hoja</div></div><p class="cap"><b>B · Chaflán doble</b>Mapa, pausa, ajustes. Superficie clara.</p></div>
+    <div class="cell"><div class="stage"><div class="frame f-c"><span class="tab">Ajustes</span>Contenido</div></div><p class="cap"><b>C · Muesca con pestaña</b>Pestanas de ajustes y fichas con titulo.</p></div>
+    <div class="cell"><div class="stage" style="gap:14px"><div class="tagp"><span class="lbl">Refugio</span></div><div class="tagp sq dark"><span class="lbl">Abierto</span></div></div><p class="cap"><b>D · Etiqueta con puntero</b>Marcadores del mundo y estados de puertas. Clara = destino; oscura = estado.</p></div>
+    <div class="cell"><div class="stage"><span class="pill">Una pista</span></div><p class="cap"><b>E · Píldora</b>Acciónes principales. Siempre clara, siempre de 56 px o más.</p></div>
+  </div>
+</section>
+
+<!-- 04 INDICADORES -->
+<section>
+  <div class="sh"><span class="n">04</span><h2>Indicadores y controles de estado</h2></div>
+  <div class="grid g4">
+    <div class="cell"><div class="stage"><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div><div class="stage" style="min-height:40px"><div class="pips low"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div><p class="cap"><b>Pips de 5</b>Vitales. Ámbar cuando bajan, con un solo aviso.</p></div>
+    <div class="cell"><div class="stage" style="min-height:60px"><div class="steps"><i class="on"></i><i></i><i></i></div></div><p class="cap"><b>Pasos de misión</b>Máximo 5. Nunca texto largo.</p></div>
+    <div class="cell"><div class="stage" style="min-height:60px"><div class="seg"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></div><div class="stage" style="min-height:44px"><div class="bar"><b></b></div></div><p class="cap"><b>Barras de carga</b>Segmentada o con rayas. Solo en pantallas de carga.</p></div>
+    <div class="cell"><div class="stage" style="min-height:70px"><div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div></div><p class="cap"><b>Puntos</b>Recolecciones: 6 de 10 muestras.</p></div>
+    <div class="cell"><div class="stage" style="grid-auto-flow:column;gap:18px"><span class="tg"></span><span class="tg on"></span><span class="tgv"></span><span class="tgv on"></span></div><p class="cap"><b>Interruptores</b>Horizontal y vertical, con estado por posición y relleno, no solo color.</p></div>
+    <div class="cell"><div class="stage"><div class="cells"><div>Cultivos <span>6</span></div><div>Agua <span>4</span></div><div>Muestras <span>3</span></div></div></div><p class="cap"><b>Celdas apiladas</b>Contadores de mochila y recursos, con nombre y número.</p></div>
+    <div class="cell"><p class="cap"><b>Regla de lectura</b>Cada nivel se entiende por icono + forma + color. Nunca un porcentaje ni solo color.</p></div>
+    <div class="cell"><p class="cap"><b>Regla de movimiento</b>Los indicadores cambian con transición corta. Nada pulsa de forma continua.</p></div>
+  </div>
+</section>
+
+<!-- 05 MARCADORES -->
+<section>
+  <div class="sh"><span class="n">05</span><h2>Marcadores y guía</h2></div>
+  <div class="grid g4">
+    <div class="cell mk"><div class="stage"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="26"/><circle cx="48" cy="48" r="4" fill="#eef4fa"/><path d="M10 28V10h18M68 10h18v18M86 68v18H68M28 86H10V68"/></svg></div><p class="cap"><b>Mira de objetivo</b>Sobre el destino cuando está cerca. Corchetes que entran en 240 ms.</p></div>
+    <div class="cell mk"><div class="stage"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" stroke-dasharray="1 7"/><circle cx="48" cy="48" r="26" stroke-width="1" opacity=".6"/><circle cx="48" cy="48" r="12" stroke-width="1" opacity=".6"/><path d="M48 48L48 8" /><circle cx="48" cy="8" r="4" fill="#eef4fa"/><circle cx="68" cy="60" r="4" fill="#f2b544" stroke="none"/></svg></div><p class="cap"><b>Radar punteado</b>Solo al explorar. Quieto: se actualiza al moverse, no gira solo.</p></div>
+    <div class="cell mk"><div class="stage"><svg viewBox="0 0 96 96"><path d="M20 24h56L48 76z" fill="#eef4fa" stroke="none"/><path d="M48 90v-6" stroke-width="3"/></svg></div><p class="cap"><b>Puntero</b>Flecha en el borde cuando el destino queda fuera de pantalla.</p></div>
+    <div class="cell mk"><div class="stage"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="14" fill="#eef4fa" stroke="none"/><circle cx="48" cy="48" r="26" opacity=".6"/><circle cx="48" cy="48" r="38" opacity=".3"/></svg></div><p class="cap"><b>Halo</b>Un aviso de 1 s al acercarse o al llegar una pista. Una vez, sin repetir.</p></div>
+  </div>
+  <div class="cell" style="margin-top:16px"><p class="cap"><b>La guía en tres capas.</b> 1 · Misión siempre visible + marcador en el mundo (qué y dónde). 2 · Popup del personaje (por qué). 3 · Iris con "Una pista" si el jugador se traba (15 s sin avanzar, por validar). Nada de esto se atenua ni se oculta.</p></div>
+</section>
+
+<!-- 06 PATRONES -->
+<section>
+  <div class="sh"><span class="n">06</span><h2>Patrones</h2></div>
+  <div class="grid g3">
+    <div class="cell"><div class="pat p-stripe"></div><p class="cap"><b>Rayas diagonales</b>Alerta y carga. Nunca como decoración de fondo.</p></div>
+    <div class="cell"><div class="pat p-dots"></div><p class="cap"><b>Matriz de puntos</b>Portada y carga. Un solo uso por pantalla.</p></div>
+    <div class="cell"><div class="pat p-ticks"></div><p class="cap"><b>Regla de marcas</b>Solo en la pista del radar o de la misión cuando existe.</p></div>
+  </div>
+  <p class="note" style="margin-top:12px">Regla: máximo un patrón por pantalla, y solo donde significa algo. Esto corrige lo que hicimos al repetir los mismos arcos y marcas en todos los paneles.</p>
+</section>
+
+<!-- 07 ICONOS -->
+<section>
+  <div class="sh"><span class="n">07</span><h2>Iconos</h2></div>
+  <p class="note" style="margin-bottom:16px">Círculo de 1.5 px con trazo de 1.7 px, esquinas redondeadas. Dos tamaños: 40 px dentro de cards, 56 a 64 px en botones.</p>
+  <div class="grid g6" style="grid-template-columns:repeat(12,1fr)">
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>Misión</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></span>Mapa</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></span>Pausa</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3M7 11v3M10 11v3"/></svg></span>Energía</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><circle cx="9" cy="14" r="5"/><circle cx="16.5" cy="7.5" r="3"/></svg></span>Aire</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/></svg></span>Escudo</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg></span>Base</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></span>Rayo</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><path d="M12 21V11M12 13C6 13 5 8 5 5c5 0 7 3 7 8zM12 15c0-3 2-6 7-6 0 3-1 6-7 6z"/></svg></span>Cultivo</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><path d="M5 9a10 10 0 0 1 14 0M8 12.5a6 6 0 0 1 8 0"/><circle cx="12" cy="19" r="1"/></svg></span>Radio</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5zM9 8V6a3 3 0 0 1 6 0v2"/></svg></span>Mochila</div>
+    <div class="ico"><span class="ring"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Cerrar</div>
+  </div>
+</section>
+
+<!-- 08 CONTROLES -->
+<section>
+  <div class="sh"><span class="n">08</span><h2>Controles y estados</h2></div>
+  <div class="grid" style="grid-template-columns:repeat(6,1fr)">
+    <div class="st"><span class="btn p">Seguir</span>Normal</div>
+    <div class="st"><span class="btn p hover">Seguir</span>Hover (solo puntero)</div>
+    <div class="st"><span class="btn p press">Seguir</span>Presiónado .97</div>
+    <div class="st"><span class="btn p focus">Seguir</span>Foco</div>
+    <div class="st"><span class="btn p off">Seguir</span>Desactivado</div>
+    <div class="st"><span class="btn o">Volver</span>Secundario</div>
+  </div>
+  <table style="margin-top:20px">
+    <tr><th>Qué</th><th>Valor</th><th>Por qué</th></tr>
+    <tr><td>Objetivo táctil</td><td>44 px mínimo, 56 px en acciónes principales</td><td>Dedos de 7 a 10 años son menos precisos</td></tr>
+    <tr><td>Entrada de popup</td><td>240 ms, ease-out <span style="font-family:var(--mono)">cubic-bezier(.23,1,.32,1)</span></td><td>Respuesta inmediata, sin arrancar lento</td></tr>
+    <tr><td>Salida</td><td>160 ms</td><td>Más rápida que la entrada: el sistema responde</td></tr>
+    <tr><td>Presión</td><td>scale(.97), 160 ms</td><td>Confirma que la interfaz escucho</td></tr>
+    <tr><td>Escalonado</td><td>0, 60, 120, 260 ms</td><td>Una entrada por contenedor; no bloquea</td></tr>
+    <tr><td>Por teclado</td><td>Sin animación</td><td>Acción repetida: la animación estorba</td></tr>
+    <tr><td>Reduced motion</td><td>Solo fundido de 100 a 160 ms</td><td>Menos movimiento, no cero comprensión</td></tr>
+  </table>
+</section>
+
+<!-- 09 REGLAS -->
+<section>
+  <div class="sh"><span class="n">09</span><h2>Reglas: que se toma y que se deja</h2></div>
+  <div class="rules">
+    <div class="cell yes"><h3>Se toma de las referencias</h3><ul>
+      <li>Marcos con esquinas cortadas, muescas y pestañas.</li>
+      <li>Etiquetas con puntero y estados claros (abierto, cerrado).</li>
+      <li>Mira, radar punteado y barras segmentadas.</li>
+      <li>Interruptores en píldora y celdas apiladas con valor.</li>
+      <li>Rayas y puntos, pero solo uno por pantalla.</li>
+    </ul></div>
+    <div class="cell no"><h3>Se deja</h3><ul>
+      <li>Palabras de conflicto (weapon, hostiles, critical, surveillance).</li>
+      <li>Códigos de barras, QR, datos falsos y microtexto de menos de 14 px.</li>
+      <li>Efecto glitch, ruido de fondo y rayones.</li>
+      <li>Más de cuatro piezas fijas, o atenuar lo que guía al jugador.</li>
+      <li>Movimiento que no se detiene (radares que giran, parpadeos).</li>
+    </ul></div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

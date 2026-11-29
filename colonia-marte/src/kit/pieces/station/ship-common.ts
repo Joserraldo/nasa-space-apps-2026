@@ -6,8 +6,9 @@ import {
   alignBaseCenter, boxAt, boxCenter, extrudedMesh, parseChoice, parseRecord,
   screenMesh, weldedColoredGeometry, type PaletteKey,
 } from "./helpers";
+import { buildPolarWorkBattery } from "./polar-pieces";
 
-const dockModes = ["iris", "rover"] as const;
+const dockModes = ["iris", "rover", "polarWork"] as const;
 interface DockParams { mode: typeof dockModes[number] }
 function parseDock(input: unknown): DockParams {
   const rec = parseRecord(input, ["mode"]);
@@ -37,10 +38,15 @@ export function registerShipCommonPieces(registry: PieceRegistry): void {
     variants: {
       iris: { mode: "iris" },
       rover: { mode: "rover" },
+      polarWork: { mode: "polarWork" },
     },
     metadata: { category: "furniture", pivot: "base-center" },
     build: ({ mode }) => {
       const group = new Group();
+      if (mode === "polarWork") {
+        buildPolarWorkBattery(group, screenMesh(0.36, 0.24, "energy"));
+        return alignBaseCenter(group);
+      }
       const isIris = mode === "iris";
       const padR = isIris ? 0.72 : 0.92;
       const pillarH = isIris ? 1.56 : 1.92;

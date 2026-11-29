@@ -16,6 +16,7 @@ export const uiColors = {
   success: { 100: "#e0ffd9", 300: "#8cff66", 500: "#30dd10", 700: "#1e6600", 900: "#0d2600" },
   info: { 100: "#d6ffff", 300: "#66ffff", 500: "#00c3c3", 700: "#004666", 900: "#002433" },
   neonViolet: { 100: "#f2e0ff", 300: "#d580ff", 500: "#a020f0", 700: "#4d0080", 900: "#1a0026" },
+  colony: { 100: "#eef4fa", 300: "#8db0d0", 500: "#5474ac", 700: "#2f456f", 900: "#141c33" },
 } as const;
 
 export const uiTypography = [

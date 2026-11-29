@@ -1,0 +1,101 @@
+{
+  "id": "comms-array",
+  "name": "Zone 3: Deep-Space Communications Array (C5 Earth Link & Solar Conjunction)",
+  "biome": "jezero",
+  "environment": "AMB-04",
+  "terrainSeed": 42,
+  "placements": [
+    {
+      "id": "MI-01",
+      "at": [-0.5, 4.6],
+      "params": {
+        "layout": "plaza",
+        "size": [22, 17],
+        "platformSkirt": true,
+        "outline": [
+          [-9.4, -8.5],
+          [9.4, -8.5],
+          [11.0, -6.9],
+          [11.0, 6.9],
+          [9.4, 8.5],
+          [-9.4, 8.5],
+          [-11.0, 6.9],
+          [-11.0, -6.9]
+        ],
+        "lanes": [
+          [[-9.2, 6.8], [9.2, 6.8]],
+          [[-9.2, -5.8], [9.2, -5.8]],
+          [[2.4, -5.8], [2.4, 6.8]],
+          [[-8.4, -2.6], [-8.4, 6.8]]
+        ],
+        "grates": [
+          [2.4, -1.8, 0],
+          [2.4, 3.6, 0],
+          [-3.8, 4.6, 90]
+        ],
+        "markings": [
+          { "at": [6.6, 0.2], "rot": -90, "kind": "pad" },
+          { "at": [2.4, 5.4], "rot": 180, "kind": "arrow" },
+          { "at": [-3.6, 6.0], "rot": 90, "kind": "arrow" }
+        ]
+      }
+    },
+    { "id": "NX-12", "at": [-4.2, 4.8], "rot": 0, "params": { "link": "ok" } },
+    { "id": "NX-11", "at": [2.6, -8.6], "yOffset": -0.06, "rot": -18, "params": { "role": "primary", "link": "ok" } },
+
+    { "id": "NX-11", "at": [-13.2, -5.4], "yOffset": -0.05, "rot": 22, "params": { "role": "secondary", "link": "ok" } },
+    { "id": "NX-11", "at": [14.6, -4.8], "yOffset": -0.05, "rot": -28, "params": { "role": "secondary", "link": "ok" } },
+    { "id": "NX-11", "at": [13.8, 7.4], "yOffset": -0.05, "rot": -36, "params": { "role": "secondary", "link": "ok" } },
+
+    { "id": "MI-05", "at": [-13.8, 7.2], "yOffset": -0.10, "rot": 18, "params": { "mode": "tracking" } },
+    { "id": "MI-05", "at": [5.2, 10.2], "rot": -22, "params": { "mode": "tracking" } },
+
+    { "id": "NX-08", "at": [6.6, 2.4], "rot": -90, "params": { "charge": "full" } },
+    { "id": "NX-08", "at": [6.6, 6.6], "rot": -90, "params": { "charge": "full" } },
+
+    { "id": "NX-09", "at": [-2.2, -1.6], "rot": 35, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [-8.8, -0.4], "yOffset": -0.04, "rot": -52, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [9.2, -0.6], "yOffset": -0.04, "rot": 58, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [-4.2, 15.8], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [-4.2, 21.0], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [-4.2, 26.2], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+
+    { "id": "MI-06", "at": [-9.6, 11.4], "params": { "tone": "cyan" } },
+    { "id": "MI-06", "at": [8.4, 11.4], "params": { "tone": "cyan" } },
+    { "id": "MI-06", "at": [-3.2, -8.8], "yOffset": -0.04, "params": { "tone": "cyan" } },
+    { "id": "MI-06", "at": [8.4, -8.8], "yOffset": -0.04, "params": { "tone": "cyan" } },
+
+    { "id": "MI-02", "at": [-10.2, -1.8], "rot": 45 },
+    { "id": "MI-02", "at": [8.8, -1.8], "rot": -45 },
+    { "id": "MI-02", "at": [-10.2, 11.8], "rot": 135 },
+    { "id": "MI-02", "at": [8.8, 11.8], "rot": -135 },
+
+    { "id": "MT-T06", "at": [-20.5, -15.5], "rot": 24, "params": { "seed": 1, "biome": "jezero" } },
+    { "id": "MT-T06", "at": [20.2, -16.8], "rot": -34, "params": { "seed": 1, "biome": "jezero" } },
+    { "id": "MT-T04", "at": [-21.5, 2.2], "rot": 52, "params": { "seed": 4, "biome": "jezero", "scale": "tall" } },
+    { "id": "MT-T04", "at": [22.4, 1.8], "rot": -48, "params": { "seed": 4, "biome": "jezero", "scale": "tall" } }
+  ],
+  "views": [
+    {
+      "id": "overview",
+      "label": "Comms Array Overview",
+      "position": [-11.4, 5.4, 23.8],
+      "target": [1.0, 3.8, -1.4],
+      "fov": 43
+    },
+    {
+      "id": "relay",
+      "label": "Relay Building & Screens",
+      "position": [-1.2, 3.0, 14.8],
+      "target": [-3.6, 2.2, 4.8],
+      "fov": 42
+    },
+    {
+      "id": "dish-detail",
+      "label": "Primary & Guy-Wired Dishes",
+      "position": [11.6, 4.4, 7.8],
+      "target": [3.8, 4.4, -7.2],
+      "fov": 43
+    }
+  ]
+}

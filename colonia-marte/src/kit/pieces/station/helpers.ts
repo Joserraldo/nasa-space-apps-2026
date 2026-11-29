@@ -6,7 +6,8 @@ import { chamferBox, extrudeProfile } from "../../primitives";
 import { cachedGeometry } from "../../primitives/cache";
 import type { HiddenFace } from "../../primitives/normals";
 import {
-  mealScreenGeometry, screenGeometry, type MealScreenType, type ScreenType,
+  extraScreenGeometry, mealScreenGeometry, screenGeometry, wallBoardGeometry,
+  type ExtraScreenKey, type MealScreenType, type ScreenType, type WallBoardKey,
 } from "../../../materials/screens";
 import { materials } from "../../../materials/shared";
 import { coloredGeometry } from "../../../materials/uv";
@@ -14,7 +15,8 @@ import { coloredGeometry } from "../../../materials/uv";
 export type PaletteKey =
   | "white" | "offWhite" | "gray" | "darkGray" | "black" | "blue" | "cyan"
   | "ice" | "oxide" | "regolithShade" | "hull" | "yellow" | "skin" | "hair" | "red" | "teal"
-  | "growLight" | "leaf" | "leafDark" | "warning" | "doorOpen" | "doorClosed";
+  | "growLight" | "leaf" | "leafDark" | "warning" | "doorOpen" | "doorClosed" | "skylight"
+  | "steelSlate" | "deepSlate";
 
 const screenPlanes = new Map<string, BufferGeometry>();
 const skyPlanes = new Map<string, BufferGeometry>();
@@ -136,6 +138,42 @@ export function mealScreenMesh(width: number, height: number, meal: MealScreenTy
   if (!geometry) {
     const plane = new PlaneGeometry(width, height);
     geometry = mealScreenGeometry(plane, meal);
+    plane.dispose();
+    screenPlanes.set(key, geometry);
+  }
+  return new Mesh(geometry, materials.M_screen);
+}
+
+/** Create a shared-atlas extra HUD quad (polar zone map / lab spectroscopy) facing +Z. */
+export function extraScreenMesh(width: number, height: number, extraKey: ExtraScreenKey): Mesh {
+  const key = `extra:${width}:${height}:${extraKey}`;
+  let geometry = screenPlanes.get(key);
+  if (!geometry) {
+    const plane = new PlaneGeometry(width, height);
+    geometry = extraScreenGeometry(plane, extraKey);
+    plane.dispose();
+    screenPlanes.set(key, geometry);
+  }
+  return new Mesh(geometry, materials.M_screen);
+}
+
+/**
+ * Create a shared-atlas physical wall board / poster quad facing +Z.
+ * When `portrait` is true, swaps plane dimensions and rotates +90deg around Z to match
+ * the 192x320 portrait draw space in wall-boards.ts with 1:1 square pixels.
+ */
+export function wallBoardMesh(
+  width: number,
+  height: number,
+  boardKey: WallBoardKey,
+  portrait = false,
+): Mesh {
+  const key = `board:${width}:${height}:${boardKey}:${portrait ? "p" : "l"}`;
+  let geometry = screenPlanes.get(key);
+  if (!geometry) {
+    const plane = portrait ? new PlaneGeometry(height, width) : new PlaneGeometry(width, height);
+    geometry = wallBoardGeometry(plane, boardKey);
+    if (portrait) geometry.rotateZ(Math.PI / 2);
     plane.dispose();
     screenPlanes.set(key, geometry);
   }

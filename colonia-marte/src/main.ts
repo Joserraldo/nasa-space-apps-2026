@@ -46,15 +46,20 @@ if (path === "/menu") {
   performance.mark("menu-content-request");
 }
 
-await Promise.all([import("./ui/index"), import("./style.css")]);
+const [, , game] = await Promise.all([
+  import("./ui/index"),
+  import("./style.css"),
+  path === "/play" ? import("./game/main") : null,
+]);
 
-if (path === "/ui") {
+if (game) {
+  game.mountJuego();
+} else if (path === "/ui") {
   const { mountUIShowcase } = await import("./ui/showcase");
   mountUIShowcase();
 } else if (path === "/hud-preview") {
   const { mountHudPreview } = await import("./scenes/hud-preview");
   mountHudPreview();
-} else if (path === "/play") { (await import("./game/main")).mountJuego();
 } else if (menu) {
   const { mountMenuPreview } = await import("./scenes/menu-preview");
   await mountMenuPreview(menu);
@@ -85,6 +90,39 @@ if (path === "/ui") {
 } else if (path === "/room/nw-17") {
   const { mountShipShelterRoom } = await import("./scenes/nw17-room");
   mountShipShelterRoom();
+} else if (path === "/room/nw-12") {
+  const { mountCommandRoom } = await import("./scenes/nw12-room");
+  mountCommandRoom();
+} else if (path === "/room/nw-09") {
+  const { mountEnergyRoom } = await import("./scenes/nw09-room");
+  mountEnergyRoom();
+} else if (path === "/room/nw-08") {
+  const { mountLifeSupportRoom } = await import("./scenes/nw08-room");
+  mountLifeSupportRoom();
+} else if (path === "/room/nw-03") {
+  const { mountGarageRoom } = await import("./scenes/nw03-room");
+  mountGarageRoom();
+} else if (path === "/room/nw-04") {
+  const { mountHangarRoom } = await import("./scenes/nw04-room");
+  mountHangarRoom();
+} else if (path === "/room/nw-06") {
+  const { mountEvaRoom } = await import("./scenes/nw06-room");
+  mountEvaRoom();
+} else if (path === "/room/nw-07") {
+  const { mountInfirmaryRoom } = await import("./scenes/nw07-room");
+  mountInfirmaryRoom();
+} else if (path === "/room/nw-10") {
+  const { mountLabRoom } = await import("./scenes/nw10-room");
+  mountLabRoom();
+} else if (path === "/room/nw-18") {
+  const { mountSatelliteBayRoom } = await import("./scenes/nw18-room");
+  mountSatelliteBayRoom();
+} else if (path === "/room/nw-19") {
+  const { mountPolarStationRoom } = await import("./scenes/nw19-room");
+  mountPolarStationRoom();
+} else if (path === "/room/ap") {
+  const { mountOwnRoom } = await import("./scenes/ap-room");
+  mountOwnRoom();
 } else if (path === "/exterior-pilot") {
   const { mountExteriorPilot } = await import("./scenes/exterior-pilot");
   await mountExteriorPilot();
@@ -97,6 +135,18 @@ if (path === "/ui") {
 } else if (path === "/base-district") {
   const { mountBaseDistrict } = await import("./scenes/base-district");
   await mountBaseDistrict();
+} else if (path === "/energy-field") {
+  const { mountEnergyField } = await import("./scenes/energy-field");
+  await mountEnergyField();
+} else if (path === "/shelter-bunker") {
+  const { mountShelterBunker } = await import("./scenes/shelter-bunker");
+  await mountShelterBunker();
+} else if (path === "/comms-array") {
+  const { mountCommsArray } = await import("./scenes/comms-array");
+  await mountCommsArray();
+} else if (path === "/polar-outpost") {
+  const { mountPolarOutpost } = await import("./scenes/polar-outpost");
+  await mountPolarOutpost();
 } else if (path === "/vehicles") {
   const { mountVehiclesReview } = await import("./scenes/vehicles-review");
   await mountVehiclesReview();

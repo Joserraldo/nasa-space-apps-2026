@@ -9,6 +9,8 @@ import { validateShotTrajectory } from "../../src/camera/validation";
 import { buildRoomFromLayout, parseRoomLayout } from "../../src/catalog/layout";
 import { existe, traducir } from "../../src/game/i18n";
 import { cargarIntro, momento } from "../../src/game/intro";
+import { crearReproductorIntro, iniciarIntro } from "../../src/game/intro-reproductor";
+import { prepararEnOrden } from "../../src/game/preparacion";
 import { MISION_VIAJE_MARTE } from "../../src/game/motor";
 import { createProductionRegistry } from "../../src/kit/pieces";
 import type { BufferGeometry, Mesh } from "three";
@@ -16,6 +18,53 @@ import type { BufferGeometry, Mesh } from "three";
 const intro = cargarIntro();
 
 describe("intro", () => {
+  it("arranca con solo space listo y prepara las salas en orden, sin repetir ni solapar", async () => {
+    const listos = new Set(["space"]);
+    const llamadas: string[] = [];
+    let liberarPuente!: () => void;
+    const turno = new Promise<void>((resolve) => { liberarPuente = resolve; });
+    const salas = prepararEnOrden(async (id) => {
+      llamadas.push(id);
+      if (id === "nw-15") await turno;
+      listos.add(id);
+    }, (id) => listos.has(id));
+    let inicio: string[] = [];
+    await iniciarIntro(intro, salas, () => { inicio = [...listos]; });
+    expect(inicio).toEqual(["space"]);
+    expect(llamadas).toEqual(["nw-15"]);
+    const puente = salas.preparar("nw-15");
+    expect(salas.preparar("nw-15")).toBe(puente);
+    liberarPuente();
+    await salas.preparar("nw-17");
+    await salas.preparar("nw-15");
+    expect(llamadas).toEqual(["nw-15", "nw-16", "nw-17"]);
+  });
+
+  it("mantiene la toma anterior visible y retoma la que esperaba desde su inicio", () => {
+    const listos = new Set(["space"]);
+    const player = crearReproductorIntro(intro, (id) => listos.has(id), false);
+    expect(player.avanzar(5.98)).toMatchObject({ ahora: { toma: { id: "espacio" } }, cuadro: { opacity: 0 } });
+    expect(player.avanzar(0.03)).toEqual({ esperando: "nw-15" });
+    expect(player.avanzar(10)).toEqual({ esperando: "nw-15" });
+    listos.add("nw-15");
+    expect(player.avanzar(0.03)).toMatchObject({ ahora: { toma: { id: "puente" } }, cuadro: { localTime: 0 } });
+    expect(player.avanzar(6)).toEqual({ esperando: "nw-16" });
+  });
+
+  it("Saltar espera la sala de la decisión y no entrega ningún cuadro hasta tenerla", () => {
+    const listos = new Set(["space"]);
+    const player = crearReproductorIntro(intro, (id) => listos.has(id), false);
+    player.avanzar(0);
+    expect(player.avanzar(6)).toEqual({ esperando: "nw-15" });
+    player.saltar();
+    expect(player.avanzar(0)).toEqual({ esperando: "nw-17" });
+    listos.add("nw-17");
+    expect(player.avanzar(0.1)).toMatchObject({
+      ahora: { decidiendo: true, toma: { id: "decision" } },
+      cuadro: { localTime: 0 },
+    });
+  });
+
   it("siete tomas en las escenas pedidas y la decisión antes del minuto", () => {
     expect(intro.tomas.map((t) => t.escenario)).toEqual(["space", "nw-15", "nw-16", "nw-16", "nw-16", "nw-16", "nw-17"]);
     expect(intro.decisionEn).toBe(44);

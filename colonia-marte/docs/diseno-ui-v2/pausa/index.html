@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pausa, ajustes y salir - estilo impreso</title>
+<style>
+@font-face { font-family: "Unbounded"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 600; src: url(assets/fonts/exo-2-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 600; font-style: italic; src: url(assets/fonts/exo-2-latin-600-italic.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 700; src: url(assets/fonts/exo-2-latin-700-normal.woff2) format("woff2"); }
+:root { --noche: #141c33; --casco: #2f456f; --acero: #5474ac; --bruma: #8db0d0; --nube: #eef4fa; --ambar: #f2b544; --oxido: #c96a3c; --ease: cubic-bezier(0.23, 1, 0.32, 1); }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; background: #0b1222; }
+body { display: grid; place-items: center; font-family: "Exo 2", sans-serif; color: var(--noche); }
+.screen { position: relative; width: 1280px; height: 720px; overflow: hidden; }
+/* blur only here (approved: pause is the only place with blur) */
+.screen::before { content: ""; position: absolute; inset: -20px; background: url(assets/img/escena-c2.webp) center / cover; filter: blur(10px) saturate(.8); }
+.screen::after { content: ""; position: absolute; inset: 0; background: rgba(20,28,51,.55); }
+
+.sheet { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 10px; overflow: hidden;
+  background: url(assets/img/papel.webp) var(--nube); background-size: 512px; box-shadow: 0 30px 60px rgba(0,0,0,.5); animation: in 240ms var(--ease) both; }
+@keyframes in { from { opacity: 0; transform: translate(-50%, -48%) scale(.97); } }
+.stripes { height: 14px; background: linear-gradient(var(--casco) 0 4px, transparent 4px 6px, var(--bruma) 6px 8px, transparent 8px 10px, var(--ambar) 10px 14px); }
+.head { display: flex; align-items: center; justify-content: space-between; padding: 26px 34px 6px; }
+.head h1 { font: 900 40px/1 "Unbounded"; text-transform: uppercase; }
+.head h1 b { color: var(--oxido); }
+.over { font: 700 13px/1 "Exo 2"; letter-spacing: .3em; text-transform: uppercase; color: var(--acero); }
+
+/* buttons: Astro Bot pills, printed */
+.btn { display: flex; align-items: center; gap: 14px; width: 100%; height: 64px; padding: 0 24px 0 12px; border-radius: 32px; border: 2.5px solid rgba(47,69,111,.35);
+  background: transparent; color: var(--noche); font: 900 19px/1 "Unbounded"; text-transform: uppercase; cursor: pointer; text-align: left;
+  transition: transform 160ms var(--ease), border-color 160ms ease, background 160ms ease; }
+.btn:hover { transform: translateX(5px); border-color: var(--casco); }
+.btn:active { transform: scale(.97); }
+.btn .dot { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--casco); color: var(--nube); display: grid; place-items: center; }
+.btn .dot svg { width: 20px; height: 20px; }
+.btn--main { background: var(--noche); color: var(--nube); border-color: var(--noche); box-shadow: 0 0 0 3px var(--ambar); }
+.btn--main .dot { background: var(--ambar); color: var(--noche); }
+
+/* ---- pause ---- */
+.v-pausa { width: 860px; }
+.v-pausa .grid { display: grid; grid-template-columns: 360px 1fr; gap: 34px; padding: 18px 34px 34px; }
+.v-pausa .col { display: grid; gap: 12px; align-content: start; }
+.recap { position: relative; padding: 20px 22px; border-radius: 8px; background: var(--noche); color: var(--nube); }
+.recap img { position: absolute; right: 16px; top: 16px; width: 64px; height: 64px; }
+.recap h2 { margin-top: 8px; font: 900 24px/1.1 "Unbounded"; text-transform: uppercase; max-width: 260px; }
+.recap .over { color: var(--bruma); }
+.steps { display: flex; gap: 8px; margin: 16px 0 14px; }
+.steps i { width: 34px; height: 12px; transform: skewX(-28deg); border: 1.5px solid var(--nube); }
+.steps i.on { background: var(--nube); } .steps i.now { background: var(--ambar); border-color: var(--ambar); }
+.recap p { font: 700 18px/1.35 "Exo 2"; }
+.recap p span { color: var(--ambar); }
+.learned { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(141,176,208,.3); font: 700 16px/1.2 "Exo 2"; color: var(--bruma); }
+.learned b { color: var(--nube); }
+
+/* ---- settings ---- */
+.v-ajustes { width: 980px; }
+.tabs { display: flex; gap: 8px; padding: 14px 34px 0; }
+.tab { height: 48px; padding: 0 22px; border-radius: 24px; border: 2px solid rgba(47,69,111,.3); background: transparent; font: 900 15px/1 "Unbounded"; text-transform: uppercase; color: var(--casco); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--noche); color: var(--nube); border-color: var(--noche); }
+.settings { display: grid; grid-template-columns: 1fr 300px; gap: 28px; padding: 20px 34px 30px; }
+.rows { display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; min-height: 64px; padding: 8px 14px; border-radius: 10px; border: 2px solid transparent; }
+.row.focus { border-color: var(--ambar); background: rgba(242,181,68,.12); }
+.row .ico { width: 44px; height: 44px; border-radius: 50%; background: var(--casco); color: var(--nube); display: grid; place-items: center; }
+.row .ico svg { width: 22px; height: 22px; }
+.row b { font: 700 19px/1.2 "Exo 2"; }
+.seg { display: flex; gap: 6px; }
+.seg i { width: 28px; height: 18px; transform: skewX(-28deg); border: 2px solid var(--casco); }
+.seg i.on { background: var(--casco); }
+.toggle { width: 74px; height: 40px; border-radius: 20px; background: rgba(47,69,111,.25); position: relative; border: 0; cursor: pointer; transition: background 160ms ease; }
+.toggle::after { content: ""; position: absolute; left: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%; background: var(--nube); box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform 200ms var(--ease); }
+.toggle[aria-checked="true"] { background: var(--noche); }
+.toggle[aria-checked="true"]::after { transform: translateX(34px); background: var(--ambar); }
+.choice { display: flex; gap: 6px; }
+.choice span { height: 40px; padding: 0 16px; border-radius: 20px; border: 2px solid rgba(47,69,111,.3); display: grid; place-items: center; font: 700 16px/1 "Exo 2"; }
+.choice span.on { background: var(--noche); color: var(--nube); border-color: var(--noche); }
+.explain { border-radius: 10px; background: var(--noche); color: var(--nube); padding: 22px; align-self: start; }
+.explain .over { color: var(--bruma); }
+.explain h3 { margin-top: 8px; font: 900 20px/1.15 "Unbounded"; text-transform: uppercase; color: var(--ambar); }
+.explain p { margin-top: 10px; font: 600 18px/1.4 "Exo 2"; }
+.preview { margin-top: 14px; padding: 12px 14px; border-radius: 8px; border: 1.5px dashed rgba(141,176,208,.5); font: 700 22px/1.3 "Exo 2"; }
+.foot { display: flex; justify-content: space-between; padding: 0 34px 26px; }
+.foot .btn { width: auto; height: 56px; }
+
+/* ---- exit confirm ---- */
+.v-salir { width: 620px; text-align: center; }
+.v-salir .body { padding: 26px 40px 34px; }
+.v-salir .icon { width: 84px; height: 84px; margin: 0 auto; border-radius: 50%; background: var(--noche); color: var(--ambar); display: grid; place-items: center; }
+.v-salir .icon svg { width: 40px; height: 40px; }
+.v-salir h1 { margin-top: 16px; font: 900 34px/1.05 "Unbounded"; text-transform: uppercase; }
+.v-salir h1 b { color: var(--oxido); }
+.v-salir p { margin-top: 12px; font: 600 20px/1.4 "Exo 2"; color: var(--casco); }
+.v-salir .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; }
+.v-salir .btn { justify-content: center; padding: 0 16px; font-size: 17px; white-space: nowrap; }
+
+.sheet { display: none; }
+.screen[data-v="pausa"] .v-pausa, .screen[data-v="ajustes"] .v-ajustes, .screen[data-v="salir"] .v-salir { display: block; }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+</style>
+</head>
+<body>
+<main class="screen" id="screen" data-v="pausa">
+
+  <!-- PAUSE -->
+  <section class="sheet v-pausa" role="dialog" aria-label="Pausa">
+    <div class="stripes"></div>
+    <div class="head"><h1><b>/</b>Pausa</h1><span class="over">El juego espera por ti</span></div>
+    <div class="grid">
+      <div class="col">
+        <button class="btn btn--main"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg></span>Seguir</button>
+        <button class="btn"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span>Mapa</button>
+        <button class="btn"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></span>Ajustes</button>
+        <button class="btn"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></span>Salir</button>
+      </div>
+      <div class="recap"><img src="assets/img/parche-c2.webp" alt="">
+        <div class="over">Misión 2 · Jezero</div><h2>Llegada a Jezero</h2>
+        <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="now"></i></div>
+        <p>Ahora: <span>busca rocas del río</span> en el delta.</p>
+        <div class="learned">Aprendiste <b>3 datos</b> en esta misión</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS + ACCESSIBILITY -->
+  <section class="sheet v-ajustes" role="dialog" aria-label="Ajustes">
+    <div class="stripes"></div>
+    <div class="head"><h1><b>/</b>Ajustes</h1><span class="over">Cambia lo que quieras</span></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="false">Sonido</button>
+      <button class="tab" role="tab" aria-selected="true">Ver y leer</button>
+      <button class="tab" role="tab" aria-selected="false">Controles</button>
+      <button class="tab" role="tab" aria-selected="false">Idioma</button>
+    </div>
+    <div class="settings">
+      <div class="rows">
+        <div class="row focus"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 19L9 5l5 14M6 14h6M15 19l3-8 3 8"/></svg></span><b>Texto más grande</b><button class="toggle" role="switch" aria-checked="true" aria-label="Texto más grande"></button></div>
+        <div class="row"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4M13 14h4M7 11h10"/></svg></span><b>Subtítulos</b><button class="toggle" role="switch" aria-checked="true" aria-label="Subtítulos"></button></div>
+        <div class="row"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg></span><b>Más contraste</b><button class="toggle" role="switch" aria-checked="false" aria-label="Más contraste"></button></div>
+        <div class="row"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h4l3-6 3 12 3-6h3"/></svg></span><b>Menos movimiento</b><button class="toggle" role="switch" aria-checked="false" aria-label="Menos movimiento"></button></div>
+        <div class="row"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg></span><b>Ayuda visual</b><span class="choice"><span>No</span><span class="on">Sí</span></span></div>
+        <div class="row"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></span><b>Voz de Iris</b><span class="seg"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div>
+      </div>
+      <aside class="explain"><div class="over">Texto más grande</div><h3>Letras más fáciles de leer</h3>
+        <p>Todo el texto del juego se ve más grande.</p>
+        <div class="preview">Así se verá el texto.</div></aside>
+    </div>
+    <div class="foot"><button class="btn"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 6l-6 6 6 6"/></svg></span>Volver</button>
+      <button class="btn btn--main"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>Listo</button></div>
+  </section>
+
+  <!-- EXIT CONFIRM -->
+  <section class="sheet v-salir" role="alertdialog" aria-label="Salir de la misión">
+    <div class="stripes"></div>
+    <div class="body">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></div>
+      <h1><b>/</b>¿Salir de la misión?</h1>
+      <p>Tu avance queda guardado. Puedes volver cuando quieras.</p>
+      <div class="two">
+        <button class="btn btn--main">Seguir jugando</button>
+        <button class="btn">Salir</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+  document.getElementById("screen").dataset.v = new URLSearchParams(location.search).get("vista") || "pausa";
+  document.querySelectorAll(".toggle").forEach(t => t.addEventListener("click", () => t.setAttribute("aria-checked", String(t.getAttribute("aria-checked") !== "true"))));
+</script>
+</body>
+</html>

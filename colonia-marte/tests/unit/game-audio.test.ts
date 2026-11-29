@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { crearEfectos, EFECTOS, MAXIMO_SIMULTANEOS } from "../../src/audio/efectos";
 import { crearMezclador, GANANCIAS, MUSICA_CON_VOZ, type Entorno } from "../../src/audio/mezclador";
 import { crearReproductor, TEMAS } from "../../src/audio/musica";
-import { conectarVoz, elegirVoz, lineaDeVoz, type Voz } from "../../src/audio/voz";
+import { conectarVoz, elegirVoz, leerRespuesta, lineaDeVoz, type Voz } from "../../src/audio/voz";
 import { cargarIntro } from "../../src/game/intro";
 import { DEFAULT_SETTINGS } from "../../src/ui/state/settings";
 
@@ -59,7 +59,7 @@ describe("mezclador", () => {
     const m = crearMezclador(DEFAULT_SETTINGS, f.entorno);
     m.desbloquear();
     const [musica, efectos] = f.ganancias;
-    expect([musica!.value, efectos!.value]).toEqual([GANANCIAS[3], GANANCIAS[3]]);
+    expect([musica!.value, efectos!.value]).toEqual([GANANCIAS[2], GANANCIAS[2]]);
     m.ajustar({ ...DEFAULT_SETTINGS, music: 1, sound: 0, voice: 2 });
     expect([musica!.objetivo, efectos!.objetivo]).toEqual([GANANCIAS[1], 0]);
     expect(m.efecto("boton")).toBe(false);
@@ -72,9 +72,9 @@ describe("mezclador", () => {
     const m = crearMezclador(DEFAULT_SETTINGS, f.entorno);
     m.desbloquear();
     m.voz.decir("Hello", "vera");
-    expect(f.ganancias[0]!.objetivo).toBeCloseTo(GANANCIAS[3] * MUSICA_CON_VOZ);
+    expect(f.ganancias[0]!.objetivo).toBeCloseTo(GANANCIAS[2] * MUSICA_CON_VOZ);
     f.dichas.at(-1)!.onend!(new Event("end") as SpeechSynthesisEvent);
-    expect(f.ganancias[0]!.objetivo).toBe(GANANCIAS[3]);
+    expect(f.ganancias[0]!.objetivo).toBe(GANANCIAS[2]);
   });
 
   it("la voz sigue el idioma y se calla en nivel 0", () => {
@@ -99,6 +99,29 @@ describe("mezclador", () => {
     expect(f.ctx.estado).toBe("suspended");
     m.ocultar(false);
     expect(f.ctx.estado).toBe("running");
+  });
+
+  it("prueba solo el canal ajustado sin reanudar el juego en pausa", () => {
+    const f = entornoFalso();
+    const muestra = contextoFalso();
+    const otra = contextoFalso();
+    f.entorno.crearContexto = vi.fn()
+      .mockReturnValueOnce(f.ctx).mockReturnValueOnce(muestra.ctx).mockReturnValueOnce(otra.ctx);
+    const m = crearMezclador(DEFAULT_SETTINGS, f.entorno);
+    m.desbloquear();
+    m.pausar(true);
+    m.ajustar({ ...DEFAULT_SETTINGS, music: 3, sound: 1 });
+    m.probar("music");
+    expect(muestra.ganancias[0]!.value).toBe(GANANCIAS[3]);
+    m.probar("sound");
+    expect(muestra.ctx.estado).toBe("closed");
+    expect(otra.ganancias[0]!.value).toBe(GANANCIAS[1]);
+    expect(f.ctx.estado).toBe("suspended");
+    expect(f.dichas).toEqual([]);
+    m.ocultar(true);
+    expect(otra.ctx.estado).toBe("closed");
+    m.probar("sound");
+    expect(f.entorno.crearContexto).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -131,6 +154,39 @@ describe("efectos, música y voz", () => {
     vi.unstubAllGlobals();
   });
 
+  it("lee botones solo con permiso y narra la historia con cualquier ajuste", () => {
+    let revisar = () => {};
+    vi.stubGlobal("MutationObserver", class {
+      constructor(callback: () => void) { revisar = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      const decir = vi.fn();
+      let readAloud = false;
+      let click = (_event: object) => {};
+      let texto = "Primera línea";
+      const nodo = { getAttribute: () => texto, closest: () => null };
+      const raiz = {
+        querySelectorAll: () => [nodo],
+        addEventListener: (_: string, handler: typeof click) => { click = handler; },
+        removeEventListener() {},
+      };
+      conectarVoz(raiz as unknown as HTMLElement, { decir, callar() {}, desbloquear() {} }, () => readAloud);
+      const toque = { target: { closest: (selector: string) =>
+        selector === "[data-voice-line]" ? { getAttribute: () => "Ajustes" } : null } };
+      click(toque);
+      expect(decir.mock.calls).toEqual([["Primera línea", undefined]]);
+      readAloud = true;
+      click(toque);
+      texto = "Segunda línea";
+      revisar();
+      expect(decir.mock.calls.slice(1)).toEqual([["Ajustes"], ["Segunda línea", undefined]]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("el tema final suena una vez y los demás se repiten", () => {
     for (const [tema, veces] of [["final", TEMAS.final.acordes.length], ["calma", 10]] as const) {
       const { ctx, ganancias } = contextoFalso();
@@ -156,6 +212,20 @@ describe("efectos, música y voz", () => {
 });
 
 describe("grabaciones en el mezclador", () => {
+  it("termina de leer la respuesta antes de avanzar a la siguiente línea", async () => {
+    const f = entornoFalso();
+    const m = crearMezclador({ ...DEFAULT_SETTINGS, language: "es" }, f.entorno);
+    m.desbloquear();
+    const avanzar = vi.fn();
+    const lectura = leerRespuesta(m.voz, "Vamos").then(avanzar);
+    await Promise.resolve();
+    expect(f.dichas.at(-1)?.text).toBe("Vamos");
+    expect(avanzar).not.toHaveBeenCalled();
+    f.dichas.at(-1)!.onend!(new Event("end") as SpeechSynthesisEvent);
+    await lectura;
+    expect(avanzar).toHaveBeenCalledOnce();
+  });
+
   const lista = { voz: { en: { Hello: "voz/en/a.m4a" }, es: {} }, musica: {}, efectos: { boton: "efectos/boton.m4a" } };
 
   function conGrabaciones() {
@@ -208,4 +278,3 @@ describe("grabaciones en el mezclador", () => {
     expect(f.tocadas).toEqual([{ duration: 1 }]);
   });
 });
-

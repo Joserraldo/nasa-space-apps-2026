@@ -46,7 +46,8 @@ describe("la espera de la Tierra en C2", () => {
     const vistas: string[] = [];
     while (juego.fase === "escena") {
       const e = escenaActual(juego);
-      vistas.push(e.id);
+      // Esperar avanza un turno por toque y la escena se repite hasta que llega la respuesta de la Tierra.
+      if (vistas.at(-1) !== e.id) vistas.push(e.id);
       if (e.id === "c2-tarea") expect(e.respuestas.length).toBeGreaterThan(0);
       juego = responder(juego, e.respuestas[0]!.id).juego;
     }

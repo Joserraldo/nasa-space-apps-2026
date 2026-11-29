@@ -16,11 +16,21 @@ export function inspectGeometry(geometry: BufferGeometry): Issue[] {
   const positions = geometry.getAttribute("position");
   const normals = geometry.getAttribute("normal");
   const index = geometry.index;
-  if (!positions || !index || index.count % 3 || Array.from(index.array).some(i => i >= positions.count)) {
+  if (!positions || !index || index.count % 3) {
     return [{ check: "index", message: "Expected indexed triangles with valid vertex references" }];
   }
-  if (!Array.from(positions.array).every(Number.isFinite)) {
-    issues.push({ check: "degenerates", message: "Non-finite positions" });
+  const indexArr = index.array;
+  for (let i = 0; i < indexArr.length; i++) {
+    if (indexArr[i] >= positions.count) {
+      return [{ check: "index", message: "Expected indexed triangles with valid vertex references" }];
+    }
+  }
+  const posArr = positions.array;
+  for (let i = 0; i < posArr.length; i++) {
+    if (!Number.isFinite(posArr[i])) {
+      issues.push({ check: "degenerates", message: "Non-finite positions" });
+      break;
+    }
   }
   const welded = mergeVertices(geometry, 1e-6);
   if (welded.getAttribute("position").count !== positions.count) {
@@ -40,9 +50,16 @@ export function inspectGeometry(geometry: BufferGeometry): Issue[] {
       break;
     }
   }
-  const validNormals = normals && normals.count === positions.count && Array.from(
-    { length: positions.count }, (_, i) => new Vector3().fromBufferAttribute(normals, i).length(),
-  ).every(length => Number.isFinite(length) && Math.abs(length - 1) <= 0.001);
+  let validNormals = !!normals && normals.count === positions.count;
+  if (validNormals) {
+    for (let i = 0; i < positions.count; i++) {
+      const length = Math.hypot(normals.getX(i), normals.getY(i), normals.getZ(i));
+      if (!Number.isFinite(length) || Math.abs(length - 1) > 0.001) {
+        validNormals = false;
+        break;
+      }
+    }
+  }
   if (!validNormals) issues.push({ check: "normals", message: "Expected finite unit normals" });
   return issues;
 }
@@ -55,15 +72,28 @@ export function validatePiece(id: string, metadata: PieceMetadata, build: () => 
   if (triangles < range[0] || triangles > range[1]) {
     issues.push({ check: "triangles", message: `${triangles} outside ${range.join("..")}` });
   }
+  const inspectedGeometries = new Set<BufferGeometry>();
   root.traverse(node => {
     if (!(node instanceof Mesh)) return;
-    issues.push(...inspectGeometry(node.geometry));
+    if (!inspectedGeometries.has(node.geometry)) {
+      inspectedGeometries.add(node.geometry);
+      issues.push(...inspectGeometry(node.geometry));
+    }
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     if (materials.some(material => "vertexColors" in material && material.vertexColors)) {
       const color = node.geometry.getAttribute("color");
       const count = node.geometry.getAttribute("position")?.count;
-      if (!color || color.itemSize !== 3 || color.count !== count ||
-        !Array.from(color.array).every(Number.isFinite)) {
+      let validColor = !!color && color.itemSize === 3 && color.count === count;
+      if (validColor) {
+        const arr = color.array;
+        for (let i = 0; i < arr.length; i++) {
+          if (!Number.isFinite(arr[i])) {
+            validColor = false;
+            break;
+          }
+        }
+      }
+      if (!validColor) {
         issues.push({ check: "color", message: "Vertex-colored material requires finite RGB per vertex" });
       }
     }

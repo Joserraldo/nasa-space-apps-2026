@@ -79,8 +79,9 @@
       "id": "alarma",
       "musica": "tension",
       "efecto": "alerta",
+      "explicacion": "juego.radiacion.explicacion",
       "fuente": {
-        "clave": "fuente.donki",
+        "clave": "juego.fuente.donki",
         "aviso": "intro.fuente"
       },
       "lineas": [

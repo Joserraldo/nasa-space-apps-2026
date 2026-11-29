@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium } from "playwright";
+import { auditPhaseTwo } from "./audit-ui-phase2.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:5192";
 const output = process.argv[3] ?? "docs/capturas";
@@ -52,7 +53,9 @@ function measure({ selector, target }) {
       (element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight);
     return [{
       label, clipped, rects: fragments.map(box), color: svg ? style.fill : style.color,
-      min: parseFloat(style.fontSize) >= 24 || (parseFloat(style.fontSize) >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5,
+      overflow: clipped ? `${element.scrollWidth}×${element.scrollHeight} vs ${element.clientWidth}×${element.clientHeight}` : "",
+      min: !root.matches(".ui-menu-screen") && (parseFloat(style.fontSize) >= 24 ||
+        (parseFloat(style.fontSize) >= 18.66 && Number(style.fontWeight) >= 700)) ? 3 : 4.5,
     }];
   });
   const actions = [...root.querySelectorAll("button, a[href], [role=button]")].filter(visible)
@@ -81,7 +84,7 @@ function measure({ selector, target }) {
       if (Math.abs((leftEdge + rightEdge) / 2 - x) > 2) errors.centering.push(`${name} dx ${((leftEdge + rightEdge) / 2 - x).toFixed(1)}`);
     }
   }
-  errors.clipping.push(...text.filter(item => item.clipped).map(item => item.label));
+  errors.clipping.push(...text.filter(item => item.clipped).map(item => `${item.label} (${item.overflow})`));
   const components = [...root.querySelectorAll(".ui-game-hud__slot, .ui-pause__status, .ui-pause__mission, .ui-chapter-card, .ui-loading > .ui-hud-frame")]
     .filter(visible);
   if (root.matches(".ui-crew-dialogue")) components.push(root);
@@ -118,7 +121,7 @@ function measure({ selector, target }) {
     const slab = root.querySelector(".ui-pause__slab").getBoundingClientRect();
     const card = root.querySelector(".ui-pause__mission").getBoundingClientRect();
     const gap = card.x - (slab.right - slab.width * .22 * (card.top - slab.top) / slab.height);
-    if (gap < margin - .5) errors.placement.push(`chapter card ${gap.toFixed(1)}px from diagonal`);
+    if (card.top < slab.bottom && gap < margin - .5) errors.placement.push(`chapter card ${gap.toFixed(1)}px from diagonal`);
   }
   const progress = root.querySelector(".ui-loading__progress");
   if (progress?.matches(":indeterminate")) {
@@ -215,11 +218,15 @@ async function buildFocusCheck(page, selector) {
       const s = getComputedStyle(el);
       return { id: el.dataset.auditFocus, label: el.getAttribute("aria-label") || el.textContent.trim().slice(0, 50),
         visible: el.matches(":focus-visible"), outline: s.outlineStyle, width: parseFloat(s.outlineWidth),
-        shadow: s.boxShadow, border: s.borderColor, color: s.backgroundColor, browser: el === document.body };
+        shadow: s.boxShadow, border: s.borderColor, color: s.backgroundColor,
+        browser: el === document.body || !document.hasFocus() };
     });
+    if (stop.browser) {
+      left = true;
+      continue;
+    }
     if (stop.id === undefined) {
-      if (stop.browser) left = true;
-      else errors.push(`unexpected focus: ${stop.label}`);
+      errors.push(`unexpected focus: ${stop.label}`);
       continue;
     }
     const id = Number(stop.id);
@@ -244,7 +251,7 @@ async function buildFocusCheck(page, selector) {
   return errors;
 }
 
-async function audit(page, selector, label, target, shots) {
+async function audit(page, selector, label, target, shots, singlePage = false) {
   await page.locator(selector).waitFor({ timeout: 60_000 });
   await page.mouse.move(2, 2);
   await page.evaluate(() => document.fonts.ready);
@@ -253,7 +260,7 @@ async function audit(page, selector, label, target, shots) {
   for (const [kind, issues] of Object.entries(errors)) report(label, kind, issues);
   const pixels = await contrast(page, text);
   report(label, "real contrast", pixels.errors, `${text.length} labels; lowest ${pixels.worst.toFixed(2)}:1`);
-  const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
+  const { violations, incomplete } = await new AxeBuilder({ page }).setLegacyMode(singlePage).analyze();
   report(label, "axe", violations.filter(v => ["critical", "serious"].includes(v.impact))
     .map(v => `${v.impact} ${v.id} (${v.nodes.map(n => n.target.join(" > ")).join(", ")})`),
   `${violations.filter(v => v.impact === "moderate").length} moderate; ${incomplete.length} needs review`);
@@ -293,14 +300,16 @@ async function contactSheet(browser, size, shots) {
 
 await mkdir(output, { recursive: true });
 const language = process.argv[4] ?? "en";
-if (!["en", "es"].includes(language)) throw new Error("Expected audit language en or es.");
+if (!["en", "es", "phase2"].includes(language)) throw new Error("Expected en, es or phase2.");
 const labels = language === "es" ?
   { play: "Jugar", adults: "Adultos", hold: "Mantén 3 segundos", reset: "Borrar avance", keep: "Conservar mi juego", credits: "Créditos", newGame: "Nueva partida" } :
   { play: "Play", adults: "Grown-ups", hold: "Hold for 3 seconds", reset: "Reset progress", keep: "Keep my game", credits: "Credits", newGame: "New game" };
 console.log(`UI language: ${language}`);
 const browser = await chromium.launch({ headless: false, args: ["--use-angle=d3d11", "--ignore-gpu-blocklist"] });
 try {
-  for (const [size, width, height, target] of sizes) {
+  if (language === "phase2") {
+    await auditPhaseTwo({ browser, base, output, audit, report });
+  } else for (const [size, width, height, target] of sizes) {
     const shots = [];
     for (const bigText of language === "es" ? [true] : [false, true]) {
       const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });

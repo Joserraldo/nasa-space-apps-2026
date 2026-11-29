@@ -47,22 +47,28 @@
   transform: skewX(-30deg); }
 
 .ui-pause__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.ui-pause__list li { padding-left: calc(var(--step) * 4.2%); }
+.ui-pause__list li { padding-left: calc(var(--step, 0) * 4.2%); }
+.ui-pause:not(.ui-main-menu) .ui-pause__list li:nth-last-child(1) { --step: 2; }
+.ui-pause:not(.ui-main-menu) .ui-pause__list li:nth-last-child(2) { --step: 1; }
 .ui-pause__item {
   display: inline-flex; align-items: center; gap: 16px; min-height: 76px; min-width: min(440px, 100%);
   padding: 0 32px 0 22px; border: 0; cursor: pointer; background: transparent; color: var(--ui-hud-panel-solid);
   font: 700 var(--ui-hud-text-pause-item)/1 var(--ui-hud-font-display); letter-spacing: 0.12em; text-transform: uppercase;
-  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  clip-path: var(--ui-hud-menu-option-shape);
   transition: background-color 0.15s ease-out, color 0.15s ease-out, padding 0.15s ease-out;
 }
 .ui-pause__glyph { width: 30px; height: 30px; flex: none; }
 .ui-pause svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .ui-pause__glyph svg { stroke-width: 2.2; }
-.ui-pause__item:hover, .ui-pause__item:focus {
+.ui-pause__item:focus {
   background: var(--ui-hud-panel-solid); color: var(--ui-hud-ink); padding-left: 30px; outline: none;
 }
+.ui-pause__item:focus .ui-pause__glyph { color: var(--ui-hud-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .ui-pause__item:hover { background: var(--ui-hud-panel-solid); color: var(--ui-hud-ink); }
+  .ui-pause__item:hover .ui-pause__glyph { color: var(--ui-hud-accent); }
+}
 .ui-pause__item:focus-visible { box-shadow: inset 6px 0 0 var(--ui-hud-accent); }
-.ui-pause__item:hover .ui-pause__glyph, .ui-pause__item:focus .ui-pause__glyph { color: var(--ui-hud-accent); }
 @media (prefers-reduced-motion: reduce) { .ui-pause__item, .ui-pause__slab { transition: none; } }
 
 /* Right column: status word + mission card. */

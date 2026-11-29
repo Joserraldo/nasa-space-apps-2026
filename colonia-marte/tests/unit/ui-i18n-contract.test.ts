@@ -16,7 +16,7 @@ describe("Santiago's component text contract", () => {
   it("matches every published key and both language values exactly", () => {
     const doc = readFileSync(new URL("../../docs/CLAVES-UI-santiago.md", import.meta.url), "utf8");
     const rows = [...doc.matchAll(/^\| `(componente\.[^`]+)` \| ([^|]+?) \| ([^|]+?) \|/gm)];
-    expect(rows).toHaveLength(57);
+    expect(rows).toHaveLength(58);
     expect(en).toEqual(Object.fromEntries(rows.map(([, key, english]) => [key, english.trim()])));
     expect(es).toEqual(Object.fromEntries(rows.map(([, key, , spanish]) => [key, spanish.trim()])));
   });
@@ -54,7 +54,7 @@ describe("Santiago's component text contract", () => {
       createLoading("Un día marciano dura casi 25 horas.", undefined, strings).root,
     ];
     const copy = roots.map(root => root.textContent).join("\n");
-    for (const label of ["Objetivo", "Opciones", "Idioma", "Continuar", "Cargando"]) expect(copy).toContain(label);
+    for (const label of ["Misiones", "Opciones", "Idioma", "Continuar", "Cargando"]) expect(copy).toContain(label);
     expect(copy).not.toMatch(/\b(?:Objective|Options|Language|Continue|Loading)\b/);
     expect(hud.layer.querySelector(".ui-hud-pause")?.getAttribute("aria-label")).toBe("Pausa");
   });

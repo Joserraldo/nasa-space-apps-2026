@@ -3,6 +3,7 @@ import c1 from "../../data/story/c1.json";
 import { decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, responder, type Juego } from "../../src/game/flujo";
 import { costoDe, validarCapitulo, CAPITULOS } from "../../src/game/historia";
 import { existe, traducir } from "../../src/game/i18n";
+import { MISION_VIAJE_MARTE } from "../../src/game/motor";
 import { DEFAULT_SETTINGS } from "../../src/ui/state/settings";
 
 /** Avanza tocando la primera respuesta hasta que la escena en pantalla es `id`. */
@@ -39,7 +40,7 @@ describe("Iris se equivoca y el niño la corrige (C1)", () => {
     expect(paso.juego.corrigioIris).toBeUndefined();
     expect(escenaActual(paso.juego).id).toBe("c1-iris-pista");
     expect(escenaActual(paso.juego).hablante).toBe("tess");
-    expect(costoDe({ tipo: "corregir-iris", correcta: false, vuelve: "c1-iris-pista" }, CAPITULOS[0]!.mision)).toBeNull();
+    expect(costoDe({ tipo: "corregir-iris", correcta: false, vuelve: "c1-iris-pista" }, MISION_VIAJE_MARTE)).toBeNull();
     // Con la pista, el niño corrige y sigue; la escena de la pista no vuelve a salir.
     const corregido = responder(paso.juego, "agua").juego;
     expect(corregido.corrigioIris).toBe(true);

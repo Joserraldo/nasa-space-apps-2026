@@ -162,7 +162,7 @@ export function registerStationProps(registry: PieceRegistry): void {
         group.add(boxAt([0.46, 0.04, 0.24], "darkGray", [0, 0, 0], 0.01, ["bottom"]));
         group.add(boxAt([0.12, 0.12, 0.08], "gray", [0, 0.04, 0], 0.012, ["bottom"]));
       }
-      group.add(boxAt([0.96, 0.58, 0.07], "black", [0, yOffset, 0], 0.018));
+      group.add(boxAt([0.96, 0.58, 0.07], "deepSlate", [0, yOffset, 0], 0.018));
       for (const x of [-0.45, 0.45]) {
         group.add(boxAt([0.025, 0.42, 0.025], "cyan", [x, yOffset + 0.08, 0.036], 0.005));
       }

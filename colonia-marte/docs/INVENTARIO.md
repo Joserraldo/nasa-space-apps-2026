@@ -390,6 +390,15 @@ Pendiente: asignar cada sala a las 5 misiones cuando estén definidas.
 | NX-02 | Luces de borde de pista de aterrizaje | Balizas emisivas en serie | P2 |
 | NX-03 | Huellas de rover en el terreno | Decal o ranura en el shader del terreno | P3 |
 | NX-04 | Entrada de esclusa en fachada | Módulo de fachada con `NW-05-A` | P1 |
+| NX-06 | Mesa de granja solar inclinada (`clean` / `dusty`) | Bastidor `darkGray` + rejilla de paneles con estado limpio o cubierto de polvo | P1 |
+| NX-07 | Reactor de fisión Kilopower (NASA Fission Surface Power) | Cilindro semienterrado + tubos de calor + radiador superior en paraguas | P1 |
+| NX-08 | Banco exterior de baterías con medidor de carga | Módulo biselado + medidor vertical `cyan` parametrizable | P1 |
+| NX-09 | Subestación eléctrica y tendido de cables en postes/bandejas | Estación transformadora + tramos de bandejas y postes hacia la colonia | P1 |
+| NX-10 | Refugio exterior abovedado cubierto de regolito (`closed` / `cutaway`) | Módulo arqueado bajo capa gruesa de suelo marciano + esclusa reforzada + luces ámbar + toma de ventilación | P1 |
+| NX-11 | Antena parabólica de espacio profundo y secundarias con riostras | Pedestal motorizado + plato grande Cassegrain / platos menores con cables tensores | P1 |
+| NX-12 | Edificio repetidor de comunicaciones (`link: "ok" \| "conjunction"`) | Caseta presurizada con pantallas y luces `cyan` (enlace) o `warning` ámbar (conjunción solar) | P1 |
+| NX-13 | Torre perforadora de hielo polar con fundidor y tanques | Torre con barrena helicoidal + módulo de fusión/filtrado + depósitos térmicos de agua | P1 |
+| NX-14 | Módulo compacto de expedición polar | Hábitat presurizado elevado sobre patas térmicas con esclusa fría | P1 |
 
 ### 6.4 Personajes: variantes nuevas
 
@@ -439,10 +448,17 @@ las decisiones de `DISENO-JUEGO.md` sección 9.
 | NW-13 | Comunicaciones | C2, C5 | Consola de antena, plato orientable visible por ventana, pantalla con el mensaje viajando y el contador de espera | P1 |
 | NW-14 | Refugio de radiación de la colonia | C2, C4 | Sala pequeña y gruesa (muros con tanques de agua como blindaje), literas plegables, luces ámbar, puerta pesada | P1 |
 | NW-15 | Cabina y puente de la nave | C1, intro | Asientos de piloto, ventanal con Marte o estrellas, consolas | P1 |
-| NW-16 | Sala común de la nave | C1, intro | Mesa redonda con proyector holográfico (`NW-01-D`), asientos, Iris acoplada | P1 |
+| NW-16 | Sala común de la nave | C1, intro | Mesa de conferencias (`CF-01`) con pantallas empotradas, sillas (`CF-02`), Iris acoplada, ventanal panorámico (`ST-W04`), pantalla mural (`BR-04`) | P1 |
 | NW-17 | Refugio de la nave | C1, intro | Cápsula estrecha rodeada de depósitos de agua y víveres | P1 |
-| NW-18 | Bahía del satélite | C1, C2 | Satélite en su soporte, compuerta al espacio, brazo robótico | P2 |
-| NW-19 | Estación de hielo del polo | C5 | Taladro, depósitos de hielo, tubería hacia la colonia, módulo presurizado pequeño | P2 |
+| NW-18 | Bahía orbital del satélite | C1, C2 | Mamparo blindado vidriado (`NW-04-B` `vacuumBulkhead`) que separa el puesto presurizado de la bahía al vacío con satélite orbital plegado en adaptador (`NW-18`), brazos robóticos, compuerta al espacio y vista orbital de Marte | P2 |
+| NW-19 | Estación de hielo del polo | C5 | Taladro polar con cámara cilíndrica presurizada sellada (`NW-08-A` `drillBase`), tanques y fundidor vidriados con hielo glacial (`iceTank`/`melter`), mapa grande `NEAR`/`FAR` (`BR-04`), ventana al casquete polar (`ST-W04` `marsPolar`) | P2 |
+
+### 7.2.1 Salas, piezas y vehículos integrados desde `ws4-interior-kit` (`b5a7d82..d5cc09d`)
+
+- **Salas registradas en el juego (`src/game/escenario3d.ts` y `src/game/salas.ts`, accesibles en `/room/<id>`):** `NW-03` (`colonia-garaje`), `NW-04` (`colonia-hangar`), `NW-06` (`colonia-trajes`), `NW-07` (`colonia-enfermeria`), `NW-10` (`colonia-laboratorio`), `NW-18` (`nave-satelite`, en el área de la nave), `NW-19` (`colonia-hielo`, en el polo norte) y `AP` (`colonia-camarote`), además de la actualización de `NW-16` (opción B con mesa `CF-01` e Iris acoplada).
+- **Piezas de arquitectura y vistas exteriores nuevas/actualizadas:** `ST-W04` (`mars` esfera 3D de Marte, `marsSurface` Jezero de día, `marsPolar` casquete polar norte, `panorama`), `ST-W03` (`marsSurface`), `ST-F01` (`seamless`, `border`, `plaza`, `plazaLane`, `plazaBay`), `ST-R01` (`plain`, `cornice`), `ST-R02` (`conference`), arquitectura complementaria T4.4 (`ST-W05`, `ST-W06`, `ST-B01`, `ST-F03`, `ST-F05`, `ST-R03`, `ST-R05`, `ST-X01`, `ST-X02`, `AT-02`).
+- **Mobiliario y equipamiento por sala:** `CF-01/02/03`, `BR-04` panorámica con vistas HUD dedicadas (`polar-zones`, `lab-analysis`, `microscope-scan`, `landing-pad`, `vitals-monitor`, `satellite-telemetry`), `NW-03-B/C/D`, `NW-03-A` (`polarWork`), `NW-04-A` (grúa puente de bahía completa), `NW-04-B` (`fuel`, `forklift`, `booth`, `robotArm`, `workPlatform`, `toolCart`, `cableRun`, `vacuumBulkhead`), `NW-06-A` (trajes EVA presurizados), `NW-07-A` (`scanner`, `bed`, `medCart`), `NW-08-A` (`drillBase`, `melter`, `iceTank`, `pipeArch`), `NW-10-A` (`rock`, `ice`, `microscope`), `NW-18` (`stowed`/`deployed`), vivienda/utilidades T4.5 (`AP-01..08`, `BT-01..05`, `GY-01..05`, `EN-01..06`).
+- **Vehículos y defensas integrados (3 LODs):** `MV-02` (vehículo blindado), `MV-04..08` (naves/vehículos auxiliares) y `MI-08` (torreta modular).
 
 ### 7.3 Personajes y vehículos nuevos
 

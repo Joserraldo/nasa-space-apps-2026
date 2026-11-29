@@ -79,58 +79,58 @@ export const TERRAIN_STONE_FRAGMENT_PARS = /* glsl */ `
     ) - 0.5;
     vec2 wp = worldXZ + macroWarp * 9.5 + midWarp * 2.1;
 
-    // Continuous radial camera-distance fades (zero fwidth! Silky horizon + crisp foreground)
-    float midVis   = 1.0 - smoothstep(42.0, 128.0, camDist);
-    float medVis   = 1.0 - smoothstep(26.0, 74.0, camDist);
-    float nearVis  = 1.0 - smoothstep(18.0, 54.0, camDist);
-    float edgeSoft = 0.026 + smoothstep(24.0, 95.0, camDist) * 0.15;
+    // Continuous radial camera-distance fades (zero fwidth! Silky horizon + crisp foreground & 3/4 zone views)
+    float midVis   = 1.0 - smoothstep(80.0, 220.0, camDist);
+    float medVis   = 1.0 - smoothstep(46.0, 140.0, camDist);
+    float nearVis  = 1.0 - smoothstep(26.0, 82.0, camDist);
+    float edgeSoft = 0.042 + smoothstep(28.0, 130.0, camDist) * 0.16;
 
-    // DV-07 S4 earthy garnet palette (R > B >= G, legible two-tone contrast between warm garnet sand & plum-garnet stone)
-    vec3 sandLight    = oxide * vec3(1.12, 1.09, 1.10);
-    vec3 sandMid      = mix(shade, oxide, 0.88);
-    vec3 sandSwale    = mix(shade, oxide, 0.68);
-    vec3 stoneShelf   = shade * vec3(0.84, 0.82, 0.92);
-    vec3 stoneDeep    = shade * vec3(0.66, 0.65, 0.75);
-    vec3 stoneRimGlow = oxide * vec3(1.20, 1.16, 1.17);
+    // DV-07 S4 muted plum-garnet palette (R > B >= G, smooth cohesive V3 stone contours without dark brown puddles!)
+    vec3 sandLight    = oxide * vec3(1.10, 1.13, 1.22);
+    vec3 sandMid      = mix(shade, oxide, 0.92) * vec3(0.98, 1.04, 1.14);
+    vec3 sandSwale    = mix(shade, oxide, 0.80) * vec3(0.96, 1.03, 1.15);
+    vec3 stoneShelf   = mix(shade, oxide, 0.66) * vec3(0.95, 1.02, 1.18);
+    vec3 stoneDeep    = mix(shade, oxide, 0.54) * vec3(0.93, 1.00, 1.18);
+    vec3 stoneRimGlow = oxide * vec3(1.16, 1.18, 1.26);
 
     float slopeLight = smoothstep(0.16, 0.74, sunTerm);
 
     // 1. Broad wind-swept regolith mantle & gentle sand ribbons (carries cleanly out to far DEM)
-    float macroVis = 1.0 - smoothstep(140.0, 520.0, camDist);
+    float macroVis = 1.0 - smoothstep(180.0, 620.0, camDist);
     float macroSand = tFbm3(rotA * wp * 0.024 + vec2(3.7, 8.2));
     float sandRibbon = mix(0.5, tFbm3((rotB * worldXZ + macroWarp * 3.6) * vec2(0.055, 0.18)), midVis);
     float sandMix = clamp(macroSand * 0.68 + sandRibbon * 0.32, 0.0, 1.0);
-    vec3 farCol = mix(sandMid, sandLight, 0.35);
+    vec3 farCol = mix(sandMid, sandLight, 0.42);
     vec3 groundCol = mix(sandSwale, sandMid, smoothstep(0.22, 0.54, sandMix));
     groundCol = mix(groundCol, sandLight, smoothstep(0.55, 0.84, sandMix));
     groundCol = mix(farCol, groundCol, macroVis);
 
-    // 2. Sweeping stratified stone bands & ledges (matching v3-t079.90 foreground/midground)
+    // 2. Smooth painterly stratified stone contours & sunlit rims (matching v3-t079.90 without dark mud blotches)
     if (midVis > 0.001) {
       float strata = tSweptStrata(wp, nearVis, medVis, edgeSoft);
-      float sandCover = smoothstep(0.64, 0.84, macroSand);
-      float stoneMask = strata * (1.0 - sandCover * 0.65) * midVis;
+      float sandCover = smoothstep(0.60, 0.84, macroSand);
+      float stoneMask = strata * (1.0 - sandCover * 0.68) * midVis;
 
       // Analytical sun-facing bevel along contour edges (zero fwidth!)
       vec2 sunXZ = normalize(sunDirection.xz + vec2(0.0001, 0.0001));
       float dStrata = (
-        tSweptStrata(wp + sunXZ * 0.20, nearVis, medVis, edgeSoft) -
-        tSweptStrata(wp - sunXZ * 0.20, nearVis, medVis, edgeSoft)
-      ) * (1.0 - sandCover * 0.65) * medVis;
+        tSweptStrata(wp + sunXZ * 0.22, nearVis, medVis, edgeSoft) -
+        tSweptStrata(wp - sunXZ * 0.22, nearVis, medVis, edgeSoft)
+      ) * (1.0 - sandCover * 0.68) * medVis;
 
-      vec3 rockBandCol = mix(stoneShelf, stoneDeep, smoothstep(0.55, 0.92, strata));
-      groundCol = mix(groundCol, rockBandCol, clamp(stoneMask * 1.15, 0.0, 0.92));
-      groundCol = mix(groundCol, stoneRimGlow, clamp(-dStrata * 0.85, 0.0, 0.42));
-      groundCol *= 1.0 - clamp(dStrata * 0.78, 0.0, 0.24);
+      vec3 rockBandCol = mix(stoneShelf, stoneDeep, smoothstep(0.58, 0.94, strata));
+      groundCol = mix(groundCol, rockBandCol, clamp(stoneMask * 0.82, 0.0, 0.68));
+      groundCol = mix(groundCol, stoneRimGlow, clamp(-dStrata * 0.72, 0.0, 0.34));
+      groundCol *= 1.0 - clamp(dStrata * 0.48, 0.0, 0.14);
 
       // 3. Subtle near-field wind-scoured micro-streaks in loose sand
       if (nearVis > 0.001) {
-        float grain = (tVNoise((rotA * worldXZ + midWarp * 0.9) * vec2(0.35, 1.25)) - 0.5) * 0.06;
+        float grain = (tVNoise((rotA * worldXZ + midWarp * 0.9) * vec2(0.35, 1.25)) - 0.5) * 0.045;
         groundCol *= 1.0 + grain * (1.0 - stoneMask * 0.5) * nearVis;
       }
     }
 
-    groundCol *= mix(0.87, 1.04, slopeLight);
+    groundCol *= mix(0.90, 1.04, slopeLight);
     return groundCol;
   }
 `;

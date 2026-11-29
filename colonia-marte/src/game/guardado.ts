@@ -1,7 +1,9 @@
 /** Partida guardada en `colonia.progress.*` (Ajustes la borra con «Reset progress»). */
 import { GameStateSchema } from "../../../contracts/src/index";
+import { ColoniaSchema, recuperarColonia } from "./colonia";
 import { CAPITULOS } from "./historia";
-import type { Juego } from "./flujo";
+import { irisAntesDeTormenta, type Juego } from "./flujo";
+import { avisoCultivo, esMisionCultivo } from "./motor";
 
 export const CLAVE_PARTIDA = "colonia.progress.partida";
 
@@ -15,12 +17,25 @@ export function guardar(almacen: Pick<Storage, "setItem">, juego: Juego): void {
 export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
   try {
     const j = JSON.parse(almacen.getItem(CLAVE_PARTIDA) ?? "null") as Juego | null;
-    if (!j || j.version !== 1 || !["tarjeta", "escena", "resultado"].includes(j.fase)) return null;
+    if (!j || j.version !== 1 || !["tarjeta", "escena", "resultado", "terminado"].includes(j.fase)) return null;
     const capitulo = CAPITULOS[j.capitulo];
     if (!capitulo || !Number.isInteger(j.escena) || !capitulo.escenas[j.escena]) return null;
     if (![null, "refugio", "escudo"].includes(j.plan) || !Number.isInteger(j.intento)) return null;
     const partida = GameStateSchema.safeParse(j.partida);
-    return partida.success ? { ...j, partida: partida.data } : null;
+    if (!partida.success) return null;
+    const colonia = ColoniaSchema.optional().safeParse(j.colonia);
+    if (!colonia.success) return null;
+    const datos = colonia.data ?? (capitulo.capitulo === 2
+      ? recuperarColonia(partida.data, j.escena > capitulo.escenas.findIndex(e => e.id === "c2-iris"))
+      : undefined);
+    if (esMisionCultivo(capitulo.mision) && !datos?.cultivo) return null;
+    if (j.confirmacion !== undefined) {
+      const hace = capitulo.escenas[j.escena]!.respuestas.find(r => r.id === j.confirmacion)?.hace;
+      if (j.fase !== "escena" || hace?.tipo !== "cultivo" || !avisoCultivo(partida.data, hace.accion)) return null;
+    }
+    const fase = j.fase === "terminado" && capitulo.capitulo === 2 && partida.data.resultado === "exito" ? "resultado" : j.fase;
+    const estado = esMisionCultivo(capitulo.mision) ? partida.data : irisAntesDeTormenta(partida.data, capitulo.mision, capitulo.capitulo);
+    return { ...j, fase, partida: estado, ...(datos && { colonia: datos }) };
   } catch {
     return null;
   }

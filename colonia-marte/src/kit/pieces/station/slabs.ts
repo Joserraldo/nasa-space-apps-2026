@@ -6,12 +6,16 @@ import {
   segmentedFloorTop, type PaletteKey,
 } from "./helpers";
 
-const floorStyles = ["standard", "quad", "accent", "dark"] as const;
-interface Floor01Params { style: typeof floorStyles[number] }
+const floorStyles = ["standard", "quad", "accent", "dark", "seamless", "border", "plaza", "plazaLane", "plazaBay"] as const;
+const edgeSides = ["west", "east"] as const;
+interface Floor01Params { style: typeof floorStyles[number]; side: typeof edgeSides[number] }
 
 function parseFloor01(input: unknown): Floor01Params {
-  const rec = parseRecord(input, ["style"]);
-  return { style: parseChoice(rec.style, floorStyles, "standard") };
+  const rec = parseRecord(input, ["style", "side"]);
+  return {
+    style: parseChoice(rec.style, floorStyles, "standard"),
+    side: parseChoice(rec.side, edgeSides, "west"),
+  };
 }
 
 const inlayStyles = ["slate", "blue"] as const;
@@ -30,12 +34,15 @@ function parseFloor04(input: unknown): Floor04Params {
   return { accent: parseChoice(rec.accent, daisAccents, "cyan") };
 }
 
-const ceiling01Layouts = ["single", "twin"] as const;
-interface Ceiling01Params { layout: typeof ceiling01Layouts[number] }
+const ceiling01Layouts = ["plain", "cornice", "single", "twin"] as const;
+interface Ceiling01Params { layout: typeof ceiling01Layouts[number]; side: typeof edgeSides[number] }
 
 function parseCeiling01(input: unknown): Ceiling01Params {
-  const rec = parseRecord(input, ["layout"]);
-  return { layout: parseChoice(rec.layout, ceiling01Layouts, "single") };
+  const rec = parseRecord(input, ["layout", "side"]);
+  return {
+    layout: parseChoice(rec.layout, ceiling01Layouts, "single"),
+    side: parseChoice(rec.side, edgeSides, "west"),
+  };
 }
 
 const lightTones = ["cyan", "warm"] as const;
@@ -44,6 +51,14 @@ interface LampToneParams { tone: typeof lightTones[number] }
 function parseLampTone(input: unknown): LampToneParams {
   const rec = parseRecord(input, ["tone"]);
   return { tone: parseChoice(rec.tone, lightTones, "cyan") };
+}
+
+const r02Tones = ["cyan", "warm", "conference"] as const;
+interface RingLampParams { tone: typeof r02Tones[number] }
+
+function parseRingLamp(input: unknown): RingLampParams {
+  const rec = parseRecord(input, ["tone"]);
+  return { tone: parseChoice(rec.tone, r02Tones, "cyan") };
 }
 
 function roundedRectPoints(width: number, depth: number, radius: number, arcSteps = 5): Vector2[] {
@@ -87,10 +102,16 @@ export function registerStationSlabs(registry: PieceRegistry): void {
   registry.register<Floor01Params>("ST-F01", {
     parse: parseFloor01,
     variants: {
-      standard: { style: "standard" },
-      quad: { style: "quad" },
-      accent: { style: "accent" },
-      dark: { style: "dark" },
+      standard: { style: "standard", side: "west" },
+      quad: { style: "quad", side: "west" },
+      accent: { style: "accent", side: "west" },
+      dark: { style: "dark", side: "west" },
+      seamless: { style: "seamless", side: "west" },
+      borderWest: { style: "border", side: "west" },
+      borderEast: { style: "border", side: "east" },
+      plaza: { style: "plaza", side: "west" },
+      plazaLane: { style: "plazaLane", side: "west" },
+      plazaBay: { style: "plazaBay", side: "west" },
     },
     metadata: {
       category: "architecture",
@@ -98,10 +119,21 @@ export function registerStationSlabs(registry: PieceRegistry): void {
       placement: "cell",
       grid: { size: [2, 0.2, 2], module: 2 },
     },
-    build: ({ style }) => {
+    build: ({ style, side }) => {
       const group = new Group();
-      group.add(boxAt([2, 0.14, 2], "black", [1, 0, 1], 0.015, ["bottom"]));
-      if (style === "quad") {
+      group.add(boxAt([2, 0.14, 2], "steelSlate", [1, 0, 1], 0.015, ["bottom"]));
+      if (style === "seamless") {
+        // Flush 2x2m continuous cool off-white floor slab without grid trenches (v2-t042.60).
+        group.add(boxAt([2, 0.058, 2], "offWhite", [1, 0.14, 1], 0.005, ["bottom"]));
+        group.add(segmentedFloorTop([1.996, 1.996], [6, 6], "offWhite", [1, 0.20, 1]));
+      } else if (style === "border") {
+        // Perimeter cool-slate architectural floor band along west or east edge + seamless offWhite inner floor.
+        const slateX = side === "west" ? 0.43 : 1.57;
+        const whiteX = side === "west" ? 1.43 : 0.57;
+        group.add(boxAt([0.86, 0.06, 2], "steelSlate", [slateX, 0.14, 1], 0.005, ["bottom"]));
+        group.add(boxAt([1.14, 0.058, 2], "offWhite", [whiteX, 0.14, 1], 0.005, ["bottom"]));
+        group.add(segmentedFloorTop([1.136, 1.996], [4, 6], "offWhite", [whiteX, 0.20, 1]));
+      } else if (style === "quad") {
         for (const x of [0.51, 1.49]) {
           for (const z of [0.51, 1.49]) {
             group.add(boxAt([0.95, 0.058, 0.95], "offWhite", [x, 0.14, z], 0.012, ["bottom"]));
@@ -109,21 +141,42 @@ export function registerStationSlabs(registry: PieceRegistry): void {
           }
         }
       } else if (style === "dark") {
-        // Deep charcoal floor zone for workstation bays, racks, and thresholds (v1-t016.10 / v2-t053.50)
-        group.add(boxAt([1.96, 0.056, 1.96], "darkGray", [1, 0.14, 1], 0.012, ["bottom"]));
-        group.add(segmentedFloorTop([1.80, 1.80], [6, 6], "black", [1, 0.1975, 1]));
+        // Soft cool steel-slate floor zone for workstation bays, racks, and thresholds (v1-t016.10 / v2-t039.70)
+        group.add(boxAt([1.96, 0.056, 1.96], "hull", [1, 0.14, 1], 0.012, ["bottom"]));
+        group.add(segmentedFloorTop([1.80, 1.80], [6, 6], "steelSlate", [1, 0.1975, 1]));
         for (const z of [0.14, 1.86]) {
           group.add(boxAt([1.84, 0.059, 0.055], "cyan", [1, 0.141, z], 0.005, ["bottom"]));
+        }
+      } else if (style === "plaza" || style === "plazaLane" || style === "plazaBay") {
+        // Calm uniform mid-grey concrete plaza floor matching the approved base district (v3-t050.10):
+        // subtle matte slate-grey deck without high-contrast checkerboard glare.
+        group.add(boxAt([2, 0.058, 2], "hull", [1, 0.14, 1], 0.005, ["bottom"]));
+        const top = segmentedFloorTop([1.996, 1.996], [6, 6], "hull", [1, 0.20, 1]);
+        top.geometry = boostVertexLuminance(top.geometry, [0.80, 0.82, 0.86]);
+        group.add(top);
+        if (style === "plazaLane") {
+          // Segmented cyan LED guide dashes + crisp painted bay lane borders (v3-t050.10 signature)
+          for (const ex of [0.16, 1.84]) {
+            group.add(boxAt([0.055, 0.06, 1.96], "offWhite", [ex, 0.141, 1], 0.004, ["bottom"]));
+          }
+          for (const dz of [0.34, 1.00, 1.66]) {
+            group.add(boxAt([0.09, 0.06, 0.34], "cyan", [1, 0.141, dz], 0.004, ["bottom"]));
+          }
+        } else if (style === "plazaBay") {
+          // Painted light-grey vehicle bay perimeter marking along edge
+          const edgeX = side === "west" ? 0.12 : 1.88;
+          group.add(boxAt([0.065, 0.06, 1.96], "offWhite", [edgeX, 0.141, 1], 0.004, ["bottom"]));
+          group.add(boxAt([1.76, 0.06, 0.055], "offWhite", [1, 0.141, 1.88], 0.004, ["bottom"]));
         }
       } else {
         group.add(boxAt([1.95, 0.056, 1.95], "offWhite", [1, 0.14, 1], 0.014, ["bottom"]));
         group.add(segmentedFloorTop([1.84, 1.84], [8, 8], "offWhite", [1, 0.1975, 1]));
         for (const [x, z] of [[0.2, 0.2], [1.8, 0.2], [0.2, 1.8], [1.8, 1.8]]) {
-          group.add(boxAt([0.18, 0.06, 0.18], "darkGray", [x, 0.14, z], 0.008, ["bottom"]));
+          group.add(boxAt([0.18, 0.06, 0.18], "hull", [x, 0.14, z], 0.008, ["bottom"]));
         }
         if (style === "accent") {
           for (const z of [0.26, 1.74]) {
-            group.add(boxAt([1.78, 0.058, 0.26], "black", [1, 0.14, z], 0.008, ["bottom"]));
+            group.add(boxAt([1.78, 0.058, 0.26], "steelSlate", [1, 0.14, z], 0.008, ["bottom"]));
             group.add(boxAt([1.48, 0.059, 0.058], "cyan", [1, 0.141, z], 0.006, ["bottom"]));
           }
         }
@@ -146,9 +199,9 @@ export function registerStationSlabs(registry: PieceRegistry): void {
     },
     build: ({ style }) => {
       const group = new Group();
-      const outerColor: PaletteKey = style === "slate" ? "darkGray" : "blue";
-      const innerColor: PaletteKey = style === "slate" ? "blue" : "darkGray";
-      group.add(boxAt([4, 0.14, 4], "black", [2, 0, 2], 0.018, ["bottom"]));
+      const outerColor: PaletteKey = style === "slate" ? "steelSlate" : "blue";
+      const innerColor: PaletteKey = style === "slate" ? "blue" : "steelSlate";
+      group.add(boxAt([4, 0.14, 4], "steelSlate", [2, 0, 2], 0.018, ["bottom"]));
       group.add(boxAt([3.95, 0.055, 3.95], "offWhite", [2, 0.14, 2], 0.014, ["bottom"]));
 
       const outerTrack = extrudedMesh(
@@ -188,8 +241,8 @@ export function registerStationSlabs(registry: PieceRegistry): void {
     },
     build: ({ accent }) => {
       const group = new Group();
-      group.add(boxAt([4, 0.09, 4], "gray", [2, 0, 2], 0.018, ["bottom"]));
-      const outerRing = extrudedMesh(polygonRing(1.96, 1.70, 12), 0.058, 0.008, "darkGray", [2, 0.112, 2]);
+      group.add(boxAt([4, 0.09, 4], "hull", [2, 0, 2], 0.018, ["bottom"]));
+      const outerRing = extrudedMesh(polygonRing(1.96, 1.70, 12), 0.058, 0.008, "steelSlate", [2, 0.112, 2]);
       outerRing.rotation.x = -Math.PI / 2;
       const apron = extrudedMesh(polygonShape(1.70, 12), 0.052, 0.01, "gray", [2, 0.11, 2]);
       apron.rotation.x = -Math.PI / 2;
@@ -202,7 +255,7 @@ export function registerStationSlabs(registry: PieceRegistry): void {
         [2, 0.28, 0.44, 0.52], [2, 3.72, 0.44, 0.52], [0.28, 2, 0.52, 0.44], [3.72, 2, 0.52, 0.44],
       ];
       for (const [x, z, w, d] of bridges) {
-        group.add(boxAt([w, 0.045, d], "darkGray", [x, 0.085, z], 0.01, ["bottom"]));
+        group.add(boxAt([w, 0.045, d], "steelSlate", [x, 0.085, z], 0.01, ["bottom"]));
       }
       return group;
     },
@@ -211,8 +264,11 @@ export function registerStationSlabs(registry: PieceRegistry): void {
   registry.register<Ceiling01Params>("ST-R01", {
     parse: parseCeiling01,
     variants: {
-      single: { layout: "single" },
-      twin: { layout: "twin" },
+      plain: { layout: "plain", side: "west" },
+      corniceWest: { layout: "cornice", side: "west" },
+      corniceEast: { layout: "cornice", side: "east" },
+      single: { layout: "single", side: "west" },
+      twin: { layout: "twin", side: "west" },
     },
     metadata: {
       category: "architecture",
@@ -220,35 +276,58 @@ export function registerStationSlabs(registry: PieceRegistry): void {
       placement: "cell",
       grid: { size: [2, 0.6, 2], module: 2 },
     },
-    build: ({ layout }) => {
+    build: ({ layout, side }) => {
       const group = new Group();
-      group.add(boxAt([2, 0.22, 2], "gray", [1, 0.38, 1], 0.02, ["top"]));
-      group.add(boxAt([1.76, 0.16, 1.76], "white", [1, 0.22, 1], 0.02, ["top"]));
-      for (const z of [0.12, 1.88]) {
-        group.add(boxAt([2, 0.3, 0.24], "darkGray", [1, 0.08, z], 0.018, ["top"]));
+      group.add(boxAt([2, 0.22, 2], "hull", [1, 0.38, 1], 0.02, ["top"]));
+      if (layout === "plain") {
+        // Flush 2x2m continuous flat cool-white ceiling plane without 2m waffle trenches (v2-t042.60 / v1-t043.50).
+        for (const x of [0.5, 1.5]) {
+          group.add(boxAt([0.8, 0.14, 1.8], "hull", [x, 0.24, 1], 0.01, ["top"]));
+        }
+        group.add(boxAt([2, 0.24, 2], "white", [1, 0, 1], 0.005, ["top"]));
+        return group;
+      }
+      if (layout === "cornice") {
+        // Smooth white ceiling meeting a continuous perimeter steelSlate soffit band along west or east wall.
+        const slateX = side === "west" ? 0.32 : 1.68;
+        const whiteX = side === "west" ? 1.32 : 0.68;
+        const ledX = side === "west" ? 0.46 : 1.54;
+        group.add(boxAt([1.36, 0.32, 2], "white", [whiteX, 0.06, 1], 0.005, ["top"]));
+        group.add(boxAt([0.64, 0.38, 2], "steelSlate", [slateX, 0, 1], 0.006, ["top"]));
+        group.add(boxAt([0.07, 0.026, 0.68], "cyan", [ledX, 0, 1], 0.005, ["top"]));
+        return group;
       }
       if (layout === "single") {
-        group.add(boxAt([1.76, 0.14, 0.26], "black", [1, 0.08, 1], 0.016, ["top"]));
-        const mainBar = boxAt([1.62, 0.085, 0.11], "white", [1, 0, 1], 0.01, ["top"]);
+        // Flush 2x2m smooth white ceiling with slim surface-mounted linear LED fixture (no 22cm sunken pit).
+        group.add(boxAt([2, 0.34, 2], "white", [1, 0.055, 1], 0.005, ["top"]));
+        group.add(boxAt([1.68, 0.055, 0.24], "steelSlate", [1, 0.015, 1], 0.01, ["top"]));
+        const mainBar = boxAt([1.56, 0.035, 0.12], "white", [1, 0, 1], 0.006, ["top"]);
         mainBar.geometry = boostVertexLuminance(mainBar.geometry, [2.05, 2.05, 2.28]);
         group.add(mainBar);
-      } else {
-        group.add(boxAt([1.76, 0.14, 0.22], "black", [1, 0.08, 0.52], 0.015, ["top"]));
+        return group;
+      }
+      group.add(boxAt([1.76, 0.16, 1.76], "white", [1, 0.22, 1], 0.02, ["top"]));
+      for (const z of [0.12, 1.88]) {
+        group.add(boxAt([2, 0.3, 0.24], "steelSlate", [1, 0.08, z], 0.018, ["top"]));
+      }
+      if (layout === "twin") {
+        group.add(boxAt([1.76, 0.14, 0.22], "hull", [1, 0.08, 0.52], 0.015, ["top"]));
         const mainBar = boxAt([1.62, 0.085, 0.11], "white", [1, 0, 0.52], 0.01, ["top"]);
         mainBar.geometry = boostVertexLuminance(mainBar.geometry, [2.05, 2.05, 2.28]);
         group.add(mainBar);
-        group.add(boxAt([1.76, 0.14, 0.14], "black", [1, 0.08, 1.54], 0.012, ["top"]));
+        group.add(boxAt([1.76, 0.14, 0.14], "steelSlate", [1, 0.08, 1.54], 0.012, ["top"]));
         group.add(boxAt([1.56, 0.085, 0.055], "cyan", [1, 0, 1.54], 0.008, ["top"]));
       }
       return group;
     },
   });
 
-  registry.register<LampToneParams>("ST-R02", {
-    parse: parseLampTone,
+  registry.register<RingLampParams>("ST-R02", {
+    parse: parseRingLamp,
     variants: {
       cyan: { tone: "cyan" },
       warm: { tone: "warm" },
+      conference: { tone: "conference" },
     },
     metadata: {
       category: "architecture",
@@ -258,16 +337,37 @@ export function registerStationSlabs(registry: PieceRegistry): void {
     },
     build: ({ tone }) => {
       const group = new Group();
+      if (tone === "conference") {
+        // Suspended architectural conference chandelier below a coplanar smooth white 4x4m ceiling plane (v2-t042.60).
+        group.add(boxAt([4, 0.46, 4], "white", [2, 0.14, 2], 0.005, ["top"]));
+        for (const [hx, hz] of [[1.32, 0.85], [2.68, 0.85], [1.32, 3.15], [2.68, 3.15]]) {
+          group.add(boxAt([0.16, 0.10, 0.16], "steelSlate", [hx, 0.06, hz], 0.01));
+        }
+        const frameRing = roundedRectRing(1.96, 3.44, 0.34, 1.32, 2.76, 0.18);
+        const frame = extrudedMesh(frameRing, 0.11, 0.012, "white", [2, 0.075, 2]);
+        frame.rotation.x = -Math.PI / 2;
+        group.add(frame);
+        for (const z of [0.38, 3.62]) {
+          group.add(boxAt([1.18, 0.11, 0.18], "steelSlate", [2, 0.02, z], 0.01));
+          group.add(boxAt([0.82, 0.03, 0.07], "cyan", [2, 0, z], 0.005, ["top"]));
+        }
+        for (const x of [1.18, 2.82]) {
+          const bar = boxAt([0.16, 0.035, 2.36], "white", [x, 0, 2], 0.006, ["top"]);
+          bar.geometry = boostVertexLuminance(bar.geometry, [2.12, 2.15, 2.38]);
+          group.add(bar);
+        }
+        return group;
+      }
       const glowScale: [number, number, number] = tone === "cyan"
         ? [2.18, 2.20, 2.46]
         : [2.32, 2.18, 1.96];
-      group.add(boxAt([4, 0.18, 4], "gray", [2, 0.42, 2], 0.025, ["top"]));
+      group.add(boxAt([4, 0.18, 4], "hull", [2, 0.42, 2], 0.025, ["top"]));
       group.add(boxAt([3.6, 0.08, 3.6], "white", [2, 0.34, 2], 0.02, ["top"]));
       for (const z of [0.22, 3.78]) {
         group.add(boxAt([3.32, 0.06, 0.11], "cyan", [2, 0.32, z], 0.008, ["top"]));
       }
       for (const [x, z] of [[0.58, 2], [3.42, 2], [2, 0.58], [2, 3.42]]) {
-        group.add(boxAt([0.22, 0.28, 0.22], "black", [x, 0.06, z], 0.016));
+        group.add(boxAt([0.22, 0.28, 0.22], "steelSlate", [x, 0.06, z], 0.016));
       }
       const housing = extrudedMesh(polygonRing(1.48, 0.9, 10), 0.2, 0.02, "white", [2, 0.14, 2]);
       housing.rotation.x = -Math.PI / 2;

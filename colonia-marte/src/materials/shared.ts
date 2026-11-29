@@ -2,7 +2,7 @@ import {
   AdditiveBlending, Color, DataTexture, DoubleSide, MeshBasicMaterial, MeshStandardMaterial,
   NearestFilter, RGBAFormat, ShaderMaterial, SRGBColorSpace, Vector2, Vector3, type Material,
 } from "three";
-import { atlas } from "./atlas";
+import { atlas, paletteUV } from "./atlas";
 import { M_hallPlume } from "./hall-discharge";
 import { paletteHex } from "./palette";
 import { SPACE_SKY_FRAGMENT, spaceSkyUniforms } from "./space-backdrop";
@@ -20,14 +20,204 @@ function atlasTexture(pixels: Uint8Array): DataTexture {
 
 export const paletteMap = atlasTexture(atlas.pixels);
 export const emissiveMap = atlasTexture(atlas.emission);
+const [solarU, solarV] = paletteUV("blue");
+export const paletteUniforms = {
+  exteriorDust: { value: 0 },
+  dustTint: { value: new Color("#9E4D31") },
+  solarUv: { value: new Vector2(solarU, solarV) },
+};
+
 const M_palette = new MeshStandardMaterial({
-  map: paletteMap, emissiveMap, emissive: "#FFFFFF", emissiveIntensity: 2.5, roughness: 0.48,
-  vertexColors: true,
+  map: paletteMap, emissiveMap, emissive: "#FFFFFF", emissiveIntensity: 2.5, roughness: 0.42,
+  metalness: 0.10, vertexColors: true,
 });
+M_palette.onBeforeCompile = shader => {
+  Object.assign(shader.uniforms, paletteUniforms);
+  shader.vertexShader = `varying vec3 vPalWorldPos; varying vec3 vPalWorldNorm;\n${shader.vertexShader}`
+    .replace("#include <begin_vertex>", `
+      #include <begin_vertex>
+      vec4 palLocal = vec4(transformed, 1.0);
+      vec3 palNorm = objectNormal;
+      #ifdef USE_INSTANCING
+        palLocal = instanceMatrix * palLocal;
+        palNorm = mat3(instanceMatrix) * palNorm;
+      #endif
+      vPalWorldPos = (modelMatrix * palLocal).xyz;
+      vPalWorldNorm = normalize(mat3(modelMatrix) * palNorm);
+    `);
+  shader.fragmentShader = `
+    uniform float exteriorDust;
+    uniform vec3 dustTint;
+    uniform vec2 solarUv;
+    varying vec3 vPalWorldPos;
+    varying vec3 vPalWorldNorm;
+
+    float aeroHash3(vec3 p) {
+      p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.23));
+      p *= 17.0;
+      return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+
+    // Sleek large-format aerospace composite panel joints (subtle, architectural, never busy/bricky)
+    vec3 evalAeroPlating(vec3 wPos, vec3 wNorm) {
+      vec3 nAbs = abs(normalize(wNorm));
+      vec3 w = pow(nAbs, vec3(8.0));
+      w /= max(w.x + w.y + w.z, 1e-4);
+
+      vec2 uv = wPos.xy * w.z + wPos.zy * w.x + wPos.xz * w.y;
+      vec2 scaled = uv * vec2(0.46, 0.54);
+      vec2 cell = fract(scaled);
+      vec2 distEdge = min(cell, 1.0 - cell);
+      vec2 fw = max(fwidth(scaled), vec2(0.0025));
+      float fade = 1.0 - smoothstep(0.09, 0.24, max(fw.x, fw.y));
+
+      float gx = 1.0 - smoothstep(0.004, 0.014 + fw.x * 1.1, distEdge.x);
+      float gy = 1.0 - smoothstep(0.004, 0.014 + fw.y * 1.1, distEdge.y);
+      float groove = max(gx, gy) * fade;
+
+      vec3 plateKey = vec3(floor(scaled), floor(dot(wPos, nAbs) * 0.45));
+      float plateRand = (aeroHash3(plateKey) - 0.5) * fade;
+      float bumpH = -groove * 0.48 + plateRand * 0.025;
+      return vec3(groove, plateRand, bumpH);
+    }
+
+    // Fine crystalline silicon wafer grid strictly for paletteUV("blue") solar arrays
+    vec2 evalSolarWafer(vec3 wPos, vec3 wNorm) {
+      vec3 nAbs = abs(normalize(wNorm));
+      vec3 w = pow(nAbs, vec3(6.0));
+      w /= max(w.x + w.y + w.z, 1e-4);
+      vec2 uv = wPos.xy * w.z + wPos.zy * w.x + wPos.xz * w.y;
+      vec2 p = uv * 4.8;
+      vec2 fw = max(fwidth(p), vec2(0.005));
+      float fade = 1.0 - smoothstep(0.20, 0.48, max(fw.x, fw.y));
+      vec2 d = min(fract(p), 1.0 - fract(p));
+      float grid = max(1.0 - smoothstep(0.015, 0.045 + fw.x, d.x), 1.0 - smoothstep(0.015, 0.045 + fw.y, d.y)) * fade;
+      float bus = (1.0 - smoothstep(0.008, 0.025 + fw.x, min(fract(p.x * 3.0), 1.0 - fract(p.x * 3.0)))) * fade * 0.32;
+      return vec2(grid, bus);
+    }
+    \n${shader.fragmentShader}`
+    .replace("#include <color_fragment>", `
+      #include <color_fragment>
+      float isEmissiveTile = 0.0;
+      #ifdef USE_EMISSIVEMAP
+        vec3 emSample = texture2D(emissiveMap, vEmissiveMapUv).rgb;
+        isEmissiveTile = step(0.12, emSample.r + emSample.g + emSample.b);
+      #endif
+
+      vec3 aeroBase = diffuseColor.rgb;
+      float aeroLum = dot(aeroBase, vec3(0.2126, 0.7152, 0.0722));
+      float isOrganic = step(aeroBase.r * 1.15, aeroBase.g) * step(aeroBase.b * 1.15, aeroBase.g);
+      float isRegolith = step(aeroBase.b * 1.65, aeroBase.r) * step(aeroBase.g * 1.25, aeroBase.r) * step(aeroLum, 0.34);
+      // Exact atlas UV match: PV wafer lines ONLY on exterior solar panels; indoor "blue" reads as soft matte fabric!
+      float isBlueTile = 0.0;
+      #ifdef USE_MAP
+        isBlueTile = step(distance(vMapUv, solarUv), 0.008) * (1.0 - isEmissiveTile);
+      #endif
+      float isSolarBlue = isBlueTile * exteriorDust;
+      float isInteriorFabric = isBlueTile * (1.0 - exteriorDust);
+      float aeroTechMask = (1.0 - isEmissiveTile) * (1.0 - isOrganic) * (1.0 - isRegolith) * (1.0 - isSolarBlue) * (1.0 - isInteriorFabric);
+
+      // Sleek material finish differentiation: satin ceramic, brushed titanium/steel alloy, anodized navy
+      float aeroClassWhite = smoothstep(0.45, 0.62, aeroLum) * aeroTechMask;
+      float aeroClassAlloy = smoothstep(0.11, 0.18, aeroLum) * (1.0 - smoothstep(0.45, 0.60, aeroLum)) * aeroTechMask;
+      float aeroClassNavy = (1.0 - smoothstep(0.11, 0.18, aeroLum)) * aeroTechMask;
+      // Horizontal ground slabs (plazas, roads, pad deck) read matte sintered concrete, not shiny alloy
+      float isGroundSlab = exteriorDust * smoothstep(0.92, 0.98, vPalWorldNorm.y) * step(vPalWorldPos.y, 0.65) * aeroClassAlloy;
+      aeroClassAlloy *= (1.0 - isGroundSlab);
+
+      vec3 plating = evalAeroPlating(vPalWorldPos, vPalWorldNorm);
+      float aeroGroove = plating.x * (1.0 - isGroundSlab * 0.75);
+      float aeroPanelRand = plating.y * (1.0 - isGroundSlab * 0.6);
+      float aeroBumpH = plating.z * (1.0 - isGroundSlab * 0.75);
+
+      // Subtle architectural seam & per-panel nuance (clean aerospace craft, zero noisy tiling)
+      float extBoost = mix(0.45, 1.0, exteriorDust);
+      float panelAlbedoMod = 1.0 + aeroPanelRand * 0.032 * extBoost - aeroGroove * 0.065 * extBoost;
+      diffuseColor.rgb *= mix(1.0, panelAlbedoMod, aeroTechMask);
+
+      // Crisp crystalline silicon lines strictly on real PV solar cells
+      vec2 solarGrid = evalSolarWafer(vPalWorldPos, vPalWorldNorm);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.68, 0.85), isSolarBlue * (solarGrid.x * 0.30 + solarGrid.y * 0.18));
+      aeroBumpH = mix(aeroBumpH, -solarGrid.x * 0.35, isSolarBlue);
+
+      // Soft warm Martian dust patina on exterior ledges/ground slabs
+      float windPatch = 0.5 + 0.5 * sin(vPalWorldPos.x * 0.30 + vPalWorldPos.z * 0.24) * cos(vPalWorldPos.z * 0.36 - vPalWorldPos.x * 0.19);
+      float aeroDustMask = exteriorDust * (1.0 - isEmissiveTile) * (1.0 - isOrganic) * (1.0 - isSolarBlue)
+        * (0.02 + 0.045 * windPatch * (0.35 + 0.65 * max(0.0, vPalWorldNorm.y)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, dustTint, clamp(aeroDustMask, 0.0, 0.085));
+    `)
+    .replace("#include <roughnessmap_fragment>", `
+      #include <roughnessmap_fragment>
+      // Silky physical material contrast: satin ceramic, brushed alloy, anodized navy, glossy PV, matte stone/foliage
+      float targetRough = roughnessFactor;
+      targetRough = mix(targetRough, 0.32 + aeroPanelRand * 0.04, aeroClassWhite);
+      targetRough = mix(targetRough, 0.22 + aeroPanelRand * 0.04, aeroClassAlloy);
+      targetRough = mix(targetRough, 0.30 + aeroPanelRand * 0.04, aeroClassNavy);
+      targetRough = mix(targetRough, 0.78, isGroundSlab);
+      targetRough = mix(targetRough, 0.14, isSolarBlue);
+      targetRough = mix(targetRough, 0.86, isInteriorFabric);
+      targetRough = mix(targetRough, 0.80, isOrganic);
+      targetRough = mix(targetRough, 0.90, isRegolith);
+      roughnessFactor = clamp(targetRough + aeroGroove * 0.22 * aeroTechMask + aeroDustMask * 2.2, 0.10, 0.94);
+    `)
+    .replace("#include <metalnessmap_fragment>", `
+      #include <metalnessmap_fragment>
+      float targetMetal = 0.0;
+      targetMetal += aeroClassWhite * 0.08;
+      targetMetal += aeroClassAlloy * 0.56;
+      targetMetal += aeroClassNavy * 0.36;
+      targetMetal += isGroundSlab * 0.04;
+      targetMetal += isSolarBlue * 0.42;
+      metalnessFactor = clamp(targetMetal * (1.0 - aeroGroove * 0.5) * (1.0 - aeroDustMask * 3.5), 0.0, 0.75);
+    `)
+    .replace("#include <normal_fragment_maps>", `
+      #include <normal_fragment_maps>
+      float bumpWeight = (aeroTechMask * mix(0.20, 0.45, exteriorDust) + isSolarBlue * 0.28);
+      if (bumpWeight > 0.01) {
+        vec3 surfPos = -vViewPosition;
+        vec3 dPosX = dFdx(surfPos);
+        vec3 dPosY = dFdy(surfPos);
+        vec3 r1 = cross(dPosY, normal);
+        vec3 r2 = cross(normal, dPosX);
+        float det = dot(dPosX, r1);
+        if (abs(det) > 1e-6) {
+          vec3 surfGrad = sign(det) * (dFdx(aeroBumpH) * r1 + dFdy(aeroBumpH) * r2);
+          normal = normalize(abs(det) * normal - surfGrad * bumpWeight * 0.12);
+        }
+      }
+    `);
+};
+M_palette.customProgramCacheKey = () => "M_palette_aero_pbr_v4";
+
 const M_glass = new MeshStandardMaterial({
-  color: paletteHex("teal"), transparent: true, opacity: 0.38, roughness: 0.12,
-  metalness: 0.15, depthWrite: false, side: DoubleSide,
+  color: "#5C84B8", transparent: true, opacity: 0.22, roughness: 0.035,
+  metalness: 0.18, envMapIntensity: 1.65, depthWrite: false, side: DoubleSide,
 });
+M_glass.onBeforeCompile = shader => {
+  shader.vertexShader = `varying vec3 vGlassViewDir; varying vec3 vGlassViewNorm;\n${shader.vertexShader}`
+    .replace("#include <begin_vertex>", `
+      #include <begin_vertex>
+      vec4 gLocal = vec4(transformed, 1.0);
+      vec3 gNorm = objectNormal;
+      #ifdef USE_INSTANCING
+        gLocal = instanceMatrix * gLocal;
+        gNorm = mat3(instanceMatrix) * gNorm;
+      #endif
+      vec4 gMvPos = modelViewMatrix * gLocal;
+      vGlassViewDir = -gMvPos.xyz;
+      vGlassViewNorm = normalize(normalMatrix * gNorm);
+    `);
+  shader.fragmentShader = `varying vec3 vGlassViewDir; varying vec3 vGlassViewNorm;\n${shader.fragmentShader}`
+    .replace("#include <color_fragment>", `
+      #include <color_fragment>
+      // Physical Schlick Fresnel paired with PMREM IBL sky reflections
+      float ndv = abs(dot(normalize(vGlassViewNorm), normalize(vGlassViewDir)));
+      float fresnel = pow(1.0 - clamp(ndv, 0.0, 1.0), 2.3);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.92, 1.0), fresnel * 0.65);
+      diffuseColor.a = clamp(diffuseColor.a + fresnel * 0.54, 0.18, 0.78);
+    `);
+};
+M_glass.customProgramCacheKey = () => "M_glass_fresnel_ibl_v3";
 const vertexShader = `
   varying vec2 surfaceUV;
   varying vec3 skyDirection;
@@ -110,7 +300,8 @@ export const terrainUniforms = {
   biome: { value: 0 }, // 0: Jezero oxide; 1: polar ice. Never use polar ice in Jezero.
   useMask: { value: 0 },
 };
-const M_terrain = new MeshStandardMaterial({ roughness: 0.95 });
+// Ground terrain opts out of PMREM IBL so Jezero stone shading stays 100% untouched.
+const M_terrain = new MeshStandardMaterial({ roughness: 0.95, envMapIntensity: 0 });
 M_terrain.onBeforeCompile = shader => {
   Object.assign(shader.uniforms, terrainUniforms);
   shader.vertexShader = `attribute float iceBias; attribute int iceSeed;

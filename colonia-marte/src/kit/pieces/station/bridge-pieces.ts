@@ -36,11 +36,11 @@ export function registerBridgePieces(registry: PieceRegistry): void {
       const group = new Group();
       const led: PaletteKey = accent;
       // Angled flight-deck / atrium helm pedestal with sculpted white cheeks & tilted screen (v2-t008.20 / INVENTARIO AT-02).
-      group.add(boxAt([0.92, 0.09, 0.64], "black", [0, 0, 0], 0.016, ["bottom"]));
+      group.add(boxAt([0.92, 0.09, 0.64], "steelSlate", [0, 0, 0], 0.016, ["bottom"]));
       group.add(boxAt([0.74, 0.038, 0.042], led, [0, 0.024, 0.31], 0.005));
       group.add(boxAt([0.74, 0.038, 0.042], led, [0, 0.024, -0.31], 0.005));
 
-      group.add(boxAt([0.72, 0.86, 0.44], "black", [0, 0.09, -0.02], 0.02, ["bottom"]));
+      group.add(boxAt([0.72, 0.86, 0.44], "hull", [0, 0.09, -0.02], 0.02, ["bottom"]));
       for (const x of [-0.41, 0.41]) {
         group.add(boxAt([0.12, 0.94, 0.56], "white", [x, 0.09, 0.02], 0.022, ["bottom"]));
         group.add(boxAt([0.04, 0.62, 0.035], led, [x, 0.24, 0.295], 0.006));
@@ -51,13 +51,13 @@ export function registerBridgePieces(registry: PieceRegistry): void {
       group.add(boxAt([0.56, 0.075, 0.04], led, [0, 0.91, 0.285], 0.006));
 
       // Tilted operator helm screen & dual flight-control throttle blocks on -Z side.
-      group.add(boxAt([0.88, 0.07, 0.34], "darkGray", [0, 0.82, -0.18], 0.016));
+      group.add(boxAt([0.88, 0.07, 0.34], "steelSlate", [0, 0.82, -0.18], 0.016));
       for (const tx of [-0.28, 0.28]) {
-        group.add(boxAt([0.1, 0.08, 0.12], "black", [tx, 0.88, -0.22], 0.01));
+        group.add(boxAt([0.1, 0.08, 0.12], "blue", [tx, 0.88, -0.22], 0.01));
       }
 
       const display = new Group();
-      display.add(boxCenter([0.78, 0.46, 0.045], "black", [0, 0, 0], 0.014));
+      display.add(boxCenter([0.78, 0.46, 0.045], "deepSlate", [0, 0, 0], 0.014));
       display.add(boxCenter([0.73, 0.41, 0.05], led, [0, 0, 0.004], 0.008));
       const ui = screenMesh(0.68, 0.36, screen);
       ui.position.set(0, 0, 0.031);
@@ -85,11 +85,11 @@ export function registerBridgePieces(registry: PieceRegistry): void {
     build: ({ tone }) => {
       const group = new Group();
       const accent: PaletteKey = tone === "cyan" ? "cyan" : "warning";
-      // Stepped octagonal coffered bridge ceiling with neutral luminous core & accent trim (v2-t003.00 / INVENTARIO ST-R03).
-      group.add(boxAt([4, 0.18, 4], "gray", [2, 0.42, 2], 0.024, ["top"]));
+      // Stepped octagonal coffered bridge ceiling with neutral luminous core & cool slate trim (v2-t003.00 / INVENTARIO ST-R03).
+      group.add(boxAt([4, 0.18, 4], "hull", [2, 0.42, 2], 0.024, ["top"]));
       group.add(boxAt([3.68, 0.1, 3.68], "white", [2, 0.32, 2], 0.02, ["top"]));
 
-      const outerOct = extrudedMesh(polygonRing(1.78, 1.36, 8), 0.18, 0.018, "black", [2, 0.22, 2]);
+      const outerOct = extrudedMesh(polygonRing(1.78, 1.36, 8), 0.18, 0.018, "steelSlate", [2, 0.22, 2]);
       outerOct.rotation.x = -Math.PI / 2;
       const midOct = extrudedMesh(polygonRing(1.4, 0.98, 8), 0.18, 0.018, "white", [2, 0.12, 2]);
       midOct.rotation.x = -Math.PI / 2;

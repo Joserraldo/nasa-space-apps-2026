@@ -1,21 +1,20 @@
 import {
-  createHudAction, createHudFrame, createHudGlyph, createHudHex, createHudMeter, createHudReticle, createHudRing,
+  createHudAction, createHudFrame, createHudGlyph, createHudHex, createHudMeter, createHudReplay, createHudReticle, createHudRing,
   createHudTab, hudFrameContent, updateVoiceText, voiceText, type UIHudGlyph,
 } from "../atoms/hud-atoms";
 import type { UIRegistry } from "../registry";
 import { uiText, type UIStrings } from "../i18n";
 import { asRecord, pickEnum, pickNumber, pickString } from "../types";
-
 export interface UIHudObjectiveParams { title: string; step: string; voiceLine: string }
 export function parseHudObjectiveParams(input: unknown): UIHudObjectiveParams {
   const rec = asRecord(input);
   const title = pickString(rec.title, "Get lunch for the crew", "title");
   return { title, step: pickString(rec.step, "Step 1 of 3", "step"), voiceLine: pickString(rec.voiceLine, title, "voiceLine") };
 }
-export function createHudObjective(params: Partial<UIHudObjectiveParams> = {}, strings?: UIStrings) {
+export function createHudObjective(params: Partial<UIHudObjectiveParams> = {}, strings?: UIStrings, onReplay?: (line: string) => void) {
   let current = params;
   const parsed = parseHudObjectiveParams(current);
-  const frame = createHudFrame({ corner: "top-left", double: true, accentEdge: true });
+  const frame = createHudFrame({ corner: "top-left", double: true, accentEdge: true, detail: false });
   frame.classList.add("ui-hud-objective");
   const label = uiText(strings)("componente.hud.objetivo");
   frame.setAttribute("aria-label", label);
@@ -26,6 +25,7 @@ export function createHudObjective(params: Partial<UIHudObjectiveParams> = {}, s
   title.setAttribute("aria-live", "polite");
   step.setAttribute("aria-live", "polite");
   body.append(title, step);
+  if (onReplay) body.append(createHudReplay(uiText(strings)("componente.hud.repetirObjetivo"), () => onReplay(title.dataset.voiceLine!)));
   hudFrameContent(frame).append(createHudTab({ label, glyph: "objective" }), body);
   return Object.assign(frame, {
     update(next: Partial<UIHudObjectiveParams>) {
@@ -40,7 +40,7 @@ export function createHudObjective(params: Partial<UIHudObjectiveParams> = {}, s
   });
 }
 
-const RESOURCE_GLYPHS = ["battery", "air", "shield"] as const;
+const RESOURCE_GLYPHS = ["battery", "air", "shield", "radiation"] as const;
 export interface UIHudResourceParams { glyph: (typeof RESOURCE_GLYPHS)[number]; label: string; level: number; tone: "Accent" | "Ink" | "Warning" }
 export function parseHudResourceParams(input: unknown): UIHudResourceParams {
   const rec = asRecord(input);
@@ -60,23 +60,31 @@ export function createHudResource(params: Partial<UIHudResourceParams> = {}) {
   row.setAttribute("aria-valuemin", "0");
   row.setAttribute("aria-valuemax", "100");
   row.setAttribute("aria-valuenow", String(Math.round(parsed.level * 100)));
-  const tone = (resource: UIHudResourceParams) => resource.level <= 0.25 ? "Warning" : resource.tone;
+  row.dataset.resource = parsed.glyph;
+  const tone = (resource: UIHudResourceParams) => resource.glyph !== "radiation" && resource.level <= 0.25 ? "Warning" : resource.tone;
   const glyph = createHudGlyph(parsed.glyph, "ui-hud-resource__glyph");
   const label = voiceText("span", "ui-hud-resource__label", parsed.label);
-  const meter = createHudMeter({ level: parsed.level, cells: 8, tone: tone(parsed) });
+  const meter = createHudMeter({ level: parsed.level, cells: 10, tone: tone(parsed) });
+  const placeDoseMarker = (resource: UIHudResourceParams) => {
+    if (resource.glyph === "radiation") {
+      meter.style.setProperty("--dose-cell", String(Math.min(10, Math.floor(resource.level * 10) + 1)));
+    }
+  };
+  placeDoseMarker(parsed);
   row.append(glyph, label, meter);
   return Object.assign(row, {
     update(next: UIHudResourceParams) {
       const percent = String(Math.round(next.level * 100));
       if (row.getAttribute("aria-valuenow") !== percent) row.setAttribute("aria-valuenow", percent);
       if (row.getAttribute("aria-label") !== next.label) row.setAttribute("aria-label", next.label);
+      row.dataset.resource = next.glyph;
       glyph.updateGlyph(next.glyph);
       updateVoiceText(label, next.label);
       meter.updateMeter(next.level, tone(next));
+      placeDoseMarker(next);
     },
   });
 }
-
 export interface UIHudStatusParams { name: string; role: string; ringLevel: number; resources: UIHudResourceParams[] }
 export function parseHudStatusParams(input: unknown): UIHudStatusParams {
   const rec = asRecord(input);
@@ -91,8 +99,7 @@ export function parseHudStatusParams(input: unknown): UIHudStatusParams {
 export function createHudStatus(params: Partial<UIHudStatusParams> = {}, strings?: UIStrings) {
   let current = params;
   const parsed = parseHudStatusParams(current);
-  // Companion gauge lives inside the card (left column), never overlapping the frame.
-  const frame = createHudFrame({ corner: "top-right", double: true });
+  const frame = createHudFrame({ corner: "top-right", double: true, detail: false });
   frame.classList.add("ui-hud-status");
   const text = uiText(strings);
   frame.setAttribute("aria-label", text("componente.hud.estado", { name: parsed.name }));
@@ -141,7 +148,7 @@ export function parseHudZoneParams(input: unknown): UIHudZoneParams {
 export function createHudZone(params: Partial<UIHudZoneParams> = {}, strings?: UIStrings) {
   let current = params;
   const parsed = parseHudZoneParams(current);
-  const frame = createHudFrame({ corner: "top-right", double: false });
+  const frame = createHudFrame({ corner: "top-right", double: false, detail: false });
   frame.classList.add("ui-hud-zone");
   frame.setAttribute("aria-label", uiText(strings)("componente.hud.zona"));
   const text = document.createElement("div");
@@ -175,7 +182,7 @@ export function parseHudMinimapParams(input: unknown): UIHudMinimapParams {
 }
 export function createHudMinimap(params: Partial<UIHudMinimapParams> = {}, strings?: UIStrings) {
   const parsed = parseHudMinimapParams(params);
-  const frame = createHudFrame({ corner: "top-left", double: true });
+  const frame = createHudFrame({ corner: "top-left", double: true, detail: false });
   frame.classList.add("ui-hud-minimap");
   frame.setAttribute("aria-label", uiText(strings)("componente.hud.mapa"));
   const view = document.createElement("div");
@@ -186,7 +193,6 @@ export function createHudMinimap(params: Partial<UIHudMinimapParams> = {}, strin
     <g class="radar">
       <circle cx="52" cy="50" r="16"/><circle cx="52" cy="50" r="32"/><circle cx="52" cy="50" r="48"/>
       <path d="M52 0v100M0 50h120"/>
-      <path class="radar__ticks" d="M52 2v4M52 94v4M4 50h4M100 50h4"/>
     </g>
     <path class="sweep" d="M52 50 L52 2 A48 48 0 0 1 86 16 Z"/>
     <rect class="room room--current" x="16" y="18" width="70" height="42"/>
@@ -200,11 +206,6 @@ export function createHudMinimap(params: Partial<UIHudMinimapParams> = {}, strin
   const label = tab.querySelector<HTMLElement>(".ui-hud-tab__label")!;
   const heading = view.querySelector(".ui-hud-minimap__heading");
   hudFrameContent(frame).append(tab, view);
-  for (const corner of ["tl", "br"]) {
-    const cross = document.createElement("span");
-    cross.className = `ui-hud-cross ui-hud-cross--${corner}`;
-    frame.append(cross);
-  }
   return Object.assign(frame, {
     update(next: Partial<UIHudMinimapParams>) {
       if (next.label !== undefined) updateVoiceText(label, next.label);
@@ -284,7 +285,7 @@ export function registerHudMolecules(registry: UIRegistry): void {
     parse: parseHudZoneParams, render: p => showcase(createHudZone(p), 340),
   });
   registry.register("UI-MOLECULE-HUD-MINIMAP", {
-    metadata: meta("HUD minimap", "Double-frame map with crosshair corners."),
+    metadata: meta("HUD minimap", "Double-frame radar with heading and room markers."),
     variants: { Deck: { label: "Habitat deck 1", heading: 0 } } as const,
     parse: parseHudMinimapParams, render: p => showcase(createHudMinimap(p), 230),
   });

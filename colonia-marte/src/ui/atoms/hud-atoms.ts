@@ -1,12 +1,6 @@
 import type { UIRegistry } from "../registry";
 import { asRecord, pickBoolean, pickEnum, pickNumber, pickString } from "../types";
 
-/**
- * HUD atoms (UI v3). Language from the Polar Sci-Fi Facility HUD (thin double lines, corner
- * anchoring, one accent) and the Sci-Fi UI Kit (chamfers, crosshairs, ruler ticks).
- * Every atom is presentational: no game state, all data through params.
- */
-
 const svg = (body: string, viewBox = "0 0 24 24") =>
   `<svg viewBox="${viewBox}" aria-hidden="true" focusable="false">${body}</svg>`;
 
@@ -14,13 +8,24 @@ export const HUD_GLYPHS = {
   canteen: svg('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 1.5-2.5 4-2.5 7h2.5v11"/>'),
   objective: svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>'),
   battery: svg('<rect x="3" y="7" width="16" height="10" rx="1"/><path d="M21 10.5v3M7 10v4M10.5 10v4M14 10v4"/>'),
+  solar: svg('<path d="M5.5 8h13l2.5 10H3zM4.4 13h15.2M10 8l-.7 10m4.7-10 .7 10M12 18v3m-4 0h8M12 3v2M7 4l1 1.5M17 4l-1 1.5"/>'),
+  water: svg('<path d="M12 3c-2 4-6 7.4-6 11a6 6 0 0 0 12 0c0-3.6-4-7-6-11Z"/><path d="M9 14a3 3 0 0 0 3 3"/>'),
+  power: svg('<path d="m13 2-8 12h6l-1 8 9-12h-6z"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>'),
   air: svg('<circle cx="9" cy="14" r="5"/><circle cx="16.5" cy="7.5" r="3"/><circle cx="18.5" cy="16" r="1.6"/>'),
   shield: svg('<path d="M12 2.5 20 6v6c0 4.6-3.3 8.2-8 9.5C7.3 20.2 4 16.6 4 12V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'),
+  radiation: svg('<circle cx="12" cy="12" r="2"/><path d="M9 7 7 3a10 10 0 0 1 10 0l-2 4M6 12H2a10 10 0 0 0 5 9l2-4m6 0 2 4a10 10 0 0 0 5-9h-4"/>'),
   iris: svg('<rect x="4" y="4" width="16" height="11" rx="2"/><path d="M8.5 9.5h1M14.5 9.5h1M9.5 12c1.5 1 3.5 1 5 0M7 15v3M17 15v3M4.5 20.5h15"/>'),
   tap: svg('<circle cx="12" cy="9" r="3.4"/><path d="M12 12.4V21M8 17l4 4 4-4"/>'),
   map: svg('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>'),
   play: svg('<path d="M7 4.5v15l12-7.5z"/>'),
   pause: svg('<path d="M8 5v14M16 5v14"/>'),
+  chevron: svg('<path d="m9 5 7 7-7 7"/>'),
+  close: svg('<path d="m6 6 12 12M18 6 6 18"/>'),
+  backpack: svg('<path d="M6 8h12l1 12H5zM9 8V6a3 3 0 0 1 6 0v2"/>'),
+  team: svg('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20a6 6 0 0 1 12 0m1-6a5 5 0 0 1 5 5"/>'),
+  plant: svg('<path d="M12 21V11m0 2c-6 0-7-5-7-8 5 0 7 3 7 8Zm0 2c0-3 2-6 7-6 0 3-1 6-7 6Z"/>'),
+  radio: svg('<path d="M5 9a10 10 0 0 1 14 0M8 12.5a6 6 0 0 1 8 0M11 16a2 2 0 0 1 2 0"/><circle cx="12" cy="19" r="1"/>'),
   gear: svg('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
   next: svg('<path d="M5 12h13M13 6l6 6-6 6"/>'),
   wrench: svg('<path d="M14.5 6.5a4.5 4.5 0 0 0 5.6 5.6l-2.4-2.4.5-2.6 2.6-.5-2.4-2.4a4.5 4.5 0 0 0-5.6 5.6L4.6 17.9a1.9 1.9 0 0 0 2.7 2.7l8.1-8.1"/>'),
@@ -31,6 +36,7 @@ export const HUD_GLYPHS = {
   voice: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1M12 18v3M9 21h6"/>'),
   sound: svg('<path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>'),
   text: svg('<path d="m3 19 6-14 6 14M5 15h8M16 12h5M18.5 12v7"/>'),
+  language: svg('<path d="M11 20a8.5 8.5 0 1 1 7.5-12M3.5 12h8M12 3.5c-3.8 3.4-4.4 11-.8 16.5M4.7 8h13.8"/><path d="M15 11h5a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2.5L14 21l.5-3a2 2 0 0 1-1.5-2v-3a2 2 0 0 1 2-2zM16.5 14.5h2"/>'),
   minus: svg('<path d="M5 12h14"/>'),
   plus: svg('<path d="M5 12h14M12 5v14"/>'),
   back: svg('<path d="M19 12H5m6-6-6 6 6 6"/>'),
@@ -69,6 +75,18 @@ export function createHudGlyph(name: UIHudGlyph, className = "ui-hud-glyph") {
       element.innerHTML = HUD_GLYPHS[name];
     },
   });
+}
+
+export function createHudReplay(label: string, onClick: () => void): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "ui-hud-replay";
+  button.setAttribute("aria-label", label);
+  const glyph = createHudGlyph("sound");
+  glyph.setAttribute("aria-hidden", "true");
+  button.append(glyph);
+  button.addEventListener("click", onClick);
+  return button;
 }
 
 // --- Frame ----------------------------------------------------------------------------------
