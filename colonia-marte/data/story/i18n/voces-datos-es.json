@@ -1,0 +1,18 @@
+{
+  "voces.vera.cuenta.flrCme": "El {fecha} el Sol lanzó una fulguración de clase {clase} y una nube a {velocidad} km/s.",
+  "voces.vera.cuenta.flr": "El {fecha} el Sol lanzó una fulguración de clase {clase}.",
+  "voces.vera.cuenta.cme": "El {fecha} el Sol lanzó una nube enorme a {velocidad} km/s.",
+  "voces.vera.cuenta.simple": "El {fecha} el Sol tuvo una tormenta fuerte.",
+  "voces.vera.marte.observado": "Esta sí llegó a Marte, y un detector de verdad la midió allá.",
+  "voces.vera.marte.modelado": "Para Marte solo tenemos una predicción de un modelo de computador, no una medición.",
+  "voces.vera.marte.escenario": "Esta tormenta pasó cerca de la Tierra. En el juego imaginamos que llega a la base.",
+  "voces.vera.predice": "El modelo dice que la nube llega a Marte cerca de las {hora} UTC del {fecha}. ¡Esperemos y comprobemos!",
+  "voces.nia.alto": "El detector en Marte pasó de {fondo} a {pico} µGy/h: ¡{factor} veces más! Vamos al refugio.",
+  "voces.nia.bajo": "El detector en Marte casi no se movió: de {fondo} a {pico} µGy/h. Seguir trabajando puede estar bien. Voy a vigilar.",
+  "voces.nia.sinMedicion": "Ningún detector midió esta tormenta en Marte. Más vale prevenir: al refugio.",
+  "voces.nia.dosis": "La dosis más alta de la tripulación hasta ahora es {dosis} mSv.",
+  "voces.control.kp": "Aquí en la Tierra la tormenta llegó a Kp {kp} de 9. ¡Las tormentas magnéticas así hacen auroras!",
+  "voces.control.sinKp": "No tengo una lectura de tormenta magnética en la Tierra para esta.",
+  "voces.control.retraso": "Un mensaje tarda de {min} a {max} minutos en cruzar entre la Tierra y Marte, en un sentido.",
+  "voces.teo.valoresDeJuego": "Estos costos son reglas del juego, no datos de la NASA."
+}
