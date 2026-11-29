@@ -6,11 +6,11 @@
  * aquí sale como `propuesta` y el juego decide si la ofrece.
  */
 import {
-  avisoControlLuna, dialogosDelPaso, compararOpciones, escenaMicrometeorito, escenaTormenta, escenaTormentaLunaSur, irisDanada, lineaDeRecuerdo, preguntaIris, responder,
+  avisoControlLuna, dialogosDelPaso, compararOpciones, escenaAntena, escenaMicrometeorito, escenaTormenta, escenaTormentaLunaSur, escenaTormentaLunaVisible, tresLugares, irisDanada, lineaDeRecuerdo, preguntaIris, responder,
   responderPreguntaIris, verificarIris, vistaVisible,
   type Dialogo, type Falla, type Linea, type PreguntaIris, type TemaPregunta,
 } from "../../../agents/src/index";
-import { aplicarAccion, MISION_JEZERO, MISION_LUNA_POLO_SUR, tormentaActiva, type Action, type BaseAiLevel, type Equipment, type Expert, type GameState, type Mision } from "./motor";
+import { aplicarAccion, MISION_JEZERO, MISION_LUNA_POLO_SUR, MISION_LUNA_VISIBLE, tormentaActiva, type Action, type BaseAiLevel, type Equipment, type Expert, type GameState, type Mision } from "./motor";
 import type { HablanteId } from "./hablantes";
 import { fuenteCrater, luna, medicionLuna } from "./puente-ciencia";
 
@@ -251,4 +251,38 @@ export function vocesMicrometeorito(estado: GameState, mision: Mision = MISION_L
 /** Control de Misión en la Luna: contesta casi al instante, pero preguntar cuesta energía (fuente NSSDC dentro). */
 export function vozControlLuna(): Voz {
   return aVoz(avisoControlLuna());
+}
+
+// ---------------------------------------------------------------------------------------------
+// Misión extra «Base lunar: la noche larga» (voces de agents/src/voces-luna-visible.ts)
+// ---------------------------------------------------------------------------------------------
+
+/** CRaTER de la tormenta de la partida, citado como en órbita lunar (la Doctora no da cifra si el fondo no era tranquilo). */
+function craterDe(estado: GameState, mision: Mision) {
+  const medida = medicionLuna(estado.tormenta?.id ?? mision.tormentaId);
+  return medida ? { factor: medida.factor, lugar: "orbita_luna" as const, fuente: fuenteCrater(medida, luna.consultadoEl), fondoTranquilo: medida.fondoTranquilo } : undefined;
+}
+
+/**
+ * Opiniones de la tripulación en el dilema de la noche larga: las voces de `escenaTormentaLunaVisible` (Nia cita CRaTER EN ÓRBITA,
+ * Tess pide cuidar la batería que no se recarga de noche) más la comparación de Teo. El juego no cambia. Vacío si la tormenta aún no es visible.
+ */
+export function opinionesLunaVisible(estado: GameState, dilema?: readonly OpcionDilemaVista[], mision: Mision = MISION_LUNA_VISIBLE): Voz[] {
+  const v = vistaVisible(estado, tormentaActiva(estado, mision));
+  const escena = escenaTormentaLunaVisible(v, dilema, craterDe(estado, mision));
+  if (!escena) return [];
+  const voces = escena.dialogos.filter((d) => d.experto !== "ia_base").map((d) => aVoz(d));
+  const comparacion = compararOpciones(estado, escena.opciones.map((accion) => ({ accion, despues: aplicarAccion(estado, accion, mision) })));
+  return [...voces, aVoz(comparacion)];
+}
+
+/** Antena averiada: Tess ofrece repararla y Control avisa que están solos (sin aplicar nada). Vacío si la antena está bien. */
+export function vocesAntena(estado: GameState, mision: Mision = MISION_LUNA_VISIBLE): Voz[] {
+  const escena = escenaAntena(vistaVisible(estado, tormentaActiva(estado, mision)));
+  return escena ? escena.dialogos.map((d) => aVoz(d)) : [];
+}
+
+/** «Una tormenta, tres lugares»: Vera cita la Tierra (Kp) y Marte (RAD), Nia la órbita lunar (CRaTER). Lo que no tenga dato, no se dice. */
+export function vocesTresLugares(estado: GameState, mision: Mision = MISION_LUNA_VISIBLE): Voz[] {
+  return tresLugares(vistaVisible(estado, tormentaActiva(estado, mision)), craterDe(estado, mision)).map((d) => aVoz(d));
 }

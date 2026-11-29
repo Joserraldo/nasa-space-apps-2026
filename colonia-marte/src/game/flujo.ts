@@ -20,7 +20,7 @@ import {
 import { actuarFinal, costoRelativoFinal, esMisionFinal, finalVacio, partidaDeFinal, recuerdosDelFinal, tarjetaLunaDelFinal, type Viaje } from "./final-familias";
 import { actuarPolvo, avisoPolvo, costoRelativoPolvo, esMisionPolvo, partidaDePolvo, polvoVacio } from "./polvo-c4";
 import { actuarSilencio, avisoSilencio, costoRelativoSilencio, esMisionSilencio, partidaDeSilencio, silencioVacio } from "./silencio-c5";
-import { aplicarExtra, sitioSugeridoLuna } from "./extras-reglas";
+import { antenaBloquea, aplicarExtra, lineaPorSemilla } from "./extras-reglas";
 import type { SalaId } from "./salas";
 
 export type Fase = "intro" | "tarjeta" | "escena" | "resultado" | "terminado";
@@ -110,6 +110,9 @@ function entrar(juego: Juego, indice: number): Juego {
     } else if (escena.antes === "micrometeorito" && modulosColocados(partida).includes("panel_solar")) {
       // Extra Luna: la mala suerte del micrometeorito avería el panel, si ya está colocado (extras-reglas.ts).
       partida = { ...partida, equipos: { ...partida.equipos, panel_solar: "averiado" } };
+    } else if (escena.antes === "antena" && modulosColocados(partida).includes("antena")) {
+      // Extra Luna lado visible: la mala suerte avería la antena, si ya está colocada (AVERIA_ANTENA_LUNA_VISIBLE).
+      partida = { ...partida, equipos: { ...partida.equipos, antena: "averiado" } };
     }
   }
   if (partida.resultado !== "en_curso") return { ...juego, partida, fase: "resultado", escena: Math.min(i, escenas.length - 1) };
@@ -140,6 +143,7 @@ function corresponde(juego: Juego, si: Escena["si"]): boolean {
     case "con-luna": return tarjetaLunaDelFinal(juego.semilla ?? SEMILLA_DORADA) !== null;
     case "con-panel": return modulosColocados(juego.partida).includes("panel_solar");
     case "sin-panel": return !modulosColocados(juego.partida).includes("panel_solar");
+    case "con-antena-luna": return modulosColocados(juego.partida).includes("antena");
     default: return true;
   }
 }
@@ -187,12 +191,14 @@ function aplicar(juego: Juego, hace: Hecho): { partida: GameState; plan: Plan | 
     return { ...hecho(resultado.partida, false), colonia: { ...colonia, cultivo: resultado.cultivo, ampliaciones, ...(luz && { luz }) } };
   }
   const turno = (s: GameState) => (s === antes ? s : avanzarTick(s, mision));
+  // Extra Luna lado visible: con la antena averiada no se puede llamar a la Tierra (extras-reglas.ts).
+  if ((hace.tipo === "telemetria" || (hace.tipo === "dilema" && hace.opcion === "preguntar_tierra")) && antenaBloquea(antes, mision)) return hecho(antes);
   switch (hace.tipo) {
     case "cultivo":
     case "polvo":
     case "silencio":
     case "final": return hecho(antes);
-    case "extra": return hecho(turno(aplicarExtra(antes, hace.accion)));
+    case "extra": return hecho(turno(aplicarExtra(antes, hace.accion, mision)));
     case "elegir-plan": return { partida: antes, plan: hace.opcion as Plan, rechazada: false };
     case "aplicar-plan": {
       // Sin energía para el plan, la tormenta llega igual.
@@ -217,6 +223,12 @@ function escenaEnvio(juego: Juego, escena: Escena, mision: Mision): Escena {
   const enviado = juego.partida.causas.some(causa => causa.accion?.tipo === "enviar_telemetria");
   if (escena.id.endsWith("-espera") && enviado) return escena;
   const base = capituloEn(juego.capitulo)!.escenas.find(e => e.id.endsWith("-telemetria"))!;
+  if (antenaBloquea(juego.partida, mision)) {
+    // La antena averiada bloquea el informe: se arregla (y se vuelve a esta escena) o se espera un turno.
+    const arreglo: Respuesta = { id: "reparar-antena", texto: "extra.visible.antena.reparar", icono: "wrench", hace: { tipo: "reparar", equipo: "antena" }, irA: base.id };
+    const sePuede = puedeAplicar(juego.partida, { tipo: "reparar", equipo: "antena" }, mision).ok;
+    return { ...base, sala: escena.sala, linea: "extra.visible.antena.bloqueo", respuestas: [sePuede ? arreglo : otroTurno] };
+  }
   const permiso = puedeAplicar(juego.partida, { tipo: "enviar_telemetria" }, mision);
   if (!permiso.ok && permiso.motivo === "recursos_insuficientes") {
     const linea = permiso.recurso === "soporte_vital" ? "juego.envio.aire" : "juego.envio.energia";
@@ -254,9 +266,9 @@ export function escenaActual(juego: Juego): Escena {
   const mision = misionDe(juego);
   // Final: la línea de cada recuerdo sale de lo que de verdad está guardado (final-familias.ts).
   const recuerdo = esMisionFinal(mision) ? /^final-recuerdo-(\d)$/.exec(base.id)?.[1] : undefined;
-  // Extra Luna: el satélite resalta un sitio distinto según la semilla (extras-variedad.ts).
-  const sitioLuna = base.id === "luna-ruta" ? sitioSugeridoLuna(juego.semilla ?? SEMILLA_DORADA) : undefined;
-  const escena = { ...base, sala, ...(recuerdo && { linea: recuerdosDelFinal(juego)[Number(recuerdo) - 1]!.lineaKey }), ...(sitioLuna && { linea: `extra.luna.ruta.${sitioLuna}` }) };
+  // Extras: el satélite resalta un sitio distinto según la semilla (extras-reglas.ts, lineaPorSemilla).
+  const lineaSemilla = esIndiceExtra(juego.capitulo) ? lineaPorSemilla(base.id, juego.semilla ?? SEMILLA_DORADA) : undefined;
+  const escena = { ...base, sala, ...(recuerdo && { linea: recuerdosDelFinal(juego)[Number(recuerdo) - 1]!.lineaKey }), ...(lineaSemilla && { linea: lineaSemilla }) };
   // La espera de la Tierra de C2 (c2-viaje, c2-tarea, c2-respuesta) es historia propia: solo el envío y su espera final se recalculan.
   if (!esMisionCultivo(mision) && escena.paso === 7 && /-(telemetria|espera)$/.test(escena.id)) return escenaEnvio(juego, escena, mision);
   const pendiente = escena.respuestas.find(r => r.id === juego.confirmacion)?.hace;

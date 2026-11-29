@@ -160,6 +160,32 @@ export function tarjetaLunaMarte(tormentaId: string = TORMENTA_EXTRA_LUNA): Tarj
   };
 }
 
+/** Tormenta de la misión extra «Base lunar: la noche larga» (MISION_LUNA_VISIBLE.tormentaId): Gannon, la única con CRaTER sobre un fondo tranquilo. */
+export const TORMENTA_EXTRA_VISIBLE = "2024-05-10-gannon";
+
+/**
+ * Pieza 11, tarjeta de la misión extra «Base lunar: la noche larga»: una tormenta, tres lugares. CRaTER en órbita lunar
+ * (data/ciencia/luna.json, con el fondo tranquilo, así que el factor es real), el Kp máximo en la Tierra (fase GST de
+ * data/curated) y Curiosity en Marte (`medicionMarte`). null si falta cualquiera de las tres o si el fondo no era tranquilo.
+ * No entra en `catalogoTarjetas` ni en `MOMENTOS`: la dispara la escena `vis-respuesta` (ver `tarjetaDeEscenaExtra`).
+ */
+export function tarjetaTresLugares(tormentaId: string = TORMENTA_EXTRA_VISIBLE): TarjetaDato | null {
+  const m = luna.mediciones.find((x) => x.id === tormentaId);
+  const tormenta = tormentasCuradas.find((t) => t.id === tormentaId);
+  const marte = tormenta?.medicionMarte;
+  const kp = tormenta?.fases.find((f) => f.tipo === "GST")?.kpMax;
+  if (!m || !m.fondoTranquilo || !tormenta || !marte || kp === undefined) return null;
+  return {
+    id: `tres-lugares-${tormentaId}`, tema: "luna", tituloKey: "tarjetas.tresLugares.titulo", textoKey: "tarjetas.tresLugares.texto",
+    valores: [
+      { nombre: "lunaFondo", valor: m.fondo, unidad: m.unidad }, { nombre: "lunaPico", valor: m.pico, unidad: m.unidad },
+      { nombre: "lunaFactor", valor: m.factor }, { nombre: "kp", valor: kp }, { nombre: "marteFactor", valor: marte.factor },
+    ],
+    fuente: { nombreKey: "fuente.crater", url: m.url, dueno: "NASA (LRO/CRaTER) vía OSDR RadLab", consultadoEl: luna.consultadoEl },
+    fuenteAparte: { nombreKey: "fuente.radlab", url: marte.url, dueno: "NASA (MSL Curiosity/RAD) vía OSDR RadLab", consultadoEl: tormenta.fuente.consultadoEl },
+  };
+}
+
 /** Tarjetas lunares de las tormentas jugadas, en el orden jugado y sin repetir; omite las `sinDatos`. */
 export function tarjetasLunaDe(tormentasJugadas: readonly string[]): TarjetaDato[] {
   return [...new Set(tormentasJugadas)].map(tarjetaLunaDe).filter((t): t is TarjetaDato => t !== null);

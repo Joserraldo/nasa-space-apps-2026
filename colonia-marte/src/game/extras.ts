@@ -10,7 +10,7 @@ import type { SettingsState } from "../ui/state/settings";
 import { MISIONES_EXTRA, misionesExtraDesbloqueadas } from "./final-familias";
 import { partidaNueva, type Juego } from "./flujo";
 import { CAPITULOS, CAPITULOS_EXTRA } from "./historia";
-import { tarjetaLunaMarte, type TarjetaDato } from "./tarjetas";
+import { tarjetaLunaMarte, tarjetaTresLugares, type TarjetaDato } from "./tarjetas";
 
 export interface ExtraDeLista {
   id: string;
@@ -29,7 +29,7 @@ const NOMBRES: Record<(typeof MISIONES_EXTRA)[number], string> = {
 };
 
 /** Id de la extra → misión completa del motor que cuenta su historia. Aquí se registra cada extra nueva. */
-const MISION_DE_EXTRA: Partial<Record<string, string>> = { "luna-polo-sur": MISION_LUNA_POLO_SUR.id };
+const MISION_DE_EXTRA: Partial<Record<string, string>> = { "luna-polo-sur": MISION_LUNA_POLO_SUR.id, "luna-lado-visible": MISION_LUNA_VISIBLE.id };
 
 /** Índice de `Juego.capitulo` de una extra jugable, o -1 si el id no es una extra con historia. */
 export function indiceDeExtra(id: string): number {
@@ -65,5 +65,7 @@ export function empezarExtra(guardado: Pick<Juego, "colonia" | "viaje" | "semill
 
 /** Tarjeta de ciencia (pieza 11) que dispara una escena de una misión extra, o null. Jaime decide dónde la muestra. */
 export function tarjetaDeEscenaExtra(escenaId: string): TarjetaDato | null {
-  return escenaId === "luna-nia" ? tarjetaLunaMarte() : null;
+  if (escenaId === "luna-nia") return tarjetaLunaMarte();
+  if (escenaId === "vis-respuesta") return tarjetaTresLugares();
+  return null;
 }

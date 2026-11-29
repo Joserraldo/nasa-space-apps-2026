@@ -6,10 +6,11 @@ import c4 from "../../data/story/c4.json";
 import c5 from "../../data/story/c5.json";
 import final from "../../data/story/final.json";
 import extraLunaSur from "../../data/story/extra-luna-sur.json";
+import extraLunaVisible from "../../data/story/extra-luna-visible.json";
 import type { LineaGuion, RespuestaGuion } from "./adaptador";
 import { HABLANTES } from "./hablantes";
 import {
-  costoDe as costoDeAccion, esAccionCultivo, esMisionCultivo, modulosColocados, MISION_CULTIVO, MISION_JEZERO, MISION_LUNA_POLO_SUR, MISION_VIAJE_MARTE,
+  costoDe as costoDeAccion, esAccionCultivo, esMisionCultivo, modulosColocados, MISION_CULTIVO, MISION_JEZERO, MISION_LUNA_POLO_SUR, MISION_LUNA_VISIBLE, MISION_VIAJE_MARTE,
   type AccionCultivo, type Equipment, type GameState, type Mision, type MisionCultivo, type Resource,
 } from "./motor";
 import { esAccionPolvo, esMisionPolvo, MISION_POLVO, type AccionPolvo } from "./polvo-c4";
@@ -50,7 +51,7 @@ export interface Escena extends LineaGuion {
   sala: SalaId;
   respuestas: Respuesta[];
   /** El tiempo avanza hasta la tormenta antes de mostrarla. */
-  antes?: "tormenta" | "micrometeorito";
+  antes?: "tormenta" | "micrometeorito" | "antena";
   /** «sin-corregir»: solo si aún no corrigió a Iris en C1; el resto lo explica el flujo. */
   si?: "sin-plan" | "sin-corregir" | "con-reciclador" | "sin-reciclador" | "sin-invernadero" | "reactivar-invernadero" | "iris-reparada" | "iris-estable"
     /** C4: qué decidió en el paso 2 (cuántos estantes de cultivo dejó encendidos). */
@@ -60,7 +61,9 @@ export interface Escena extends LineaGuion {
     /** Final: la prueba de luces aplazada (por qué medidor) y la tarjeta de la Luna (solo si CRaTER tiene datos de la tormenta). */
     | "aplazo-energia" | "aplazo-reservas" | "con-luna"
     /** Extra Luna: si el panel solar ya está colocado cuando cae el micrometeorito. */
-    | "con-panel" | "sin-panel";
+    | "con-panel" | "sin-panel"
+    /** Extra Luna lado visible: si la antena ya está colocada cuando se avería. */
+    | "con-antena-luna";
   /** Fuente del dato real que menciona la línea; se muestra como «dato real, no en vivo». */
   fuente?: string;
   urlFuente?: string;
@@ -72,6 +75,7 @@ export interface Capitulo { capitulo: number; mision: MisionHistoria; escenas: E
 const MISIONES: Record<string, MisionHistoria> = {
   [MISION_VIAJE_MARTE.id]: MISION_VIAJE_MARTE, [MISION_JEZERO.id]: MISION_JEZERO, [MISION_CULTIVO.id]: MISION_CULTIVO, "jezero-polvo": MISION_POLVO, "jezero-silencio": MISION_SILENCIO, "jezero-final": MISION_FINAL,
   [MISION_LUNA_POLO_SUR.id]: MISION_LUNA_POLO_SUR,
+  [MISION_LUNA_VISIBLE.id]: MISION_LUNA_VISIBLE,
 };
 
 function falla(donde: string, motivo: string): never {
@@ -153,7 +157,7 @@ export const CAPITULOS: readonly Capitulo[] = [validarCapitulo(c1), validarCapit
  * normal termina en el Final. Su índice en `Juego.capitulo` sigue al de los capítulos (CAPITULOS.length + posición)
  * y su número es 7, 8, 9... para que los textos de la tarjeta (`juego.capitulo.cN`) no choquen con los de C1 a C6.
  */
-export const CAPITULOS_EXTRA: readonly Capitulo[] = [validarCapitulo(extraLunaSur)];
+export const CAPITULOS_EXTRA: readonly Capitulo[] = [validarCapitulo(extraLunaSur), validarCapitulo(extraLunaVisible)];
 
 /** El capítulo o la misión extra que corresponde a un índice de `Juego.capitulo` (undefined si no existe). */
 export function capituloEn(indice: number): Capitulo | undefined {
@@ -226,7 +230,7 @@ export function costoDe(hace: Hecho, mision: Mision, estado?: GameState, plan?: 
     case "silencio":
     case "final":
       return null;
-    case "extra": neto = costoDeExtra(hace.accion); break;
+    case "extra": neto = costoDeExtra(hace.accion, mision); break;
   }
   if (!neto) return null;
   const n = neto;
