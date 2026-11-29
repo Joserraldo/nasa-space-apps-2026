@@ -16,7 +16,9 @@ function rutas(inicio: Juego): Ruta[] {
     expect(elegidas.length, "el capítulo no termina").toBeLessThan(30);
     const escena = escenaActual(juego);
     expect(escena.respuestas.length).toBeGreaterThan(0);
-    for (const r of escena.respuestas) {
+    // Dos respuestas «seguir» dejan la partida idéntica: contarlas como rutas distintas inflaría las proporciones.
+    const soloSeguir = escena.respuestas.every((r) => r.hace.tipo === "seguir");
+    for (const r of soloSeguir ? escena.respuestas.slice(0, 1) : escena.respuestas) {
       const paso = responder(juego, r.id);
       expect(paso.rechazada, `${escena.id} ${r.id}`).toBe(false);
       seguir(paso.juego, [...elegidas, `${escena.id}:${r.id}`]);

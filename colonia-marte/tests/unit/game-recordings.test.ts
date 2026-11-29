@@ -10,6 +10,15 @@ import { paginateLine } from "../../src/ui/organisms/crew-dialogue";
 
 const IDIOMAS = ["en", "es"] as const;
 
+/**
+ * Líneas nuevas de la Parada 2 que aún no tienen grabación: suenan con la voz del navegador hasta que se
+ * graben. La lista vive también en docs/modo-historia/historia/VOCES-PENDIENTES.md y solo puede encoger.
+ */
+const VOCES_PENDIENTES = new Set([
+  "c1.irisError", "c1.irisPista", "c1.irisGracias", "historia.iris.agua", "historia.iris.lejos", "historia.iris.seguir",
+  "c2.viaje", "c2.tarea", "c2.respuesta", "historia.mientras", "historia.sellos.puerta", "historia.sellos.tubos", "historia.leer",
+]);
+
 describe("audios grabados", () => {
   it("cada archivo de la lista existe y no está vacío", () => {
     const todos = [...IDIOMAS.flatMap((i) => Object.values(ARCHIVOS.voz[i])), ...Object.values(ARCHIVOS.musica), ...Object.values(ARCHIVOS.efectos)];
@@ -29,12 +38,23 @@ describe("audios grabados", () => {
       ...CAPITULOS.flatMap((c) => c.escenas.flatMap((e) => e.respuestas.map((r) => r.texto))),
     ];
     for (const idioma of IDIOMAS) {
-      for (const clave of claves) expect(grabacionDe(traducir(idioma, clave), idioma), `${idioma} ${clave}`).not.toBeNull();
+      for (const clave of claves) {
+        if (VOCES_PENDIENTES.has(clave)) continue;
+        expect(grabacionDe(traducir(idioma, clave), idioma), `${idioma} ${clave}`).not.toBeNull();
+      }
       // El diálogo lee por páginas: cada página necesita su audio.
       for (const { escenas } of CAPITULOS)
         for (const e of escenas)
-          for (const pagina of paginateLine(traducir(idioma, e.linea)))
+          for (const pagina of VOCES_PENDIENTES.has(e.linea) ? [] : paginateLine(traducir(idioma, e.linea)))
             expect(grabacionDe(pagina, idioma), `${idioma} ${e.id}: ${pagina}`).not.toBeNull();
+    }
+  });
+
+  it("la lista de voces pendientes solo tiene líneas que se usan y que de verdad no tienen grabación", () => {
+    const usadas = new Set(CAPITULOS.flatMap((c) => c.escenas.flatMap((e) => [e.linea, ...e.respuestas.map((r) => r.texto)])));
+    for (const clave of VOCES_PENDIENTES) {
+      expect(usadas.has(clave), `${clave} no se usa`).toBe(true);
+      expect(IDIOMAS.every((i) => grabacionDe(traducir(i, clave), i) !== null), `${clave} ya está grabada: quítala`).toBe(false);
     }
   });
 
