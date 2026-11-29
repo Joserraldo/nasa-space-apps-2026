@@ -278,22 +278,64 @@
       ]
     },
     {
-      "id": "c2-espera",
+      "id": "c2-viaje",
       "paso": 7,
       "sala": "colonia-exterior",
-      "hablante": "iris",
-      "linea": "c2.espera",
+      "hablante": "vera",
+      "linea": "c2.viaje",
       "respuestas": [
         {
-          "id": "dormir",
-          "texto": "historia.esperar",
+          "id": "ok",
+          "texto": "historia.mientras",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "fuente.nasa.retrasoSenal"
+    },
+    {
+      "id": "c2-tarea",
+      "paso": 7,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "c2.tarea",
+      "respuestas": [
+        {
+          "id": "puerta",
+          "texto": "historia.sellos.puerta",
+          "icono": "air",
+          "hace": {
+            "tipo": "seguir"
+          }
+        },
+        {
+          "id": "tubos",
+          "texto": "historia.sellos.tubos",
+          "icono": "soup",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c2-respuesta",
+      "paso": 7,
+      "sala": "colonia-exterior",
+      "hablante": "control",
+      "linea": "c2.respuesta",
+      "respuestas": [
+        {
+          "id": "leer",
+          "texto": "historia.leer",
           "icono": "next",
           "hace": {
             "tipo": "esperar-final"
           }
         }
-      ],
-      "fuente": "fuente.nssdc"
+      ]
     }
   ]
 }
