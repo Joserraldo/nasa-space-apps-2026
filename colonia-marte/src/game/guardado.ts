@@ -1,9 +1,12 @@
 /** Partida guardada en `colonia.progress.*` (Ajustes la borra con «Reset progress»). */
 import { GameStateSchema } from "../../../contracts/src/index";
 import { ColoniaSchema, recuperarColonia } from "./colonia";
-import { CAPITULOS } from "./historia";
-import { irisAntesDeTormenta, type Juego } from "./flujo";
-import { avisoCultivo, esMisionCultivo } from "./motor";
+import { capituloEn } from "./historia";
+import { avisoDeHecho, irisAntesDeTormenta, type Juego } from "./flujo";
+import { esMisionCultivo } from "./motor";
+import { esMisionPolvo } from "./polvo-c4";
+import { esMisionFinal } from "./final-familias";
+import { esMisionSilencio } from "./silencio-c5";
 
 export const CLAVE_PARTIDA = "colonia.progress.partida";
 
@@ -18,7 +21,7 @@ export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
   try {
     const j = JSON.parse(almacen.getItem(CLAVE_PARTIDA) ?? "null") as Juego | null;
     if (!j || j.version !== 1 || !["tarjeta", "escena", "resultado", "terminado"].includes(j.fase)) return null;
-    const capitulo = CAPITULOS[j.capitulo];
+    const capitulo = capituloEn(j.capitulo);
     if (!capitulo || !Number.isInteger(j.escena) || !capitulo.escenas[j.escena]) return null;
     if (![null, "refugio", "escudo"].includes(j.plan) || !Number.isInteger(j.intento)) return null;
     if (j.semilla !== undefined && typeof j.semilla !== "string") return null;
@@ -30,9 +33,13 @@ export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
       ? recuperarColonia(partida.data, j.escena > capitulo.escenas.findIndex(e => e.id === "c2-iris"))
       : undefined);
     if (esMisionCultivo(capitulo.mision) && !datos?.cultivo) return null;
+    if (esMisionPolvo(capitulo.mision) && !datos?.polvo) return null;
+    if (esMisionSilencio(capitulo.mision) && !datos?.silencio) return null;
+    if (esMisionFinal(capitulo.mision) && !datos?.final) return null;
+    if (j.viaje !== undefined && !(typeof j.viaje === "object" && j.viaje !== null && [null, "refugio", "escudo"].includes(j.viaje.plan) && [null, "refugio", "escudo"].includes(j.viaje.aplicado))) return null;
     if (j.confirmacion !== undefined) {
       const hace = capitulo.escenas[j.escena]!.respuestas.find(r => r.id === j.confirmacion)?.hace;
-      if (j.fase !== "escena" || hace?.tipo !== "cultivo" || !avisoCultivo(partida.data, hace.accion)) return null;
+      if (j.fase !== "escena" || !hace || !avisoDeHecho(partida.data, hace, datos?.silencio)) return null;
     }
     const fase = j.fase === "terminado" && capitulo.capitulo === 2 && partida.data.resultado === "exito" ? "resultado" : j.fase;
     const estado = esMisionCultivo(capitulo.mision) ? partida.data : irisAntesDeTormenta(partida.data, capitulo.mision, capitulo.capitulo);

@@ -12,8 +12,8 @@ export type Musica = "calma" | "curiosa" | "tension";
 export type EfectoIntro = "motor" | "pulso" | "iris" | "clic" | "mapa" | "alerta" | "confirmar";
 export type EscenarioId =
   | "space" | "colonia" | "colonia-c2" | "colonia-c3"
-  | "nw-01" | "nw-02" | "nw-03" | "nw-04" | "nw-06" | "nw-07" | "nw-08" | "nw-09"
-  | "nw-10" | "nw-12" | "nw-14" | "nw-15" | "nw-16" | "nw-17" | "nw-18" | "nw-19"
+  | "nw-01" | "nw-02" | "nw-03" | "nw-04" | "nw-05" | "nw-06" | "nw-07" | "nw-08" | "nw-09"
+  | "nw-10" | "nw-12" | "nw-13" | "nw-14" | "nw-15" | "nw-16" | "nw-17" | "nw-18" | "nw-19"
   | "ap" | "canteen";
 
 export interface LineaIntro { en: number; hablante: HablanteId | null; linea: string }
