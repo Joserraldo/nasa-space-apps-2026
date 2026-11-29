@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Calcomanías y monitores en la sala real (puente de la nave)</title>
+<style>
+@font-face { font-family: "Unbounded"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 700; src: url(assets/fonts/exo-2-latin-700-normal.woff2) format("woff2"); }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; background: #0b1222; }
+body { display: grid; place-items: center; font-family: "Exo 2", sans-serif; }
+.screen { position: relative; width: 1280px; height: 720px; overflow: hidden; background: url(assets/img/escena-c1.webp) center / cover; }
+.screen[data-v="antes"] .d { display: none; }
+.d { position: absolute; }
+/* decals sit on surfaces: slight multiply so they read as printed onto the panel, not floating UI */
+.decal { mix-blend-mode: multiply; opacity: .95; }
+.decal--light { mix-blend-mode: normal; }
+
+/* monitors: Codex screen as base, code animates on top */
+.mon { overflow: hidden; border-radius: 2px; }
+.mon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mon .sweep { position: absolute; left: 50%; top: 50%; width: 46%; height: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(214,232,251,.9), transparent); animation: sweep 3s linear infinite; }
+@keyframes sweep { to { transform: rotate(360deg); } }
+.mon .bar { position: absolute; left: 7%; height: 9%; background: #d6e8fb; animation: fill 2.4s ease-in-out infinite alternate; }
+@keyframes fill { from { width: 20%; } to { width: 62%; } }
+
+/* label frame with real (translatable) text */
+.tag { display: grid; place-items: center; }
+.tag img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tag span { position: relative; font: 900 13px/1 "Unbounded"; letter-spacing: .08em; color: #eef4fa; text-transform: uppercase; }
+
+.legend { position: absolute; left: 16px; bottom: 14px; padding: 8px 14px; border-radius: 16px; background: rgba(13,20,38,.8); color: #eef4fa; font: 700 14px/1 "Exo 2"; }
+@media (prefers-reduced-motion: reduce) { .mon * { animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="screen" id="screen" data-v="despues">
+  <!-- left wall monitors replaced by our screens (animated) -->
+  <div class="d mon" style="left:90px;top:292px;width:95px;height:44px"><img src="assets/img/monitor-02.webp" alt=""><span class="sweep"></span></div>
+  <div class="d mon" style="left:110px;top:359px;width:100px;height:50px"><img src="assets/img/monitor-04.webp" alt=""><span class="bar" style="top:22%"></span></div>
+
+  <!-- room name plate above the console wall (text is i18n, not baked into the image) -->
+  <div class="d tag" style="left:70px;top:236px;width:150px;height:40px"><img src="assets/img/label-04.webp" alt=""><span>Puente</span></div>
+
+  <!-- pictograms on the white columns -->
+  <img class="d decal--light" src="assets/img/picto-02.webp" alt="" style="left:768px;top:300px;width:34px">
+  <img class="d decal--light" src="assets/img/picto-03.webp" alt="" style="left:1208px;top:300px;width:38px">
+  <img class="d decal--light" src="assets/img/picto-01.webp" alt="" style="left:410px;top:318px;width:44px">
+
+  <!-- hazard strip on the console edge and floor arrow in perspective -->
+  <img class="d decal--light" src="assets/img/label-11.webp" alt="" style="left:960px;top:486px;width:120px;transform:rotate(-8deg) skewX(-20deg)">
+  <img class="d decal--light" src="assets/img/picto-09.webp" alt="" style="left:640px;top:585px;width:92px;transform:perspective(500px) rotateX(66deg) rotateZ(-20deg);opacity:.55;mix-blend-mode:multiply">
+
+  <!-- small gauge on the side console -->
+  <img class="d decal--light" src="assets/img/label-05.webp" alt="" style="left:92px;top:432px;width:52px;transform:skewY(-6deg)">
+
+  <p class="legend" id="legend">Después: calcomanías y monitores de Codex sobre la sala real</p>
+</main>
+<script>
+  const v = new URLSearchParams(location.search).get("vista") || "despues";
+  document.getElementById("screen").dataset.v = v;
+  document.getElementById("legend").textContent = v === "antes" ? "Antes: sala real sin calcomanías" : "Después: calcomanías y monitores de Codex sobre la sala real";
+</script>
+</body>
+</html>

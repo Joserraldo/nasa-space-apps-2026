@@ -205,6 +205,7 @@ function renderPlanBoard(ctx: CanvasRenderingContext2D, w: number, h: number, sp
 }
 
 interface GuidePosterSpec {
+  docCode: string;
   title: string;
   subtitle: string;
   accent: string;
@@ -215,6 +216,60 @@ interface GuidePosterSpec {
   drawSchematic: (ctx: CanvasRenderingContext2D, pw: number) => void;
 }
 
+function drawBlueprintFrame(
+  ctx: CanvasRenderingContext2D,
+  pw: number,
+  ph: number,
+  accent: string,
+  docCode: string,
+): void {
+  // Deep aerospace obsidian-navy blueprint surface with subtle radial depth
+  const bg = ctx.createRadialGradient(pw * 0.5, 118, 12, pw * 0.5, 148, 220);
+  bg.addColorStop(0, "#0E253A");
+  bg.addColorStop(0.55, "#071524");
+  bg.addColorStop(1, "#040B14");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, pw, ph);
+
+  // Ultra-fine CAD coordinate micro-grid
+  ctx.strokeStyle = "rgba(63, 216, 255, 0.06)";
+  ctx.lineWidth = 0.6;
+  for (let gx = 10; gx < pw - 6; gx += 10) {
+    ctx.beginPath(); ctx.moveTo(gx, 6); ctx.lineTo(gx, ph - 6); ctx.stroke();
+  }
+  for (let gy = 10; gy < ph - 6; gy += 10) {
+    ctx.beginPath(); ctx.moveTo(6, gy); ctx.lineTo(pw - 6, gy); ctx.stroke();
+  }
+
+  // Outer precision border + glowing ice-cyan corner brackets
+  ctx.strokeStyle = "rgba(72, 206, 245, 0.42)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(6, 6, pw - 12, ph - 12);
+  ctx.strokeStyle = "#E4FAFF";
+  ctx.lineWidth = 1.6;
+  for (const [cx, cy, dx, dy] of [
+    [6, 6, 11, 11], [pw - 6, 6, -11, 11],
+    [6, ph - 6, 11, -11], [pw - 6, ph - 6, -11, -11],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dx, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy);
+    ctx.stroke();
+  }
+
+  // Top telemetry classification bar (`y: 9..20`)
+  ctx.fillStyle = "rgba(12, 42, 66, 0.85)";
+  ctx.fillRect(9, 9, pw - 18, 12);
+  ctx.fillStyle = accent;
+  ctx.beginPath(); ctx.arc(15, 15, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#B8E8FA";
+  ctx.font = "bold 6.8px monospace";
+  ctx.fillText(`ARES-IV // ${docCode}`, 21, 17.5, pw - 62);
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = i < 3 ? accent : "rgba(100, 210, 245, 0.25)";
+    ctx.fillRect(pw - 36 + i * 6.5, 13, 4.5, 3.8);
+  }
+}
+
 function renderGuidePoster(ctx: CanvasRenderingContext2D, w: number, h: number, spec: GuidePosterSpec): void {
   ctx.save();
   ctx.translate(w, 0);
@@ -222,68 +277,98 @@ function renderGuidePoster(ctx: CanvasRenderingContext2D, w: number, h: number, 
   const pw = h; // 192
   const ph = w; // 320
 
-  drawMatteBacking(ctx, pw, ph, "#CBD6E0", "#BCC9D5", 12);
-  ctx.strokeStyle = "#2A3B4C";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(6, 6, pw - 12, ph - 12);
+  drawBlueprintFrame(ctx, pw, ph, spec.accent, spec.docCode);
 
-  ctx.fillStyle = "#1A2A3A";
-  ctx.fillRect(10, 10, pw - 20, 38);
+  // Header typography (`y: 25..53`)
+  ctx.fillStyle = "#F0FAFF";
+  ctx.font = "bold 10px monospace";
+  ctx.fillText(spec.title, 12, 36, pw - 24);
   ctx.fillStyle = spec.accent;
-  ctx.fillRect(10, 44, pw - 20, 4);
-  ctx.fillStyle = "#E8F2FA";
-  ctx.font = "bold 9.8px monospace";
-  ctx.fillText(spec.title, 16, 26, pw - 32);
-  ctx.fillStyle = "#8CD6EE";
-  ctx.font = "bold 7.4px monospace";
-  ctx.fillText(spec.subtitle, 16, 39, pw - 32);
+  ctx.font = "bold 7.2px monospace";
+  ctx.fillText(spec.subtitle, 12, 47, pw - 24);
+  ctx.fillStyle = "rgba(72, 206, 245, 0.25)";
+  ctx.fillRect(12, 52, pw - 24, 1);
+  ctx.fillStyle = spec.accent;
+  ctx.fillRect(12, 51.5, 42, 2);
 
-  // Blueprint diagram frame (`y: 56..156`)
-  ctx.fillStyle = "#1E3042";
-  ctx.fillRect(14, 56, pw - 28, 100);
-  ctx.strokeStyle = "#3E5B74";
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(14, 56, pw - 28, 100);
+  // Expanded high-precision CAD schematic viewport (`x: 12..180, y: 58..184`, 168x126 logical px)
+  ctx.fillStyle = "rgba(4, 15, 26, 0.88)";
+  ctx.fillRect(12, 58, pw - 24, 126);
+  ctx.strokeStyle = "rgba(72, 206, 245, 0.36)";
+  ctx.lineWidth = 0.9;
+  ctx.strokeRect(12, 58, pw - 24, 126);
+
+  // Subtle schematic registration crosshairs at inner corners
+  ctx.strokeStyle = "rgba(120, 224, 255, 0.35)";
+  ctx.lineWidth = 0.7;
+  for (const [rx, ry] of [[18, 64], [pw - 18, 64], [18, 178], [pw - 18, 178]]) {
+    ctx.beginPath();
+    ctx.moveTo(rx - 3, ry); ctx.lineTo(rx + 3, ry);
+    ctx.moveTo(rx, ry - 3); ctx.lineTo(rx, ry + 3);
+    ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(13, 59, pw - 26, 124);
+  ctx.clip();
   spec.drawSchematic(ctx, pw);
+  ctx.restore();
 
-  // 3-step visual protocol (`y: 166..264`)
-  ctx.fillStyle = INK;
-  ctx.font = "bold 8.4px monospace";
-  ctx.fillText("OPERATING PROTOCOL", 16, 174);
-  ctx.fillStyle = TEAL;
-  ctx.fillRect(16, 178, pw - 32, 1.5);
+  // 3-step precision operational protocol cards (`y: 190..275`)
+  ctx.fillStyle = "#8CD6EE";
+  ctx.font = "bold 7.1px monospace";
+  ctx.fillText("FLIGHT / BAY PROCEDURE", 12, 196);
+  ctx.fillStyle = "rgba(72, 206, 245, 0.24)";
+  ctx.fillRect(12, 199, pw - 24, 0.8);
+
   spec.steps.forEach(([num, title, sub, col], idx) => {
-    const sy = 188 + idx * 28;
+    const sy = 203 + idx * 24;
+    ctx.fillStyle = "rgba(10, 32, 50, 0.78)";
+    ctx.fillRect(12, sy, pw - 24, 21);
+    ctx.strokeStyle = "rgba(72, 206, 245, 0.22)";
+    ctx.lineWidth = 0.7;
+    ctx.strokeRect(12, sy, pw - 24, 21);
     ctx.fillStyle = col;
-    ctx.fillRect(16, sy, 22, 20);
-    ctx.fillStyle = "#F0F8FF";
-    ctx.font = "bold 10px monospace";
-    ctx.fillText(num, 20, sy + 14);
-    ctx.fillStyle = INK;
-    ctx.font = "bold 8.3px monospace";
-    ctx.fillText(title, 44, sy + 9, pw - 58);
-    ctx.fillStyle = "#3E5266";
-    ctx.font = "bold 7px monospace";
-    ctx.fillText(sub, 44, sy + 19, pw - 58);
+    ctx.fillRect(12, sy, 3, 21);
+    ctx.fillStyle = "rgba(63, 216, 255, 0.14)";
+    ctx.fillRect(17, sy + 3, 18, 15);
+    ctx.fillStyle = "#EAF8FF";
+    ctx.font = "bold 8.4px monospace";
+    ctx.fillText(num, 20, sy + 13.5);
+    ctx.fillStyle = "#E8F6FF";
+    ctx.font = "bold 7.8px monospace";
+    ctx.fillText(title, 40, sy + 9.5, pw - 56);
+    ctx.fillStyle = "#88B8CE";
+    ctx.font = "bold 6.6px monospace";
+    ctx.fillText(sub, 40, sy + 18, pw - 56);
   });
 
-  // Bottom industrial caution / safety band (`y: 274..308`)
+  // Sleek aerospace critical-limit telemetry footer (`y: 279..308`)
+  ctx.fillStyle = "rgba(12, 26, 40, 0.94)";
+  ctx.fillRect(12, 279, pw - 24, 29);
+  ctx.strokeStyle = spec.hazardColor;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(12, 279, pw - 24, 29);
   ctx.fillStyle = spec.hazardColor;
-  ctx.fillRect(12, 274, pw - 24, 34);
-  ctx.fillStyle = "#1A2430";
-  for (let sx = 12; sx < pw - 16; sx += 16) {
-    ctx.beginPath();
-    ctx.moveTo(sx, 274); ctx.lineTo(sx + 8, 274); ctx.lineTo(sx + 2, 282); ctx.lineTo(sx - 6, 282);
-    ctx.closePath(); ctx.fill();
-  }
-  ctx.fillStyle = "#18222C";
-  ctx.fillRect(14, 283, pw - 28, 23);
-  ctx.fillStyle = "#F2C063";
-  ctx.font = "bold 7.8px monospace";
-  ctx.fillText(spec.hazardTitle, 19, 294, pw - 38);
-  ctx.fillStyle = "#D4DEE8";
-  ctx.font = "bold 7px monospace";
-  ctx.fillText(spec.hazardSub, 19, 303, pw - 38);
+  ctx.fillRect(12, 279, 4, 29);
+
+  // Crisp vector warning triangle icon
+  ctx.strokeStyle = spec.hazardColor;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(26, 286); ctx.lineTo(32, 299); ctx.lineTo(20, 299); ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle = spec.hazardColor;
+  ctx.fillRect(25.4, 290, 1.3, 4.8);
+  ctx.fillRect(25.4, 296.2, 1.3, 1.3);
+
+  ctx.fillStyle = "#F5D08A";
+  ctx.font = "bold 7.4px monospace";
+  ctx.fillText(spec.hazardTitle, 38, 291, pw - 54);
+  ctx.fillStyle = "#B8D4E6";
+  ctx.font = "bold 6.6px monospace";
+  ctx.fillText(spec.hazardSub, 38, 302, pw - 54);
   ctx.restore();
 }
 
@@ -628,242 +713,686 @@ const PLAN_SPECS: Record<Exclude<WallBoardKey, `${string}-guide`>, PlanBoardSpec
 
 const GUIDE_SPECS: Record<Extract<WallBoardKey, `${string}-guide`>, GuidePosterSpec> = {
   "polar-guide": {
-    title: "CRYO-DRILL GUIDE",
+    docCode: "DOC-19",
+    title: "CRYO-CORE DRILL",
     subtitle: "NORTH POLE STATION // NW-19",
-    accent: "#3CC6E8",
+    accent: "#3FD8FF",
     steps: [
-      ["01", "SEAL CHAMBER", "VERIFY 101 kPa LOCK", TEAL],
-      ["02", "EXTRACT CORE", "AUGER RPM < 120", TEAL],
-      ["03", "THERMAL MELT", "UV FILTER TO TANK", AMBER],
+      ["01", "PRESSURIZE SEAL", "VERIFY 101 kPa CHAMBER", "#3FD8FF"],
+      ["02", "AUGER EXTRACTION", "TORQUE LIMIT < 120 RPM", "#3FD8FF"],
+      ["03", "THERMAL MELT", "UV STERILIZE TO STORAGE", "#F0A848"],
     ],
-    hazardTitle: "! CRYO HAZARD -68C",
-    hazardSub: "SEAL GLOVES & VISOR",
-    hazardColor: "#C68324",
+    hazardTitle: "CRYO HAZARD // -68°C",
+    hazardSub: "INSULATED GLOVES & VISOR LOCK",
+    hazardColor: "#F0A848",
     drawSchematic: (ctx, pw) => {
-      ctx.fillStyle = "#9C5B42"; ctx.fillRect(16, 72, pw - 32, 14);
-      ctx.fillStyle = "#A9C8D9"; ctx.fillRect(16, 86, pw - 32, 16);
-      ctx.fillStyle = "#3E92B0"; ctx.fillRect(16, 102, pw - 32, 26);
-      ctx.fillStyle = "#236482"; ctx.fillRect(16, 128, pw - 32, 26);
-      ctx.strokeStyle = "rgba(220, 245, 255, 0.35)"; ctx.lineWidth = 0.8;
-      for (const ly of [94, 110, 120, 138, 146]) {
-        ctx.beginPath(); ctx.moveTo(16, ly); ctx.lineTo(pw - 16, ly); ctx.stroke();
+      // Depth scale ruler on left (`x: 16..34`)
+      ctx.fillStyle = "rgba(140, 220, 245, 0.72)";
+      ctx.font = "bold 6.2px monospace";
+      ctx.strokeStyle = "rgba(72, 206, 245, 0.45)"; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(33, 68); ctx.lineTo(33, 176); ctx.stroke();
+      [["0m", 70], ["4m", 98], ["9m", 132], ["14m", 172]].forEach(([lbl, y]) => {
+        ctx.beginPath(); ctx.moveTo(29, Number(y)); ctx.lineTo(33, Number(y)); ctx.stroke();
+        ctx.fillText(String(lbl), 16, Number(y) + 2);
+      });
+
+      // Geological polar borehole cross-section (`x: 34..116, y: 68..176`)
+      const bx = 34, bw = 82;
+      ctx.fillStyle = "#6F3E2D"; ctx.fillRect(bx, 68, bw, 14);
+      ctx.fillStyle = "#7EA5B8"; ctx.fillRect(bx, 82, bw, 16);
+      ctx.fillStyle = "#246B8C"; ctx.fillRect(bx, 98, bw, 42);
+      ctx.fillStyle = "#14425E"; ctx.fillRect(bx, 140, bw, 36);
+      // Stippled regolith & crystalline frost texture
+      ctx.fillStyle = "rgba(240, 180, 140, 0.45)";
+      for (let i = 0; i < 18; i++) ctx.fillRect(bx + 3 + ((i * 19) % 74), 70 + ((i * 7) % 10), 1.5, 1.5);
+      ctx.strokeStyle = "rgba(210, 246, 255, 0.30)"; ctx.lineWidth = 0.7;
+      for (const fy of [90, 108, 122, 134, 152, 165]) {
+        ctx.beginPath();
+        ctx.moveTo(bx, fy); ctx.lineTo(bx + 26, fy + 2); ctx.lineTo(bx + 54, fy - 1.5); ctx.lineTo(bx + bw, fy + 1);
+        ctx.stroke();
       }
-      ctx.fillStyle = "#D8E4EE"; ctx.fillRect(58, 60, 16, 82);
-      ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.strokeRect(58, 60, 16, 82);
-      ctx.strokeStyle = "#3E566E";
-      for (let sy = 68; sy < 138; sy += 9) {
-        ctx.beginPath(); ctx.moveTo(59, sy); ctx.lineTo(73, sy + 5); ctx.stroke();
+      ctx.strokeStyle = "rgba(72, 206, 245, 0.45)"; ctx.strokeRect(bx, 68, bw, 108);
+
+      // Titanium double-flute helical core drill (`cx = 75`)
+      const dx = 68, dw = 14;
+      ctx.fillStyle = "rgba(18, 42, 58, 0.9)"; ctx.fillRect(dx - 2, 62, dw + 4, 106);
+      const augerGrad = ctx.createLinearGradient(dx, 0, dx + dw, 0);
+      augerGrad.addColorStop(0, "#7AA4BC");
+      augerGrad.addColorStop(0.5, "#E4F6FF");
+      augerGrad.addColorStop(1, "#55829C");
+      ctx.fillStyle = augerGrad;
+      ctx.fillRect(dx, 64, dw, 96);
+      ctx.strokeStyle = "#163044"; ctx.lineWidth = 1.1;
+      for (let sy = 70; sy < 156; sy += 8.5) {
+        ctx.beginPath(); ctx.moveTo(dx, sy); ctx.lineTo(dx + dw, sy + 5.5); ctx.stroke();
       }
-      ctx.fillStyle = "#48D8FF";
-      ctx.beginPath(); ctx.moveTo(58, 142); ctx.lineTo(74, 142); ctx.lineTo(66, 152); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#E8F4FC"; ctx.font = "bold 7.2px monospace";
-      ctx.fillText("REGOLITH 0.5m", 84, 81); ctx.fillText("CO2 FROST 2m", 84, 96);
-      ctx.fillStyle = "#B8F2FF"; ctx.fillText("H2O ICE  6-14m", 84, 118);
-      ctx.fillStyle = "#7AD6F2"; ctx.fillText("DEEP CORE 94%", 84, 143);
+      // Carbide cutting crown tip + cyan cryo-sensor glow
+      ctx.fillStyle = "#3FD8FF";
+      ctx.beginPath(); ctx.moveTo(dx, 160); ctx.lineTo(dx + dw, 160); ctx.lineTo(dx + dw / 2, 171); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#E4FAFF"; ctx.lineWidth = 0.9; ctx.stroke();
+
+      // Right strata callouts (`x: 121..177`)
+      ctx.font = "bold 6.6px monospace";
+      [
+        ["REGOLITH", "0.5m", 74, "#E6A688"],
+        ["CO2 FROST", "2.0m", 91, "#D0ECF8"],
+        ["H2O ICE", "6-14m", 118, "#7EE6FF"],
+        ["DEEP CORE", "94% H2O", 154, "#3FD8FF"],
+      ].forEach(([l1, l2, y, col]) => {
+        ctx.fillStyle = String(col);
+        ctx.fillText(String(l1), 121, Number(y), pw - 135);
+        ctx.fillStyle = "#A2C8DC";
+        ctx.fillText(String(l2), 121, Number(y) + 8.5, pw - 135);
+      });
     },
   },
   "eva-guide": {
-    title: "EVA SUIT CHECKLIST",
+    docCode: "DOC-06",
+    title: "MARK-IV EVA SUIT",
     subtitle: "PRESSURE SUIT BAY // NW-06",
-    accent: "#3CC6E8",
+    accent: "#3FD8FF",
     steps: [
-      ["01", "PRESSURE SEAL", "NECK & GLOVE RINGS", TEAL],
-      ["02", "PLSS BACKPACK", "O2 100% + CO2 SCRUB", TEAL],
-      ["03", "VISOR & RADIO", "UV SHIELD + CH-04", AMBER],
+      ["01", "PRESSURE SEALS", "CHECK NECK & WRIST RINGS", "#3FD8FF"],
+      ["02", "PLSS LIFE PACK", "O2 30 kPa + LiOH SCRUB", "#3FD8FF"],
+      ["03", "VISOR & COMMS", "GOLD UV SHIELD + CH-04", "#F0A848"],
     ],
-    hazardTitle: "! LOW PRESSURE 0.6 kPa",
-    hazardSub: "VERIFY SEAL BEFORE EXIT",
-    hazardColor: "#C68324",
-    drawSchematic: (ctx) => {
-      // Technical wireframe pressurized EVA suit diagram on left (`x=52`) + callouts on right
-      const sx = 52;
-      ctx.strokeStyle = "#8CE4FF"; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.arc(sx, 73, 11, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "rgba(63, 216, 255, 0.30)";
-      ctx.beginPath(); ctx.arc(sx, 73, 7, -Math.PI * 0.8, 0.1); ctx.fill();
-      ctx.strokeRect(sx - 13, 86, 26, 32);
-      ctx.strokeRect(sx - 23, 88, 9, 26); ctx.strokeRect(sx + 14, 88, 9, 26);
-      ctx.strokeRect(sx - 11, 120, 9, 28); ctx.strokeRect(sx + 2, 120, 9, 28);
-      ctx.fillStyle = "#48D8FF"; ctx.fillRect(sx - 6, 94, 12, 8);
-      ctx.fillStyle = "#E8F4FC"; ctx.font = "bold 7.2px monospace";
-      [["HELMET LOCK", 76], ["PLSS 100%", 96], ["GLOVE SEAL", 114], ["BOOT TREAD", 140]].forEach(([lbl, y]) => {
-        ctx.strokeStyle = "rgba(140, 228, 255, 0.55)"; ctx.lineWidth = 0.8;
-        ctx.beginPath(); ctx.moveTo(76, Number(y) - 2); ctx.lineTo(94, Number(y) - 2); ctx.stroke();
-        ctx.fillText(String(lbl), 96, Number(y));
+    hazardTitle: "AMBIENT 0.6 kPa // CO2",
+    hazardSub: "VERIFY ZERO LEAK BEFORE DEPRESS.",
+    hazardColor: "#F0A848",
+    drawSchematic: (ctx, pw) => {
+      const sx = 54;
+      // Subtle radial CAD glow behind suit
+      const g = ctx.createRadialGradient(sx, 118, 6, sx, 118, 48);
+      g.addColorStop(0, "rgba(63, 216, 255, 0.22)");
+      g.addColorStop(1, "rgba(63, 216, 255, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(14, 62, 82, 118);
+
+      // Rear PLSS backpack dotted silhouette + whip antenna
+      ctx.strokeStyle = "rgba(120, 220, 255, 0.45)"; ctx.lineWidth = 0.9; ctx.setLineDash([2, 2]);
+      ctx.strokeRect(sx - 18, 82, 36, 40);
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#8CE4FF"; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(sx + 15, 82); ctx.lineTo(sx + 15, 64); ctx.stroke();
+      ctx.fillStyle = "#3FD8FF"; ctx.beginPath(); ctx.arc(sx + 15, 64, 1.5, 0, Math.PI * 2); ctx.fill();
+
+      // Spherical pressurized bubble helmet + reflective gold-cyan visor
+      ctx.fillStyle = "rgba(18, 52, 76, 0.85)";
+      ctx.beginPath(); ctx.arc(sx, 77, 11.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#B8F0FF"; ctx.lineWidth = 1.2; ctx.stroke();
+      const vg = ctx.createLinearGradient(sx - 8, 70, sx + 8, 82);
+      vg.addColorStop(0, "#F5C469");
+      vg.addColorStop(0.55, "#B07D32");
+      vg.addColorStop(1, "#3FD8FF");
+      ctx.fillStyle = vg;
+      ctx.beginPath(); ctx.ellipse(sx, 77, 8, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+      // Neck disconnect metallic ring
+      ctx.fillStyle = "#3FD8FF"; ctx.fillRect(sx - 10, 88, 20, 3.2);
+
+      // Sculpted Hard Upper Torso (HUT) shell + waist bearing ring + DCM chest module
+      ctx.fillStyle = "rgba(22, 62, 88, 0.88)";
+      ctx.strokeStyle = "#B8F0FF"; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(sx - 15, 92); ctx.lineTo(sx + 15, 92);
+      ctx.lineTo(sx + 13, 124); ctx.lineTo(sx - 13, 124); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Shoulder scye bearings & contoured articulated arms with elbow convolutes
+      for (const dir of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(sx + dir * 15, 93);
+        ctx.quadraticCurveTo(sx + dir * 24, 96, sx + dir * 24, 108);
+        ctx.lineTo(sx + dir * 22, 126);
+        ctx.lineTo(sx + dir * 15, 126);
+        ctx.lineTo(sx + dir * 16, 108);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Elbow joint rings & pressurized glove cuff
+        ctx.strokeStyle = "#3FD8FF"; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(sx + dir * 16, 110); ctx.lineTo(sx + dir * 24, 110); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx + dir * 15, 121); ctx.lineTo(sx + dir * 23, 121); ctx.stroke();
+        ctx.fillStyle = "#6AD9F5";
+        ctx.beginPath(); ctx.arc(sx + dir * 18.5, 129, 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#B8F0FF"; ctx.lineWidth = 1.1;
+      }
+      // DCM chest telemetry control unit
+      ctx.fillStyle = "#081C2C"; ctx.fillRect(sx - 7, 97, 14, 11);
+      ctx.strokeStyle = "#3FD8FF"; ctx.lineWidth = 0.8; ctx.strokeRect(sx - 7, 97, 14, 11);
+      ctx.fillStyle = "#58E8A4"; ctx.fillRect(sx - 5, 99.5, 4, 2.5);
+      ctx.fillStyle = "#F0A848"; ctx.fillRect(sx + 1, 99.5, 4, 2.5);
+      ctx.fillStyle = "#3FD8FF"; ctx.fillRect(sx - 5, 104, 10, 2);
+      // Waist bearing ring
+      ctx.fillStyle = "#3FD8FF"; ctx.fillRect(sx - 13, 124, 26, 3);
+
+      // Articulated legs + knee bellows + reinforced planetary boots
+      ctx.fillStyle = "rgba(20, 56, 80, 0.88)";
+      ctx.strokeStyle = "#B8F0FF"; ctx.lineWidth = 1.1;
+      for (const dir of [-1, 1]) {
+        const lx = dir < 0 ? sx - 12 : sx + 2;
+        ctx.fillRect(lx, 128, 10, 38);
+        ctx.strokeRect(lx, 128, 10, 38);
+        // Knee bellows
+        ctx.strokeStyle = "#3FD8FF"; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(lx, 145); ctx.lineTo(lx + 10, 145); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(lx, 149); ctx.lineTo(lx + 10, 149); ctx.stroke();
+        // Lugged dust boot
+        ctx.fillStyle = "#6AD9F5";
+        ctx.fillRect(lx - (dir < 0 ? 2 : 0), 166, 12, 7);
+        ctx.fillStyle = "rgba(20, 56, 80, 0.88)";
+        ctx.strokeStyle = "#B8F0FF"; ctx.lineWidth = 1.1;
+      }
+
+      // Precision CAD callout leader lines with dot anchors
+      ctx.font = "bold 6.5px monospace";
+      [
+        [sx + 11, 76, "GOLD VISOR", "#F5C469"],
+        [sx + 18, 92, "PLSS O2/CO2", "#E4FAFF"],
+        [sx + 7, 106, "DCM 30 kPa", "#3FD8FF"],
+        [sx + 21, 129, "GLOVE LOCK", "#B8E8FA"],
+        [sx + 13, 169, "DUST GAITER", "#8CD6EE"],
+      ].forEach(([ax, ay, lbl, col]) => {
+        const y = Number(ay);
+        ctx.strokeStyle = "rgba(120, 224, 255, 0.55)"; ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(Number(ax), y); ctx.lineTo(100, y); ctx.stroke();
+        ctx.fillStyle = String(col);
+        ctx.beginPath(); ctx.arc(Number(ax), y, 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(String(lbl), 103, y + 2.2, pw - 117);
       });
     },
   },
   "lab-guide": {
-    title: "MARS STRATIGRAPHY",
-    subtitle: "JEZERO CRATER // NW-10",
-    accent: "#3CC6E8",
+    docCode: "DOC-10",
+    title: "JEZERO STRATIGRAPHY",
+    subtitle: "GEO-BIO LAB // NW-10",
+    accent: "#3FD8FF",
     steps: [
-      ["01", "STERILE ENTRY", "SEAL GLOVEBOX PORTS", TEAL],
-      ["02", "RAMAN + 400X", "LOG MINERAL BANDS", TEAL],
-      ["03", "CRYO ARCHIVE", "STORE AT -68°C", AMBER],
+      ["01", "GLOVEBOX SEAL", "POSITIVE N2 PURGE LOCK", "#3FD8FF"],
+      ["02", "RAMAN + 400X", "MAP MINERAL SPECTRA", "#3FD8FF"],
+      ["03", "CRYO ARCHIVE", "ENCAPSULATE AT -68°C", "#F0A848"],
     ],
-    hazardTitle: "! PERCHLORATE DUST",
-    hazardSub: "KEEP REGOLITH CONTAINED",
-    hazardColor: "#C68324",
+    hazardTitle: "PERCHLORATE REGOLITH",
+    hazardSub: "HEPA CONTAINMENT // NO SKIN CONTACT",
+    hazardColor: "#F0A848",
     drawSchematic: (ctx, pw) => {
-      const layers: [string, string, number][] = [
-        ["#A85A3F", "OXIDE DUST", 18],
-        ["#8C664C", "CLAY DELTA", 20],
-        ["#687886", "CARBONATE", 20],
-        ["#486A7D", "SILICA BED", 18],
-        ["#2D4F68", "BEDROCK", 20],
+      // Metric borehole depth scale (`x: 16..34`)
+      ctx.fillStyle = "rgba(140, 220, 245, 0.72)"; ctx.font = "bold 6px monospace";
+      ctx.strokeStyle = "rgba(72, 206, 245, 0.45)"; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(33, 66); ctx.lineTo(33, 176); ctx.stroke();
+      [["0m", 68], ["-1m", 91], ["-2m", 114], ["-3m", 137], ["-4m", 160]].forEach(([lbl, y]) => {
+        ctx.beginPath(); ctx.moveTo(29, Number(y)); ctx.lineTo(33, Number(y)); ctx.stroke();
+        ctx.fillText(String(lbl), 15, Number(y) + 2);
+      });
+
+      const layers: [string, string, number, number, string][] = [
+        ["#8C4730", "Fe2O3 DUST", 20, 0.85, "#FF8A65"],
+        ["#6E503B", "CLAY DELTA", 22, 0.68, "#E0B482"],
+        ["#4E6476", "CARBONATE", 22, 0.76, "#8CD6EE"],
+        ["#2F5973", "HYD. SILICA", 22, 0.92, "#3FD8FF"],
+        ["#1C3246", "BASALT BED", 24, 0.54, "#88A8C0"],
       ];
-      let ly = 58;
-      layers.forEach(([col, lbl, lh]) => {
-        ctx.fillStyle = col; ctx.fillRect(18, ly, 68, lh);
-        ctx.strokeStyle = "rgba(220, 240, 255, 0.3)"; ctx.strokeRect(18, ly, 68, lh);
-        ctx.fillStyle = "#E8F4FC"; ctx.font = "bold 7.2px monospace";
-        ctx.fillText(lbl, 94, ly + 12, pw - 110);
+      let ly = 66;
+      layers.forEach(([col, lbl, lh, peak, barCol], idx) => {
+        ctx.fillStyle = col; ctx.fillRect(35, ly, 58, lh);
+        // Geological texture pattern per stratum
+        ctx.strokeStyle = "rgba(220, 242, 255, 0.22)"; ctx.lineWidth = 0.6;
+        if (idx === 0) {
+          ctx.fillStyle = "rgba(255, 200, 170, 0.38)";
+          for (let k = 0; k < 14; k++) ctx.fillRect(38 + ((k * 17) % 52), ly + 3 + ((k * 7) % 14), 1.4, 1.4);
+        } else if (idx === 1) {
+          for (const dy of [6, 12, 17]) {
+            ctx.beginPath(); ctx.moveTo(35, ly + dy); ctx.quadraticCurveTo(64, ly + dy + 2.5, 93, ly + dy - 1); ctx.stroke();
+          }
+        } else if (idx === 2) {
+          for (let kx = 39; kx < 90; kx += 9) {
+            ctx.beginPath(); ctx.moveTo(kx, ly + 2); ctx.lineTo(kx + 5, ly + lh - 2); ctx.stroke();
+          }
+        } else if (idx === 3) {
+          ctx.fillStyle = "rgba(130, 238, 255, 0.55)";
+          for (let k = 0; k < 8; k++) ctx.fillRect(40 + k * 6.5, ly + 6 + (k % 3) * 4, 2.5, 2.5);
+        } else {
+          for (let kx = 38; kx < 92; kx += 12) {
+            ctx.beginPath(); ctx.moveTo(kx, ly); ctx.lineTo(kx - 4, ly + lh); ctx.stroke();
+          }
+        }
+        ctx.strokeStyle = "rgba(120, 215, 245, 0.35)"; ctx.strokeRect(35, ly, 58, lh);
+
+        // Right mineral readout + Raman signature bar (`x: 98..176`)
+        ctx.fillStyle = "#E8F6FF"; ctx.font = "bold 6.6px monospace";
+        ctx.fillText(lbl, 99, ly + 9, pw - 113);
+        ctx.fillStyle = "rgba(63, 216, 255, 0.14)";
+        ctx.fillRect(99, ly + 12.5, 74, 3.8);
+        ctx.fillStyle = barCol;
+        ctx.fillRect(99, ly + 12.5, Math.round(74 * peak), 3.8);
         ly += lh;
       });
     },
   },
   "med-guide": {
-    title: "MARS MED PROTOCOL",
+    docCode: "DOC-07",
+    title: "0.38g BIOTELEMETRY",
     subtitle: "INFIRMARY BAY // NW-07",
-    accent: "#4CD48C",
+    accent: "#58E8A4",
     steps: [
-      ["01", "VITAL TRIAGE", "ECG + SpO2 + TEMP", GREEN],
-      ["02", "RAD SCREENING", "CHECK SPE DOSIMETER", TEAL],
-      ["03", "0.38g CARE", "FLUIDS + RESISTANCE", AMBER],
+      ["01", "VITAL TRIAGE", "12-LEAD ECG + SpO2 + TEMP", "#58E8A4"],
+      ["02", "RAD DOSIMETRY", "LOG DAILY mSv EXPOSURE", "#3FD8FF"],
+      ["03", "0.38g COUNTER", "HYDRATION + RESISTANCE", "#F0A848"],
     ],
-    hazardTitle: "! RADIATION LIMIT",
-    hazardSub: "SHELTER IF FLUX > X1.0",
-    hazardColor: "#2C8A56",
-    drawSchematic: (ctx) => {
-      // Wireframe biometric silhouette + cardiac pulse monitor on right
-      const sx = 46;
-      ctx.strokeStyle = "#58E8A4"; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(sx, 72, 8, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeRect(sx - 10, 83, 20, 32);
+    hazardTitle: "SOLAR SPE LIMIT // X1.0",
+    hazardSub: "ENTER REGOLITH SHELTER ON ALERT",
+    hazardColor: "#58E8A4",
+    drawSchematic: (ctx, pw) => {
+      // Sculpted holographic biometric torso & head wireframe scan (cx = 46, ZERO stick-figure lines)
+      const cx = 46;
+      const glow = ctx.createRadialGradient(cx, 114, 4, cx, 114, 42);
+      glow.addColorStop(0, "rgba(88, 232, 164, 0.24)");
+      glow.addColorStop(1, "rgba(88, 232, 164, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(14, 62, 66, 118);
+
+      ctx.fillStyle = "rgba(24, 92, 74, 0.34)";
+      ctx.strokeStyle = "#58E8A4"; ctx.lineWidth = 1.1;
+      // Sculpted cranium + neck
       ctx.beginPath();
-      ctx.moveTo(sx - 10, 86); ctx.lineTo(sx - 18, 110);
-      ctx.moveTo(sx + 10, 86); ctx.lineTo(sx + 18, 110);
-      ctx.moveTo(sx - 5, 115); ctx.lineTo(sx - 8, 146);
-      ctx.moveTo(sx + 5, 115); ctx.lineTo(sx + 8, 146);
+      ctx.ellipse(cx, 78, 8.5, 10.5, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      // Contoured anatomical shoulders, ribcage & waist silhouette
+      ctx.beginPath();
+      ctx.moveTo(cx - 4.5, 88);
+      ctx.quadraticCurveTo(cx - 8, 93, cx - 20, 98);
+      ctx.quadraticCurveTo(cx - 24, 108, cx - 22, 134);
+      ctx.lineTo(cx - 16, 134);
+      ctx.lineTo(cx - 14, 112);
+      ctx.lineTo(cx - 12, 152);
+      ctx.quadraticCurveTo(cx, 158, cx + 12, 152);
+      ctx.lineTo(cx + 14, 112);
+      ctx.lineTo(cx + 16, 134);
+      ctx.lineTo(cx + 22, 134);
+      ctx.quadraticCurveTo(cx + 24, 108, cx + 20, 98);
+      ctx.quadraticCurveTo(cx + 8, 93, cx + 4.5, 88);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Internal biometric wireframe (spinal axis + curved ribcage arcs)
+      ctx.strokeStyle = "rgba(88, 232, 164, 0.45)"; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(cx, 91); ctx.lineTo(cx, 148); ctx.stroke();
+      for (const ry of [102, 109, 116, 123, 130]) {
+        ctx.beginPath(); ctx.ellipse(cx, ry, 10 - (ry - 102) * 0.08, 2.8, 0, 0, Math.PI); ctx.stroke();
+      }
+      // Pulsing cardiac sensor target reticle
+      ctx.strokeStyle = "#FF7E5F"; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(cx + 3.5, 111, 5.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#FF7E5F";
+      ctx.beginPath(); ctx.arc(cx + 3.5, 111, 2.2, 0, Math.PI * 2); ctx.fill();
+      // Horizontal biometric scanline across torso
+      ctx.strokeStyle = "rgba(180, 255, 224, 0.55)"; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(18, 138); ctx.lineTo(74, 138); ctx.stroke();
+      ctx.fillStyle = "#8CD6EE"; ctx.font = "bold 6px monospace";
+      ctx.fillText("BIO-SCAN NOMINAL", 17, 172);
+
+      // Right top: Live P-QRS-T ECG lead trace (`x: 82..176, y: 66..102`)
+      ctx.fillStyle = "rgba(6, 26, 38, 0.90)"; ctx.fillRect(82, 66, 94, 34);
+      ctx.strokeStyle = "rgba(88, 232, 164, 0.38)"; ctx.lineWidth = 0.8; ctx.strokeRect(82, 66, 94, 34);
+      ctx.strokeStyle = "#58E8A4"; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      const ecgPts: [number, number][] = [
+        [85, 89], [96, 89], [100, 86], [104, 89], [108, 91], [112, 77], [116, 96], [120, 89],
+        [127, 85], [134, 89], [148, 89], [152, 86], [156, 89], [160, 78], [164, 95], [168, 89], [174, 89],
+      ];
+      ecgPts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
       ctx.stroke();
-      ctx.fillStyle = "#FF7E5F"; ctx.beginPath(); ctx.arc(sx + 2, 94, 3.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#E8F4FC"; ctx.font = "bold 7.2px monospace";
-      ctx.fillText("GRAVITY 0.38g", 82, 78);
-      ctx.fillText("O2 SAT > 96%", 82, 98);
-      ctx.fillText("RAD < 20 mSv", 82, 118);
-      ctx.fillStyle = "#58E8A4"; ctx.fillText("STATUS: SAFE", 82, 138);
+      ctx.fillStyle = "#E4FAFF"; ctx.font = "bold 6.4px monospace";
+      ctx.fillText("ECG // 72 BPM", 86, 74);
+
+      // Right bottom: 4 clinical 0.38g adaptation metric cards (`y: 106..176`)
+      [
+        ["GRAV", "0.38 g", "#3FD8FF", 0.38],
+        ["SpO2", "99.1 %", "#58E8A4", 0.96],
+        ["RAD", "0.18 mSv", "#F0A848", 0.22],
+        ["BONE", "NOMINAL", "#58E8A4", 0.88],
+      ].forEach(([lbl, val, col, fill], i) => {
+        const y = 105 + i * 18;
+        ctx.fillStyle = "rgba(8, 28, 42, 0.82)"; ctx.fillRect(82, y, 94, 15);
+        ctx.fillStyle = String(col); ctx.fillRect(82, y, 2.5, 15);
+        ctx.fillStyle = "#9AC8DC"; ctx.font = "bold 6.2px monospace"; ctx.fillText(String(lbl), 88, y + 8.5);
+        ctx.fillStyle = String(col); ctx.fillText(String(val), 124, y + 8.5, pw - 138);
+        ctx.fillStyle = "rgba(63, 216, 255, 0.14)"; ctx.fillRect(88, y + 11, 82, 2);
+        ctx.fillStyle = String(col); ctx.fillRect(88, y + 11, Math.round(82 * Number(fill)), 2);
+      });
     },
   },
   "hangar-guide": {
-    title: "MV-12 PAD SAFETY",
+    docCode: "DOC-04",
+    title: "MV-12 DESCENT PAD",
     subtitle: "LANDING HANGAR // NW-04",
-    accent: "#3CC6E8",
+    accent: "#3FD8FF",
     steps: [
-      ["01", "CLEAR BLAST 12m", "EVACUATE PAD ZONE", TEAL],
-      ["02", "GROUND LOX/CH4", "CHECK CRYO VALVES", TEAL],
-      ["03", "LOCK GANTRY", "MAX LOAD 15 TON", AMBER],
+      ["01", "BLAST CLEARANCE", "EVACUATE 12m PAD RING", "#3FD8FF"],
+      ["02", "CRYO GROUNDING", "BOND LOX/CH4 UMBILICAL", "#3FD8FF"],
+      ["03", "GANTRY INTERLOCK", "SAFE LOAD LIMIT 15 TON", "#F0A848"],
     ],
-    hazardTitle: "! PROPELLANT ZONE",
-    hazardSub: "NO SPARKS // GROUND SUIT",
-    hazardColor: "#C68324",
-    drawSchematic: (ctx) => {
-      // Top-down MV-12 lander silhouette + 12m exclusion ring
-      const cx = 64, cy = 106;
-      ctx.strokeStyle = "#FF8C42"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
-      ctx.beginPath(); ctx.arc(cx, cy, 38, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      ctx.strokeStyle = "#8CE4FF"; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.stroke();
+    hazardTitle: "LOX / CH4 PROPELLANT",
+    hazardSub: "STATIC GROUNDING // NO IGNITION",
+    hazardColor: "#F0A848",
+    drawSchematic: (ctx, pw) => {
+      // Precision orthographic plan-view CAD of octagonal MV-12 lander + 12m blast ring (`cx = 64, cy = 121`)
+      const cx = 64, cy = 121;
+      // Outer 12m dashed exclusion zone + azimuth degree ticks
+      ctx.strokeStyle = "#FF8450"; ctx.lineWidth = 1.1; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.arc(cx, cy, 46, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.35)"; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 43, cy + Math.sin(a) * 43);
+        ctx.lineTo(cx + Math.cos(a) * 49, cy + Math.sin(a) * 49);
+        ctx.stroke();
+      }
+      // 4 articulated landing gear struts + shock footpads at 45 deg diagonals
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16);
-        ctx.lineTo(cx + Math.cos(a) * 28, cy + Math.sin(a) * 28); ctx.stroke();
+        ctx.strokeStyle = "#8CE4FF"; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16);
+        ctx.lineTo(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34);
+        ctx.stroke();
+        ctx.fillStyle = "#163B54";
+        ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 35, cy + Math.sin(a) * 35, 5.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#3FD8FF"; ctx.lineWidth = 1; ctx.stroke();
       }
-      ctx.fillStyle = "#E8F4FC"; ctx.font = "bold 7.2px monospace";
-      ctx.fillText("MV-12", 112, 82); ctx.fillText("CLEAR 12m", 112, 102);
-      ctx.fillStyle = "#7AD6F2"; ctx.fillText("LOX/CH4", 112, 122);
-      ctx.fillStyle = "#F5A66B"; ctx.fillText("SWL 15T", 112, 140);
+      // 4 cardinal RCS thruster pods
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        ctx.fillStyle = "#F0A848";
+        ctx.fillRect(cx + Math.cos(a) * 21 - 2.5, cy + Math.sin(a) * 21 - 2.5, 5, 5);
+      }
+      // Faceted octagonal MV-12 lander hull + structural ribs + central docking hatch
+      ctx.fillStyle = "rgba(18, 56, 82, 0.92)";
+      ctx.strokeStyle = "#E4FAFF"; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const px = cx + Math.cos(a) * 20, py = cy + Math.sin(a) * 20;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.45)"; ctx.lineWidth = 0.7;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8);
+        ctx.lineTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20); ctx.stroke();
+      }
+      ctx.fillStyle = "#081C2E"; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#3FD8FF"; ctx.lineWidth = 1.1; ctx.stroke();
+      ctx.fillStyle = "#58E8A4"; ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+
+      // Azimuth tag + right engineering spec column (`x: 118..177`)
+      ctx.fillStyle = "#8CD6EE"; ctx.font = "bold 5.8px monospace";
+      ctx.fillText("000° N", cx - 11, 69);
+      ctx.font = "bold 6.6px monospace";
+      [
+        ["CRAFT", "MV-12", "#E4FAFF"],
+        ["BLAST", "12.0 m", "#FF8450"],
+        ["FUEL", "LOX/CH4", "#3FD8FF"],
+        ["GANTRY", "15 TON", "#F0A848"],
+        ["LEGS", "4x LOCK", "#58E8A4"],
+      ].forEach(([lbl, val, col], idx) => {
+        const y = 76 + idx * 21;
+        ctx.fillStyle = "#7EA8BE"; ctx.fillText(String(lbl), 119, y, pw - 133);
+        ctx.fillStyle = String(col); ctx.fillText(String(val), 119, y + 9, pw - 133);
+      });
     },
   },
   "garage-guide": {
-    title: "ROVER SERVICE GUIDE",
+    docCode: "DOC-03",
+    title: "MV-01/03 ROVER CAD",
     subtitle: "VEHICLE GARAGE // NW-03",
-    accent: "#3CC6E8",
+    accent: "#3FD8FF",
     steps: [
-      ["01", "LOCK HYDR. LIFT", "ENGAGE SAFETY PINS", TEAL],
-      ["02", "800V BATTERY", "ISOLATE BEFORE WORK", TEAL],
-      ["03", "WHEEL DUST SEAL", "CLEAR REGOLITH GRIT", AMBER],
+      ["01", "HYDRAULIC LOCK", "ENGAGE MECHANICAL PINS", "#3FD8FF"],
+      ["02", "800V ISOLATION", "OPEN HIGH-VOLT BREAKER", "#3FD8FF"],
+      ["03", "HUB DUST SEALS", "PURGE REGOLITH BEARINGS", "#F0A848"],
     ],
-    hazardTitle: "! HIGH VOLTAGE 800V",
-    hazardSub: "LOCKOUT BUS BEFORE SERVICE",
-    hazardColor: "#C68324",
+    hazardTitle: "HIGH VOLTAGE // 800V DC",
+    hazardSub: "LOCKOUT BATTERY BUS BEFORE SERVICE",
+    hazardColor: "#F0A848",
     drawSchematic: (ctx) => {
-      // Side wireframe schematic of Mars rover chassis + 4 hub-motor wheels
-      ctx.strokeStyle = "#8CE4FF"; ctx.lineWidth = 1.3;
-      ctx.strokeRect(26, 86, 86, 26);
-      ctx.strokeRect(42, 70, 44, 16);
-      ctx.fillStyle = "rgba(63, 216, 255, 0.35)"; ctx.fillRect(46, 92, 46, 14);
-      for (const wx of [40, 70, 98]) {
-        ctx.beginPath(); ctx.arc(wx, 118, 10, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.arc(wx, 118, 4, 0, Math.PI * 2); ctx.stroke();
+      // Top telemetry banner inside CAD box
+      ctx.fillStyle = "#8CD6EE"; ctx.font = "bold 6.4px monospace";
+      ctx.fillText("6x6 HUB DRIVE // 800V Li-S", 18, 70);
+      ctx.fillStyle = "#58E8A4"; ctx.fillText("101 kPa", 142, 70);
+
+      // Roof solar array & UHF comm dish mast
+      ctx.strokeStyle = "#3FD8FF"; ctx.lineWidth = 1;
+      ctx.strokeRect(52, 82, 68, 4.5);
+      ctx.beginPath(); ctx.moveTo(126, 86); ctx.lineTo(126, 75); ctx.stroke();
+      ctx.beginPath(); ctx.arc(131, 75, 5, Math.PI * 0.65, Math.PI * 1.45); ctx.stroke();
+
+      // Aerodynamic pressurized Mars rover hull (sloped windshield + cabin + rear utility deck)
+      ctx.fillStyle = "rgba(18, 56, 82, 0.90)";
+      ctx.strokeStyle = "#E4FAFF"; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(24, 126);
+      ctx.lineTo(28, 108);
+      ctx.lineTo(44, 88);
+      ctx.lineTo(148, 88);
+      ctx.lineTo(158, 96);
+      ctx.lineTo(158, 128);
+      ctx.lineTo(24, 128);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Angled cockpit glazed viewport + side pressurized portholes
+      ctx.fillStyle = "rgba(63, 216, 255, 0.34)";
+      ctx.strokeStyle = "#8CE4FF"; ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(33, 108); ctx.lineTo(46, 92); ctx.lineTo(64, 92); ctx.lineTo(64, 108); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillRect(72, 95, 22, 12); ctx.strokeRect(72, 95, 22, 12);
+      ctx.fillRect(100, 95, 22, 12); ctx.strokeRect(100, 95, 22, 12);
+
+      // Under-belly 800V Li-S battery pack glowing cutaway
+      ctx.fillStyle = "rgba(63, 216, 255, 0.25)";
+      ctx.fillRect(54, 114, 72, 11);
+      ctx.strokeStyle = "#3FD8FF"; ctx.strokeRect(54, 114, 72, 11);
+      for (let bx = 62; bx < 122; bx += 10) {
+        ctx.fillStyle = "#3FD8FF"; ctx.fillRect(bx, 116.5, 6, 6);
       }
-      ctx.fillStyle = "#E8F4FC"; ctx.font = "bold 7px monospace";
-      ctx.fillText("Li-S 800V", 120, 82); ctx.fillText("HUB DRIVE", 120, 104);
-      ctx.fillStyle = "#7AD6F2"; ctx.fillText("PRESS CAB", 120, 126);
-      ctx.fillStyle = "#F5A66B"; ctx.fillText("TORQ OK", 120, 144);
+
+      // Articulated rocker-bogie suspension struts linking all 3 wheel hubs
+      ctx.strokeStyle = "#F0A848"; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(42, 146); ctx.lineTo(54, 132); ctx.lineTo(92, 132); ctx.lineTo(92, 146);
+      ctx.moveTo(92, 132); ctx.lineTo(126, 132); ctx.lineTo(140, 146);
+      ctx.stroke();
+
+      // 3 multi-spoke titanium mesh rover wheels (outer chevron tire + 6 spokes + hub motor)
+      for (const wx of [42, 92, 140]) {
+        const wy = 146;
+        ctx.fillStyle = "#081826";
+        ctx.beginPath(); ctx.arc(wx, wy, 14.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#B8F0FF"; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.strokeStyle = "rgba(63, 216, 255, 0.65)"; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.arc(wx, wy, 9.5, 0, Math.PI * 2); ctx.stroke();
+        for (let s = 0; s < 6; s++) {
+          const a = (s / 6) * Math.PI * 2;
+          ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * 13.5, wy + Math.sin(a) * 13.5); ctx.stroke();
+        }
+        ctx.fillStyle = "#3FD8FF"; ctx.beginPath(); ctx.arc(wx, wy, 3.6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Ground plane + CAD dimension baseline
+      ctx.strokeStyle = "rgba(140, 228, 255, 0.40)"; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(18, 162); ctx.lineTo(174, 162); ctx.stroke();
+      ctx.fillStyle = "#A2C8DC"; ctx.font = "bold 6.2px monospace";
+      ctx.fillText("WHEELBASE 4.8m // CLEAR 0.45m", 24, 174);
     },
   },
   "sat-guide": {
-    title: "ORBITER DEPLOY SEQ",
+    docCode: "DOC-18",
+    title: "MRO-CLASS ORBITER",
     subtitle: "VACUUM BAY // MV-09 NW-18",
-    accent: "#3CC6E8",
+    accent: "#3FD8FF",
     steps: [
-      ["01", "SEAL DECK GLASS", "VERIFY 101 kPa DECK", TEAL],
-      ["02", "VENT BAY 0 kPa", "CHECK VACUUM GAUGE", TEAL],
-      ["03", "RELEASE PAF", "OPEN SPACE HATCH", AMBER],
+      ["01", "DECK INTERLOCK", "VERIFY 101 kPa GLASS SEAL", "#3FD8FF"],
+      ["02", "VENT BAY TO 0 kPa", "EQUALIZE TO ORBIT VACUUM", "#3FD8FF"],
+      ["03", "RELEASE PAF RING", "DEPLOY AT APOAPSIS T-0", "#F0A848"],
     ],
-    hazardTitle: "! VACUUM BAY 0 kPa",
-    hazardSub: "NO ENTRY DURING DEPLOY",
-    hazardColor: "#C68324",
-    drawSchematic: (ctx) => {
-      // Wireframe MRO/MAVEN orbiter schematic (dish + bus + folded solar wings)
-      const cx = 62, cy = 108;
-      ctx.strokeStyle = "#8CE4FF"; ctx.lineWidth = 1.3;
-      ctx.strokeRect(cx - 14, cy - 14, 28, 32);
-      ctx.strokeRect(cx - 26, cy - 10, 10, 26); ctx.strokeRect(cx + 16, cy - 10, 10, 26);
-      ctx.beginPath(); ctx.arc(cx, cy - 22, 14, Math.PI, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx - 14, cy - 22); ctx.lineTo(cx + 14, cy - 22); ctx.stroke();
-      ctx.fillStyle = "#E8F4FC"; ctx.font = "bold 7.2px monospace";
-      ctx.fillText("HGA DISH", 104, 80); ctx.fillText("FOLD ARRAYS", 104, 102);
-      ctx.fillStyle = "#7AD6F2"; ctx.fillText("PAF CLAMP", 104, 124);
-      ctx.fillStyle = "#F5A66B"; ctx.fillText("400 KM INC", 104, 144);
+    hazardTitle: "VACUUM BAY // 0.00 kPa",
+    hazardSub: "NO CREW ENTRY DURING DEPLOY",
+    hazardColor: "#F0A848",
+    drawSchematic: (ctx, pw) => {
+      const cx = 56;
+      // Parabolic High-Gain Antenna dish + tripod feedhorn (`y: 66..94`)
+      ctx.fillStyle = "rgba(63, 216, 255, 0.16)";
+      ctx.strokeStyle = "#E4FAFF"; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(cx, 91, 20, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.lineTo(cx + 18, 84);
+      ctx.quadraticCurveTo(cx, 95, cx - 18, 84);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Feedhorn tripod struts
+      ctx.strokeStyle = "#8CE4FF"; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, 85); ctx.lineTo(cx, 66); ctx.lineTo(cx + 12, 85);
+      ctx.moveTo(cx, 89); ctx.lineTo(cx, 66);
+      ctx.stroke();
+      ctx.fillStyle = "#3FD8FF"; ctx.beginPath(); ctx.arc(cx, 66, 2.2, 0, Math.PI * 2); ctx.fill();
+      // Dish gimbal mast
+      ctx.strokeStyle = "#B8F0FF"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, 91); ctx.lineTo(cx, 99); ctx.stroke();
+
+      // Kapton-gold octagonal spacecraft bus (`y: 99..146`)
+      ctx.fillStyle = "rgba(218, 158, 62, 0.34)";
+      ctx.strokeStyle = "#F5C469"; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 13, 99); ctx.lineTo(cx + 13, 99);
+      ctx.lineTo(cx + 18, 105); ctx.lineTo(cx + 18, 140);
+      ctx.lineTo(cx + 13, 146); ctx.lineTo(cx - 13, 146);
+      ctx.lineTo(cx - 18, 140); ctx.lineTo(cx - 18, 105);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Optical payload aperture & thermal louvres inside bus
+      ctx.fillStyle = "#061828"; ctx.beginPath(); ctx.arc(cx, 122, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#3FD8FF"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "#3FD8FF"; ctx.beginPath(); ctx.arc(cx, 122, 2.8, 0, Math.PI * 2); ctx.fill();
+
+      // Folded dual solar array panels with PV cell grid & hinge pins
+      for (const dir of [-1, 1]) {
+        const px = dir < 0 ? cx - 32 : cx + 22;
+        ctx.fillStyle = "rgba(38, 114, 178, 0.42)";
+        ctx.fillRect(px, 104, 10, 38);
+        ctx.strokeStyle = "#8CE4FF"; ctx.lineWidth = 1; ctx.strokeRect(px, 104, 10, 38);
+        ctx.strokeStyle = "rgba(140, 228, 255, 0.45)"; ctx.lineWidth = 0.6;
+        for (let py = 111; py < 140; py += 7.5) {
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 10, py); ctx.stroke();
+        }
+        // Deployment hinge arm
+        ctx.fillStyle = "#E4FAFF";
+        ctx.fillRect(dir < 0 ? px + 10 : px - 4, 120, 4, 5);
+      }
+
+      // Engine nozzle bell + Payload Attach Fitting (PAF) clamp ring (`y: 146..172`)
+      ctx.strokeStyle = "#B8F0FF"; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx - 6, 146); ctx.lineTo(cx - 10, 159); ctx.lineTo(cx + 10, 159); ctx.lineTo(cx + 6, 146);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(63, 216, 255, 0.28)"; ctx.fillRect(cx - 22, 161, 44, 7);
+      ctx.strokeStyle = "#3FD8FF"; ctx.strokeRect(cx - 22, 161, 44, 7);
+      ctx.fillStyle = "#A2C8DC"; ctx.font = "bold 5.8px monospace";
+      ctx.fillText("PAF CLAMP", cx - 18, 176);
+
+      // Right fixed-physics orbital deployment callouts (`x: 100..177`)
+      ctx.font = "bold 6.5px monospace";
+      [
+        ["HGA DISH", "2.8m X-BAND", "#E4FAFF"],
+        ["BUS", "KAPTON MLI", "#F5C469"],
+        ["ARRAYS", "STOWED 2x", "#8CE4FF"],
+        ["ALTITUDE", "400 KM", "#3FD8FF"],
+        ["INCLIN.", "92.6° POLAR", "#58E8A4"],
+      ].forEach(([lbl, val, col], idx) => {
+        const y = 73 + idx * 21;
+        ctx.fillStyle = "#7EA8BE"; ctx.fillText(String(lbl), 102, y, pw - 115);
+        ctx.fillStyle = String(col); ctx.fillText(String(val), 102, y + 8.5, pw - 115);
+      });
     },
   },
   "comms-guide": {
-    title: "EARTH-MARS DSN LINK",
+    docCode: "DOC-13",
+    title: "EARTH-MARS DSN",
     subtitle: "DEEP SPACE RELAY // NW-13",
-    accent: "#3CC6E8",
+    accent: "#3FD8FF",
     steps: [
-      ["01", "ALIGN HGA DISH", "TRACK EARTH VECTOR", TEAL],
-      ["02", "X-BAND 8.4 GHz", "LOCK CARRIER > 90%", TEAL],
-      ["03", "QUEUE PACKETS", "WAIT LIGHT-TIME", AMBER],
+      ["01", "HGA TRACKING", "LOCK EARTH EPHEMERIS", "#3FD8FF"],
+      ["02", "X-BAND 8.4 GHz", "CARRIER SNR > 90%", "#3FD8FF"],
+      ["03", "DTN PACKET QUEUE", "BUFFER LIGHT-TIME LAG", "#F0A848"],
     ],
-    hazardTitle: "! SOLAR CONJUNCTION",
-    hazardSub: "BLACKOUT WHEN SUN IN LINE",
-    hazardColor: "#C68324",
+    hazardTitle: "SOLAR CONJUNCTION",
+    hazardSub: "RF BLACKOUT WHEN SUN ALIGNS",
+    hazardColor: "#F0A848",
     drawSchematic: (ctx) => {
-      // Earth-Sun-Mars light-time delay visual scale (4 min..22 min)
-      ctx.strokeStyle = "rgba(140, 228, 255, 0.35)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(96, 106, 26, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(96, 106, 42, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "#F5B841"; ctx.beginPath(); ctx.arc(96, 106, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#48C4E0"; ctx.beginPath(); ctx.arc(70, 106, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#E06D4A"; ctx.beginPath(); ctx.arc(138, 106, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#8CE4FF"; ctx.setLineDash([3, 3]);
-      ctx.beginPath(); ctx.moveTo(75, 102); ctx.quadraticCurveTo(104, 80, 134, 102); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = "#E8F4FC"; ctx.font = "bold 7.2px monospace";
-      ctx.fillText("MIN DELAY:  4 MIN", 22, 68);
-      ctx.fillStyle = "#F5A66B"; ctx.fillText("MAX DELAY: 22 MIN", 22, 150);
+      // Top dedicated metric strip (`y: 64..76`, completely clear of orbits)
+      ctx.fillStyle = "#3FD8FF"; ctx.font = "bold 6.6px monospace";
+      ctx.fillText("OPP: 3.1 MIN", 18, 71);
+      ctx.fillStyle = "#FF8450";
+      ctx.fillText("CONJ: 22.4 MIN", 104, 71);
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.22)"; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(16, 76); ctx.lineTo(176, 76); ctx.stroke();
+
+      // Tilted 3D heliocentric orbital ellipses centered at (96, 117), cleanly bounded in y: 86..148
+      const cx = 96, cy = 117;
+      const sunGlow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 22);
+      sunGlow.addColorStop(0, "rgba(255, 220, 120, 0.95)");
+      sunGlow.addColorStop(0.4, "rgba(245, 168, 62, 0.32)");
+      sunGlow.addColorStop(1, "rgba(245, 168, 62, 0)");
+      ctx.fillStyle = sunGlow;
+      ctx.fillRect(cx - 24, cy - 24, 48, 48);
+
+      // Faint radial azimuth lines
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.14)"; ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(22, cy); ctx.lineTo(170, cy);
+      ctx.moveTo(cx, 84); ctx.lineTo(cx, 150);
+      ctx.stroke();
+
+      // Earth orbit (1.0 AU) and Mars orbit (1.52 AU)
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.55)"; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 38, 16, -0.08, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(255, 132, 80, 0.52)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 66, 28, -0.08, 0, Math.PI * 2); ctx.stroke();
+
+      // Sun, Earth (1.0 AU), Mars (1.52 AU)
+      ctx.fillStyle = "#FFD56B"; ctx.beginPath(); ctx.arc(cx, cy, 6.2, 0, Math.PI * 2); ctx.fill();
+      const ex = cx - 35, ey = cy + 6;
+      const mx = cx + 61, my = cy - 11;
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.5)"; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(ex, ey, 7.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#3FD8FF"; ctx.beginPath(); ctx.arc(ex, ey, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255, 132, 80, 0.5)";
+      ctx.beginPath(); ctx.arc(mx, my, 7.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#FF7E5F"; ctx.beginPath(); ctx.arc(mx, my, 4.0, 0, Math.PI * 2); ctx.fill();
+
+      // Curved glowing X-Band relay beam between Earth & Mars
+      ctx.strokeStyle = "#E4FAFF"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(ex + 5, ey - 3); ctx.quadraticCurveTo(cx + 8, cy - 28, mx - 5, my + 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#B8F0FF"; ctx.font = "bold 5.8px monospace";
+      ctx.fillText("EARTH", ex - 12, ey + 15);
+      ctx.fillStyle = "#FFB494"; ctx.fillText("MARS", mx - 10, my + 15);
+
+      // Bottom dedicated RF X-Band carrier strip (`y: 155..179`, zero overlap with orbits)
+      ctx.fillStyle = "rgba(6, 24, 38, 0.88)"; ctx.fillRect(16, 155, 160, 24);
+      ctx.strokeStyle = "rgba(63, 216, 255, 0.34)"; ctx.lineWidth = 0.7; ctx.strokeRect(16, 155, 160, 24);
+      ctx.strokeStyle = "#3FD8FF"; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      for (let s = 0; s <= 74; s += 2) {
+        const y = 167 + Math.sin(s * 0.28) * 6.5 * Math.sin((s / 74) * Math.PI);
+        if (s === 0) ctx.moveTo(22 + s, y); else ctx.lineTo(22 + s, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "#E4FAFF"; ctx.font = "bold 6.3px monospace";
+      ctx.fillText("X-BAND 8.4 GHz", 104, 165);
+      ctx.fillStyle = "#8CD6EE"; ctx.fillText("LIGHT-TIME LAG", 104, 174);
     },
   },
 };

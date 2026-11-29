@@ -8,7 +8,10 @@ import { coloredGeometry } from "../../../materials/uv";
 import {
   alignBaseCenter, boxAt, extrudedMesh, parseChoice, parseRecord, type PaletteKey,
 } from "../station/helpers";
-import { stickerPlacard, valveRedBoxCenter, whiteBoxAt } from "./mars-helpers";
+import {
+  MISSION_DARK_NAVY_RGB, MISSION_NAVY_RGB, SOLAR_COBALT_RGB, stickerPlacard,
+  tintedBoxAt, tintedExtruded, valveRedBoxCenter, whiteBoxAt, whiteExtruded,
+} from "./mars-helpers";
 import { registerLandingPad } from "./landing-pad";
 import { registerColonyStreet } from "./colony-street";
 import { registerStreetLamp } from "./street-lamp";
@@ -220,18 +223,18 @@ export function registerMarsInfrastructure(registry: PieceRegistry): void {
     metadata: { category: "furniture", pivot: "base-center" },
     build: ({ mode }) => {
       const group = new Group();
-      const plinth = extrudedMesh(polygonShape(1.18, 8), 0.38, 0.03, "black", [0, 0.19, 0]);
+      const plinth = tintedExtruded(polygonShape(1.18, 8), 0.38, 0.03, MISSION_DARK_NAVY_RGB, "mi04Plinth", [0, 0.19, 0]);
       plinth.rotation.x = -Math.PI / 2;
-      const core = extrudedMesh(polygonShape(0.72, 8), 1.45, 0.035, "gray", [0, 1.04, 0]);
+      const core = whiteExtruded(polygonShape(0.72, 8), 1.45, 0.035, [0, 1.04, 0]);
       core.rotation.x = -Math.PI / 2;
-      const mast = extrudedMesh(polygonShape(0.22, 8), 2.35, 0.02, "gray", [0, 2.82, 0]);
+      const mast = whiteExtruded(polygonShape(0.22, 8), 2.35, 0.02, [0, 2.82, 0]);
       mast.rotation.x = -Math.PI / 2;
       group.add(plinth, core, mast);
 
       for (let i = 0; i < 4; i++) {
         const angle = (i / 4) * Math.PI * 2 + Math.PI / 4;
         const leg = new Group();
-        leg.add(boxAt([0.28, 1.32, 0.48], "darkGray", [0, 0.24, 0.92], 0.03, ["bottom"]));
+        leg.add(tintedBoxAt([0.28, 1.32, 0.48], MISSION_NAVY_RGB, "mi04Leg", [0, 0.24, 0.92], 0.03, ["bottom"]));
         leg.add(boxAt([0.14, 0.06, 0.08], "cyan", [0, 0.32, 1.18], 0.008));
         leg.rotation.y = angle;
         group.add(leg);
@@ -248,7 +251,7 @@ export function registerMarsInfrastructure(registry: PieceRegistry): void {
         array.add(whiteBoxAt([2.26, 0.08, 2.88], [wx, 0.0, 0], 0.02));
         for (const cx of [-0.52, 0.52]) {
           for (const cz of [-0.90, 0, 0.90]) {
-            array.add(boxAt([0.94, 0.05, 0.82], "blue", [wx + cx, 0.06, cz], 0.012));
+            array.add(tintedBoxAt([0.94, 0.05, 0.82], SOLAR_COBALT_RGB, "mi04Cell", [wx + cx, 0.06, cz], 0.012, [], "blue"));
           }
         }
       }

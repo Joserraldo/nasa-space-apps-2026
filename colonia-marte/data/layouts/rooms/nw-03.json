@@ -97,7 +97,11 @@
     { "id": "MI-09", "position": [11.85, 0, 10.75], "rot": 0, "params": { "style": "hazard" } },
 
     { "id": "NW-01-C", "position": [4.0, 2.54, 0.66], "rot": 0, "params": { "shape": "straight" } },
-    { "id": "NW-01-C", "position": [10.0, 2.54, 0.66], "rot": 0, "params": { "shape": "straight" } }
+    { "id": "NW-01-C", "position": [10.0, 2.54, 0.66], "rot": 0, "params": { "shape": "straight" } },
+    { "id": "AP-08", "position": [7.35, 0, 4.45], "rot": -16, "params": { "style": "toolCrateKit" } },
+    { "id": "AP-08", "position": [1.85, 0, 9.65], "rot": 24, "params": { "style": "toolCrateKit" } },
+    { "id": "AP-08", "position": [0.22, 1.26, 6.55], "rot": 90, "params": { "style": "softStowage" } },
+    { "id": "AP-08", "position": [13.78, 1.26, 9.65], "rot": -90, "params": { "style": "softStowage" } }
   ],
   "lights": [
     { "position": [3.85, 2.02, 5.2], "color": "#f4f6ff", "intensity": 0.85, "distance": 9.5, "decay": 1.5 },

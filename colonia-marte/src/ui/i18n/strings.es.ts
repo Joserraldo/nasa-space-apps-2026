@@ -59,3 +59,26 @@ export const es = {
   "componente.carga.cargando": "Cargando",
   "componente.carga.guardado": "Tu juego está guardado",
 } as const;
+
+export const roundOneEs = {
+  "componente.hud.mision": "Misión",
+  "componente.hud.capitulo": "Misión {n}",
+  "componente.hud.paso": "Paso {current} de {total}",
+  "componente.hud.vitales": "Estado de la colonia",
+  "componente.hud.nivel": "{label}: {level} de 5",
+  "componente.hud.alerta": "{level}, alerta",
+  "componente.hud.pista": "Una pista",
+  "componente.hud.mensaje": "Mensaje",
+  "componente.hud.mapa.abrir": "Abrir mapa",
+  "componente.hud.mapa.cerrar": "Cerrar mapa",
+  "componente.hud.mapa.colonia": "Colonia",
+  "componente.hud.mapa.aqui": "TÚ",
+  "componente.hud.mapa.base": "Base",
+  "componente.hud.mapa.energia": "Energía",
+  "componente.hud.mapa.cultivos": "Cultivos",
+  "componente.hud.mapa.refugio": "Refugio",
+  "componente.hud.mapa.radio": "Radio",
+  "componente.hud.mapa.misiones": "Misiones",
+  "componente.hud.mapa.mochila": "Mochila",
+  "componente.hud.mapa.equipo": "Equipo",
+} as const;

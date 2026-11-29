@@ -54,7 +54,7 @@ describe("Santiago's component text contract", () => {
       createLoading("Un día marciano dura casi 25 horas.", undefined, strings).root,
     ];
     const copy = roots.map(root => root.textContent).join("\n");
-    for (const label of ["Objetivo", "Opciones", "Idioma", "Continuar", "Cargando"]) expect(copy).toContain(label);
+    for (const label of ["Misiones", "Opciones", "Idioma", "Continuar", "Cargando"]) expect(copy).toContain(label);
     expect(copy).not.toMatch(/\b(?:Objective|Options|Language|Continue|Loading)\b/);
     expect(hud.layer.querySelector(".ui-hud-pause")?.getAttribute("aria-label")).toBe("Pausa");
   });

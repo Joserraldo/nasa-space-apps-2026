@@ -30,16 +30,16 @@ Una pieza: la primera elección de módulos de C1 con Tess, desde `/play`. Las c
 
 ## Ronda 2
 
-María Paula aprobó la ronda 1 en PC e iPad el 27 de noviembre de 2026. La [galería de la ronda 2](ronda-2/README.md) reúne las capturas de `/play` en ambos idiomas junto a sus referencias.
+María Paula aprobó la ronda 1 en PC e iPad el 27 de noviembre de 2026 y devolvió la ronda 2. Se retiraron las [capturas de la ronda devuelta](ronda-2/README.md); los datos de esa ejecución se conservan a continuación.
 
 | Defecto | Antes | Después | Estado |
 | --- | --- | --- | --- |
-| A · Fichas crípticas de efectos | [Tess, ronda 1](ronda-1/despues-es-1280x800.png) | [PC](ronda-2/c1-es-1280x800.png) · [iPad](ronda-2/c1-es-1024x768.png) · [celular](ronda-2/c1-es-375x812.png) | Hecho: iconos de 18 px, palabras con signo, ámbar para pérdidas, cian para ganancias y una fila «Después:» sin reloj. |
-| B · HUD vertical saturado | [Tess, ronda 1](ronda-1/despues-es-375x812.png) | [Tess](ronda-2/c1-es-375x812.png) · [Pausa → Mapa](ronda-2/pausa-mapa-es-375x812.png) | Hecho: Iris con cuatro barras, objetivo compacto con altavoz, escena visible y diálogo limitado a 55% de la altura. |
-| 3 · Enlace NASA sobre la escena | Enlace flotante previo; sin captura equivalente archivada. | [PC](ronda-2/c2-en-1280x800.png) · [celular](ronda-2/c2-es-375x812.png) | Hecho: tarjeta sin enlace en el diálogo de C2; Mars Trek y RadLab están en Créditos. |
-| 7 · Intro lenta y poco clara al tocar | [Intro anterior](../ui-fase2/en-1280x800-intro.png) | [PC](ronda-2/intro-en-1280x800.png) · [celular](ronda-2/intro-es-375x812.png) | Hecho: texto inmediato, avance al tocar y avance automático después de la voz. Fundido con desenfoque de 300 ms y zoom suave. |
-| 8 · Selector de idioma sin integrar | [Menú anterior](../ui-revertir-portada/en-1280x800-menu.png) | [PC](ronda-2/menu-en-1280x800.png) · [celular](ronda-2/menu-es-375x812.png) | Hecho: EN y ES comparten un control segmentado dentro de la placa. |
-| 9 · Mapa de Jezero poco legible | [Esquema previo documentado](../historia-informe.md); sin captura equivalente archivada. | [PC](ronda-2/c2-en-1280x800.png) · [celular](ronda-2/c2-es-375x812.png) | Hecho: placa con título, ruta ramificada, tres destinos rotulados y aviso de mapa esquemático. |
+| A · Fichas crípticas de efectos | [Tess, ronda 1](ronda-1/despues-es-1280x800.png) | Retiradas | Iconos de 18 px, palabras con signo, ámbar para pérdidas, cian para ganancias y una fila «Después:» sin reloj. |
+| B · HUD vertical saturado | [Tess, ronda 1](ronda-1/despues-es-375x812.png) | Retiradas | Iris con cuatro barras, objetivo compacto con altavoz, escena visible y diálogo limitado a 55% de la altura. |
+| 3 · Enlace NASA sobre la escena | Enlace flotante previo; sin captura equivalente archivada. | Retiradas | Tarjeta sin enlace en el diálogo de C2; Mars Trek y RadLab en Créditos. |
+| 7 · Intro lenta y poco clara al tocar | [Intro anterior](../ui-fase2/en-1280x800-intro.png) | Retiradas | Texto inmediato, avance al tocar y avance automático después de la voz. Fundido con desenfoque de 300 ms y zoom suave. |
+| 8 · Selector de idioma sin integrar | [Menú anterior](../ui-revertir-portada/en-1280x800-menu.png) | Retiradas | EN y ES comparten un control segmentado dentro de la placa. |
+| 9 · Mapa de Jezero poco legible | [Esquema previo documentado](../historia-informe.md); sin captura equivalente archivada. | Retiradas | Placa con título, ruta ramificada, tres destinos rotulados y aviso de mapa esquemático. |
 
 ### VERIFIED
 

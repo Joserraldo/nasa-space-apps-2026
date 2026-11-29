@@ -12,8 +12,8 @@ export function createLanguageScreen(suggestion: UILanguage, onChoose: (language
   content.className = "ui-pause__slab ui-language-screen__slab";
   const title = document.createElement("h1");
   title.className = "ui-pause__title ui-language-screen__title";
-  title.setAttribute("lang", "es");
-  title.textContent = "COLONIA MARTE";
+  title.setAttribute("lang", "en");
+  title.textContent = "SOLAR SHIELD";
   const options = document.createElement("div");
   options.className = "ui-language-screen__options";
   const buttons = (["en", "es"] as const).map(language => {

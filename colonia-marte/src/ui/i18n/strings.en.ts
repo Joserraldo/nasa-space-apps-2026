@@ -59,3 +59,26 @@ export const en = {
   "componente.carga.cargando": "Loading",
   "componente.carga.guardado": "Your game is saved",
 } as const;
+
+export const roundOneEn = {
+  "componente.hud.mision": "Mission",
+  "componente.hud.capitulo": "Mission {n}",
+  "componente.hud.paso": "Step {current} of {total}",
+  "componente.hud.vitales": "Colony vitals",
+  "componente.hud.nivel": "{label}: {level} of 5",
+  "componente.hud.alerta": "{level}, alert",
+  "componente.hud.pista": "A hint",
+  "componente.hud.mensaje": "Message",
+  "componente.hud.mapa.abrir": "Open map",
+  "componente.hud.mapa.cerrar": "Close map",
+  "componente.hud.mapa.colonia": "Colony",
+  "componente.hud.mapa.aqui": "YOU",
+  "componente.hud.mapa.base": "Base",
+  "componente.hud.mapa.energia": "Power",
+  "componente.hud.mapa.cultivos": "Crops",
+  "componente.hud.mapa.refugio": "Shelter",
+  "componente.hud.mapa.radio": "Radio",
+  "componente.hud.mapa.misiones": "Missions",
+  "componente.hud.mapa.mochila": "Backpack",
+  "componente.hud.mapa.equipo": "Team",
+} as const;

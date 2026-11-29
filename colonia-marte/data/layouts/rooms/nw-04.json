@@ -189,7 +189,11 @@
     { "id": "NX-02", "position": [4.25, 0, 2.65], "rot": 0, "params": {} },
     { "id": "NX-02", "position": [11.15, 0, 2.65], "rot": 0, "params": {} },
     { "id": "NX-02", "position": [4.25, 0, 9.75], "rot": 0, "params": {} },
-    { "id": "NX-02", "position": [11.15, 0, 9.75], "rot": 0, "params": {} }
+    { "id": "NX-02", "position": [11.15, 0, 9.75], "rot": 0, "params": {} },
+    { "id": "AP-08", "position": [4.25, 0, 13.45], "rot": 15, "params": { "style": "toolCrateKit" } },
+    { "id": "AP-08", "position": [11.95, 0, 12.65], "rot": -24, "params": { "style": "toolCrateKit" } },
+    { "id": "AP-08", "position": [14.20, 1.32, 0.22], "rot": 0, "params": { "style": "softStowage" } },
+    { "id": "AP-08", "position": [15.70, 0, 10.15], "rot": -90, "params": { "style": "crewBookshelf" } }
   ],
   "lights": [
     { "position": [6.8, 4.55, 7.6], "color": "#f4f7ff", "intensity": 2.95, "distance": 18.0, "decay": 1.35 },

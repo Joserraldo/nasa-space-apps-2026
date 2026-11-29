@@ -12,7 +12,7 @@ import { muestraNumeros } from "./dificultad";
 import { hablante, type HablanteId } from "./hablantes";
 import type { MisionHistoria } from "./historia";
 import { traducir, type Idioma, type Vars } from "./i18n";
-import { dosisMaximaTripulacion, esMisionCultivo, resumenPartida, type BaseAiLevel, type EfectoOpcion, type GameState, type Resource } from "./motor";
+import { dosisMaximaTripulacion, esMisionCultivo, resumenPartida, tormentaEnCurso, type BaseAiLevel, type EfectoOpcion, type GameState, type Resource } from "./motor";
 import { SALAS, type SalaId } from "./salas";
 
 /** Lo que el flujo del juego sabe y el motor no: capítulo, paso de la historia y sala. */
@@ -61,6 +61,7 @@ function textoPaso(juego: EstadoJuego, idioma: Idioma, ajustes: SettingsState): 
 function dosimetro(juego: EstadoJuego, idioma: Idioma, ajustes: SettingsState): UIHudResourceParams[] {
   if (esMisionCultivo(juego.mision) || !juego.mision.limiteDosisMSv) return [];
   const dosis = dosisMaximaTripulacion(juego.partida);
+  if (dosis === 0 && !tormentaEnCurso(juego.partida, juego.mision)) return [];
   const level = Math.min(1, dosis / juego.mision.limiteDosisMSv);
   const zona = level >= 0.8 ? "peligro" : level >= 0.5 ? "cuidado" : "seguro";
   const lectura = muestraNumeros(ajustes)
@@ -72,10 +73,16 @@ function dosimetro(juego: EstadoJuego, idioma: Idioma, ajustes: SettingsState): 
   }];
 }
 
+/** Approved mission patches (UI v2). Chapters without an approved patch show only the text seal. */
+const PARCHES: Partial<Record<number, string>> = {
+  2: "/ui/v2/parche-c2.webp", 3: "/ui/v2/parche-c3.webp", 4: "/ui/v2/parche-c4.webp", 5: "/ui/v2/parche-c5.webp",
+};
+
 export function estadoHud(juego: EstadoJuego, idioma: Idioma, ajustes: SettingsState): GameHudState {
   const t = (clave: string, vars?: Vars) => traducir(idioma, clave, vars);
   const sala = SALAS[juego.sala];
-  const titulo = t(pasoActual(juego).paso.tituloKey);
+  const { paso, indice, total } = pasoActual(juego);
+  const titulo = t(paso.tituloKey);
   const nombreSala = t(sala.nombre);
   const escudo = juego.partida.recursos.blindaje;
   const nivelEscudo = escudo < 45 ? "bajo" : escudo < 75 ? "medio" : "alto";
@@ -84,7 +91,9 @@ export function estadoHud(juego: EstadoJuego, idioma: Idioma, ajustes: SettingsS
   const objeto = juego.lecturaEscudo ? `${lectura} ${t(contraste)}` : t(sala.objeto);
   return {
     zone: { name: nombreSala, deck: t(sala.area), glyph: sala.glyph, voiceLine: t("juego.voz.zona", { sala: nombreSala }) },
-    objective: { title: titulo, step: textoPaso(juego, idioma, ajustes), voiceLine: t("juego.voz.objetivo", { objetivo: titulo }) },
+    objective: { title: titulo, step: textoPaso(juego, idioma, ajustes), voiceLine: t("juego.voz.objetivo", { objetivo: titulo }),
+    },
+    progress: { current: indice + 1, total },
     status: {
       name: "Iris",
       role: t(`juego.iris.${juego.partida.iaBase}`),
@@ -101,6 +110,7 @@ export function estadoHud(juego: EstadoJuego, idioma: Idioma, ajustes: SettingsS
       }), ...dosimetro(juego, idioma, ajustes)],
     },
     minimap: { label: t(sala.area), heading: sala.rumbo },
+    chapter: { number: Math.max(1, juego.capitulo), area: t(sala.area), patch: PARCHES[juego.capitulo] },
     interaction: { target: objeto, action: t("juego.usar"), voiceLine: t("juego.voz.usar", { objeto }) },
   };
 }

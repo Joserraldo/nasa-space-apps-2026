@@ -78,6 +78,8 @@
     { "id": "AP-05", "position": [2.55, 1.26, 0.20], "rot": 0, "params": { "variant": "med-guide" } },
     { "id": "AP-05", "position": [7.46, 1.30, 0.20], "rot": 0, "params": { "variant": "med-plan" } },
     { "id": "CF-03", "position": [5.00, 0, 0.58], "rot": 0, "params": { "style": "standard" } },
+    { "id": "AP-08", "position": [4.68, 0.895, 0.58], "rot": 0, "params": { "style": "medKit" } },
+    { "id": "AP-08", "position": [5.52, 0.895, 0.58], "rot": 0, "params": { "style": "herbPlanter" } },
     { "id": "AP-06", "position": [1.15, 0, 0.90], "rot": 0, "params": { "accent": "cyan" } },
     { "id": "AP-06", "position": [8.85, 0, 0.90], "rot": 0, "params": { "accent": "cyan" } },
 
@@ -88,8 +90,12 @@
     { "id": "NW-07-A", "position": [6.35, 0, 5.25], "rot": -32, "params": { "mode": "medCart" } },
 
     { "id": "AP-07", "position": [0.42, 0, 3.60], "rot": 90, "params": { "mode": "gear" } },
+    { "id": "AP-08", "position": [0.20, 1.24, 1.85], "rot": 90, "params": { "style": "softStowage" } },
+    { "id": "AP-08", "position": [0.20, 1.24, 6.10], "rot": 90, "params": { "style": "specimenShelf" } },
     { "id": "CF-03", "position": [0.58, 0, 6.10], "rot": 90, "params": { "style": "standard" } },
+    { "id": "AP-08", "position": [0.58, 0.895, 6.10], "rot": 90, "params": { "style": "workstationClutter" } },
     { "id": "CF-03", "position": [9.40, 0, 4.10], "rot": -90, "params": { "style": "standard" } },
+    { "id": "AP-08", "position": [9.40, 0.895, 4.10], "rot": -90, "params": { "style": "medKit" } },
 
     { "id": "CR-03", "position": [3.35, 0, 6.45], "rot": 18, "params": { "screen": "energy", "view": "vitals-monitor" } },
     { "id": "CF-02", "position": [3.00, 0, 7.46], "rot": 196, "params": { "accent": "white" } },
@@ -99,10 +105,11 @@
     { "id": "PR-01", "position": [8.75, 0.42, 6.55], "rot": -30, "params": { "fullness": "lush", "seed": 7 } }
   ],
   "lights": [
-    { "position": [5.0, 2.38, 4.4], "color": "#f4f6ff", "intensity": 1.48, "distance": 10.2, "decay": 1.5 },
-    { "position": [5.0, 2.25, 2.0], "color": "#f4f6ff", "intensity": 1.30, "distance": 9.0, "decay": 1.5 },
+    { "position": [5.0, 2.38, 4.4], "color": "#f4f6ff", "intensity": 1.44, "distance": 10.2, "decay": 1.5 },
+    { "position": [5.0, 2.25, 2.0], "color": "#f4f6ff", "intensity": 1.28, "distance": 9.0, "decay": 1.5 },
+    { "position": [9.15, 1.62, 3.85], "color": "#ffb270", "intensity": 1.55, "distance": 5.8, "decay": 1.6 },
     { "position": [2.6, 2.15, 6.0], "color": "#f4f6ff", "intensity": 1.18, "distance": 8.4, "decay": 1.5 },
-    { "position": [7.6, 2.15, 6.0], "color": "#f4f6ff", "intensity": 1.18, "distance": 8.4, "decay": 1.5 }
+    { "position": [7.6, 2.15, 6.0], "color": "#f4f6ff", "intensity": 1.12, "distance": 8.4, "decay": 1.5 }
   ],
   "views": [
     {

@@ -28,6 +28,7 @@ import { idiomaDe, textosDeComponentes, traducir } from "./i18n";
 import { cargarIntro, type EscenarioId, type LineaIntro } from "./intro";
 import { crearAvanceIntro, crearSecuenciaIlustrada, siguienteLinea } from "./intro-ilustrada";
 import { crearMapaJezero } from "./jezero-map";
+import { crearPantallaCarga } from "./carga";
 import { esMisionCultivo } from "./motor";
 import { SALAS } from "./salas";
 
@@ -61,6 +62,7 @@ export function mountJuego(): void {
 
   const raiz = crear("div", "juego");
   const lienzo = crear("div", "juego__3d");
+  lienzo.dataset.ui = "scene-3d";
   const velo = crear("div", "juego__velo");
   const capa = crear("div", "juego__capa");
   raiz.append(lienzo, velo, capa);
@@ -154,7 +156,14 @@ export function mountJuego(): void {
   }
 
   async function conCarga(id: EscenarioId, despues: () => void): Promise<void> {
-    aviso(t("juego.cargando"));
+    if (juego) {
+      const vista = vistaDe(juego);
+      limpiar();
+      capa.append(crearPantallaCarga({
+        capitulo: Math.max(1, vista.capitulo), lugar: t(SALAS[vista.sala].area), idioma: idiomaDe(ajustes),
+        mision: textos()["componente.hud.capitulo"]?.replace("{n}", String(Math.max(1, vista.capitulo))) ?? "", cargando: t("juego.cargando"),
+      }));
+    } else aviso(t("juego.cargando"));
     try {
       // Deja pintar el aviso antes de preparar una escena nueva.
       await new Promise((listo) => setTimeout(listo, 30));
@@ -319,7 +328,20 @@ export function mountJuego(): void {
     escenario.mostrar(sala.escenario, sala.ambiente);
     escenario.vista(sala.escenario);
     mezclador.musica(datos.tipo === "inicio" ? "curiosa" : "final");
-    const panel = crear("div", "juego__panel");
+    const panel = crear("div", `juego__panel juego__panel--tarjeta juego__panel--${datos.tipo}`);
+    const n = Math.max(1, vistaDe(actual).capitulo);
+    if (datos.tipo === "inicio") {
+      const poster = crear("img", "juego__poster") as HTMLImageElement;
+      poster.src = `/ui/v2/poster-${n >= 6 ? "final" : `c${n}`}.webp`;
+      poster.alt = "";
+      poster.decoding = "async";
+      panel.append(poster);
+    } else if (datos.tipo === "exito" && n >= 2 && n <= 5) {
+      const parche = crear("img", "juego__parche") as HTMLImageElement;
+      parche.src = `/ui/v2/parche-c${n}.webp`;
+      parche.alt = "";
+      panel.append(crear("div", "juego__rayos"), parche);
+    }
     const titulo = crear("h1", "juego__titulo", datos.capitulo);
     panel.append(titulo);
     const texto = crear("p", "juego__texto", datos.texto);
@@ -390,14 +412,17 @@ export function mountJuego(): void {
       if (dialogo?.root.classList.contains("is-closing")) return;
       mezclador.pausar(true);
       menu.open();
-    }, textos(),
-      (linea) => mezclador.voz.decir(linea));
-    if (datos.id === "c2-ruta" || datos.id === "c2-sitio") hud.layer.append(crearMapaJezero(t));
+    }, textos(), (linea) => mezclador.voz.decir(linea),
+    datos.id === "c2-ruta" || datos.id === "c2-sitio" ? crearMapaJezero(t) : undefined,
+    (abierto) => lienzo.classList.toggle("juego__3d--mapa", abierto));
     capa.append(hud.layer, menu.dialog, ajustesMenu.dialog, mapaDePausa);
     // Los diálogos nativos van junto al HUD y se quitan al cambiar de pantalla.
-    salir = () => { menu.dialog.remove(); ajustesMenu.dialog.remove(); mapaDePausa.remove(); };
+    salir = () => {
+      lienzo.classList.remove("juego__3d--mapa");
+      hud.dispose();
+      menu.dialog.remove(); ajustesMenu.dialog.remove(); mapaDePausa.remove();
+    };
     requestAnimationFrame(() => {
-      hud.placeInteraction({ x: hud.layer.clientWidth / 2, y: hud.layer.clientHeight / 2 });
       if (foco && hud.layer.isConnected) hud.focusInteraction();
     });
     if (paginaDialogo !== undefined) hablar(paginaDialogo);
@@ -427,8 +452,6 @@ export function mountJuego(): void {
         source: datos.id.startsWith("c2-") && datos.fuente ? t("c2.nasa.tarjeta") : undefined,
         onReplay: (linea) => { if (!confirmando) mezclador.voz.decir(linea, datos.hablante); } });
       dialogo.root.dataset.hablante = datos.hablante;
-      if (!esMisionCultivo(mision)) hud.layer.classList.add("juego__hud-con-medidores");
-      if (compactEffects) hud.layer.classList.add("juego__hud-decision");
       hud.setMode("dialogue");
       hud.layer.append(dialogo.root);
       if (estado.lecturaEscudo) hud.layer.append(crear("p", "juego__fuente", `◈ ${vista.interaction.target}`));

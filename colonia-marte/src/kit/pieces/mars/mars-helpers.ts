@@ -59,6 +59,85 @@ export function whiteExtruded(
   return mesh;
 }
 
+/** UI-harmonized non-emissive Mars mission livery tints (DESIGN.md --c1..--c5 cool blues/grays + subtle amber). */
+export const MISSION_NAVY_RGB: [number, number, number] = [0.075, 0.135, 0.340];
+export const MISSION_DARK_NAVY_RGB: [number, number, number] = [0.036, 0.068, 0.185];
+export const MISSION_STEEL_RGB: [number, number, number] = [0.165, 0.295, 0.660];
+export const TITANIUM_GRAY_RGB: [number, number, number] = [0.54, 0.64, 0.88];
+export const TITANIUM_DARK_RGB: [number, number, number] = [0.19, 0.25, 0.39];
+export const MISSION_AMBER_RGB: [number, number, number] = [0.96, 0.56, 0.14];
+export const AVIATION_STRIPE_RGB: [number, number, number] = [0.92, 0.19, 0.11];
+export const SOLAR_COBALT_RGB: [number, number, number] = [0.64, 0.80, 1.34];
+
+export function tintedExteriorGeometry(
+  source: BufferGeometry,
+  rgb: [number, number, number],
+  tag: string,
+  baseKey: PaletteKey = "white",
+  weld = false,
+): BufferGeometry {
+  return cachedGeometry(["extTint", tag, source.uuid, baseKey, weld], () => {
+    const colored = coloredGeometry(source, baseKey, weld ? { weld: true } : undefined);
+    return boostVertexLuminance(colored, rgb);
+  });
+}
+
+export function tintedBoxAt(
+  size: [number, number, number],
+  rgb: [number, number, number],
+  tag: string,
+  at: [number, number, number],
+  chamfer = 0.02,
+  omit: HiddenFace[] = [],
+  baseKey: PaletteKey = "white",
+): Mesh {
+  const [w, h, d] = size;
+  const safeChamfer = Math.max(0.005, Math.min(chamfer, w * 0.3, h * 0.3, d * 0.3));
+  const mesh = new Mesh(
+    tintedExteriorGeometry(chamferBox(w, h, d, safeChamfer, omit), rgb, tag, baseKey),
+    materials.M_palette,
+  );
+  mesh.position.set(at[0], at[1] + h / 2, at[2]);
+  return mesh;
+}
+
+export function tintedBoxCenter(
+  size: [number, number, number],
+  rgb: [number, number, number],
+  tag: string,
+  center: [number, number, number],
+  chamfer = 0.02,
+  omit: HiddenFace[] = [],
+  baseKey: PaletteKey = "white",
+): Mesh {
+  const [w, h, d] = size;
+  const safeChamfer = Math.max(0.005, Math.min(chamfer, w * 0.3, h * 0.3, d * 0.3));
+  const mesh = new Mesh(
+    tintedExteriorGeometry(chamferBox(w, h, d, safeChamfer, omit), rgb, tag, baseKey),
+    materials.M_palette,
+  );
+  mesh.position.set(center[0], center[1], center[2]);
+  return mesh;
+}
+
+export function tintedExtruded(
+  shape: Shape,
+  depth: number,
+  bevel: number,
+  rgb: [number, number, number],
+  tag: string,
+  center: [number, number, number],
+  baseKey: PaletteKey = "white",
+): Mesh {
+  const safeBevel = Math.max(0.005, Math.min(bevel, depth * 0.35));
+  const mesh = new Mesh(
+    tintedExteriorGeometry(extrudeProfile(shape, depth, safeBevel), rgb, tag, baseKey),
+    materials.M_palette,
+  );
+  mesh.position.set(center[0], center[1], center[2]);
+  return mesh;
+}
+
 /** Crisp crimson-red valve geometry (lifts dark uniform red #792B2C into industrial valve red). */
 export function valveRedBoxCenter(
   size: [number, number, number],

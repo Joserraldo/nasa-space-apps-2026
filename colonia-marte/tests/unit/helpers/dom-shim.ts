@@ -27,6 +27,14 @@ class FakeStyle {
   setProperty(name: string, value: string): void {
     this[name] = value;
   }
+  getPropertyValue(name: string): string {
+    return String(this[name] ?? "");
+  }
+  removeProperty(name: string): string {
+    const previous = this.getPropertyValue(name);
+    delete this[name];
+    return previous;
+  }
 }
 
 class FakeClassList {
@@ -49,6 +57,11 @@ class FakeClassList {
   }
   contains(name: string): boolean {
     return this.tokens().has(name);
+  }
+  toggle(name: string, force = !this.contains(name)): boolean {
+    if (force) this.add(name);
+    else this.remove(name);
+    return force;
   }
 }
 
@@ -154,10 +167,11 @@ export class FakeElement {
     this.attributes.set(name, String(value));
   }
   getAttribute(name: string): string | null {
-    return this.attributes.get(name) ?? null;
+    const key = name.startsWith("data-") ? name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()) : "";
+    return this.attributes.get(name) ?? this.dataset[key] ?? null;
   }
   hasAttribute(name: string): boolean {
-    return this.attributes.has(name);
+    return this.getAttribute(name) !== null;
   }
   removeAttribute(name: string): void {
     this.attributes.delete(name);

@@ -74,7 +74,9 @@ describe("HUD", () => {
   });
 
   it("muestra cómo se acumula la dosis; Easy usa zonas y Medium usa mSv", () => {
-    const base = juego(MEDIA);
+    const mision = misionPara(MISION_VIAJE_MARTE, MEDIA);
+    if (!("tickTormenta" in mision)) throw new Error("Se esperaba una misión con tormenta");
+    const base = juego(MEDIA, { mision });
     let partida = base.partida;
     while (partida.resultado === "en_curso") partida = avanzarTick(partida, MISION_VIAJE_MARTE);
     const dosis = dosisMaximaTripulacion(partida);
@@ -82,7 +84,14 @@ describe("HUD", () => {
     for (const idioma of IDIOMAS) {
       const medidor = (estado: EstadoJuego, ajustes: SettingsState) =>
         estadoHud(estado, idioma, ajustes).status.resources!.find(r => r.glyph === "radiation");
-      expect(medidor(base, FACIL)).toMatchObject({ level: 0, tone: "Accent" });
+      expect(medidor(base, FACIL)).toBeUndefined();
+      expect(medidor({ ...base, partida: { ...base.partida, tick: mision.tickTormenta } }, FACIL))
+        .toMatchObject({ level: 0, tone: "Accent" });
+      expect(medidor({
+        ...base, partida: { ...base.partida, tripulacion: base.partida.tripulacion.map(persona => ({
+          ...persona, dosisMSv: mision.limiteDosisMSv!,
+        })) },
+      }, FACIL)).toMatchObject({ level: 1, tone: "Warning" });
       expect(medidor({ ...base, partida }, FACIL)?.label).not.toMatch(/\d/);
       expect(medidor({ ...base, partida }, MEDIA)?.label).toContain("mSv");
       expect(medidor({ ...base, partida }, MEDIA)!.level).toBeGreaterThan(0);

@@ -5,6 +5,13 @@
 .juego__3d { position: absolute; inset: 0; }
 .juego__3d--oculto { visibility: hidden; }
 .juego__3d canvas { display: block; }
+.juego__3d--mapa::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(0 0 0 / 37%);
+}
 .juego__velo { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 .juego__velo--alerta { background: transparent; opacity: 1 !important; box-shadow: inset 0 0 140px 30px rgb(255 150 40 / 0.6);
   animation: juego-alerta 2.4s ease-in-out infinite; }
@@ -153,55 +160,72 @@
   .juego__hud-decision.is-dialogue :is(.ui-game-hud__slot--top-left, .ui-game-hud__slot--bottom-left) { visibility: hidden; }
   .juego__hud-decision .ui-hud-objective__body > .ui-hud-replay { min-inline-size: 48px; min-block-size: 48px; }
 }
-.juego__mapa {
-  --ui-hud-line: #6c93a7;
-  --ui-hud-line-soft: #36586a;
-  --ui-hud-panel: #10212c;
-  --c: 16px;
-  position: absolute;
-  top: calc(var(--ui-hud-margin) + 76px);
-  left: 50%;
-  translate: -50% 0;
-  width: min(340px, calc(100% - 24px));
-  pointer-events: none;
-}
-.juego__mapa .ui-hud-frame__content { padding: 10px 14px 12px; }
-.juego__mapa-cabecera {
-  display: flex; align-items: center; gap: 8px; padding-block-end: 7px;
-  border-block-end: 1px solid var(--ui-hud-line-soft); color: var(--ui-hud-accent);
-  font: 700 max(1rem, var(--ui-hud-text-label))/1.25 var(--ui-hud-font-display);
-}
-.juego__mapa-cabecera .ui-hud-glyph { width: 20px; height: 20px; flex: none; }
-.juego__mapa-carta { position: relative; isolation: isolate; margin-block: 5px; background: #0b1923; }
-.juego__mapa-carta svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.juego__mapa-carta path { vector-effect: non-scaling-stroke; }
-.juego__mapa-terreno { fill: none; stroke: #48616d; stroke-width: 1; }
-.juego__mapa-ruta { fill: none; stroke: #85def5; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.juego__mapa-entrada { fill: #85def5; }
-.juego__mapa-sitios { display: grid; grid-auto-rows: 1fr; margin: 0 0 0 38%; padding: 0; list-style: none; }
-.juego__mapa-sitios li {
-  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 0;
-  font: 650 max(0.875rem, var(--ui-hud-text-small))/1.25 var(--ui-hud-font-body);
-}
-.juego__mapa-sitios li::before {
-  content: ""; flex: 0 0 9px; height: 9px; margin-inline-start: -4px; border: 2px solid #a5ebff;
-  border-radius: 50%; background: #153343;
-}
-.juego__mapa-nota { margin: 0; color: var(--ui-hud-ink-dim); font-size: var(--ui-hud-text-small); }
-@media (1015px <= width < 1170px) {
-  .juego__mapa { width: 270px; }
-}
-@media (601px <= width < 1015px) and (min-height: 600px) {
-  .juego__mapa { top: calc(var(--ui-hud-margin) + 184px); }
-}
-@media (max-width: 600px) and (orientation: portrait) {
-  .juego__mapa { position: relative; left: auto; top: auto; translate: none; justify-self: center; grid-area: 3 / 1 / 4 / -1; }
-  .juego .ui-game-hud:has(.juego__mapa) .ui-game-hud__slot--bottom-right { display: none; }
-}
 @media (max-height: 460px) {
   .juego__panel { gap: 8px; padding: 12px; }
   .juego__boton { min-height: 48px; }
   .juego__fuente { top: 66px; font-size: 12px; }
   .ui-game-hud .juego__fuente { left: 12px; top: 12px; translate: none; max-width: calc(50% - 56px); }
-  .juego__mapa { top: 65px; width: min(265px, 38vw); }
 }
+.juego .ui-round-hud .juego__fuente {
+  inset: max(80px, 12vh) auto auto 50%;
+  translate: -50% 0;
+  max-width: min(420px, 80vw);
+  font-size: 14px;
+}
+
+/* ===== UI v2: loading ("stage intro") ===== */
+.juego-carga { position: absolute; inset: 0; z-index: 7; overflow: hidden; background: #141c33; pointer-events: auto; }
+.juego-carga__fondo { position: absolute; inset: 0 0 64px; background-size: cover; background-position: center; opacity: 0; transition: opacity 900ms ease; }
+.juego-carga__fondo.is-on { opacity: 1; animation: juego-carga-deriva 12s linear both; }
+@keyframes juego-carga-deriva { from { transform: scale(1.02); } to { transform: scale(1.08) translateX(-1.5%); } }
+.juego-carga::after { content: ""; position: absolute; inset: 0 0 64px; pointer-events: none; background: linear-gradient(0deg, rgb(20 28 51 / 72%) 0%, transparent 45%); }
+.juego-carga--poster { background: radial-gradient(120% 90% at 70% 40%, #1a2846 0%, #141c33 60%); }
+.juego-carga__poster { position: absolute; right: clamp(24px, 6vw, 96px); top: 50%; translate: 0 calc(-50% - 32px); height: min(76%, 560px); width: auto; border-radius: 10px; box-shadow: 0 24px 50px rgb(0 0 0 / 50%); }
+.juego-carga__nombre { position: absolute; left: clamp(24px, 4vw, 56px); bottom: 104px; z-index: 2; margin: 0; color: #eef4fa;
+  font: 900 clamp(3rem, 10vw, 8rem)/.85 "Unbounded", sans-serif; text-transform: uppercase; text-shadow: 6px 6px 0 #141c33; }
+.juego-carga__nombre small { display: table; margin-bottom: 16px; padding: 8px 16px; border-radius: 20px; background: #f2b544; color: #141c33;
+  font: 900 clamp(.9rem, 1.6vw, 1.375rem)/1 "Unbounded", sans-serif; text-shadow: none; }
+.juego-carga__pie { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 64px; display: flex; align-items: center; gap: 22px; padding: 0 clamp(16px, 3vw, 40px); background: #141c33; color: #eef4fa; }
+.juego-carga__segmentos { display: flex; gap: 5px; }
+.juego-carga__segmentos i { width: 22px; height: 12px; transform: skewX(-28deg); border: 1.5px solid #eef4fa; animation: juego-carga-seg 1.8s steps(1) infinite; animation-delay: calc(var(--i, 0) * 300ms); }
+.juego-carga__segmentos i:nth-child(1) { --i: 0; } .juego-carga__segmentos i:nth-child(2) { --i: 1; } .juego-carga__segmentos i:nth-child(3) { --i: 2; }
+.juego-carga__segmentos i:nth-child(4) { --i: 3; } .juego-carga__segmentos i:nth-child(5) { --i: 4; } .juego-carga__segmentos i:nth-child(6) { --i: 5; }
+@keyframes juego-carga-seg { 0%, 100% { background: transparent; } 50% { background: #eef4fa; } }
+.juego-carga__pie b { font: 900 1rem/1 "Unbounded", sans-serif; text-transform: uppercase; color: #f2b544; white-space: nowrap; }
+.juego-carga__pie p { margin: 0; font: 700 1.1875rem/1.2 "Exo 2", sans-serif; transition: opacity 250ms ease; }
+.juego-carga__pie p.is-out { opacity: 0; }
+@media (max-height: 620px) { .juego-carga__nombre { bottom: 84px; } .juego-carga__pie { height: 56px; gap: 14px; } .juego-carga__pie p { font-size: 1.0625rem; } .juego-carga__fondo, .juego-carga::after { bottom: 56px; } }
+@media (prefers-reduced-motion: reduce) { .juego-carga__fondo { transition: none; } .juego-carga__fondo.is-on, .juego-carga__segmentos i { animation: none; } .juego-carga__pie p { transition: none; } }
+
+/* ===== UI v2: chapter cards (start, success, failure) on printed paper ===== */
+.juego__panel--tarjeta { width: min(720px, calc(100% - 24px)); padding: 34px 34px 30px; gap: 16px; border: 0; border-radius: 12px; color: #141c33;
+  background: url("/ui/v2/papel.webp") #eef4fa; background-size: 512px; box-shadow: 0 30px 60px rgb(0 0 0 / 45%); overflow: hidden; }
+.juego__panel--tarjeta::before { content: ""; position: absolute; inset: 0 0 auto; height: 14px;
+  background: linear-gradient(#2f456f 0 4px, transparent 4px 6px, #8db0d0 6px 8px, transparent 8px 10px, #f2b544 10px 14px); }
+.juego__panel--tarjeta .juego__titulo { font: 900 clamp(1.75rem, 3.6vw, 2.75rem)/1.05 "Unbounded", sans-serif; text-transform: uppercase; }
+.juego__panel--tarjeta .juego__titulo::before { content: "/"; color: #c96a3c; }
+.juego__panel--tarjeta .juego__texto { font: 600 1.25rem/1.4 "Exo 2", sans-serif; color: #2f456f; }
+.juego__panel--inicio { width: min(900px, calc(100% - 24px)); grid-template-columns: 240px minmax(0, 1fr); justify-items: start; text-align: start; column-gap: 30px; }
+.juego__panel--inicio > :not(.juego__poster) { grid-column: 2; }
+.juego__poster { grid-column: 1; grid-row: 1 / span 6; width: 240px; height: auto; aspect-ratio: 3 / 4; border-radius: 8px; box-shadow: 0 10px 22px rgb(20 28 51 / 30%); }
+.juego__panel--exito { overflow: hidden; }
+.juego__rayos { position: absolute; left: 50%; top: 110px; width: 1200px; height: 1200px; margin: -600px 0 0 -600px; z-index: -1; border-radius: 50%;
+  background: repeating-conic-gradient(rgb(242 181 68 / 22%) 0 6deg, transparent 6deg 15deg); animation: juego-rayos 60s linear infinite; }
+@keyframes juego-rayos { to { transform: rotate(360deg); } }
+.juego__parche { width: 170px; height: 170px; filter: drop-shadow(0 12px 20px rgb(20 28 51 / 35%)); animation: juego-parche 700ms cubic-bezier(.23, 1, .32, 1) 150ms both; }
+@keyframes juego-parche { 0% { opacity: 0; transform: translateY(-30px) scale(.85) rotate(-10deg); } 70% { opacity: 1; transform: translateY(5px) scale(1.04) rotate(2deg); } 100% { transform: none; } }
+.juego__panel--tarjeta .juego__boton { justify-self: center; }
+.juego__panel--inicio .juego__boton { justify-self: start; }
+@media (max-height: 620px) {
+  .juego__panel--tarjeta { padding: 24px 20px 18px; gap: 10px; }
+  .juego__panel--inicio { grid-template-columns: 150px minmax(0, 1fr); column-gap: 18px; }
+  .juego__poster { width: 150px; }
+  .juego__parche { width: 110px; height: 110px; }
+  .juego__panel--tarjeta .juego__texto { font-size: 1.0625rem; }
+}
+@media (prefers-reduced-motion: reduce) { .juego__rayos, .juego__parche { animation: none; } }
+.juego__panel--tarjeta .juego__boton.ui-hud-reply { min-height: 60px; padding: 0 28px 0 12px; gap: 12px; border-radius: 30px; clip-path: none; color: #eef4fa;
+  background: #141c33; box-shadow: 0 0 0 3px #f2b544; font: 900 1.0625rem/1 "Unbounded", sans-serif; text-transform: uppercase; }
+.juego__panel--tarjeta .juego__boton.ui-hud-reply::before { display: none; }
+.juego__panel--tarjeta .juego__boton .ui-hud-reply__glyph { width: 38px; height: 38px; padding: 8px; border-radius: 50%; background: #f2b544; color: #141c33; }
+.juego__panel--tarjeta .juego__boton:active { transform: scale(.97); }

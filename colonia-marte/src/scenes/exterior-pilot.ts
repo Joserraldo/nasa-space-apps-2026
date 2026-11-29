@@ -25,6 +25,7 @@ import { composeColonyLayout } from "./colony-district";
 import { selectColonyEnvironment } from "./colony-environment";
 import { createFamilyArrival } from "./colony-arrival";
 import { createOrbitalTransit } from "./colony-orbit";
+import { createMarsExteriorDynamics } from "./mars-dynamics";
 
 export { buildColonyGroup, parseColonyLayout };
 
@@ -140,6 +141,8 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
 
   const colony = buildColonyGroup(layout, registry, dem, preset.id);
   scene.add(colony);
+  const dynamics = createMarsExteriorDynamics(layout, registry, terrainOpts, preset.id);
+  scene.add(dynamics.group);
   // The light and terrain are static; refresh the shadow map only when a building changes detail.
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
@@ -280,6 +283,7 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
       arrivalAltitude = nextAltitude;
       rendering.ao.firstFrame();
     }
+    dynamics.update(dt, reducedMotion.matches);
     skyMesh.position.copy(camera.position);
     composer.render(dt);
     stats.end();
@@ -313,6 +317,7 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
     sky.dispose();
     if (rockScatter) disposeRockScatter(rockScatter);
     colony.dispose();
+    dynamics.dispose();
     arrival?.dispose();
     orbitalTransit?.dispose();
     rendering.dispose();
@@ -320,6 +325,8 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
 
   window.__exterior = {
     metrics,
+    dynamics: dynamics.state,
+    setWeather: (presetId: string) => dynamics.setWeather(presetId),
     setView: (index: number) => {
       const v = layout.views[index];
       if (v) applyView(v);
@@ -359,6 +366,16 @@ declare global {
         arrivalAltitude: number | null;
         visibility: DocumentVisibilityState;
       };
+      dynamics: {
+        time: number;
+        windSpeed: number;
+        anemometerOmega: number;
+        presetId: string;
+        beaconCount: number;
+        rotorCount: number;
+        cryoVentCount: number;
+      };
+      setWeather: (presetId: string) => void;
       setView: (index: number) => void;
       setCamera: (pos: [number, number, number], target: [number, number, number], fov?: number) => void;
     };

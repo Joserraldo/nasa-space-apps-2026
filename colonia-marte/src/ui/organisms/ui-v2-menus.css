@@ -1,0 +1,228 @@
+/*
+ * UI v2 menus (approved 2026-11-28): printed cream paper with the three stripes, "/" titles in Unbounded,
+ * big Astro Bot pills (the main action navy with a mustard ring), and navy recap cards. Loaded last so it
+ * overrides the v3 slab styles; prefixed with :root to win over the older per-organism rules.
+ * Blur stays only on the pause backdrop (approved rule).
+ */
+:root {
+  --v2-paper: url("/ui/v2/papel.webp");
+  --v2-stripes: linear-gradient(var(--c2) 0 4px, transparent 4px 6px, var(--c4) 6px 8px, transparent 8px 10px, var(--alert) 10px 14px);
+  --v2-display: "Unbounded", "Exo 2", system-ui, sans-serif;
+}
+
+/* ---------- Shared pill buttons ---------- */
+:root :is(.ui-pause, .ui-settings) .ui-pause__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 0 24px 0 12px;
+  border: 2.5px solid rgb(47 69 111 / 35%);
+  border-radius: 32px;
+  clip-path: none;
+  background: transparent;
+  color: var(--c1);
+  font: 900 1.1875rem/1.1 var(--v2-display);
+  letter-spacing: 0;
+  font-style: normal;
+  text-transform: uppercase;
+  text-align: start;
+  transition: transform 160ms var(--ease-out), border-color 160ms ease;
+}
+:root :is(.ui-pause, .ui-settings) .ui-pause__item .ui-pause__glyph {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--c2);
+  color: var(--c5);
+}
+:root :is(.ui-pause, .ui-settings) .ui-pause__list li:first-child .ui-pause__item {
+  background: var(--c1);
+  color: var(--c5);
+  border-color: var(--c1);
+  box-shadow: 0 0 0 3px var(--alert);
+}
+:root :is(.ui-pause, .ui-settings) .ui-pause__list li:first-child .ui-pause__glyph { background: var(--alert); color: var(--c1); }
+:root :is(.ui-pause, .ui-settings) .ui-pause__item:hover { transform: translateX(5px); border-color: var(--c2); }
+:root :is(.ui-pause, .ui-settings) .ui-pause__item:active { transform: scale(.97); }
+:root :is(.ui-pause, .ui-settings) .ui-pause__item:focus { background: inherit; color: inherit; box-shadow: none; }
+:root :is(.ui-pause, .ui-settings) .ui-pause__list li:first-child .ui-pause__item:focus { background: var(--c1); color: var(--c5); box-shadow: 0 0 0 3px var(--alert); }
+:root :is(.ui-pause, .ui-settings) .ui-pause__item:focus-visible { outline: 3px solid var(--alert); outline-offset: 3px; }
+:root .ui-pause__list { gap: 12px; }
+:root .ui-pause__list li { padding: 0; --step: 0 !important; }
+
+/* ---------- Pause and settings: one paper sheet, centered ---------- */
+:root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage)[open],
+:root .ui-settings[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 420px);
+  place-content: center;
+  align-items: stretch;
+  padding: 24px;
+}
+:root .ui-settings[open] { grid-template-columns: minmax(0, 600px) minmax(0, 320px); }
+:root .ui-pause:not(.ui-main-menu) .ui-pause__hex { display: none; }
+:root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage) .ui-pause__slab,
+:root .ui-settings .ui-pause__slab {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 40px 30px 32px 34px;
+  clip-path: none;
+  border-radius: 12px 0 0 12px;
+  background: var(--v2-paper) var(--c5);
+  background-size: 512px;
+  color: var(--c1);
+  translate: none;
+  box-shadow: -10px 30px 60px rgb(0 0 0 / 35%);
+}
+:root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage) .ui-pause__side,
+:root .ui-settings .ui-pause__side {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 40px 30px 32px 0;
+  border-radius: 0 12px 12px 0;
+  background: var(--v2-paper) var(--c5);
+  background-size: 512px;
+  box-shadow: 10px 30px 60px rgb(0 0 0 / 35%);
+}
+:root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage) :is(.ui-pause__slab, .ui-pause__side)::before,
+:root .ui-settings :is(.ui-pause__slab, .ui-pause__side)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  width: auto;
+  height: 14px;
+  transform: none;
+  opacity: 1;
+  background: var(--v2-stripes);
+}
+:root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage) .ui-pause__slab::before { border-radius: 12px 0 0 0; }
+:root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage) .ui-pause__side::before { border-radius: 0 12px 0 0; }
+:root .ui-pause:not(.ui-main-menu) .ui-pause__slab::after, :root .ui-settings .ui-pause__slab::after { display: none; }
+:root :is(.ui-pause, .ui-settings) .ui-pause__title {
+  margin: 0 0 10px;
+  color: var(--c1);
+  font: 900 2.5rem/1 var(--v2-display);
+  font-style: normal;
+  letter-spacing: 0;
+}
+:root :is(.ui-pause, .ui-settings) .ui-pause__title::before { content: "/"; color: var(--oxido, #c96a3c); }
+:root :is(.ui-pause, .ui-settings) .ui-pause__title-rule { display: none; }
+:root .ui-pause:not(.ui-main-menu) .ui-pause__status { justify-items: end; }
+:root .ui-pause:not(.ui-main-menu) .ui-pause__status-label { font: 700 .8125rem/1 "Exo 2", sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--c3); }
+:root .ui-pause:not(.ui-main-menu) .ui-pause__status-word { display: none; }
+/* Mission recap: navy card on the paper. */
+:root :is(.ui-pause:not(.ui-main-menu), .ui-settings) .ui-pause__mission {
+  width: 100%;
+  border-radius: 10px;
+  background: var(--c1);
+  color: var(--c5);
+  overflow: hidden;
+}
+:root :is(.ui-pause:not(.ui-main-menu), .ui-settings) .ui-pause__mission :is(.ui-hud-frame__stroke, .ui-hud-frame__inset) { display: none; }
+:root :is(.ui-pause:not(.ui-main-menu), .ui-settings) .ui-pause__mission .ui-hud-frame__fill { background: none; backdrop-filter: none; }
+:root .ui-pause:not(.ui-main-menu) .ui-pause__mission-body { padding: 14px 22px 22px; }
+:root .ui-pause:not(.ui-main-menu) .ui-pause__chapter { color: var(--c4); font: 700 .8125rem/1.2 "Exo 2", sans-serif; letter-spacing: .2em; text-transform: uppercase; }
+:root .ui-pause:not(.ui-main-menu) .ui-pause__objective { margin-top: 8px; color: var(--c5); font: 900 1.5rem/1.15 var(--v2-display); text-transform: uppercase; }
+:root :is(.ui-pause, .ui-settings) .ui-pause__mission .ui-hud-tab { color: var(--alert); }
+
+/* Settings content on paper. */
+:root .ui-settings .ui-hud-reply { --settings-edge: rgb(47 69 111 / 35%); --settings-fill: transparent; color: var(--c1); border-radius: 26px; }
+:root .ui-settings .ui-hud-reply::before { border-radius: inherit; }
+:root .ui-settings .ui-hud-reply:is([aria-selected="true"], [aria-pressed="true"]) { --settings-edge: var(--c1); --settings-fill: var(--c1); color: var(--c5); }
+:root .ui-settings__tabs .ui-hud-reply { font: 900 .875rem/1 var(--v2-display); text-transform: uppercase; }
+:root .ui-settings .ui-pause__side { padding-right: 30px; }
+:root .ui-settings__detail-title { color: var(--alert); font: 900 1.25rem/1.15 var(--v2-display); text-transform: uppercase; }
+:root .ui-settings__detail { color: var(--c5); }
+
+/* ---------- Title screen (main menu): logo, dawn poster, pills ---------- */
+:root .ui-main-menu[open] {
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  background: linear-gradient(90deg, rgb(20 28 51 / 88%) 0%, rgb(20 28 51 / 45%) 42%, transparent 64%), url("/ui/v2/titulo-1600.webp") 70% center / cover, var(--c1);
+}
+@media (max-width: 1000px) { :root .ui-main-menu[open] { background-image: linear-gradient(90deg, rgb(20 28 51 / 88%) 0%, rgb(20 28 51 / 45%) 42%, transparent 64%), url("/ui/v2/titulo-960.webp"); } }
+:root .ui-main-menu .ui-pause__hex { display: none; }
+:root .ui-main-menu__slab {
+  justify-content: center;
+  gap: 14px;
+  padding: 0 0 0 clamp(28px, 6vw, 80px);
+  background: none;
+  clip-path: none;
+}
+:root .ui-main-menu__slab::before, :root .ui-main-menu__slab::after { display: none; }
+:root .ui-main-menu__title {
+  width: min(500px, 100%);
+  aspect-ratio: 2000 / 743;
+  margin: 0 0 18px;
+  font-size: 0;
+  color: transparent;
+  background: url("/ui/v2/logo-960.webp") left center / contain no-repeat;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 55%));
+}
+:root .ui-main-menu__title::before { display: none; }
+:root .ui-main-menu .ui-pause__list { width: min(360px, 100%); }
+:root .ui-main-menu .ui-pause__item { border-color: rgb(238 244 250 / 45%); background: rgb(20 28 51 / 55%); color: var(--c5); }
+:root .ui-main-menu .ui-pause__item .ui-pause__glyph { background: transparent; border: 2px solid currentColor; color: var(--c5); }
+:root .ui-main-menu .ui-pause__list li:first-child .ui-pause__item { background: var(--c5); color: var(--c1); border-color: var(--c5); }
+:root .ui-main-menu .ui-pause__list li:first-child .ui-pause__glyph { background: var(--alert); border-color: var(--alert); color: var(--c1); }
+:root .ui-main-menu .ui-pause__list li:first-child .ui-pause__item:focus { background: var(--c5); color: var(--c1); }
+:root .ui-main-menu .ui-pause__item:hover { border-color: var(--c5); }
+:root .ui-main-menu__subtitle { font: 700 .875rem/1 "Exo 2", sans-serif; text-transform: none; color: var(--c3); }
+:root .ui-main-menu .ui-pause__item:not(:focus) .ui-main-menu__subtitle { color: inherit; opacity: .7; }
+/* Saved chapter: small credential card at the bottom right. */
+:root .ui-main-menu .ui-pause__side { align-self: end; justify-self: end; padding: 0 clamp(20px, 3vw, 40px) clamp(20px, 3vw, 32px) 0; }
+:root .ui-main-menu .ui-pause__mission { width: 300px; border-radius: 14px; background: rgb(20 28 51 / 82%); border: 2px solid rgb(238 244 250 / 25%); color: var(--c5); }
+:root .ui-main-menu .ui-pause__mission :is(.ui-hud-frame__stroke, .ui-hud-frame__inset) { display: none; }
+:root .ui-main-menu .ui-pause__mission .ui-hud-frame__fill { background: none; backdrop-filter: none; }
+:root .ui-main-menu .ui-hud-tab { color: var(--alert); }
+:root .ui-main-menu__chapter { padding: 6px 18px 14px; font: 900 1.125rem/1.2 var(--v2-display); text-transform: uppercase; color: var(--c5); }
+:root .ui-main-menu__language { margin-top: 18px; padding: 5px; gap: 6px; border-radius: 26px; background: rgb(20 28 51 / 70%); }
+:root .ui-main-menu__language-option { height: 42px; min-width: 56px; border: 0; border-radius: 21px; background: transparent; color: var(--c4); font: 900 .875rem/1 var(--v2-display); clip-path: none; }
+:root .ui-main-menu__language-option[aria-pressed="true"] { background: var(--c5); color: var(--c1); }
+
+/* ---------- Compact (phones in landscape) ---------- */
+@media (max-height: 620px) {
+  :root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage)[open], :root .ui-settings[open] { grid-template-columns: minmax(0, 300px) minmax(0, 320px); padding: 10px; }
+  :root .ui-settings[open] { grid-template-columns: minmax(0, 1fr) minmax(0, 260px); }
+  :root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage) :is(.ui-pause__slab, .ui-pause__side), :root .ui-settings :is(.ui-pause__slab, .ui-pause__side) { padding-top: 26px; padding-bottom: 16px; gap: 8px; }
+  :root :is(.ui-pause, .ui-settings) .ui-pause__title { font-size: 1.75rem; margin-bottom: 4px; }
+  :root :is(.ui-pause, .ui-settings) .ui-pause__item { min-height: 52px; font-size: 1rem; }
+  :root :is(.ui-pause, .ui-settings) .ui-pause__item .ui-pause__glyph { width: 34px; height: 34px; padding: 7px; }
+  :root .ui-pause:not(.ui-main-menu) .ui-pause__objective { font-size: 1.125rem; }
+  :root .ui-main-menu__title { width: min(320px, 100%); margin-bottom: 8px; }
+  :root .ui-main-menu .ui-pause__mission { width: 230px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.ui-pause, .ui-settings) .ui-pause__item { transition: none; }
+  :root :is(.ui-pause, .ui-settings) .ui-pause__item:hover { transform: none; }
+}
+
+/* ---------- Fixes after the live check ---------- */
+:root .ui-main-menu__title, :root .ui-main-menu__title * { font-size: 0 !important; color: transparent !important; text-shadow: none !important; }
+:root .ui-pause:not(.ui-main-menu) .ui-pause__status { display: none; }
+:root .ui-settings[open] { grid-template-columns: minmax(0, 640px) minmax(0, 300px); }
+:root .ui-settings .ui-pause__slab { gap: 14px; }
+:root .ui-settings__tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+:root .ui-settings__tabs .ui-hud-reply { min-height: 48px; padding: 0 10px; font-size: .8125rem; }
+:root .ui-settings__tabs .ui-hud-reply__label { overflow: visible; }
+:root .ui-settings__row { color: var(--c1); }
+:root .ui-settings .ui-hud-stepper__level { border-radius: 10px; background: rgb(47 69 111 / 10%); color: var(--c1); }
+:root .ui-settings .ui-hud-stepper__off { font: 700 .9375rem/1 "Exo 2", sans-serif; color: var(--c2); }
+:root .ui-settings .ui-hud-stepper__button { border-radius: 50%; }
+:root .ui-settings .ui-pause__mission { padding: 0; }
+:root .ui-settings .ui-pause__mission .ui-hud-tab { padding: 18px 20px; font: 700 1rem/1.3 "Exo 2", sans-serif; letter-spacing: 0; text-transform: none; color: var(--c5); }
+:root .ui-settings .ui-pause__mission .ui-hud-tab::before { content: "✓ "; color: var(--alert); }
+@media (max-height: 620px) {
+  :root .ui-settings[open] { grid-template-columns: minmax(0, 1fr) minmax(0, 220px); }
+  :root .ui-settings__tabs .ui-hud-reply { min-height: 44px; font-size: .75rem; }
+}
+/* Language screen: same title treatment (logo image, accessible text kept). */
+:root .ui-language-screen[open] { background: linear-gradient(90deg, rgb(20 28 51 / 88%) 0%, rgb(20 28 51 / 50%) 50%, transparent 75%), url("/ui/v2/titulo-1600.webp") 70% center / cover, var(--c1); }
+:root .ui-language-screen .ui-pause__hex { display: none; }
+:root .ui-language-screen__slab { background: none; clip-path: none; }
+:root .ui-language-screen__slab::before, :root .ui-language-screen__slab::after { display: none; }
+:root .ui-language-screen__title { width: min(460px, 100%); aspect-ratio: 2000 / 743; margin-bottom: 18px; font-size: 0 !important; color: transparent !important; background: url("/ui/v2/logo-960.webp") left center / contain no-repeat; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 55%)); }

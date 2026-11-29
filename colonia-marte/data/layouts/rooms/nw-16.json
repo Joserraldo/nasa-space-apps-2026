@@ -76,8 +76,13 @@
     { "id": "BR-04", "position": [9.78, 0.94, 7.95], "rot": -90, "params": { "screen": "colony-map" } },
     { "id": "AP-05", "position": [0.92, 1.18, 0.20], "rot": 0, "params": { "variant": "comms-guide" } },
     { "id": "AP-05", "position": [9.80, 1.26, 2.35], "rot": -90, "params": { "variant": "mission-plan" } },
+    { "id": "AP-08", "position": [9.80, 1.24, 10.65], "rot": -90, "params": { "style": "softStowage" } },
+    { "id": "AP-08", "position": [8.72, 0, 0.26], "rot": 0, "params": { "style": "crewBookshelf" } },
+    { "id": "AP-08", "position": [0.22, 1.22, 9.25], "rot": 90, "params": { "style": "specimenShelf" } },
 
     { "id": "CF-01", "position": [4.15, 0, 5.55], "rot": 0, "params": { "detail": "near" } },
+    { "id": "AP-08", "position": [4.15, 0.78, 4.45], "rot": 12, "params": { "style": "workstationClutter" } },
+    { "id": "AP-08", "position": [4.15, 0.78, 6.42], "rot": -16, "params": { "style": "loungeGameKit" } },
     { "id": "CF-02", "position": [2.88, 0, 4.15], "rot": 82, "params": { "accent": "white" } },
     { "id": "CF-02", "position": [2.88, 0, 5.55], "rot": 92, "params": { "accent": "white" } },
     { "id": "CF-02", "position": [2.88, 0, 6.95], "rot": 78, "params": { "accent": "white" } },
@@ -86,11 +91,14 @@
     { "id": "CF-02", "position": [5.42, 0, 6.95], "rot": -78, "params": { "accent": "white" } },
 
     { "id": "CF-03", "position": [0.58, 0, 3.25], "rot": 90, "params": { "style": "standard" } },
+    { "id": "AP-08", "position": [0.58, 0.895, 3.25], "rot": 90, "params": { "style": "herbPlanter" } },
     { "id": "CF-03", "position": [0.58, 0, 5.20], "rot": 90, "params": { "style": "standard" } },
+    { "id": "AP-08", "position": [0.58, 0.895, 5.20], "rot": 90, "params": { "style": "workstationClutter" } },
     { "id": "CF-03", "position": [0.64, 0, 7.45], "rot": 90, "params": { "style": "console" } },
 
     { "id": "CF-03", "position": [9.42, 0, 6.85], "rot": -90, "params": { "style": "standard" } },
     { "id": "CF-03", "position": [9.42, 0, 8.75], "rot": -90, "params": { "style": "standard" } },
+    { "id": "AP-08", "position": [9.42, 0.895, 8.75], "rot": -90, "params": { "style": "herbPlanter" } },
     { "id": "DN-06", "position": [9.42, 0.89, 6.30], "rot": 0, "params": { "tone": "warm" } },
 
     { "id": "PR-02", "position": [1.05, 0, 1.45], "rot": 0, "params": { "style": "octagonal" } },

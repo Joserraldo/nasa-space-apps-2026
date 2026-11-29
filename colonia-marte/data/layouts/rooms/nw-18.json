@@ -110,7 +110,11 @@
     { "id": "AP-05", "position": [1.05, 1.24, 0.20], "rot": 0, "params": { "variant": "sat-guide" } },
     { "id": "AP-05", "position": [11.80, 1.28, 8.65], "rot": -90, "params": { "variant": "sat-plan" } },
     { "id": "NW-05-B", "position": [11.66, 0, 7.25], "rot": -90, "params": { "status": "nominal" } },
-    { "id": "AP-06", "position": [11.20, 0, 10.25], "rot": -90, "params": { "accent": "cyan" } }
+    { "id": "AP-06", "position": [11.20, 0, 10.25], "rot": -90, "params": { "accent": "cyan" } },
+    { "id": "AP-08", "position": [2.45, 0, 7.75], "rot": 22, "params": { "style": "toolCrateKit" } },
+    { "id": "AP-08", "position": [9.65, 0, 7.85], "rot": -28, "params": { "style": "toolCrateKit" } },
+    { "id": "AP-08", "position": [11.78, 1.24, 5.45], "rot": -90, "params": { "style": "softStowage" } },
+    { "id": "AP-08", "position": [0.22, 1.24, 5.45], "rot": 90, "params": { "style": "softStowage" } }
   ],
   "lights": [
     { "position": [5.85, 2.48, 3.60], "color": "#f6f9ff", "intensity": 1.85, "distance": 11.8, "decay": 1.40 },

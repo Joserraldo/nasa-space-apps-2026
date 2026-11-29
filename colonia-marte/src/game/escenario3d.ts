@@ -42,6 +42,7 @@ import { materials, terrainUniforms } from "../materials/shared";
 import { composeColonyLayout } from "../scenes/colony-district";
 import { buildColonyGroup, parseColonyLayout } from "../scenes/colony-layout";
 import { applyExteriorLightingCalibration } from "../scenes/exterior-pilot";
+import { createMarsExteriorDynamics, type MarsExteriorDynamics } from "../scenes/mars-dynamics";
 import { applyInteriorCalibration } from "../scenes/room-viewer";
 import { createSpaceShot, SPACE_DURATION } from "../scenes/space-shot";
 import type { EscenarioId } from "./intro";
@@ -85,7 +86,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
   interface Listo {
     grupo: Group;
     espacio?: ReturnType<typeof createSpaceShot>;
-    exterior?: { cielo: Mesh; actualizar: () => boolean; ambiente: string };
+    exterior?: { cielo: Mesh; actualizar: () => boolean; ambiente: string; dinamica: MarsExteriorDynamics };
     camara?: { posicion: Vector3; objetivo: Vector3; fov: number };
   }
   const listos = new Map<EscenarioId, Listo>();
@@ -107,13 +108,14 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
       ...plano.views.map((v) => ({ x: v.position[0], z: v.position[2], radius: 3.4 })), { x: 0, z: 2, radius: 11.4 }];
     const rocas = createJezeroRockScatter({ seed: plano.terrainSeed, lod: 0, dem, exclusions });
     const base = buildColonyGroup(plano, registry, dem);
+    const dinamica = createMarsExteriorDynamics(plano, registry, opciones, plano.environment);
     const grupo = new Group();
-    grupo.add(cielo, createTerrain(opciones), rocas, base);
+    grupo.add(cielo, createTerrain(opciones), rocas, base, dinamica.group);
     const v = plano.views[1] ?? plano.views[0]!;
     const y = v.eyeHeight === undefined ? v.position[1] : terrainHeight(v.position[0], v.position[2], opciones) + v.eyeHeight;
     return {
       grupo,
-      exterior: { cielo, actualizar: () => base.updateLods(rendering!.camera), ambiente: plano.environment },
+      exterior: { cielo, actualizar: () => base.updateLods(rendering!.camera), ambiente: plano.environment, dinamica },
       camara: { posicion: new Vector3(v.position[0], y, v.position[2]), objetivo: new Vector3(...v.target), fov: v.fov },
     };
   }
@@ -200,8 +202,10 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
       terrainUniforms.useMask.value = 1;
       terrainUniforms.oxide.value.set(paletteHex("oxide"));
       terrainUniforms.shade.value.set(paletteHex("regolithShade"));
-      applyEnvironment(rendering, presets.find((p) => p.id === exterior.ambiente) ?? presets[3]!);
-      applyExteriorLightingCalibration(rendering);
+      const presetId = presets.some((p) => p.id === ambiente) ? ambiente : exterior.ambiente;
+      applyEnvironment(rendering, presets.find((p) => p.id === presetId) ?? presets[3]!);
+      if (presetId === "AMB-04") applyExteriorLightingCalibration(rendering);
+      exterior.dinamica.setWeather(presetId);
       return;
     }
     if (!espacio) {
@@ -228,6 +232,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
     if (exterior) {
       camera.updateMatrixWorld();
       if (exterior.actualizar()) renderer.shadowMap.needsUpdate = true;
+      exterior.dinamica.update(dt, matchMedia("(prefers-reduced-motion: reduce)").matches);
       exterior.cielo.position.copy(camera.position);
     }
     if (espacio) {
@@ -269,11 +274,13 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
     },
     dispose() {
       ocultar();
-      for (const { grupo } of listos.values())
+      for (const { grupo, exterior } of listos.values()) {
+        exterior?.dinamica.dispose();
         grupo.traverse((objeto) => {
           if (objeto instanceof InstancedMesh) objeto.dispose();
           if (objeto instanceof Mesh) objeto.geometry.dispose();
         });
+      }
       listos.clear();
       rendering?.dispose();
       rendering?.renderer.domElement.remove();

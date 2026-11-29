@@ -47,7 +47,8 @@ export function createMainMenu(saved?: ChapterId, actions: MenuActions = {}, str
 
   if (saved) {
     const chapter = chapterCopy(saved, strings);
-    item(text("componente.menu.continuar"), "play", () => actions.onContinue?.(saved), `${chapter.number}. ${chapter.title}`);
+    const resume = item(text("componente.menu.continuar"), "play", () => actions.onContinue?.(saved), `${chapter.number}. ${chapter.title}`);
+    resume.dataset.ui = "menu-continue";
   }
   item(text("componente.menu.nuevo"), "rocket", () => actions.onNewGame?.());
   const settingsButton = item(text("componente.ajustes.titulo"), "gear", () => actions.onSettings?.());

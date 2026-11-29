@@ -30,7 +30,6 @@ export function createHudReply(params: Partial<UIHudReplyParams> = {}): HTMLButt
   return button;
 }
 
-// --- Dialogue organism ----------------------------------------------------------------------
 export interface CrewSpeaker { id: string; name: string; role: string; portrait: string; accent: string }
 export interface ReplyEffect {
   glyph: UIHudGlyph;
@@ -121,15 +120,22 @@ function appendEffects(button: HTMLButtonElement, id: string, effects: ReplyEffe
 
 export function createCrewDialogue(state: CrewDialogueState, onReply: (id: string, event: MouseEvent) => void = () => {}, strings?: UIStrings, options: CrewDialogueOptions = {}) {
   const text = uiText(strings);
+  const popup = state.replies.length === 1 && !state.replies[0].comparison?.length;
   const root = document.createElement("section");
   root.className = "ui-crew-dialogue";
   if (options.compactEffects) root.classList.add("ui-crew-dialogue--module");
-  root.setAttribute("role", "dialog");
+  if (popup) {
+    root.classList.add("ui-crew-dialogue--popup");
+    root.dataset.ui = "crew-popup";
+    root.dataset.hablante = state.speaker.id;
+  }
+  root.setAttribute("role", popup ? "region" : "dialog");
   root.setAttribute("aria-label", text("componente.dialogo.habla", { name: state.speaker.name }));
   root.style.setProperty("--speaker-accent", state.speaker.accent);
 
-  const panel = createHudFrame({ corner: "octagon", double: true, detail: false });
+  const panel = createHudFrame({ corner: popup ? "top-right" : "octagon", double: !popup, detail: false });
   panel.classList.add("ui-crew-dialogue__panel");
+  if (popup) panel.dataset.ui = "crew-panel";
 
   const portrait = document.createElement("div");
   portrait.className = "ui-crew-dialogue__portrait";
@@ -143,16 +149,25 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
 
   const body = document.createElement("div");
   body.className = "ui-crew-dialogue__body";
+  if (popup) {
+    body.tabIndex = 0;
+    body.dataset.ui = "crew-body";
+  }
   const head = document.createElement("header");
   head.className = "ui-crew-dialogue__head";
-  head.append(voiceText("strong", "ui-crew-dialogue__name", state.speaker.name), voiceText("span", "ui-crew-dialogue__role", state.speaker.role));
+  if (popup) body.append(voiceText("p", "ui-crew-dialogue__message", text("componente.hud.mensaje")));
+  const speakerName = voiceText("strong", "ui-crew-dialogue__name", state.speaker.name);
+  if (popup) speakerName.dataset.ui = "crew-speaker";
+  head.append(speakerName, voiceText("span", "ui-crew-dialogue__role", state.speaker.role));
   // Long lines are paged (whole sentences, at most two per page); each sentence sits on its own line.
   const pages = paginateLine(state.line);
   const line = voiceText("p", "ui-crew-dialogue__line", "", pages[0]);
+  if (popup) line.dataset.ui = "crew-line";
   line.setAttribute("aria-live", "polite");
   if (options.onReplay) {
     const replay = createHudReplay(text("componente.dialogo.repetir"), () => options.onReplay?.(line.dataset.voiceLine!));
-    head.append(replay);
+    if (popup) replay.dataset.ui = "crew-replay";
+    (popup ? portrait : head).append(replay);
   }
   const renderPage = (index: number) => {
     line.replaceChildren();
@@ -174,6 +189,12 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
   replies.style.setProperty("--count", String(Math.max(1, availableReplies.length)));
   availableReplies.forEach(reply => {
     const button = createHudReply({ glyph: reply.glyph, label: reply.label, voiceLine: reply.voiceLine });
+    if (popup) {
+      button.classList.add("ui-round-button", "ui-crew-dialogue__continue");
+      button.dataset.ui = "crew-reply";
+      button.setAttribute("aria-label", reply.label);
+      button.replaceChildren(createHudGlyph("chevron", "ui-hud-reply__glyph"));
+    }
     if (options.managesReplyAudio) button.dataset.lecturaGestionada = "";
     if (reply.comparison?.length) appendEffects(button, reply.id, reply.comparison, options.laterLabel);
     button.addEventListener("click", (event) => onReply(reply.id, event));
@@ -188,6 +209,12 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
   pages.forEach(() => dots.append(document.createElement("i")));
   const next = createHudReply({ glyph: "next", label: text("componente.dialogo.siguiente"), voiceLine: text("componente.dialogo.siguiente.voz") });
   next.classList.add("ui-crew-dialogue__next");
+  if (popup) {
+    next.classList.add("ui-round-button", "ui-crew-dialogue__continue");
+    next.dataset.ui = "crew-next";
+    next.setAttribute("aria-label", text("componente.dialogo.siguiente"));
+    next.replaceChildren(createHudGlyph("chevron", "ui-hud-reply__glyph"));
+  }
   pager.append(dots, next);
 
   let current = 0;
@@ -217,8 +244,14 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
     source.prepend(createHudGlyph("info"));
     body.append(source);
   }
-  body.append(pager, response);
-  hudFrameContent(panel).append(portrait, body);
+  const content = hudFrameContent(panel);
+  content.append(portrait, body);
+  if (popup) {
+    const controls = document.createElement("div");
+    controls.className = "ui-crew-dialogue__controls";
+    controls.append(pager, response);
+    content.append(controls);
+  } else body.append(pager, response);
   root.append(panel);
   const focusFirst = () => (replies.hidden ? next : replies.querySelector("button"))?.focus({ preventScroll: true });
   return {

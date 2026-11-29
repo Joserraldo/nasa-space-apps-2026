@@ -40,17 +40,13 @@ describe("UI v3 game HUD", () => {
     const next = createGameHud(CANTEEN_HUD_STATE);
     next.placeInteraction({ x: 400, y: 300 });
     next.focusInteraction();
-    expect(document.activeElement?.classList.contains("ui-hud-action")).toBe(true);
+    expect(document.activeElement?.getAttribute("data-ui")).toBe("beacon");
   });
 
   it("updates content, preserving the nodes and leaving an equal update untouched", () => {
     const hud = createGameHud(CANTEEN_HUD_STATE);
-    const title = hud.layer.querySelector<HTMLElement>(".ui-hud-objective__title")!;
-    const step = hud.layer.querySelector(".ui-hud-objective__step")!;
-    const zone = hud.layer.querySelector<HTMLElement>(".ui-hud-zone__name")!;
-    const map = hud.layer.querySelector(".ui-hud-minimap")!;
-    const resource = hud.layer.querySelector(".ui-hud-resource")!;
-    const cell = resource.querySelector("i")!;
+    const title = hud.layer.querySelector<HTMLElement>(".ui-round-hud__title")!;
+    const step = hud.layer.querySelector(".ui-round-hud__steps")!;
     const pause = hud.layer.querySelector<HTMLButtonElement>(".ui-hud-pause")!;
     pause.focus();
     hud.update({
@@ -59,27 +55,23 @@ describe("UI v3 game HUD", () => {
       interaction: { action: CANTEEN_HUD_STATE.interaction.action },
     });
     expect(title.dataset.voiceLine).toBe(CANTEEN_HUD_STATE.objective.voiceLine);
-    expect(zone.dataset.voiceLine).toBe(CANTEEN_HUD_STATE.zone.voiceLine);
-    expect(hud.layer.querySelector<HTMLElement>(".ui-hud-action")?.dataset.voiceLine)
+    expect(hud.layer.querySelector<HTMLElement>('[data-ui="beacon"]')?.dataset.voiceLine)
       .toBe(CANTEEN_HUD_STATE.interaction.voiceLine);
     const update = {
       objective: { title: "Open the door", step: "Step 2 of 3" },
-      zone: { name: "Bridge" },
-      minimap: { heading: 90, label: "Upper deck" },
+      progress: { current: 2, total: 3 },
       status: { resources: [{ glyph: "battery", label: "Power", level: .1, tone: "Accent" }] as GameHudState["status"]["resources"] },
     };
     hud.update(update);
     expect(title.textContent).toBe("Open the door");
-    expect(step.textContent).toBe("Step 2 of 3");
-    expect(zone.textContent).toBe("Bridge");
-    expect(map.querySelector(".ui-hud-tab__label")?.textContent).toBe("Upper deck");
-    expect(resource.getAttribute("aria-valuenow")).toBe("10");
-    expect(resource.querySelector("i")).toBe(cell);
-    expect(hud.layer.querySelector(".ui-hud-objective__title")).toBe(title);
+    expect(step.getAttribute("aria-label")).toBe("Step 2 of 3");
+    expect(walk(step).filter(node => node.classList.contains("is-on"))).toHaveLength(2);
+    const resource = hud.layer.querySelector(".ui-round-hud__vital")!;
+    expect(resource.getAttribute("aria-label")).toBe("Power: 1 of 5");
+    expect(hud.layer.querySelector(".ui-round-hud__title")).toBe(title);
     expect(document.activeElement).toBe(pause);
     expect(title.getAttribute("aria-live")).toBe("polite");
     expect(step.getAttribute("aria-live")).toBe("polite");
-    expect(zone.getAttribute("aria-live")).toBeNull();
     const writes = vi.spyOn(resource, "setAttribute");
     const before = walk(hud.layer);
     hud.update(structuredClone(update));
@@ -126,34 +118,45 @@ describe("UI v3 game HUD", () => {
 
   it("gives every visible text a narration hook (R1)", () => {
     const hud = createGameHud(CANTEEN_HUD_STATE);
-    const wanted = ["ui-hud-tab__label", "ui-hud-objective__title", "ui-hud-zone__name", "ui-hud-interaction__target", "ui-hud-action"];
+    const wanted = ["ui-round-hud__title", "ui-world-beacon__label", "ui-hud-pause", "ui-world-hint"];
     const texts = walk(hud.layer).filter(el => wanted.some(name => el.classList?.contains(name)));
-    expect(texts.length).toBeGreaterThanOrEqual(6);
+    expect(texts).toHaveLength(4);
     for (const text of texts) expect(text.dataset.voiceLine, text.className).toBeTruthy();
     expect(createHudZone({ name: "Canteen" }).querySelector<HTMLElement>(".ui-hud-zone__name")!.dataset.voiceLine)
       .toBe("You are in the canteen.");
   });
 
-  it("places the four modules in the corners, pause on the top edge, and only the diegetic prompt elsewhere", () => {
+  it("mounts the four fixed modules separately from the beacon and native map", () => {
     const hud = createGameHud(CANTEEN_HUD_STATE);
-    const slots = [...hud.layer.querySelectorAll(".ui-game-hud__slot")].map(slot => slot.className);
-    expect(slots).toEqual([
-      "ui-game-hud__slot ui-game-hud__slot--top-centre",
-      "ui-game-hud__slot ui-game-hud__slot--top-left", "ui-game-hud__slot ui-game-hud__slot--top-right",
-      "ui-game-hud__slot ui-game-hud__slot--bottom-left", "ui-game-hud__slot ui-game-hud__slot--bottom-right",
-    ]);
+    const hooks = walk(hud.layer).map(node => node.dataset.ui).filter(Boolean);
+    expect(hooks.filter(hook => ["mission", "map-button", "pause-button", "vitals", "beacon", "iris-hint", "map-dialog"].includes(hook!)))
+      .toEqual(["mission", "map-button", "pause-button", "vitals", "beacon", "iris-hint", "map-dialog"]);
+    expect(hud.layer.querySelector('[data-ui="map-dialog"]')?.tagName.toLowerCase()).toBe("dialog");
     hud.placeInteraction(null);
-    expect(hud.layer.querySelector<HTMLElement>(".ui-hud-interaction")!.hidden).toBe(true);
+    expect(hud.layer.querySelector<HTMLElement>('[data-ui="beacon"]')!.hidden).toBe(true);
   });
 
-  it("puts the centered prompt below its anchor on a narrow portrait display", () => {
+  it.each([[0, "Ink"], [1, "Warning"]] as const)("keeps dose %s out of the good-is-full pip rows", (level, tone) => {
     const hud = createGameHud(CANTEEN_HUD_STATE);
-    Object.defineProperties(hud.layer, {
-      clientWidth: { value: 375 },
-      clientHeight: { value: 812 },
-    });
+    const resources = CANTEEN_HUD_STATE.status.resources!;
+    hud.update({ status: { resources: [...resources, { glyph: "radiation", label: "Radiation", level, tone }] } });
+    const panel = walk(hud.layer).find(node => node.dataset.ui === "vitals")!;
+    const dose = walk(panel).find(node => node.dataset.ui === "dose")!;
+    expect(walk(panel).filter(node => node.dataset.ui === "vital-pips").length).toBe(3);
+    expect(walk(dose).some(node => node.dataset.ui === "vital-pips")).toBe(false);
+    expect(dose.getAttribute("aria-label")).toContain("Radiation");
+    expect(dose.classList.contains("is-alert")).toBe(tone === "Warning");
+    hud.update({ status: { resources } });
+    expect(walk(panel).some(node => node.dataset.ui === "dose")).toBe(false);
+  });
+
+  it("restores the beacon at an explicit anchor after it went off screen", () => {
+    const hud = createGameHud(CANTEEN_HUD_STATE);
+    const beacon = hud.layer.querySelector<HTMLElement>('[data-ui="beacon"]')!;
+    hud.placeInteraction(null);
     hud.placeInteraction({ x: 187.5, y: 406 });
-    expect(hud.layer.querySelector<HTMLElement>(".ui-hud-interaction")!.dataset.side).toBe("below");
+    expect(beacon.hidden).toBe(false);
+    expect(beacon.style.getPropertyValue("--beacon-x")).toBe("187.5px");
   });
 });
 

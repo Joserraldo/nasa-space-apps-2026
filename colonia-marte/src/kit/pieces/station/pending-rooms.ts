@@ -621,16 +621,274 @@ function buildWallArt(variant: WallArtVariant): Group {
   return buildPlanningWhiteboard(variant);
 }
 
-/* ── AP-08 Desk Vignette: Lamp, Books & Drink Can (prop, 50..400 tris) ── */
+/* ── AP-08 Functional Detail Props: Lived-in Mars Cabin, Lab, Med, Lounge & Cargo Kits (prop, 50..400 tris) ── */
+const deskPropStyles = [
+  "desk", "specimenShelf", "labKit", "medKit",
+  "softStowage", "crewBookshelf", "workstationClutter", "loungeGameKit", "toolCrateKit", "herbPlanter",
+] as const;
+export type DeskPropStyle = typeof deskPropStyles[number];
 export interface DeskPropsParams {
   canColor: "warning" | "cyan";
+  style?: DeskPropStyle;
 }
 export function parseDeskProps(input: unknown): DeskPropsParams {
-  const rec = parseRecord(input, ["canColor"]);
-  return { canColor: parseChoice(rec.canColor, ["warning", "cyan"] as const, "warning") };
+  const rec = parseRecord(input, ["canColor", "style"]);
+  return {
+    canColor: parseChoice(rec.canColor, ["warning", "cyan"] as const, "warning"),
+    style: parseChoice(rec.style, deskPropStyles, "desk"),
+  };
 }
 
-function buildDeskVignette(canColor: "warning" | "cyan"): Group {
+function buildSpecimenShelf(): Group {
+  const group = new Group();
+  // Sleek recessed wall display niche with warm backlight, Martian mineral rocks & living herbs (~348 tris)
+  group.add(boxAt([0.66, 0.96, 0.12], "white", [0, 0, 0], 0.016));
+  group.add(flatCell([0.56, 0.84, 0.02], "yellow", [0, 0.48, 0.056], [1.0, 0.96, 0.86]));
+  // Upper & lower floating slate shelves
+  group.add(boxAt([0.56, 0.032, 0.14], "steelSlate", [0, 0.50, 0.06], 0.007));
+  group.add(boxAt([0.56, 0.032, 0.14], "steelSlate", [0, 0.12, 0.06], 0.007));
+  // Upper shelf: 3 sculpted Martian iron-oxide & hematite rock specimens on display
+  for (const [rx, ry, sx, sy, sz, rotY, col] of [
+    [-0.17, 0.60, 0.11, 0.13, 0.09, 0.35, "oxide"],
+    [0.01, 0.61, 0.12, 0.15, 0.10, -0.28, "regolithShade"],
+    [0.18, 0.59, 0.10, 0.11, 0.09, 0.52, "warning"],
+  ] as const) {
+    const rock = boxCenter([sx, sy, sz], col, [rx, ry, 0.07], 0.022);
+    rock.rotation.set(0.14, rotY, -0.09);
+    group.add(rock);
+  }
+  // Lower shelf: compact hydroponic herb planter tray + layered fresh green foliage tufts
+  group.add(flatCell([0.46, 0.065, 0.10], "deepSlate", [0, 0.185, 0.07]));
+  for (const [lx, ly, lh, tilt, col] of [
+    [-0.15, 0.27, 0.13, -0.22, "leaf"],
+    [-0.07, 0.29, 0.15, 0.14, "leafDark"],
+    [0.01, 0.28, 0.14, -0.10, "leaf"],
+    [0.09, 0.29, 0.15, 0.20, "leafDark"],
+    [0.16, 0.27, 0.12, -0.18, "leaf"],
+  ] as const) {
+    const leaf = flatCell([0.075, lh, 0.065], col, [lx, ly, 0.075]);
+    leaf.rotation.set(0.12, tilt * 2.2, tilt);
+    group.add(leaf);
+  }
+  return alignBaseCenter(group);
+}
+
+function buildLabKit(): Group {
+  const group = new Group();
+  // Desktop geo-cryo specimen transport case + upright sealed sample vials (~236 tris)
+  group.add(boxAt([0.24, 0.085, 0.18], "white", [-0.12, 0, 0.02], 0.014, ["bottom"]));
+  group.add(flatCell([0.245, 0.018, 0.185], "warning", [-0.12, 0.066, 0.02]));
+  group.add(flatCell([0.07, 0.028, 0.02], "deepSlate", [-0.12, 0.056, 0.112]));
+  // Brushed slate 3-vial cryo sample rack on right
+  group.add(boxAt([0.22, 0.032, 0.11], "steelSlate", [0.16, 0, -0.02], 0.007, ["bottom"]));
+  for (const [vx, col] of [[0.09, "cyan"], [0.16, "ice"], [0.23, "oxide"]] as const) {
+    const tube = cyl(0.018, 0.15, col, 6);
+    tube.position.set(vx, 0.095, -0.02);
+    group.add(tube);
+  }
+  // Compact reagent tray / field notebook in front
+  group.add(flatCell([0.18, 0.018, 0.11], "deepSlate", [0.14, 0.01, 0.10]));
+  return alignBaseCenter(group);
+}
+
+function buildMedKit(): Group {
+  const group = new Group();
+  // Pressurized emergency medical triage case + upright vitals canister (~204 tris)
+  group.add(boxAt([0.32, 0.12, 0.22], "white", [-0.04, 0, 0], 0.018, ["bottom"]));
+  group.add(flatCell([0.12, 0.026, 0.024], "steelSlate", [-0.04, 0.065, 0.118]));
+  // Crisp clinical green cross badge on lid
+  group.add(flatCell([0.095, 0.012, 0.028], "leaf", [-0.04, 0.124, 0]));
+  group.add(flatCell([0.028, 0.012, 0.095], "leaf", [-0.04, 0.124, 0]));
+  // Handheld medical canister / disinfectant bottle beside case
+  const bottle = cyl(0.032, 0.14, "cyan", 8);
+  bottle.position.set(0.20, 0.07, 0.02);
+  group.add(bottle);
+  return alignBaseCenter(group);
+}
+
+function buildSoftStowage(): Group {
+  const group = new Group();
+  // Quilted ISS/Mars habitat soft cargo wall pouches with webbing handles & payload tags (~308 tris)
+  group.add(flatCell([0.98, 0.76, 0.03], "steelSlate", [0, 0.38, 0.015]));
+  for (const sx of [-0.47, 0.47]) {
+    group.add(flatCell([0.035, 0.78, 0.055], "deepSlate", [sx, 0.38, 0.028]));
+  }
+  const tags: PaletteKey[] = ["cyan", "warning", "leaf", "oxide"];
+  let idx = 0;
+  for (const py of [0.56, 0.20]) {
+    for (const px of [-0.22, 0.22]) {
+      group.add(boxCenter([0.40, 0.30, 0.13], "offWhite", [px, py, 0.085], 0.032));
+      group.add(flatCell([0.18, 0.032, 0.028], "deepSlate", [px, py + 0.075, 0.155]));
+      group.add(flatCell([0.07, 0.035, 0.018], tags[idx % tags.length], [px + 0.12, py - 0.075, 0.152]));
+      idx++;
+    }
+  }
+  return alignBaseCenter(group);
+}
+
+function buildCrewBookshelf(): Group {
+  const group = new Group();
+  // Tall aerospace crew bookcase with storage crates, angled books, binders & small herb (~344 tris)
+  group.add(flatCell([0.78, 1.38, 0.022], "steelSlate", [0, 0.69, 0.012]));
+  for (const sx of [-0.38, 0.38]) {
+    group.add(flatCell([0.032, 1.38, 0.24], "white", [sx, 0.69, 0.12]));
+  }
+  for (const sy of [0.02, 0.46, 0.90, 1.36]) {
+    group.add(flatCell([0.76, 0.028, 0.24], "white", [0, sy, 0.12]));
+  }
+  // Top shelf: twin molded aerospace cargo crates with recessed grip bars
+  for (const cx of [-0.18, 0.18]) {
+    group.add(boxAt([0.32, 0.26, 0.20], "offWhite", [cx, 0.915, 0.12], 0.022, ["bottom"]));
+    group.add(flatCell([0.11, 0.032, 0.02], "deepSlate", [cx, 1.07, 0.224]));
+  }
+  // Middle shelf: lived-in row of mission manuals & crew novels at natural slight tilts
+  const books: [number, number, number, PaletteKey][] = [
+    [-0.29, 0.25, 0.0, "blue"],
+    [-0.22, 0.22, 0.02, "oxide"],
+    [-0.15, 0.26, -0.02, "deepSlate"],
+    [-0.08, 0.21, 0.0, "white"],
+    [0.01, 0.24, 0.08, "steelSlate"],
+    [0.10, 0.23, 0.0, "warning"],
+    [0.18, 0.25, -0.05, "blue"],
+  ];
+  for (const [bx, bh, tilt, col] of books) {
+    const book = flatCell([0.048, bh, 0.17], col, [bx, 0.475 + bh / 2, 0.125]);
+    book.rotation.z = tilt;
+    group.add(book);
+  }
+  // Bottom shelf: stacked field binders + mini tabletop herb pot
+  group.add(flatCell([0.28, 0.055, 0.19], "deepSlate", [-0.16, 0.062, 0.12]));
+  group.add(flatCell([0.26, 0.050, 0.18], "steelSlate", [-0.15, 0.115, 0.12]));
+  group.add(flatCell([0.14, 0.12, 0.14], "white", [0.19, 0.095, 0.13]));
+  group.add(flatCell([0.11, 0.12, 0.10], "leaf", [0.19, 0.21, 0.13]));
+  group.add(flatCell([0.09, 0.10, 0.09], "leafDark", [0.22, 0.20, 0.14]));
+  return alignBaseCenter(group);
+}
+
+function buildWorkstationClutter(): Group {
+  const group = new Group();
+  // Active Mars ops/science desk setup: open ruggedized laptop, research clipboard, thermal mug & dish (~232 tris)
+  group.add(boxAt([0.28, 0.022, 0.20], "deepSlate", [-0.11, 0, 0.02], 0.006, ["bottom"]));
+  const lid = flatCell([0.27, 0.18, 0.016], "deepSlate", [-0.11, 0.098, -0.095]);
+  lid.rotation.x = -0.26;
+  const screen = flatCell([0.23, 0.14, 0.008], "cyan", [-0.11, 0.098, -0.086]);
+  screen.rotation.x = -0.26;
+  group.add(lid, screen);
+  // Angled mission clipboard + white datasheet + header accent
+  const board = new Group();
+  board.position.set(0.18, 0.008, 0.04);
+  board.rotation.y = -0.28;
+  board.add(
+    flatCell([0.18, 0.012, 0.24], "steelSlate", [0, 0, 0]),
+    flatCell([0.15, 0.006, 0.20], "white", [0, 0.009, 0.006]),
+    flatCell([0.07, 0.014, 0.022], "deepSlate", [0, 0.012, -0.105]),
+  );
+  group.add(board);
+  // Crew insulated thermal coffee mug + small stainless specimen tray
+  const mug = cyl(0.036, 0.098, "oxide", 8);
+  mug.position.set(0.15, 0.049, -0.11);
+  group.add(
+    mug,
+    flatCell([0.022, 0.055, 0.014], "white", [0.19, 0.052, -0.11]),
+    boxAt([0.14, 0.028, 0.10], "gray", [-0.18, 0, 0.16], 0.007, ["bottom"]),
+  );
+  return alignBaseCenter(group);
+}
+
+function buildLoungeGameKit(): Group {
+  const group = new Group();
+  // Lived-in coffee table strategy board mid-game + crew logbook + twin thermal mugs (~252 tris)
+  group.add(boxAt([0.34, 0.024, 0.34], "deepSlate", [-0.08, 0, 0], 0.006, ["bottom"]));
+  for (const [qx, qz] of [[-0.07, -0.07], [0.07, -0.07], [-0.07, 0.07], [0.07, 0.07]] as const) {
+    group.add(flatCell([0.12, 0.006, 0.12], "offWhite", [-0.08 + qx, 0.027, qz]));
+  }
+  const pieces: [number, number, number, PaletteKey][] = [
+    [-0.16, -0.08, 0.068, "white"],
+    [-0.04, -0.05, 0.054, "white"],
+    [-0.12, 0.06, 0.060, "white"],
+    [0.01, 0.09, 0.070, "blue"],
+    [-0.09, 0.11, 0.052, "blue"],
+    [0.03, -0.09, 0.058, "blue"],
+  ];
+  for (const [px, pz, ph, col] of pieces) {
+    group.add(flatCell([0.022, ph, 0.022], col, [px, 0.028 + ph / 2, pz]));
+  }
+  // Open mission journal + twin ceramic mugs
+  group.add(
+    flatCell([0.17, 0.018, 0.22], "steelSlate", [0.21, 0.009, 0.05]),
+    flatCell([0.14, 0.008, 0.19], "white", [0.21, 0.022, 0.05]),
+  );
+  const mugA = cyl(0.035, 0.092, "white", 8);
+  mugA.position.set(0.20, 0.046, -0.12);
+  const mugB = cyl(0.035, 0.092, "oxide", 8);
+  mugB.position.set(0.29, 0.046, -0.07);
+  group.add(mugA, mugB);
+  return alignBaseCenter(group);
+}
+
+function buildToolCrateKit(): Group {
+  const group = new Group();
+  // Engineering / EVA hardcase + stacked white sample tote bin + pressurized calibration bottle (~240 tris)
+  group.add(
+    boxAt([0.42, 0.22, 0.28], "deepSlate", [-0.14, 0, 0.02], 0.022, ["bottom"]),
+    flatCell([0.36, 0.022, 0.22], "steelSlate", [-0.14, 0.226, 0.02]),
+    flatCell([0.055, 0.042, 0.02], "warning", [-0.25, 0.175, 0.162]),
+    flatCell([0.055, 0.042, 0.02], "warning", [-0.03, 0.175, 0.162]),
+    flatCell([0.14, 0.026, 0.028], "gray", [-0.14, 0.11, 0.166]),
+  );
+  // White molded sample transport tote on right
+  group.add(
+    boxAt([0.28, 0.20, 0.24], "offWhite", [0.24, 0, -0.02], 0.018, ["bottom"]),
+    flatCell([0.29, 0.028, 0.25], "steelSlate", [0.24, 0.195, -0.02]),
+    flatCell([0.09, 0.042, 0.014], "cyan", [0.24, 0.105, 0.104]),
+  );
+  // Upright pressurized O2/N2 calibration bottle tucked behind
+  const bottle = cyl(0.055, 0.34, "steelSlate", 8);
+  bottle.position.set(0.24, 0.17, 0.17);
+  const cap = cyl(0.028, 0.06, "warning", 6);
+  cap.position.set(0.24, 0.36, 0.17);
+  group.add(bottle, cap);
+  return alignBaseCenter(group);
+}
+
+function buildHerbPlanter(): Group {
+  const group = new Group();
+  // Sculpted hydroponic broad-leaf Mars cabin planter with subtle hydration LED collar (~236 tris)
+  const pot = cyl(0.15, 0.26, "white", 10);
+  pot.position.set(0, 0.13, 0);
+  const rim = cyl(0.156, 0.026, "cyan", 10);
+  rim.position.set(0, 0.23, 0);
+  const soil = cyl(0.132, 0.02, "regolithShade", 8);
+  soil.position.set(0, 0.255, 0);
+  group.add(pot, rim, soil);
+  // Layered broad-leaf green botanical crown
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const outer = i % 2 === 0;
+    const r = outer ? 0.095 : 0.052;
+    const h = outer ? 0.20 : 0.26;
+    const blade = flatCell([0.085, h, 0.016], outer ? "leaf" : "leafDark", [
+      Math.cos(a) * r,
+      0.26 + h * 0.44,
+      Math.sin(a) * r,
+    ]);
+    blade.rotation.y = -a + Math.PI / 2;
+    blade.rotation.x = outer ? 0.48 : 0.22;
+    group.add(blade);
+  }
+  return alignBaseCenter(group);
+}
+
+function buildDeskVignette(canColor: "warning" | "cyan", style: DeskPropStyle = "desk"): Group {
+  if (style === "specimenShelf") return buildSpecimenShelf();
+  if (style === "labKit") return buildLabKit();
+  if (style === "medKit") return buildMedKit();
+  if (style === "softStowage") return buildSoftStowage();
+  if (style === "crewBookshelf") return buildCrewBookshelf();
+  if (style === "workstationClutter") return buildWorkstationClutter();
+  if (style === "loungeGameKit") return buildLoungeGameKit();
+  if (style === "toolCrateKit") return buildToolCrateKit();
+  if (style === "herbPlanter") return buildHerbPlanter();
   const group = new Group();
   // Articulated desk lamp (`v1-t036.00.jpg`)
   group.add(boxAt([0.14, 0.035, 0.14], "white", [-0.22, 0, -0.04], 0.007, ["bottom"]));
@@ -719,10 +977,19 @@ export function registerPendingRoomPieces(registry: PieceRegistry): void {
   registry.register<DeskPropsParams>("AP-08", {
     parse: parseDeskProps,
     variants: {
-      warning: { canColor: "warning" },
-      cyan: { canColor: "cyan" },
+      warning: { canColor: "warning", style: "desk" },
+      cyan: { canColor: "cyan", style: "desk" },
+      specimenShelf: { canColor: "cyan", style: "specimenShelf" },
+      labKit: { canColor: "cyan", style: "labKit" },
+      medKit: { canColor: "cyan", style: "medKit" },
+      softStowage: { canColor: "cyan", style: "softStowage" },
+      crewBookshelf: { canColor: "cyan", style: "crewBookshelf" },
+      workstationClutter: { canColor: "cyan", style: "workstationClutter" },
+      loungeGameKit: { canColor: "cyan", style: "loungeGameKit" },
+      toolCrateKit: { canColor: "cyan", style: "toolCrateKit" },
+      herbPlanter: { canColor: "cyan", style: "herbPlanter" },
     },
     metadata: { category: "prop", pivot: "base-center" },
-    build: ({ canColor }) => buildDeskVignette(canColor),
+    build: ({ canColor, style }) => buildDeskVignette(canColor, style),
   });
 }

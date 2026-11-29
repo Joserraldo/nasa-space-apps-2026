@@ -80,6 +80,10 @@
     { "id": "CF-02", "position": [2.35, 0, 1.95], "rot": 180, "params": { "accent": "cyan" } },
 
     { "id": "CF-03", "position": [11.38, 0, 4.2], "rot": -90, "params": { "style": "standard" } },
+    { "id": "AP-08", "position": [11.38, 0.895, 4.05], "rot": -90, "params": { "style": "workstationClutter" } },
+    { "id": "AP-08", "position": [11.38, 0.895, 4.78], "rot": -90, "params": { "style": "herbPlanter" } },
+    { "id": "AP-08", "position": [10.95, 0, 0.26], "rot": 0, "params": { "style": "crewBookshelf" } },
+    { "id": "AP-08", "position": [11.80, 1.24, 5.65], "rot": -90, "params": { "style": "softStowage" } },
     { "id": "PR-05", "position": [11.82, 1.56, 4.2], "rot": -90, "params": { "screen": "communications", "mount": "wall" } },
     { "id": "PR-02", "position": [11.05, 0, 6.45], "rot": 0, "params": { "style": "compact" } },
     { "id": "PR-01", "position": [11.05, 0.42, 6.45], "rot": 35, "params": { "fullness": "standard", "seed": 2 } },
@@ -90,11 +94,12 @@
     { "id": "MT-T04", "position": [-5.65, -0.1, 1.25], "rot": 15, "params": { "biome": "jezero", "scale": "tall", "seed": 5 } }
   ],
   "lights": [
-    { "position": [6.0, 2.35, 4.0], "color": "#faf8ff", "intensity": 3.4, "distance": 11.5, "decay": 2 },
+    { "position": [6.0, 2.35, 4.0], "color": "#faf8ff", "intensity": 3.2, "distance": 11.5, "decay": 2 },
+    { "position": [0.85, 1.62, 3.95], "color": "#ffb270", "intensity": 1.60, "distance": 5.8, "decay": 1.6 },
     { "position": [5.25, 0.16, 4.35], "color": "#20e0ff", "intensity": 1.15, "distance": 1.75, "decay": 2 },
     { "position": [1.35, 0.16, 4.95], "color": "#20e0ff", "intensity": 1.05, "distance": 1.65, "decay": 2 },
     { "position": [9.8, 2.25, 4.2], "color": "#faf8ff", "intensity": 2.6, "distance": 9.0, "decay": 2 },
-    { "position": [-1.45, 2.55, 4.45], "color": "#f6f5ff", "intensity": 6.2, "distance": 8.5, "decay": 2 },
+    { "position": [-1.45, 2.55, 4.45], "color": "#ffdcba", "intensity": 6.2, "distance": 8.5, "decay": 2 },
     { "position": [-2.2, 1.15, 2.4], "color": "#28e4ff", "intensity": 2.6, "distance": 4.2, "decay": 2 }
   ],
   "views": [
