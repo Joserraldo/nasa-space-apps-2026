@@ -6,12 +6,13 @@
  * aquí sale como `propuesta` y el juego decide si la ofrece.
  */
 import {
-  dialogosDelPaso, compararOpciones, escenaTormenta, irisDanada, lineaDeRecuerdo, preguntaIris, responder,
+  avisoControlLuna, dialogosDelPaso, compararOpciones, escenaMicrometeorito, escenaTormenta, escenaTormentaLunaSur, irisDanada, lineaDeRecuerdo, preguntaIris, responder,
   responderPreguntaIris, verificarIris, vistaVisible,
   type Dialogo, type Falla, type Linea, type PreguntaIris, type TemaPregunta,
 } from "../../../agents/src/index";
-import { aplicarAccion, MISION_JEZERO, tormentaActiva, type Action, type BaseAiLevel, type Equipment, type Expert, type GameState, type Mision } from "./motor";
+import { aplicarAccion, MISION_JEZERO, MISION_LUNA_POLO_SUR, tormentaActiva, type Action, type BaseAiLevel, type Equipment, type Expert, type GameState, type Mision } from "./motor";
 import type { HablanteId } from "./hablantes";
+import { fuenteCrater, luna, medicionLuna } from "./puente-ciencia";
 
 export type { Dialogo, Falla, Linea, PreguntaIris, TemaPregunta };
 
@@ -219,4 +220,35 @@ export function preguntaDeIris(tema: TemaPregunta, nivel: BaseAiLevel, fuente?: 
 /** Respuesta de Iris a lo elegido (`null` = saltó la pregunta). Nunca regaña ni quita nada. */
 export function respuestaDeIris(p: PreguntaIris, elegida: 0 | 1 | 2 | null): Voz {
   return aVoz(responderPreguntaIris(p, elegida));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Misión extra «Polo sur de la Luna» (voces de agents/src/voces-luna-polo-sur.ts)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Opiniones de la tripulación en el dilema del hielo de la Luna: las voces de `escenaTormentaLunaSur`
+ * (Vera avisa de la nube y de lo medido en Marte, Nia cita lo medido por CRaTER EN ÓRBITA, Tess defiende el agua)
+ * más la comparación de Teo. El juego no cambia. Vacío si la tormenta aún no es visible.
+ */
+export function opinionesLunaSur(estado: GameState, dilema?: readonly OpcionDilemaVista[], mision: Mision = MISION_LUNA_POLO_SUR): Voz[] {
+  const v = vistaVisible(estado, tormentaActiva(estado, mision));
+  const medida = medicionLuna(mision.tormentaId);
+  const crater = medida ? { factor: medida.factor, lugar: "orbita_luna" as const, fuente: fuenteCrater(medida, luna.consultadoEl), fondoTranquilo: medida.fondoTranquilo } : undefined;
+  const escena = escenaTormentaLunaSur(v, dilema, crater);
+  if (!escena) return [];
+  const voces = escena.dialogos.filter((d) => d.experto !== "ia_base").map((d) => aVoz(d));
+  const comparacion = compararOpciones(estado, escena.opciones.map((accion) => ({ accion, despues: aplicarAccion(estado, accion, mision) })));
+  return [...voces, aVoz(comparacion)];
+}
+
+/** Micrometeorito de la Luna: Tess ofrece reparar el panel y Nia propone aguantar (sin aplicar nada). Vacío si el panel no está averiado. */
+export function vocesMicrometeorito(estado: GameState, mision: Mision = MISION_LUNA_POLO_SUR): Voz[] {
+  const escena = escenaMicrometeorito(vistaVisible(estado, tormentaActiva(estado, mision)));
+  return escena ? escena.dialogos.map((d) => aVoz(d)) : [];
+}
+
+/** Control de Misión en la Luna: contesta casi al instante, pero preguntar cuesta energía (fuente NSSDC dentro). */
+export function vozControlLuna(): Voz {
+  return aVoz(avisoControlLuna());
 }

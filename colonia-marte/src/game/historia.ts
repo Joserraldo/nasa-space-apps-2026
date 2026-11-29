@@ -5,14 +5,16 @@ import c3 from "../../data/story/c3.json";
 import c4 from "../../data/story/c4.json";
 import c5 from "../../data/story/c5.json";
 import final from "../../data/story/final.json";
+import extraLunaSur from "../../data/story/extra-luna-sur.json";
 import type { LineaGuion, RespuestaGuion } from "./adaptador";
 import { HABLANTES } from "./hablantes";
 import {
-  costoDe as costoDeAccion, esAccionCultivo, esMisionCultivo, modulosColocados, MISION_CULTIVO, MISION_JEZERO, MISION_VIAJE_MARTE,
+  costoDe as costoDeAccion, esAccionCultivo, esMisionCultivo, modulosColocados, MISION_CULTIVO, MISION_JEZERO, MISION_LUNA_POLO_SUR, MISION_VIAJE_MARTE,
   type AccionCultivo, type Equipment, type GameState, type Mision, type MisionCultivo, type Resource,
 } from "./motor";
 import { esAccionPolvo, esMisionPolvo, MISION_POLVO, type AccionPolvo } from "./polvo-c4";
 import { esAccionFinal, esMisionFinal, MISION_FINAL, type AccionFinal } from "./final-familias";
+import { costoDeExtra, esAccionExtra, type AccionExtra } from "./extras-reglas";
 import { esAccionSilencio, esMisionSilencio, MISION_SILENCIO, type AccionSilencio } from "./silencio-c5";
 import { SALAS, type SalaId } from "./salas";
 
@@ -35,7 +37,9 @@ export type Hecho =
   /** C5: una acción del silencio con la Tierra (silencio-c5.ts). */
   | { tipo: "silencio"; accion: AccionSilencio }
   /** Final: una acción de «Llegan las familias» (final-familias.ts). */
-  | { tipo: "final"; accion: AccionFinal };
+  | { tipo: "final"; accion: AccionFinal }
+  /** Misión extra: una acción propia del juego que el motor no modela (extras.ts). */
+  | { tipo: "extra"; accion: AccionExtra };
 
 export interface Respuesta extends RespuestaGuion { hace: Hecho; irA?: string }
 
@@ -46,7 +50,7 @@ export interface Escena extends LineaGuion {
   sala: SalaId;
   respuestas: Respuesta[];
   /** El tiempo avanza hasta la tormenta antes de mostrarla. */
-  antes?: "tormenta";
+  antes?: "tormenta" | "micrometeorito";
   /** «sin-corregir»: solo si aún no corrigió a Iris en C1; el resto lo explica el flujo. */
   si?: "sin-plan" | "sin-corregir" | "con-reciclador" | "sin-reciclador" | "sin-invernadero" | "reactivar-invernadero" | "iris-reparada" | "iris-estable"
     /** C4: qué decidió en el paso 2 (cuántos estantes de cultivo dejó encendidos). */
@@ -54,7 +58,9 @@ export interface Escena extends LineaGuion {
     /** C5: la antena de C2 (módulo instalado o no) y el destino polar que sale de la semilla. */
     | "con-antena" | "sin-antena" | "destino-louth" | "destino-escorial" | "destino-chasma"
     /** Final: la prueba de luces aplazada (por qué medidor) y la tarjeta de la Luna (solo si CRaTER tiene datos de la tormenta). */
-    | "aplazo-energia" | "aplazo-reservas" | "con-luna";
+    | "aplazo-energia" | "aplazo-reservas" | "con-luna"
+    /** Extra Luna: si el panel solar ya está colocado cuando cae el micrometeorito. */
+    | "con-panel" | "sin-panel";
   /** Fuente del dato real que menciona la línea; se muestra como «dato real, no en vivo». */
   fuente?: string;
   urlFuente?: string;
@@ -65,6 +71,7 @@ export interface Capitulo { capitulo: number; mision: MisionHistoria; escenas: E
 
 const MISIONES: Record<string, MisionHistoria> = {
   [MISION_VIAJE_MARTE.id]: MISION_VIAJE_MARTE, [MISION_JEZERO.id]: MISION_JEZERO, [MISION_CULTIVO.id]: MISION_CULTIVO, "jezero-polvo": MISION_POLVO, "jezero-silencio": MISION_SILENCIO, "jezero-final": MISION_FINAL,
+  [MISION_LUNA_POLO_SUR.id]: MISION_LUNA_POLO_SUR,
 };
 
 function falla(donde: string, motivo: string): never {
@@ -105,6 +112,9 @@ function comprobarHecho(hace: Hecho, mision: MisionHistoria, donde: string, idsD
       if (!hace.correcta && !hace.vuelve) falla(donde, "una corrección fallida necesita una escena a la que volver");
       if (hace.vuelve && !idsDelCapitulo.has(hace.vuelve)) falla(donde, `escena desconocida ${hace.vuelve}`);
       return;
+    case "extra":
+      if (!esAccionExtra(hace.accion)) falla(donde, `acción extra desconocida ${hace.accion}`);
+      return;
     case "reparar":
     case "seguir":
     case "aplicar-plan":
@@ -137,6 +147,21 @@ export function validarCapitulo(entrada: { capitulo: number; mision: string; esc
 }
 
 export const CAPITULOS: readonly Capitulo[] = [validarCapitulo(c1), validarCapitulo(c2), validarCapitulo(c3), validarCapitulo(c4), validarCapitulo(c5), validarCapitulo(final)];
+
+/**
+ * Misiones extra (se desbloquean al ganar el Final). NO son capítulos: no están en CAPITULOS, así que el flujo
+ * normal termina en el Final. Su índice en `Juego.capitulo` sigue al de los capítulos (CAPITULOS.length + posición)
+ * y su número es 7, 8, 9... para que los textos de la tarjeta (`juego.capitulo.cN`) no choquen con los de C1 a C6.
+ */
+export const CAPITULOS_EXTRA: readonly Capitulo[] = [validarCapitulo(extraLunaSur)];
+
+/** El capítulo o la misión extra que corresponde a un índice de `Juego.capitulo` (undefined si no existe). */
+export function capituloEn(indice: number): Capitulo | undefined {
+  return CAPITULOS[indice] ?? CAPITULOS_EXTRA[indice - CAPITULOS.length];
+}
+
+/** ¿Este índice es una misión extra? */
+export const esIndiceExtra = (indice: number): boolean => indice >= CAPITULOS.length;
 
 /** Los medidores, en el orden en que se nombran. */
 const RECURSOS: readonly Resource[] = ["energia", "soporte_vital", "blindaje"];
@@ -201,6 +226,7 @@ export function costoDe(hace: Hecho, mision: Mision, estado?: GameState, plan?: 
     case "silencio":
     case "final":
       return null;
+    case "extra": neto = costoDeExtra(hace.accion); break;
   }
   if (!neto) return null;
   const n = neto;

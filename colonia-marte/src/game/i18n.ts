@@ -16,17 +16,19 @@ import c5En from "../../data/story/i18n/c5-en.json";
 import finalEn from "../../data/story/i18n/final-en.json";
 import finalEs from "../../data/story/i18n/final-es.json";
 import c5Es from "../../data/story/i18n/c5-es.json";
+import extraLunaEn from "../../data/story/i18n/extra-luna-sur-en.json";
+import extraLunaEs from "../../data/story/i18n/extra-luna-sur-es.json";
 import variedadEn from "../../data/story/i18n/variedad-en.json";
 import variedadEs from "../../data/story/i18n/variedad-es.json";
-import { TEXTOS_JEZERO, TEXTOS_VIAJE_MARTE } from "../../../missions/src/textos";
+import { TEXTOS_JEZERO, TEXTOS_LUNA_POLO_SUR, TEXTOS_LUNA_VISIBLE, TEXTOS_OUTPOST_SORPRESA, TEXTOS_VIAJE_MARTE } from "../../../missions/src/textos";
 import { getUiStrings } from "../ui/i18n";
 
 export type Idioma = "en" | "es";
 export type Vars = Record<string, string | number>;
 
 const DICCIONARIOS: Record<Idioma, Record<string, string>> = {
-  en: { ...agentesEn, ...datosEn, ...disenoEn, ...TEXTOS_JEZERO.en, ...TEXTOS_VIAJE_MARTE.en, ...juegoEn, ...variedadEn, ...c4En, ...c5En, ...finalEn },
-  es: { ...agentesEs, ...datosEs, ...disenoEs, ...TEXTOS_JEZERO.es, ...TEXTOS_VIAJE_MARTE.es, ...juegoEs, ...variedadEs, ...c4Es, ...c5Es, ...finalEs },
+  en: { ...agentesEn, ...datosEn, ...disenoEn, ...TEXTOS_JEZERO.en, ...TEXTOS_VIAJE_MARTE.en, ...TEXTOS_LUNA_POLO_SUR.en, ...TEXTOS_LUNA_VISIBLE.en, ...TEXTOS_OUTPOST_SORPRESA.en, ...juegoEn, ...variedadEn, ...c4En, ...c5En, ...finalEn, ...extraLunaEn },
+  es: { ...agentesEs, ...datosEs, ...disenoEs, ...TEXTOS_JEZERO.es, ...TEXTOS_VIAJE_MARTE.es, ...TEXTOS_LUNA_POLO_SUR.es, ...TEXTOS_LUNA_VISIBLE.es, ...TEXTOS_OUTPOST_SORPRESA.es, ...juegoEs, ...variedadEs, ...c4Es, ...c5Es, ...finalEs, ...extraLunaEs },
 };
 
 export function existe(clave: string, idioma: Idioma = "en"): boolean {
