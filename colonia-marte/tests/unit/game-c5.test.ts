@@ -258,7 +258,8 @@ describe("C5 · Silencio con la Tierra", () => {
     expect(otra.colonia!.cultivo).toEqual(perdida.colonia!.cultivo);
     const ganada = jugar("cargar", "cerca");
     expect(estadoTarjeta(vistaDe(ganada), "es").texto).toBe("El tanque está listo. La Tierra e Iris volvieron.");
-    expect(continuar(ganada, DEFAULT_SETTINGS).fase).toBe("terminado");
+    // Tras C5 viene el Final (antes el juego terminaba aquí).
+    expect(continuar(ganada, DEFAULT_SETTINGS)).toMatchObject({ fase: "tarjeta", capitulo: 5 });
   });
 
   it("el guardado de C5 se carga igual, también con el aviso pendiente", () => {

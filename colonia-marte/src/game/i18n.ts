@@ -13,6 +13,8 @@ import juegoEs from "../../data/story/i18n/es.json";
 import c4En from "../../data/story/i18n/c4-en.json";
 import c4Es from "../../data/story/i18n/c4-es.json";
 import c5En from "../../data/story/i18n/c5-en.json";
+import finalEn from "../../data/story/i18n/final-en.json";
+import finalEs from "../../data/story/i18n/final-es.json";
 import c5Es from "../../data/story/i18n/c5-es.json";
 import variedadEn from "../../data/story/i18n/variedad-en.json";
 import variedadEs from "../../data/story/i18n/variedad-es.json";
@@ -23,8 +25,8 @@ export type Idioma = "en" | "es";
 export type Vars = Record<string, string | number>;
 
 const DICCIONARIOS: Record<Idioma, Record<string, string>> = {
-  en: { ...agentesEn, ...datosEn, ...disenoEn, ...TEXTOS_JEZERO.en, ...TEXTOS_VIAJE_MARTE.en, ...juegoEn, ...variedadEn, ...c4En, ...c5En },
-  es: { ...agentesEs, ...datosEs, ...disenoEs, ...TEXTOS_JEZERO.es, ...TEXTOS_VIAJE_MARTE.es, ...juegoEs, ...variedadEs, ...c4Es, ...c5Es },
+  en: { ...agentesEn, ...datosEn, ...disenoEn, ...TEXTOS_JEZERO.en, ...TEXTOS_VIAJE_MARTE.en, ...juegoEn, ...variedadEn, ...c4En, ...c5En, ...finalEn },
+  es: { ...agentesEs, ...datosEs, ...disenoEs, ...TEXTOS_JEZERO.es, ...TEXTOS_VIAJE_MARTE.es, ...juegoEs, ...variedadEs, ...c4Es, ...c5Es, ...finalEs },
 };
 
 export function existe(clave: string, idioma: Idioma = "en"): boolean {

@@ -205,6 +205,8 @@ export function momentoDeEscena(escenaId: string): MomentoTarjeta | null {
   if (escenaId === "c3-despensa") return "c3-despensa";
   if (escenaId.startsWith("c3-invernadero-")) return "c3-invernadero";
   if (escenaId === "c3-cosecha") return "c3-cultivo";
+  // Final: la escena solo existe si CRaTER tiene datos de la tormenta jugada (`si: "con-luna"`).
+  if (escenaId === "final-luna") return "final-luna";
   return null;
 }
 

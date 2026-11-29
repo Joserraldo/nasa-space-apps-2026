@@ -4,6 +4,7 @@ import c2 from "../../data/story/c2.json";
 import c3 from "../../data/story/c3.json";
 import c4 from "../../data/story/c4.json";
 import c5 from "../../data/story/c5.json";
+import final from "../../data/story/final.json";
 import type { LineaGuion, RespuestaGuion } from "./adaptador";
 import { HABLANTES } from "./hablantes";
 import {
@@ -11,6 +12,7 @@ import {
   type AccionCultivo, type Equipment, type GameState, type Mision, type MisionCultivo, type Resource,
 } from "./motor";
 import { esAccionPolvo, esMisionPolvo, MISION_POLVO, type AccionPolvo } from "./polvo-c4";
+import { esAccionFinal, esMisionFinal, MISION_FINAL, type AccionFinal } from "./final-familias";
 import { esAccionSilencio, esMisionSilencio, MISION_SILENCIO, type AccionSilencio } from "./silencio-c5";
 import { SALAS, type SalaId } from "./salas";
 
@@ -31,7 +33,9 @@ export type Hecho =
   /** C4: una acción de la tormenta de polvo (polvo-c4.ts). */
   | { tipo: "polvo"; accion: AccionPolvo }
   /** C5: una acción del silencio con la Tierra (silencio-c5.ts). */
-  | { tipo: "silencio"; accion: AccionSilencio };
+  | { tipo: "silencio"; accion: AccionSilencio }
+  /** Final: una acción de «Llegan las familias» (final-familias.ts). */
+  | { tipo: "final"; accion: AccionFinal };
 
 export interface Respuesta extends RespuestaGuion { hace: Hecho; irA?: string }
 
@@ -48,7 +52,9 @@ export interface Escena extends LineaGuion {
     /** C4: qué decidió en el paso 2 (cuántos estantes de cultivo dejó encendidos). */
     | "un-estante" | "ambos-estantes"
     /** C5: la antena de C2 (módulo instalado o no) y el destino polar que sale de la semilla. */
-    | "con-antena" | "sin-antena" | "destino-louth" | "destino-escorial" | "destino-chasma";
+    | "con-antena" | "sin-antena" | "destino-louth" | "destino-escorial" | "destino-chasma"
+    /** Final: la prueba de luces aplazada (por qué medidor) y la tarjeta de la Luna (solo si CRaTER tiene datos de la tormenta). */
+    | "aplazo-energia" | "aplazo-reservas" | "con-luna";
   /** Fuente del dato real que menciona la línea; se muestra como «dato real, no en vivo». */
   fuente?: string;
   urlFuente?: string;
@@ -58,7 +64,7 @@ export type MisionHistoria = Mision | MisionCultivo;
 export interface Capitulo { capitulo: number; mision: MisionHistoria; escenas: Escena[] }
 
 const MISIONES: Record<string, MisionHistoria> = {
-  [MISION_VIAJE_MARTE.id]: MISION_VIAJE_MARTE, [MISION_JEZERO.id]: MISION_JEZERO, [MISION_CULTIVO.id]: MISION_CULTIVO, "jezero-polvo": MISION_POLVO, "jezero-silencio": MISION_SILENCIO,
+  [MISION_VIAJE_MARTE.id]: MISION_VIAJE_MARTE, [MISION_JEZERO.id]: MISION_JEZERO, [MISION_CULTIVO.id]: MISION_CULTIVO, "jezero-polvo": MISION_POLVO, "jezero-silencio": MISION_SILENCIO, "jezero-final": MISION_FINAL,
 };
 
 function falla(donde: string, motivo: string): never {
@@ -67,6 +73,10 @@ function falla(donde: string, motivo: string): never {
 
 function comprobarHecho(hace: Hecho, mision: MisionHistoria, donde: string, idsDelCapitulo: ReadonlySet<string>): void {
   if (esMisionCultivo(mision)) {
+    if (esMisionFinal(mision)) {
+      if (hace.tipo !== "seguir" && !(hace.tipo === "final" && esAccionFinal(hace.accion))) falla(donde, "acción de final desconocida");
+      return;
+    }
     if (esMisionSilencio(mision)) {
       if (hace.tipo !== "seguir" && !(hace.tipo === "silencio" && esAccionSilencio(hace.accion))) falla(donde, "acción de silencio desconocida");
       return;
@@ -126,7 +136,7 @@ export function validarCapitulo(entrada: { capitulo: number; mision: string; esc
   return { capitulo: entrada.capitulo, mision, escenas };
 }
 
-export const CAPITULOS: readonly Capitulo[] = [validarCapitulo(c1), validarCapitulo(c2), validarCapitulo(c3), validarCapitulo(c4), validarCapitulo(c5)];
+export const CAPITULOS: readonly Capitulo[] = [validarCapitulo(c1), validarCapitulo(c2), validarCapitulo(c3), validarCapitulo(c4), validarCapitulo(c5), validarCapitulo(final)];
 
 /** Los medidores, en el orden en que se nombran. */
 const RECURSOS: readonly Resource[] = ["energia", "soporte_vital", "blindaje"];
@@ -189,6 +199,7 @@ export function costoDe(hace: Hecho, mision: Mision, estado?: GameState, plan?: 
     case "cultivo":
     case "polvo":
     case "silencio":
+    case "final":
       return null;
   }
   if (!neto) return null;

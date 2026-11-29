@@ -17,6 +17,8 @@ export const ColoniaSchema = z.object({
     siguiente: z.enum(["vacia", "brote"]),
     cosechas: z.number().int().nonnegative(),
   }).optional(),
+  /** C3: la luz que eligió para la lechuga (el motor de cultivo no la guarda). */
+  luz: z.enum(["intensa", "suave"]).optional(),
   /** C4: lo que decidió en la tormenta de polvo (polvo-c4.ts). */
   polvo: z.object({
     estantes: z.enum(["uno", "ambos"]).nullable(),
@@ -31,6 +33,14 @@ export const ColoniaSchema = z.object({
     equipo: z.enum(["cargar", "baterias"]).nullable(),
     ruta: z.enum(["cerca", "lejos"]).nullable(),
     hielo: z.boolean(), vuelta: z.boolean(), muestra: z.boolean(), tanque: z.boolean(), radio: z.boolean(), iris: z.boolean(),
+  }).optional(),
+  /** Final: lo que hizo en «Llegan las familias» (final-familias.ts). */
+  final: z.object({
+    recorrido: z.boolean(), cosecha: z.boolean(), mesa: z.boolean(),
+    luces: z.enum(["baterias", "lamparas"]).nullable(),
+    aplazo: z.enum(["energia", "soporte_vital"]).nullable(),
+    aplazos: z.number().int().nonnegative(),
+    autorizado: z.boolean(), puerta: z.boolean(), completo: z.boolean(),
   }).optional(),
 });
 
