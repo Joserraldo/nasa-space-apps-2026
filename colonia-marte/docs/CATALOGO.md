@@ -130,3 +130,7 @@ Textos traducibles: `data/story/i18n/es.json` y `en.json`. Diseño general:
 | Efectos | 16 | `public/audio/efectos/` |
 
 Guion: `docs/GUION-AUDIO.md`. Licencias: `CREDITS.md`.
+
+## 7. Datos reales y agentes
+
+El dataset normalizado (`data/`), el motor (`engine/`), las misiones (`missions/`) y los agentes de la tripulación (`agents/`) tienen mucho más de lo que el juego usa hoy. El inventario detallado y la misión para aprovecharlos están en `DATOS-Y-VARIEDAD.md`.

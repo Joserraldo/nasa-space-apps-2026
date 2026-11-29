@@ -2,6 +2,7 @@
 
 Actualizado: 2026-11-28. Canal de coordinación: issue #471.
 Qué existe para construir el juego: `CATALOGO.md`.
+Misión de diseño de Jose: `DATOS-Y-VARIEDAD.md`.
 
 ## 1. Las reglas
 
@@ -67,6 +68,8 @@ cómo se verifica: qué debe verse en /play para darla por integrada
 ## 5. Tareas actuales
 
 ### Jose
+
+**Misión principal: `DATOS-Y-VARIEDAD.md`.** El juego no debe sentirse repetitivo, cada agente debe tener sentido y todo se basa en el dataset real (`data/`), que hoy el juego casi no usa. Las tareas siguientes se hacen con ese objetivo.
 
 1. **Recorrer el catálogo** y proponer en #471 qué capítulo usa cada sala
    registrada sin capítulo (9 salas) y si alguna de las 4 sin registrar tiene
