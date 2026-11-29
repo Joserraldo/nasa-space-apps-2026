@@ -97,12 +97,11 @@ describe("Extra · Base lunar, la noche larga: puerta y registro", () => {
     const sinTerminar = { ...GUARDADO, colonia: { ...GUARDADO.colonia!, final: { ...GUARDADO.colonia!.final!, completo: false } } };
     expect(empezarExtra(sinTerminar, "luna-lado-visible", DEFAULT_SETTINGS)).toBeNull();
     expect(CAPITULOS.map((c) => c.capitulo)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(CAPITULOS_EXTRA.map((c) => c.capitulo)).toEqual([7, 8]);
+    expect(CAPITULOS_EXTRA.map((c) => c.capitulo)).toEqual([7, 8, 9]);
     const lista = listaDeExtras(GUARDADO);
     expect(lista.map((e) => e.id)).toEqual([...MISIONES_EXTRA]);
-    expect(lista.map((e) => e.jugable)).toEqual([true, true, false]);
+    expect(lista.map((e) => e.jugable)).toEqual([true, true, true]);
     expect(lista.map((e) => e.nombreKey)).toEqual([MISION_LUNA_POLO_SUR.nombreKey, MISION_LUNA_VISIBLE.nombreKey, MISION_OUTPOST_SORPRESA.nombreKey]);
-    expect(empezarExtra(GUARDADO, "outpost-sorpresa", DEFAULT_SETTINGS)).toBeNull();
     const inicio = empezarExtra(GUARDADO, "luna-lado-visible", DEFAULT_SETTINGS)!;
     expect(inicio).toMatchObject({ fase: "tarjeta", capitulo: CAPITULOS.length + 1, escena: 0, intento: 0, partida: { sitio: "luna_lado_visible", resultado: "en_curso" } });
     expect(indiceDeExtra("luna-lado-visible")).toBe(CAPITULOS.length + 1);

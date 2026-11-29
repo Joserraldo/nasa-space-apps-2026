@@ -1,13 +1,13 @@
 # Misiones extra (después del Final)
 
-Las tres misiones extra (`MISIONES_EXTRA` en `src/game/final-familias.ts`) se desbloquean al ganar el Final
+Las tres misiones extra (`MISIONES_EXTRA` en `src/game/final-familias.ts`) son jugables y se desbloquean al ganar el Final
 (Paula, #471, comentario 7251478947). **No son capítulos**: C1 a C6 y el guardado no cambian.
 
 | Extra | Estado | Misión del motor | Guion |
 | --- | --- | --- | --- |
 | `luna-polo-sur` | jugable | `MISION_LUNA_POLO_SUR` | `data/story/extra-luna-sur.json` |
 | `luna-lado-visible` | jugable | `MISION_LUNA_VISIBLE` | `data/story/extra-luna-visible.json` |
-| `outpost-sorpresa` | desbloqueada, sin historia | `MISION_OUTPOST_SORPRESA` | pendiente |
+| `outpost-sorpresa` | jugable | `MISION_OUTPOST_SORPRESA` | `data/story/extra-outpost.json` |
 
 ## Cómo está armado
 
@@ -95,11 +95,41 @@ Decisiones y límites:
   `data/curated/2024-05-10-gannon.json`. La tarjeta `tarjetaTresLugares` los junta (no entra en `MOMENTOS` ni en el catálogo); el Kp 9 se cita en `vis-vera` con su fuente DONKI.
 - **Variedad**: el sitio que resalta el satélite sale de la semilla (`sitioSugeridoVisible`; cada línea se comprueba con `cieloTapado` y `relieveM` del terreno); la tormenta es siempre Gannon.
 
+## Puesto sorpresa: la nave del espacio profundo
+
+Misión `MISION_OUTPOST_SORPRESA` (capítulo 9, índice `CAPITULOS.length + 2`). No hay suelo: el puesto es una nave camino a la Luna.
+Zonas de la nave (cabina, centro, fondo), micrometeorito, dilema del refugio con provisiones y retraso de 3 turnos con la Tierra
+(`RETRASO_COMUNICACIONES.outpost_sorpresa`). Salas de la nave existentes: `nave-puente`, `nave-comun`, `nave-refugio` (rótulo de área «Spaceship», `juego.area.nave`).
+
+| Paso | Escenas | Qué decide el niño |
+| --- | --- | --- |
+| 1 Sorpresa | `out-sorpresa` | enterarse de que es una nave; tarjeta de Artemis I (Orion midió la radiación camino a la Luna) |
+| 2 Rumbo | `out-rumbo` | fijar el rumbo |
+| 3 Zona | `out-zona` | cabina, centro o fondo |
+| 4 Módulos | `out-modulo1`, `out-modulo2`, `out-micro-panel` o `out-micro-lejos` | 2 módulos; con panel, el micrometeorito lo avería: reparar, salida al exterior o dejarlo a la mitad |
+| 5 Tormenta | `out-aviso` | aviso con fuente DONKI de la tormenta de la partida |
+| 6 Dilema | `out-vera`, `out-nia`, `out-iris`, `out-dilema` | refugio tras las provisiones, subir el escudo o aguantar; Iris falla y se revisa o repara |
+| 7 Tierra | `out-telemetria`, `out-respuesta` | enviar el informe (llega en 3 turnos) |
+| 8 Qué pasó | tarjeta de resultado | |
+
+Decisiones y límites:
+
+- **La tormenta no repite la de C1** (`tormentaDeOutpost` en `variedad.ts`, sin tocar `missions/`): sale del grupo SEP de C1 (el de las naves) excluyendo la que C1 contó
+  en esa semilla; `misionDeSemilla` la aplica al capítulo 9 con `misionConTormenta`. Con la semilla dorada C1 cuenta Gannon, así que el puesto cuenta otra
+  (2017-09-06-x93). La misión del motor no se muta (`tormentaId` sigue siendo Gannon); la tormenta real de la partida es `partida.tormenta.id`.
+- **Fuente por tormenta**: `fuenteDeEscenaOutpost` cambia la fuente y el enlace de `out-aviso` (llamarada y nube de ese evento, `extra.outpost.fuente.<id>`, las cinco del grupo SEP)
+  y de `out-vera` (la fase SEP: satélites cerca de la Tierra, `observadoEn: "Tierra"`). Las cifras salen de `data/curated` y un test las compara.
+- **Cifra de CRaTER solo si es honesta**: `opinionesOutpost` la pasa a la Doctora únicamente si la tormenta tiene medida con fondo tranquilo (solo Gannon, ×206) y la línea dice que se midió en órbita lunar, no en la nave.
+- **Tarjeta de Artemis I** (`tarjetaDeEscenaExtra("out-sorpresa", coleccion)`): usa la colección sin repetir de `tarjetas.ts`; si C1 ya la mostró (`artemis-i` en `vistas`), devuelve null. Hoy el juego no guarda la colección: Jaime pasa la que tenga.
+- **Salida al exterior para el panel** (`panel-salida`): la misión dice que el micrometeorito se limpia con una `salida_exterior` (🛡 −12, 🫁 −5, ⚡ +15 con retraso); el motor no pone el panel en «ok» con la salida, así que se hace en `extras-reglas.ts`. Reparar (⚡ −10, 🫁 −4, 🛡 +8) y dejarlo a la mitad (⚡ −7) siguen como en la Luna. Valores de juego.
+- **Economía justa**: de 218 combinaciones probadas (zona × módulos × arreglo del panel × Iris × dilema), 66 ganan; reparar a Iris o subir el escudo sin energía suelen perder. Son los costos de la misión, no se tocaron.
+- **Zonas sin cifras**: cabina, centro y fondo son valores de juego (la misión lo dice); la idea del refugio con provisiones se cita con la página de NASA sobre el plan de radiación de Orion (`fuente.nasa.orionRefugio`, en `data/`).
+
 ## Cómo probarlo
 
 ```bash
 cd colonia-marte
-npx vitest run tests/unit/game-extra-luna.test.ts tests/unit/game-extra-visible.test.ts
+npx vitest run tests/unit/game-extra-luna.test.ts tests/unit/game-extra-visible.test.ts tests/unit/game-extra-outpost.test.ts
 ```
 
 En `/play` (Jaime): ganar el Final, abrir la lista de extras (`listaDeExtras`) y llamar `empezarExtra` con el juego guardado.

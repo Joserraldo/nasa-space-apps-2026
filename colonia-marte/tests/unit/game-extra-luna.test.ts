@@ -93,17 +93,16 @@ describe("Extra · Polo sur de la Luna: puerta y registro", () => {
     expect(empezarExtra(sinTerminar, "luna-polo-sur", DEFAULT_SETTINGS)).toBeNull();
     expect(listaDeExtras(sinTerminar).every((e) => !e.desbloqueada)).toBe(true);
     expect(CAPITULOS.map((c) => c.capitulo)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(CAPITULOS_EXTRA.map((c) => c.capitulo)).toEqual([7, 8]);
+    expect(CAPITULOS_EXTRA.map((c) => c.capitulo)).toEqual([7, 8, 9]);
   });
 
-  it("con el Final completo se abren las tres; solo Polo sur y Lado visible tienen historia", () => {
+  it("con el Final completo se abren las tres y las tres tienen historia", () => {
     const lista = listaDeExtras(GUARDADO);
     expect(lista.map((e) => e.id)).toEqual([...MISIONES_EXTRA]);
     expect(lista.map((e) => e.desbloqueada)).toEqual([true, true, true]);
-    expect(lista.map((e) => e.jugable)).toEqual([true, true, false]);
+    expect(lista.map((e) => e.jugable)).toEqual([true, true, true]);
     expect(lista.map((e) => e.nombreKey)).toEqual([MISION_LUNA_POLO_SUR.nombreKey, MISION_LUNA_VISIBLE.nombreKey, MISION_OUTPOST_SORPRESA.nombreKey]);
     for (const { nombreKey } of lista) for (const idioma of IDIOMAS) expect(existe(nombreKey, idioma), `${idioma} ${nombreKey}`).toBe(true);
-    expect(empezarExtra(GUARDADO, "outpost-sorpresa", DEFAULT_SETTINGS)).toBeNull();
     expect(empezarExtra(GUARDADO, "no-existe", DEFAULT_SETTINGS)).toBeNull();
     const inicio = empezarExtra(GUARDADO, "luna-polo-sur", DEFAULT_SETTINGS)!;
     expect(inicio).toMatchObject({ fase: "tarjeta", capitulo: CAPITULOS.length, escena: 0, intento: 0, partida: { sitio: "luna_polo_sur", resultado: "en_curso" } });

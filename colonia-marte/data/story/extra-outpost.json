@@ -1,0 +1,359 @@
+{
+  "capitulo": 9,
+  "mision": "outpost-sorpresa",
+  "escenas": [
+    {
+      "id": "out-sorpresa",
+      "paso": 1,
+      "sala": "nave-puente",
+      "hablante": "iris",
+      "linea": "extra.outpost.sorpresa",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "out-rumbo",
+      "paso": 2,
+      "sala": "nave-puente",
+      "hablante": "control",
+      "linea": "extra.outpost.rumbo",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "extra.outpost.rumbo.fijar",
+          "icono": "map",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "out-zona",
+      "paso": 3,
+      "sala": "nave-comun",
+      "hablante": "tess",
+      "linea": "extra.outpost.zona",
+      "respuestas": [
+        {
+          "id": "cabina",
+          "texto": "extra.outpost.zona.cabina",
+          "icono": "map",
+          "hace": {
+            "tipo": "aterrizar",
+            "sitio": "cabina"
+          }
+        },
+        {
+          "id": "centro",
+          "texto": "extra.outpost.zona.centro",
+          "icono": "shield",
+          "hace": {
+            "tipo": "aterrizar",
+            "sitio": "centro"
+          }
+        },
+        {
+          "id": "fondo",
+          "texto": "extra.outpost.zona.fondo",
+          "icono": "map",
+          "hace": {
+            "tipo": "aterrizar",
+            "sitio": "fondo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "out-modulo1",
+      "paso": 4,
+      "sala": "nave-comun",
+      "hablante": "tess",
+      "linea": "extra.outpost.modulo1",
+      "respuestas": [
+        {
+          "id": "panel_solar",
+          "texto": "historia.modulo.panel_solar",
+          "icono": "battery",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "panel_solar"
+          }
+        },
+        {
+          "id": "bateria",
+          "texto": "historia.modulo.bateria",
+          "icono": "battery",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "bateria"
+          }
+        },
+        {
+          "id": "escudo",
+          "texto": "historia.modulo.escudo",
+          "icono": "shield",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "escudo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "out-modulo2",
+      "paso": 4,
+      "sala": "nave-comun",
+      "hablante": "nia",
+      "linea": "extra.outpost.modulo2",
+      "respuestas": [
+        {
+          "id": "reciclador_agua",
+          "texto": "historia.modulo.reciclador_agua",
+          "icono": "soup",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "reciclador_agua"
+          }
+        },
+        {
+          "id": "antena",
+          "texto": "historia.modulo.antena",
+          "icono": "iris",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "antena"
+          }
+        },
+        {
+          "id": "escudo",
+          "texto": "historia.modulo.escudo",
+          "icono": "shield",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "escudo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "out-micro-panel",
+      "paso": 4,
+      "sala": "nave-comun",
+      "hablante": "tess",
+      "linea": "extra.outpost.micro.panel",
+      "respuestas": [
+        {
+          "id": "reparar",
+          "texto": "extra.outpost.micro.reparar",
+          "icono": "wrench",
+          "hace": {
+            "tipo": "reparar",
+            "equipo": "panel_solar"
+          }
+        },
+        {
+          "id": "salida",
+          "texto": "extra.outpost.micro.salida",
+          "icono": "map",
+          "hace": {
+            "tipo": "extra",
+            "accion": "panel-salida"
+          }
+        },
+        {
+          "id": "medio",
+          "texto": "extra.outpost.micro.medio",
+          "icono": "next",
+          "hace": {
+            "tipo": "extra",
+            "accion": "panel-medio"
+          }
+        }
+      ],
+      "si": "con-panel",
+      "antes": "micrometeorito"
+    },
+    {
+      "id": "out-micro-lejos",
+      "paso": 4,
+      "sala": "nave-comun",
+      "hablante": "tess",
+      "linea": "extra.outpost.micro.lejos",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "si": "sin-panel",
+      "antes": "micrometeorito"
+    },
+    {
+      "id": "out-aviso",
+      "paso": 5,
+      "sala": "nave-puente",
+      "hablante": "vera",
+      "linea": "extra.outpost.aviso",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "antes": "tormenta",
+      "fuente": "extra.outpost.fuente.2024-05-10-gannon",
+      "urlFuente": "https://ccmc.gsfc.nasa.gov/DONKI/view/FLR/30605/-1"
+    },
+    {
+      "id": "out-vera",
+      "paso": 6,
+      "sala": "nave-refugio",
+      "hablante": "vera",
+      "linea": "extra.outpost.particulas",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "fuente.donki",
+      "urlFuente": "https://ccmc.gsfc.nasa.gov/DONKI/view/SEP/30677/-1"
+    },
+    {
+      "id": "out-nia",
+      "paso": 6,
+      "sala": "nave-refugio",
+      "hablante": "nia",
+      "linea": "extra.outpost.refugio",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "fuente.nasa.orionRefugio",
+      "urlFuente": "https://www.nasa.gov/missions/artemis/orion/scientists-and-engineers-evaluate-orion-radiation-protection-plan/"
+    },
+    {
+      "id": "out-iris",
+      "paso": 6,
+      "sala": "nave-refugio",
+      "hablante": "iris",
+      "linea": "extra.outpost.iris",
+      "respuestas": [
+        {
+          "id": "revisar",
+          "texto": "historia.revisar",
+          "icono": "objective",
+          "hace": {
+            "tipo": "seguir"
+          }
+        },
+        {
+          "id": "reparar",
+          "texto": "historia.reparar",
+          "icono": "wrench",
+          "hace": {
+            "tipo": "reparar",
+            "equipo": "ia_base"
+          }
+        }
+      ]
+    },
+    {
+      "id": "out-dilema",
+      "paso": 6,
+      "sala": "nave-refugio",
+      "hablante": "vera",
+      "linea": "extra.outpost.dilema",
+      "respuestas": [
+        {
+          "id": "refugio_con_provisiones",
+          "texto": "extra.outpost.dilema.refugio",
+          "icono": "home",
+          "hace": {
+            "tipo": "dilema",
+            "opcion": "refugio_con_provisiones"
+          }
+        },
+        {
+          "id": "subir_escudo",
+          "texto": "extra.outpost.dilema.escudo",
+          "icono": "shield",
+          "hace": {
+            "tipo": "dilema",
+            "opcion": "subir_escudo"
+          }
+        },
+        {
+          "id": "aguantar",
+          "texto": "extra.outpost.dilema.aguantar",
+          "icono": "next",
+          "hace": {
+            "tipo": "dilema",
+            "opcion": "aguantar"
+          }
+        }
+      ]
+    },
+    {
+      "id": "out-telemetria",
+      "paso": 7,
+      "sala": "nave-puente",
+      "hablante": "control",
+      "linea": "extra.outpost.telemetria",
+      "respuestas": [
+        {
+          "id": "enviar",
+          "texto": "historia.enviar",
+          "icono": "iris",
+          "hace": {
+            "tipo": "telemetria"
+          }
+        }
+      ]
+    },
+    {
+      "id": "out-respuesta",
+      "paso": 7,
+      "sala": "nave-puente",
+      "hablante": "control",
+      "linea": "extra.outpost.respuesta",
+      "respuestas": [
+        {
+          "id": "leer",
+          "texto": "historia.leer",
+          "icono": "next",
+          "hace": {
+            "tipo": "esperar-final"
+          }
+        }
+      ]
+    }
+  ]
+}

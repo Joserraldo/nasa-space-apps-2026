@@ -10,7 +10,7 @@ import type { SettingsState } from "../ui/state/settings";
 import { MISIONES_EXTRA, misionesExtraDesbloqueadas } from "./final-familias";
 import { partidaNueva, type Juego } from "./flujo";
 import { CAPITULOS, CAPITULOS_EXTRA } from "./historia";
-import { tarjetaLunaMarte, tarjetaTresLugares, type TarjetaDato } from "./tarjetas";
+import { tarjetaDelMomento, tarjetaLunaMarte, tarjetaTresLugares, type Coleccion, type TarjetaDato } from "./tarjetas";
 
 export interface ExtraDeLista {
   id: string;
@@ -29,7 +29,7 @@ const NOMBRES: Record<(typeof MISIONES_EXTRA)[number], string> = {
 };
 
 /** Id de la extra → misión completa del motor que cuenta su historia. Aquí se registra cada extra nueva. */
-const MISION_DE_EXTRA: Partial<Record<string, string>> = { "luna-polo-sur": MISION_LUNA_POLO_SUR.id, "luna-lado-visible": MISION_LUNA_VISIBLE.id };
+const MISION_DE_EXTRA: Partial<Record<string, string>> = { "luna-polo-sur": MISION_LUNA_POLO_SUR.id, "luna-lado-visible": MISION_LUNA_VISIBLE.id, "outpost-sorpresa": MISION_OUTPOST_SORPRESA.id };
 
 /** Índice de `Juego.capitulo` de una extra jugable, o -1 si el id no es una extra con historia. */
 export function indiceDeExtra(id: string): number {
@@ -63,8 +63,12 @@ export function empezarExtra(guardado: Pick<Juego, "colonia" | "viaje" | "semill
   };
 }
 
-/** Tarjeta de ciencia (pieza 11) que dispara una escena de una misión extra, o null. Jaime decide dónde la muestra. */
-export function tarjetaDeEscenaExtra(escenaId: string): TarjetaDato | null {
+/**
+ * Tarjeta de ciencia (pieza 11) que dispara una escena de una misión extra, o null. Jaime decide dónde la muestra.
+ * `out-sorpresa` da la de Artemis I (Orion midió la radiación camino a la Luna) salvo que `coleccion` ya la tenga: si C1 la mostró, no se repite.
+ */
+export function tarjetaDeEscenaExtra(escenaId: string, coleccion?: Coleccion): TarjetaDato | null {
+  if (escenaId === "out-sorpresa") return tarjetaDelMomento("c1-refugio", { coleccion });
   if (escenaId === "luna-nia") return tarjetaLunaMarte();
   if (escenaId === "vis-respuesta") return tarjetaTresLugares();
   return null;

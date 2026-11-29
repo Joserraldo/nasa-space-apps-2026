@@ -42,13 +42,23 @@ export function tormentaDeCapitulo(capitulo: CapituloVariable, semilla: string):
   return elegir(hashSeed(`${semilla}#${capitulo}`), grupo).elegido;
 }
 
+/**
+ * Tormenta de la misión extra «Puesto sorpresa» (capítulo 9, una nave en el espacio profundo): del grupo SEP de C1, porque
+ * en una nave importan las partículas, y nunca la que C1 contó en esta semilla (las dos son naves). Misma semilla, misma tormenta.
+ */
+export function tormentaDeOutpost(semilla: string): string {
+  const deC1 = tormentaDeCapitulo("c1", semilla);
+  return elegir(hashSeed(`${semilla}#outpost`), gruposDeTormenta().c1.filter((id) => id !== deC1)).elegido;
+}
+
 /** Copia de la misión con otra tormenta. No muta la original. */
 export function misionConTormenta<M extends Mision>(mision: M, tormentaId: string): M {
   return mision.tormentaId === tormentaId ? mision : { ...mision, tormentaId };
 }
 
-/** La misión de un capítulo variable con la tormenta de su semilla (otros capítulos: sin cambios). */
+/** La misión de un capítulo variable con la tormenta de su semilla (otros capítulos: sin cambios; el 9 es la extra «Puesto sorpresa»). */
 export function misionDeSemilla<M extends Mision>(mision: M, capitulo: number, semilla: string): M {
+  if (capitulo === 9) return misionConTormenta(mision, tormentaDeOutpost(semilla));
   return capitulo === 1 || capitulo === 2
     ? misionConTormenta(mision, tormentaDeCapitulo(capitulo === 1 ? "c1" : "c2", semilla))
     : mision;

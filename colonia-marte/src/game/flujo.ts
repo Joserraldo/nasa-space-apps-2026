@@ -20,7 +20,7 @@ import {
 import { actuarFinal, costoRelativoFinal, esMisionFinal, finalVacio, partidaDeFinal, recuerdosDelFinal, tarjetaLunaDelFinal, type Viaje } from "./final-familias";
 import { actuarPolvo, avisoPolvo, costoRelativoPolvo, esMisionPolvo, partidaDePolvo, polvoVacio } from "./polvo-c4";
 import { actuarSilencio, avisoSilencio, costoRelativoSilencio, esMisionSilencio, partidaDeSilencio, silencioVacio } from "./silencio-c5";
-import { antenaBloquea, aplicarExtra, lineaPorSemilla } from "./extras-reglas";
+import { antenaBloquea, aplicarExtra, fuenteDeEscenaOutpost, lineaPorSemilla } from "./extras-reglas";
 import type { SalaId } from "./salas";
 
 export type Fase = "intro" | "tarjeta" | "escena" | "resultado" | "terminado";
@@ -268,7 +268,9 @@ export function escenaActual(juego: Juego): Escena {
   const recuerdo = esMisionFinal(mision) ? /^final-recuerdo-(\d)$/.exec(base.id)?.[1] : undefined;
   // Extras: el satélite resalta un sitio distinto según la semilla (extras-reglas.ts, lineaPorSemilla).
   const lineaSemilla = esIndiceExtra(juego.capitulo) ? lineaPorSemilla(base.id, juego.semilla ?? SEMILLA_DORADA) : undefined;
-  const escena = { ...base, sala, ...(recuerdo && { linea: recuerdosDelFinal(juego)[Number(recuerdo) - 1]!.lineaKey }), ...(lineaSemilla && { linea: lineaSemilla }) };
+  // «Puesto sorpresa»: la fuente de las escenas de la tormenta es la de la tormenta de esta partida (extras-reglas.ts).
+  const fuenteTormenta = esIndiceExtra(juego.capitulo) ? fuenteDeEscenaOutpost(base.id, juego.partida.tormenta?.id) : undefined;
+  const escena = { ...base, sala, ...(recuerdo && { linea: recuerdosDelFinal(juego)[Number(recuerdo) - 1]!.lineaKey }), ...(lineaSemilla && { linea: lineaSemilla }), ...fuenteTormenta };
   // La espera de la Tierra de C2 (c2-viaje, c2-tarea, c2-respuesta) es historia propia: solo el envío y su espera final se recalculan.
   if (!esMisionCultivo(mision) && escena.paso === 7 && /-(telemetria|espera)$/.test(escena.id)) return escenaEnvio(juego, escena, mision);
   const pendiente = escena.respuestas.find(r => r.id === juego.confirmacion)?.hace;

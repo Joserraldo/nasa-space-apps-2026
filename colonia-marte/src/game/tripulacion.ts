@@ -6,13 +6,13 @@
  * aquí sale como `propuesta` y el juego decide si la ofrece.
  */
 import {
-  avisoControlLuna, dialogosDelPaso, compararOpciones, escenaAntena, escenaMicrometeorito, escenaTormenta, escenaTormentaLunaSur, escenaTormentaLunaVisible, tresLugares, irisDanada, lineaDeRecuerdo, preguntaIris, responder,
+  avisoControlLuna, dialogosDelPaso, compararOpciones, escenaAntena, escenaMicrometeorito, escenaTormenta, escenaTormentaLunaSur, escenaTormentaLunaVisible, tresLugares, consejosZonasNave, escenaTormentaOutpost, sorpresaOutpost, irisDanada, lineaDeRecuerdo, preguntaIris, responder,
   responderPreguntaIris, verificarIris, vistaVisible,
   type Dialogo, type Falla, type Linea, type PreguntaIris, type TemaPregunta,
 } from "../../../agents/src/index";
-import { aplicarAccion, MISION_JEZERO, MISION_LUNA_POLO_SUR, MISION_LUNA_VISIBLE, tormentaActiva, type Action, type BaseAiLevel, type Equipment, type Expert, type GameState, type Mision } from "./motor";
+import { aplicarAccion, MISION_JEZERO, MISION_LUNA_POLO_SUR, MISION_LUNA_VISIBLE, MISION_OUTPOST_SORPRESA, tormentaActiva, type Action, type BaseAiLevel, type Equipment, type Expert, type GameState, type Mision } from "./motor";
 import type { HablanteId } from "./hablantes";
-import { fuenteCrater, luna, medicionLuna } from "./puente-ciencia";
+import { artemis, fuenteCrater, luna, medicionLuna } from "./puente-ciencia";
 
 export type { Dialogo, Falla, Linea, PreguntaIris, TemaPregunta };
 
@@ -285,4 +285,32 @@ export function vocesAntena(estado: GameState, mision: Mision = MISION_LUNA_VISI
 /** «Una tormenta, tres lugares»: Vera cita la Tierra (Kp) y Marte (RAD), Nia la órbita lunar (CRaTER). Lo que no tenga dato, no se dice. */
 export function vocesTresLugares(estado: GameState, mision: Mision = MISION_LUNA_VISIBLE): Voz[] {
   return tresLugares(vistaVisible(estado, tormentaActiva(estado, mision)), craterDe(estado, mision)).map((d) => aVoz(d));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Misión extra «Puesto sorpresa» (voces de agents/src/voces-outpost.ts)
+// ---------------------------------------------------------------------------------------------
+
+/** Paso 1: Iris cuenta la sorpresa (no hay suelo, es una nave) y que Orion llevó un medidor en 2022 (HERA, Artemis I, con su fuente). */
+export function vocesSorpresaOutpost(): Voz[] {
+  return sorpresaOutpost({ ...artemis.fuente, idFuente: artemis.instrumento }).map((d) => aVoz(d));
+}
+
+/** Paso 3: cada experto defiende una zona de la nave; ninguna gana en todo (valores de juego, sin cifras). */
+export function consejosDeZonasNave(): Voz[] {
+  return consejosZonasNave().map((d) => aVoz(d));
+}
+
+/**
+ * Opiniones del dilema del refugio en la nave: las voces de `escenaTormentaOutpost` (Nia propone armar el refugio con las provisiones,
+ * Tess pide vigilar los paneles; la cifra de CRaTER solo sale si la tormenta de la partida la tiene con fondo tranquilo y siempre
+ * dice que se midió en órbita lunar, no en la nave) más la comparación de Teo. El juego no cambia. Vacío si la tormenta aún no es visible.
+ */
+export function opinionesOutpost(estado: GameState, dilema?: readonly OpcionDilemaVista[], mision: Mision = MISION_OUTPOST_SORPRESA): Voz[] {
+  const v = vistaVisible(estado, tormentaActiva(estado, mision));
+  const escena = escenaTormentaOutpost(v, dilema, craterDe(estado, mision));
+  if (!escena) return [];
+  const voces = escena.dialogos.filter((d) => d.experto !== "ia_base").map((d) => aVoz(d));
+  const comparacion = compararOpciones(estado, escena.opciones.map((accion) => ({ accion, despues: aplicarAccion(estado, accion, mision) })));
+  return [...voces, aVoz(comparacion)];
 }

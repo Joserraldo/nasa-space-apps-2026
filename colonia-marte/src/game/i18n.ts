@@ -20,6 +20,8 @@ import extraLunaEn from "../../data/story/i18n/extra-luna-sur-en.json";
 import extraLunaEs from "../../data/story/i18n/extra-luna-sur-es.json";
 import extraVisibleEn from "../../data/story/i18n/extra-luna-visible-en.json";
 import extraVisibleEs from "../../data/story/i18n/extra-luna-visible-es.json";
+import extraOutpostEn from "../../data/story/i18n/extra-outpost-en.json";
+import extraOutpostEs from "../../data/story/i18n/extra-outpost-es.json";
 import variedadEn from "../../data/story/i18n/variedad-en.json";
 import variedadEs from "../../data/story/i18n/variedad-es.json";
 import { TEXTOS_JEZERO, TEXTOS_LUNA_POLO_SUR, TEXTOS_LUNA_VISIBLE, TEXTOS_OUTPOST_SORPRESA, TEXTOS_VIAJE_MARTE } from "../../../missions/src/textos";
@@ -29,8 +31,8 @@ export type Idioma = "en" | "es";
 export type Vars = Record<string, string | number>;
 
 const DICCIONARIOS: Record<Idioma, Record<string, string>> = {
-  en: { ...agentesEn, ...datosEn, ...disenoEn, ...TEXTOS_JEZERO.en, ...TEXTOS_VIAJE_MARTE.en, ...TEXTOS_LUNA_POLO_SUR.en, ...TEXTOS_LUNA_VISIBLE.en, ...TEXTOS_OUTPOST_SORPRESA.en, ...juegoEn, ...variedadEn, ...c4En, ...c5En, ...finalEn, ...extraLunaEn, ...extraVisibleEn },
-  es: { ...agentesEs, ...datosEs, ...disenoEs, ...TEXTOS_JEZERO.es, ...TEXTOS_VIAJE_MARTE.es, ...TEXTOS_LUNA_POLO_SUR.es, ...TEXTOS_LUNA_VISIBLE.es, ...TEXTOS_OUTPOST_SORPRESA.es, ...juegoEs, ...variedadEs, ...c4Es, ...c5Es, ...finalEs, ...extraLunaEs, ...extraVisibleEs },
+  en: { ...agentesEn, ...datosEn, ...disenoEn, ...TEXTOS_JEZERO.en, ...TEXTOS_VIAJE_MARTE.en, ...TEXTOS_LUNA_POLO_SUR.en, ...TEXTOS_LUNA_VISIBLE.en, ...TEXTOS_OUTPOST_SORPRESA.en, ...juegoEn, ...variedadEn, ...c4En, ...c5En, ...finalEn, ...extraLunaEn, ...extraVisibleEn, ...extraOutpostEn },
+  es: { ...agentesEs, ...datosEs, ...disenoEs, ...TEXTOS_JEZERO.es, ...TEXTOS_VIAJE_MARTE.es, ...TEXTOS_LUNA_POLO_SUR.es, ...TEXTOS_LUNA_VISIBLE.es, ...TEXTOS_OUTPOST_SORPRESA.es, ...juegoEs, ...variedadEs, ...c4Es, ...c5Es, ...finalEs, ...extraLunaEs, ...extraVisibleEs, ...extraOutpostEs },
 };
 
 export function existe(clave: string, idioma: Idioma = "en"): boolean {
