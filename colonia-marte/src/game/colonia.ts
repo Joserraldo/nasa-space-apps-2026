@@ -25,6 +25,13 @@ export const ColoniaSchema = z.object({
     garaje: z.boolean(),
     refugio: z.boolean(),
   }).optional(),
+  /** C5: lo que hizo en el silencio con la Tierra (silencio-c5.ts). */
+  silencio: z.object({
+    enviado: z.boolean(), plan: z.boolean(), traje: z.boolean(), volo: z.boolean(),
+    equipo: z.enum(["cargar", "baterias"]).nullable(),
+    ruta: z.enum(["cerca", "lejos"]).nullable(),
+    hielo: z.boolean(), vuelta: z.boolean(), muestra: z.boolean(), tanque: z.boolean(), radio: z.boolean(), iris: z.boolean(),
+  }).optional(),
 });
 
 export type Colonia = z.infer<typeof ColoniaSchema>;
