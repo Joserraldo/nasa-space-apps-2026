@@ -1,0 +1,117 @@
+/* Keep the pause modal mounted so its Settings button remains the native focus return target. */
+.ui-pause:has(+ .ui-settings[open]),
+.ui-pause:has(+ .ui-settings[open])::backdrop { opacity: 0; }
+
+.ui-settings__slab {
+  gap: 14px;
+  padding-inline: clamp(22px, 5vw, 80px) 19%;
+}
+.ui-settings__tabs, .ui-settings__options, .ui-settings__detail, .ui-settings__panel { display: grid; gap: 8px; }
+.ui-settings__tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ui-settings .ui-hud-reply {
+  min-inline-size: var(--ui-hud-target);
+  min-block-size: var(--ui-hud-target);
+  line-height: 1.4;
+  padding-inline: 10px;
+}
+.ui-settings__tabs .ui-hud-reply {
+  justify-content: center;
+  gap: 6px;
+}
+.ui-settings__tabs .ui-hud-reply .ui-hud-reply__glyph { width: 22px; height: 22px; }
+.ui-settings__tabs .ui-hud-reply__label { text-align: center; white-space: nowrap; }
+.ui-settings .ui-hud-reply,
+.ui-hud-choice .ui-hud-reply {
+  --settings-edge: var(--ui-hud-panel-solid);
+  --settings-fill: var(--ui-hud-ink);
+  --settings-stroke: 1.5px;
+  color: var(--ui-hud-panel-solid);
+  background: transparent;
+  clip-path: none;
+}
+:is(.ui-settings, .ui-hud-choice) .ui-hud-reply:is([aria-selected="true"], [aria-pressed="true"]) {
+  --settings-edge: var(--ui-hud-accent);
+  --settings-fill: var(--ui-hud-panel-solid);
+  --settings-stroke: 2.5px;
+  color: var(--ui-hud-ink);
+}
+:is(.ui-settings, .ui-hud-choice) .ui-hud-reply::before {
+  inset: 0;
+  background: var(--settings-edge);
+}
+:is(.ui-settings, .ui-hud-choice) .ui-hud-reply::after {
+  content: "";
+  position: absolute;
+  inset: var(--settings-stroke);
+  z-index: -1;
+  clip-path: var(--rshape);
+  background: var(--settings-fill);
+}
+:is(.ui-settings, .ui-hud-choice) .ui-hud-reply:enabled:hover { --settings-edge: var(--ui-hud-accent); }
+:is(.ui-settings, .ui-hud-choice) .ui-hud-reply:focus-visible {
+  outline: 2px solid var(--ui-hud-accent);
+  outline-offset: 2px;
+}
+:is(.ui-settings, .ui-hud-choice) .ui-hud-reply:disabled { opacity: 0.45; cursor: default; }
+.ui-settings__check { color: var(--ui-hud-accent); }
+.ui-settings__row:not(button) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 58%);
+  align-items: center;
+  gap: 6px;
+}
+.ui-settings__row > .ui-hud-tab {
+  padding: 0;
+  height: auto;
+  white-space: nowrap;
+  line-height: 1.4;
+  color: var(--ui-hud-panel-solid);
+}
+.ui-settings__row .ui-hud-tab__glyph { color: var(--ui-hud-panel-solid); }
+.ui-settings__row .ui-hud-tab__rule { display: none; }
+.ui-settings__read-aloud > .ui-hud-tab { white-space: normal; }
+.ui-settings__panel { min-block-size: calc(3 * var(--ui-hud-target) + 16px); align-content: center; }
+.ui-settings__back { align-self: flex-start; }
+.ui-settings .ui-pause__status-word { margin: 0; font-size: var(--ui-hud-text-pause-title); line-height: 1.4; }
+.ui-settings .ui-pause__side { min-width: 0; }
+.ui-settings .ui-pause__mission { padding-block: 4px; }
+.ui-settings .ui-pause__mission .ui-hud-tab { height: auto; min-block-size: 42px; white-space: normal; line-height: 1.4; }
+.ui-settings__detail { justify-items: start; }
+.ui-settings__detail-title {
+  margin: 0;
+  color: var(--ui-hud-panel-solid);
+  font: 700 var(--ui-hud-text-title)/1.4 var(--ui-hud-font-display);
+}
+.ui-settings__credits {
+  box-sizing: border-box;
+  max-block-size: min(40vh, 320px);
+  overflow: auto;
+  padding: 10px 14px;
+  background: var(--ui-hud-panel-solid);
+  color: var(--ui-hud-ink);
+  font: 500 var(--ui-hud-text-label)/1.3 var(--ui-hud-font-body);
+}
+.ui-settings__credit + .ui-settings__credit { margin-block-start: 12px; }
+.ui-settings__credit p { margin: 4px 0; }
+.ui-settings__credit-source { display: grid; align-items: center; min-block-size: var(--ui-hud-target); padding-inline: 10px; color: var(--ui-hud-accent); }
+.ui-settings__credit-source:focus-visible { outline: 2px solid var(--ui-hud-accent); outline-offset: -2px; }
+.ui-settings__license { font-weight: 700; }
+@media (height > 460px) {
+  .ui-big-text .ui-settings__tabs { display: flex; flex-wrap: wrap; }
+  .ui-big-text .ui-settings__tabs .ui-hud-reply { flex: 1 0 max-content; }
+  /* Big text: the row label sits above its control so long labels never clip. */
+  .ui-big-text .ui-settings__row:not(button) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+@media (max-height: 460px) {
+  .ui-settings { --ui-hud-target: var(--ui-hud-target-compact); }
+  .ui-settings__slab { gap: 8px; padding-inline: 22px 19%; }
+  .ui-settings__tabs { grid-template-columns: 1fr 1fr 1.32fr; }
+  .ui-settings__row:has(.ui-hud-choice__options > :nth-child(3)) { grid-template-columns: minmax(0, 1fr); }
+  .ui-settings__row.ui-hud-choice:not(.ui-settings__read-aloud, :has(.ui-hud-choice__options > :nth-child(3))) {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .ui-settings__row > .ui-hud-tab { gap: 6px; font-size: var(--ui-hud-text-label); letter-spacing: 0.06em; }
+  .ui-settings__row .ui-hud-tab__glyph { width: 18px; height: 18px; }
+  .ui-settings__tabs .ui-hud-reply .ui-hud-reply__glyph { width: 18px; height: 18px; }
+  .ui-settings .ui-pause__status-word { font-size: var(--ui-hud-text-pause-title-compact); }
+}

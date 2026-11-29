@@ -43,6 +43,11 @@ Una sección por persona, máximo 5 líneas, y nadie edita la de otro (FLUJO §8
 - Sigue: revisión visual de María Paula y CI/e2e del PR; se autorizó usar la familia existente sin lámina propia de login.
 - Bloqueo: navegador local denegado por permiso guardado; sin capturas ni prueba del proveedor D1 desplegado en esta sesión.
 
+## Pulido infantil de Colonia Marte (sesión de UI)
+**Rama:** `feat/integracion-ninos` · **PR:** ninguno · **Tokens:** 🟡
+- Pulido anterior: María Paula aprobó la ronda 1 en PC e iPad y devolvió la ronda 2 del HUD vertical.
+- Rediseño actual: [ronda 1, segunda pasada](../colonia-marte/docs/capturas/ui-rediseno/informe.md), pendiente de revisión de María Paula y validación en un iPad y un teléfono físicos.
+
 ## Fidelidad
 Una línea por pieza (FLUJO §4 y §8). Estados: `sin empezar`, `en PR #n`, `aprobada`. Solo María Paula marca `aprobada`, después de comparar la captura con la lámina.
 

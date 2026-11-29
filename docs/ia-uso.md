@@ -15,6 +15,8 @@ Cada persona añade una fila cuando empieza a usar una herramienta o un modelo p
 | Santiago (`kcitas`) | Claude Code | Fable 5.2 | Prototipo 3D de Jezero fuera del repo (Blender, a partir del DEM de Mars Trek); no integrado | 13 nov |
 | María Paula (`Paulasaah`) | Claude Code | Opus 5.5 | Reorganización de la dirección visual en `docs/referenciapau/`, D6 y D7, prompts por rol, verificación del enunciado del reto | 14 nov |
 | María Paula (`Paulasaah`) | Codex | Modelo seleccionado en su sesión | Integración de modelos existentes de develop, pruebas y plan de trabajo para Santiago y María Paula. El plan asigna Haiku a lectura, Opus a implementación y Fable a auditoría futura; no afirma que hayan ejecutado este PR. | 15 nov |
+| UI de Colonia Marte | OpenCode | GPT-6.2 Sol | Integración de ilustraciones de Codex ya entregadas en la intro y portada de `/play`; pruebas y capturas EN/ES. | 27 nov |
+| UI de Colonia Marte | OpenCode | GPT-6.2 Sol | Restauración de la composición aprobada del menú y adaptación a la selección de idioma; ajuste de movimiento y verificación visual EN/ES. | 27 nov |
 | _(por confirmar con su autor)_ | por confirmar | por confirmar | Investigación del 2 nov en `docs/reglas.md` y `docs/science/fuentes.md` | 2 nov |
 
 ## Dentro del juego

@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Colonia Marte · Lenguaje visual v2 · Holograma de misión</title>
+<style>
+@font-face { font-family: "Chakra Petch"; font-weight: 600; src: url(assets/fonts/chakra-petch-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; src: url(assets/fonts/chakra-petch-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; font-style: italic; src: url(assets/fonts/chakra-petch-latin-700-italic.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 500; src: url(assets/fonts/exo-2-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 700; src: url(assets/fonts/exo-2-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 800; src: url(assets/fonts/exo-2-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 900; font-style: italic; src: url(assets/fonts/exo-2-latin-900-italic.woff2) format("woff2"); }
+
+:root {
+  --c1: #141c33; --c2: #2f456f; --c3: #5474ac; --c4: #8db0d0; --c5: #eef4fa;
+  --holo: #7fe3ff; --holo2: #4cc4ff; --amber: #f2b544;
+  --glass: linear-gradient(180deg, rgba(31,45,78,.86), rgba(15,22,42,.9));
+  --line: rgba(127,227,255,.6);
+  --glow: 0 0 14px rgba(127,227,255,.45), 0 0 2px rgba(127,227,255,.9);
+  --glow-amber: 0 0 14px rgba(242,181,68,.5), 0 0 2px rgba(242,181,68,.95);
+  --ease: cubic-bezier(.23,1,.32,1);
+  --display: "Chakra Petch", system-ui, sans-serif;
+  --ui: "Exo 2", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b1022; color: var(--c5); font-family: var(--ui); }
+.page { width: 1360px; margin: 0 auto; padding: 40px 40px 80px; }
+h1 { font: italic 900 46px/1 var(--ui); letter-spacing: .01em; margin: 0; text-transform: uppercase; }
+h1 span { color: var(--holo); text-shadow: var(--glow); }
+.lead { color: var(--c4); font: 500 18px/1.5 var(--ui); max-width: 980px; margin: 14px 0 34px; }
+.sec { display: flex; align-items: baseline; gap: 14px; margin: 46px 0 14px; }
+.sec b { font: 700 14px/1 var(--display); color: var(--holo); letter-spacing: .2em; }
+.sec h2 { font: italic 700 26px/1 var(--display); margin: 0; text-transform: uppercase; }
+.sec p { margin: 0; color: var(--c4); font-size: 15px; }
+
+/* ---------- pantalla de juego ---------- */
+.screen { position: relative; width: 1280px; height: 720px; overflow: hidden; border-radius: 6px; background: #000 center/cover no-repeat; }
+.screen.c1 { background-image: url(assets/img/escena-c1.webp); }
+.screen.c2 { background-image: url(assets/img/escena-c2.webp); }
+.screen::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(5,9,20,.55) 100%); }
+
+/* forma con chaflán y doble trazo */
+.frame { position: absolute; --cut: 14px; filter: drop-shadow(0 10px 22px rgba(0,0,0,.45)); }
+.frame > .skin { position: absolute; inset: 0; background: var(--line);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.frame > .skin::before { content: ""; position: absolute; inset: 1.5px; background: var(--glass);
+  clip-path: inherit; }
+.frame > .skin::after { content: ""; position: absolute; inset: 1.5px; clip-path: inherit; opacity: .35;
+  background: repeating-linear-gradient(0deg, rgba(127,227,255,.06) 0 1px, transparent 1px 4px); }
+.frame > .body { position: relative; z-index: 1; }
+
+/* misión */
+.mission { top: 26px; left: 28px; width: 430px; height: 92px; }
+.mission .body { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; padding: 14px 22px 14px 16px; height: 100%; }
+.ring { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--holo); box-shadow: var(--glow), inset 0 0 12px rgba(127,227,255,.25);
+  display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, rgba(127,227,255,.22), rgba(20,28,51,.9) 65%); }
+.ring svg { width: 26px; height: 26px; stroke: var(--holo); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.eyebrow { font: 700 13px/1 var(--display); letter-spacing: .22em; color: var(--holo); text-transform: uppercase; }
+.title { font: 800 25px/1.1 var(--ui); margin: 5px 0 9px; }
+.steps { display: flex; gap: 6px; }
+.steps i { width: 30px; height: 8px; transform: skewX(-28deg); border: 1.5px solid var(--c3); }
+.steps i.on { background: var(--holo); border-color: var(--holo); box-shadow: var(--glow); }
+.steps i.now { border-color: var(--holo); animation: blink 1.6s var(--ease) infinite; }
+@keyframes blink { 50% { background: rgba(127,227,255,.45); } }
+
+/* botones redondos */
+.round { position: absolute; top: 26px; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 30%, rgba(76,196,255,.3), rgba(20,28,51,.92) 70%);
+  border: 2px solid var(--holo); box-shadow: var(--glow), 0 8px 18px rgba(0,0,0,.45); }
+.round::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1px solid rgba(127,227,255,.35); }
+.round svg { width: 28px; height: 28px; stroke: var(--c5); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.round.mapbtn { right: 112px; } .round.pause { right: 30px; }
+
+/* vitales */
+.vitals { bottom: 26px; left: 28px; width: 268px; height: 184px; }
+.vitals .body { padding: 16px 18px; display: grid; gap: 12px; }
+.vital { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; }
+.vital .ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgba(127,227,255,.5); background: rgba(20,28,51,.8); }
+.vital .ico svg { width: 22px; height: 22px; stroke: var(--holo); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bar { display: flex; gap: 5px; }
+.bar i { flex: 1; height: 16px; transform: skewX(-24deg); border: 1.5px solid var(--c3); background: rgba(20,28,51,.6); }
+.bar i.on { border-color: var(--holo); background: linear-gradient(180deg, #b6f0ff, var(--holo2)); box-shadow: var(--glow); }
+.vital.low .ico { border-color: var(--amber); box-shadow: var(--glow-amber); }
+.vital.low .ico svg { stroke: var(--amber); }
+.vital.low .bar i.on { border-color: var(--amber); background: linear-gradient(180deg, #ffd98a, var(--amber)); box-shadow: var(--glow-amber); animation: low 2s ease-in-out infinite; }
+@keyframes low { 50% { opacity: .55; } }
+
+/* marcador del mundo */
+.beacon { position: absolute; display: flex; flex-direction: column; align-items: center; }
+.beacon .tag { display: flex; align-items: center; gap: 10px; padding: 7px 18px 7px 7px; border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff, #dcecf8); color: var(--c1); font: 800 20px/1 var(--ui);
+  box-shadow: 0 0 0 2px var(--holo), var(--glow), 0 8px 18px rgba(0,0,0,.4); }
+.beacon .tag .dot { width: 34px; height: 34px; border-radius: 50%; background: var(--c1); display: grid; place-items: center; }
+.beacon .tag .dot svg { width: 20px; height: 20px; stroke: var(--holo); fill: none; stroke-width: 2; }
+.beacon .stem { width: 2px; height: 46px; background: linear-gradient(var(--holo), transparent); }
+.beacon .pulse { width: 64px; height: 22px; border-radius: 50%; border: 2px solid var(--holo); box-shadow: var(--glow); animation: pulse 2.2s var(--ease) infinite; }
+@keyframes pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+
+/* pista de Iris */
+.hint { position: absolute; right: 30px; bottom: 30px; display: flex; align-items: center; gap: 12px; padding: 6px 22px 6px 6px; border-radius: 999px;
+  background: var(--glass); border: 2px solid var(--holo); box-shadow: var(--glow); font: 800 20px/1 var(--ui); animation: breathe 2.4s ease-in-out infinite; }
+.hint img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--holo); background: var(--c2); }
+@keyframes breathe { 50% { box-shadow: 0 0 22px rgba(127,227,255,.7), 0 0 2px rgba(127,227,255,1); } }
+
+/* comunicación */
+.comms { left: 50%; bottom: 26px; width: 780px; height: 168px; transform: translateX(-50%); --cut: 18px; }
+.comms .skin::before { background: linear-gradient(180deg, rgba(28,42,74,.94), rgba(14,20,38,.95)); }
+.comms .accent { position: absolute; left: 0; top: 0; width: 120px; height: 4px; background: var(--holo2); box-shadow: var(--glow); z-index: 2; }
+.comms .body { display: grid; grid-template-columns: 124px 1fr 76px; gap: 20px; align-items: center; padding: 16px 20px; height: 100%; }
+.portrait { position: relative; width: 124px; height: 136px; }
+.portrait .pic { position: absolute; inset: 0; clip-path: polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px); background: var(--holo2); }
+.portrait .pic img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: cover; clip-path: inherit; background: var(--c2); }
+.wave { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 18px; display: flex; gap: 3px; align-items: end; z-index: 2; }
+.wave i { flex: 1; background: var(--holo); box-shadow: var(--glow); animation: wave 1s ease-in-out infinite; }
+.wave i:nth-child(odd) { animation-delay: -.3s; } .wave i:nth-child(3n) { animation-delay: -.6s; }
+@keyframes wave { 0%,100% { height: 25%; } 50% { height: 100%; } }
+.who { display: flex; align-items: center; gap: 12px; }
+.name { font: italic 700 25px/1 var(--display); text-transform: uppercase; color: var(--holo2); letter-spacing: .02em; }
+.name.tess { color: var(--amber); }
+.role { font: 700 15px/1 var(--ui); color: var(--c4); }
+.replay { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(127,227,255,.6); display: grid; place-items: center; background: rgba(20,28,51,.7); }
+.replay svg { width: 20px; height: 20px; stroke: var(--c5); fill: none; stroke-width: 2; stroke-linecap: round; }
+.line { font: 700 23px/1.25 var(--ui); margin: 10px 0 10px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; font: 700 14px/1 var(--ui); color: var(--c5); border-left: 3px solid var(--holo); background: rgba(127,227,255,.1); }
+.chip svg { width: 16px; height: 16px; stroke: var(--holo); fill: none; stroke-width: 2; }
+.next { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--holo);
+  background: radial-gradient(circle at 50% 30%, #6fd2ff, #2b78c9 70%); box-shadow: var(--glow), 0 6px 16px rgba(0,0,0,.45); }
+.next svg { width: 30px; height: 30px; stroke: #fff; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* respuestas */
+.ask { left: 50%; top: 150px; transform: translateX(-50%); width: 640px; height: 96px; }
+.ask .body { display: grid; grid-template-columns: 70px 1fr; gap: 16px; align-items: center; padding: 12px 22px 12px 12px; height: 100%; }
+.ask img { width: 70px; height: 70px; object-fit: cover; clip-path: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px); border-bottom: 3px solid var(--amber); }
+.ask .q { font: 800 25px/1.15 var(--ui); }
+.choices { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); display: grid; gap: 16px; width: 760px; }
+.pill { display: grid; grid-template-columns: 64px 1fr auto; gap: 16px; align-items: center; padding: 10px 26px 10px 10px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(36,52,90,.94), rgba(16,23,44,.95)); border: 2px solid rgba(127,227,255,.35); box-shadow: 0 8px 20px rgba(0,0,0,.45); }
+.pill .disc { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #2f4f86, #141c33); border: 1.5px solid rgba(127,227,255,.5); }
+.pill .disc svg { width: 30px; height: 30px; stroke: var(--holo); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pill .t { font: 800 23px/1.1 var(--ui); } .pill .d { font: 500 16px/1.3 var(--ui); color: var(--c4); margin-top: 4px; }
+.pill .go { font: 700 14px/1 var(--display); letter-spacing: .18em; color: var(--holo); }
+.pill.sel { border-color: var(--holo); box-shadow: var(--glow), 0 0 0 4px rgba(127,227,255,.14), 0 10px 24px rgba(0,0,0,.5); transform: translateY(-3px); }
+.pill.sel .disc { background: radial-gradient(circle at 50% 30%, #6fd2ff, #2b78c9 70%); border-color: var(--holo); }
+.pill.sel .disc svg { stroke: #fff; }
+
+/* mapa holográfico */
+.veil { position: absolute; inset: 0; background: rgba(6,10,24,.55); }
+.mapdlg { left: 50%; top: 50%; width: 1060px; height: 600px; transform: translate(-50%,-50%); --cut: 22px; }
+.mapdlg .skin::before { background: linear-gradient(180deg, rgba(18,28,56,.97), rgba(9,14,30,.98)); }
+.mapdlg .body { height: 100%; display: grid; grid-template-rows: 66px 1fr; padding: 0 22px 22px; }
+.mapdlg header { display: flex; align-items: center; gap: 18px; }
+.banner { position: relative; flex: 1; height: 44px; display: flex; align-items: center; gap: 16px; padding: 0 22px;
+  background: linear-gradient(90deg, rgba(127,227,255,.32), rgba(127,227,255,.06)); border-left: 4px solid var(--holo); box-shadow: inset 0 0 18px rgba(127,227,255,.18); }
+.banner .eyebrow { font-size: 14px; }
+.banner strong { font: italic 700 28px/1 var(--display); text-transform: uppercase; text-shadow: var(--glow); }
+.close { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--holo); display: grid; place-items: center; box-shadow: var(--glow); background: rgba(20,28,51,.9); }
+.close svg { width: 22px; height: 22px; stroke: var(--c5); stroke-width: 2.4; fill: none; stroke-linecap: round; }
+.mapdlg .grid3 { display: grid; grid-template-columns: 190px 1fr 250px; gap: 18px; min-height: 0; }
+.legend { display: grid; align-content: start; gap: 10px; padding-top: 6px; }
+.legend div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid rgba(127,227,255,.22); background: rgba(127,227,255,.05); font: 700 15px/1.1 var(--ui); }
+.legend svg { width: 20px; height: 20px; flex: none; }
+.holo { position: relative; border: 1px solid rgba(127,227,255,.35); overflow: hidden;
+  background:
+    radial-gradient(70% 70% at 50% 50%, rgba(76,196,255,.16), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(127,227,255,.08) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, rgba(127,227,255,.08) 0 1px, transparent 1px 32px), #0a1226; }
+.holo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0 45%, rgba(127,227,255,.10) 50%, transparent 55% 100%); background-size: 100% 300%; animation: scan 5s linear infinite; }
+@keyframes scan { from { background-position: 0 100%; } to { background-position: 0 -200%; } }
+.holo svg.plan { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plan .room { fill: rgba(127,227,255,.22); stroke: var(--holo); stroke-width: 2; filter: url(#glow); }
+.plan .hall { stroke: rgba(127,227,255,.55); stroke-width: 14; stroke-linecap: round; }
+.plan .lab { font: 700 13px var(--display); letter-spacing: .12em; fill: var(--c5); text-transform: uppercase; }
+.plan .route { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 10 10; animation: dash 1.2s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -20; } }
+.plan .you { fill: var(--c5); stroke: var(--holo); stroke-width: 3; }
+.plan .youring { fill: none; stroke: var(--holo); stroke-width: 2; animation: youring 2s var(--ease) infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes youring { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+.plan .goal { fill: #fff; stroke: var(--holo); stroke-width: 3; filter: url(#glow); }
+.obj h4 { margin: 4px 0 12px; font: 700 14px/1 var(--display); letter-spacing: .22em; color: var(--holo); }
+.obj ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.obj li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; padding: 10px 12px; font: 700 16px/1.25 var(--ui); border: 1px solid rgba(127,227,255,.18); background: rgba(20,28,51,.6); }
+.obj li svg { width: 24px; height: 24px; stroke: var(--holo); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.obj li.done { color: var(--c4); } .obj li.done span { text-decoration: line-through; text-decoration-color: rgba(141,176,208,.6); }
+.obj li.now { border-color: var(--holo); box-shadow: var(--glow); background: rgba(127,227,255,.1); }
+
+/* pausa */
+.screen.blur { }
+.screen.blur .bgblur { position: absolute; inset: 0; background: inherit; filter: blur(8px) brightness(.55); transform: scale(1.04); }
+.ptitle { position: absolute; top: 120px; left: 50%; transform: translateX(-50%); padding: 14px 44px; border-radius: 999px; border: 2px solid var(--holo); box-shadow: var(--glow); background: rgba(20,28,51,.85);
+  font: italic 900 38px/1 var(--ui); text-transform: uppercase; letter-spacing: .02em; }
+.pmenu { position: absolute; left: 50%; top: 230px; transform: translateX(-50%); display: grid; gap: 16px; width: 420px; }
+.pbtn { height: 68px; border-radius: 999px; display: flex; align-items: center; gap: 16px; padding: 0 26px 0 12px; font: 800 24px/1 var(--ui);
+  border: 2px solid rgba(127,227,255,.35); background: rgba(20,28,51,.88); }
+.pbtn .k { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid rgba(127,227,255,.5); }
+.pbtn .k svg { width: 22px; height: 22px; stroke: var(--c5); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pbtn.main { border-color: var(--holo); box-shadow: var(--glow), 0 0 0 4px rgba(127,227,255,.14); background: linear-gradient(180deg, #3a8de0, #1d4f99); }
+.pbtn.main .k { background: rgba(255,255,255,.18); border-color: #fff; }
+.recap { right: 70px; top: 230px; width: 330px; height: 214px; }
+.recap .body { padding: 20px 22px; }
+.recap .t2 { font: 800 22px/1.15 var(--ui); margin: 8px 0 14px; }
+
+/* confirmar */
+.confirm { left: 50%; top: 50%; width: 520px; height: 270px; transform: translate(-50%,-50%); --cut: 18px; }
+.confirm .body { padding: 26px 30px; }
+.confirm h3 { margin: 0; font: italic 700 30px/1 var(--display); text-transform: uppercase; display: flex; gap: 10px; align-items: center; }
+.confirm h3::before { content: "/"; color: var(--holo); }
+.confirm p { font: 700 20px/1.35 var(--ui); color: var(--c4); margin: 12px 0 22px; border-bottom: 1px solid rgba(127,227,255,.25); padding-bottom: 16px; }
+.confirm .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cbtn { height: 60px; border-radius: 999px; display: grid; place-items: center; font: 800 21px/1 var(--ui); border: 2px solid rgba(127,227,255,.4); background: rgba(20,28,51,.8); }
+.cbtn.main { border-color: var(--holo); box-shadow: var(--glow); background: linear-gradient(180deg, #3a8de0, #1d4f99); }
+
+/* fichas */
+.specs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.card { background: #101830; border: 1px solid rgba(127,227,255,.18); padding: 22px; }
+.sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.sw div { height: 92px; padding: 10px; display: flex; flex-direction: column; justify-content: end; font: 700 13px/1.3 var(--ui); border: 1px solid rgba(255,255,255,.08); }
+.type .d1 { font: italic 900 44px/1 var(--ui); text-transform: uppercase; }
+.type .d2 { font: italic 700 28px/1 var(--display); text-transform: uppercase; margin-top: 12px; }
+.type .d3 { font: 800 24px/1.2 var(--ui); margin-top: 12px; }
+.type .d4 { font: 700 20px/1.3 var(--ui); margin-top: 8px; color: var(--c4); }
+.type .d5 { font: 700 13px/1 var(--display); letter-spacing: .22em; color: var(--holo); margin-top: 12px; }
+.note { color: var(--c4); font-size: 14px; margin-top: 10px; }
+
+/* entrada «arranque holográfico» (una vez al cargar) */
+@media (prefers-reduced-motion: no-preference) {
+  .boot { animation: boot .5s var(--ease) both; }
+  .boot.d2 { animation-delay: .08s; } .boot.d3 { animation-delay: .16s; }
+  @keyframes boot { from { clip-path: inset(0 0 100% 0); opacity: .2; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="1.5"/><path d="M21 10.5v3M7 10v4M10.5 10v4M14 10v4"/></symbol>
+    <symbol id="i-air" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><circle cx="16" cy="9" r="3"/><circle cx="17" cy="17" r="2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/></symbol>
+    <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-plant" viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/></symbol>
+    <symbol id="i-sat" viewBox="0 0 24 24"><path d="M5 19a9 9 0 0 1 0-12.7M8 16a5 5 0 0 1 0-7"/><circle cx="12" cy="12" r="2"/><path d="M14 10l6-6"/></symbol>
+  </defs>
+</svg>
+
+<div class="page">
+  <h1>Colonia Marte · <span>Holograma de misión</span></h1>
+  <p class="lead">Lámina de estilo v2: HUD de instrumentos con luz (Star Wars), mapa holográfico con objetivos (Ratchet) y botones en píldora grandes (Astro Bot), sobre escenas reales del juego. Todo hecho con código: CSS, SVG y las fuentes que ya tenemos. Es una pieza para decidir la dirección, no pantallas finales.</p>
+
+  <div class="sec"><b>01</b><h2>HUD en juego</h2><p>Cuatro piezas fijas que se sienten instrumento, no caja.</p></div>
+  <div class="screen c1">
+    <div class="frame mission boot"><div class="skin"></div><div class="body">
+      <div class="ring"><svg><use href="#i-target"/></svg></div>
+      <div><div class="eyebrow">Misión 1 · El viaje</div><div class="title">Despierta la nave</div><div class="steps"><i class="on"></i><i class="on"></i><i class="now"></i><i></i><i></i></div></div>
+    </div></div>
+    <div class="round mapbtn boot d2"><svg><use href="#i-map"/></svg></div>
+    <div class="round pause boot d3"><svg><use href="#i-pause"/></svg></div>
+    <div class="beacon" style="left:560px; top:230px"><div class="tag"><span class="dot"><svg><use href="#i-target"/></svg></span>Iris</div><div class="stem"></div><div class="pulse"></div></div>
+    <div class="frame vitals boot d2"><div class="skin"></div><div class="body">
+      <div class="vital"><span class="ico"><svg><use href="#i-battery"/></svg></span><div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+      <div class="vital"><span class="ico"><svg><use href="#i-air"/></svg></span><div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+      <div class="vital low"><span class="ico"><svg><use href="#i-shield"/></svg></span><div class="bar"><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
+    </div></div>
+    <div class="hint"><img src="assets/img/iris.webp" alt="">Una pista</div>
+  </div>
+
+  <div class="sec"><b>02</b><h2>Comunicación con la tripulación</h2><p>Retrato limpio en su marco, nombre en el color del hablante, onda de voz, audio fuera de la cara.</p></div>
+  <div class="screen c2">
+    <div class="frame mission"><div class="skin"></div><div class="body">
+      <div class="ring"><svg><use href="#i-sat"/></svg></div>
+      <div><div class="eyebrow">Misión 2 · Jezero</div><div class="title">Dibuja la ruta del satélite</div><div class="steps"><i class="on"></i><i class="on"></i><i class="now"></i><i></i><i></i></div></div>
+    </div></div>
+    <div class="round mapbtn"><svg><use href="#i-map"/></svg></div>
+    <div class="round pause"><svg><use href="#i-pause"/></svg></div>
+    <div class="beacon" style="left:470px; top:250px"><div class="tag"><span class="dot"><svg><use href="#i-target"/></svg></span>Control de Misión</div><div class="stem"></div><div class="pulse"></div></div>
+    <div class="frame vitals"><div class="skin"></div><div class="body">
+      <div class="vital"><span class="ico"><svg><use href="#i-battery"/></svg></span><div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+      <div class="vital"><span class="ico"><svg><use href="#i-air"/></svg></span><div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+      <div class="vital"><span class="ico"><svg><use href="#i-shield"/></svg></span><div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+    </div></div>
+    <div class="frame comms boot" style="left:calc(50% + 70px)"><div class="skin"></div><div class="accent"></div><div class="body">
+      <div class="portrait"><div class="pic"><img src="assets/img/control.webp" alt=""></div><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div>
+        <div class="who"><span class="name">Control de Misión</span><span class="role">Equipo en la Tierra</span><span class="replay"><svg><use href="#i-sound"/></svg></span></div>
+        <div class="line">El satélite está dibujando el cráter Jezero.</div>
+        <span class="chip"><svg><use href="#i-info"/></svg>Datos reales de la NASA</span>
+      </div>
+      <div class="next"><svg><use href="#i-next"/></svg></div>
+    </div></div>
+  </div>
+
+  <div class="sec"><b>03</b><h2>Decidir</h2><p>Dos o tres píldoras grandes; la elegida se ilumina y se eleva. Tess habla en ámbar.</p></div>
+  <div class="screen c2">
+    <div class="frame mission"><div class="skin"></div><div class="body">
+      <div class="ring"><svg><use href="#i-pin"/></svg></div>
+      <div><div class="eyebrow">Misión 2 · Jezero</div><div class="title">Elige dónde aterrizar</div><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="now"></i><i></i></div></div>
+    </div></div>
+    <div class="round mapbtn"><svg><use href="#i-map"/></svg></div>
+    <div class="round pause"><svg><use href="#i-pause"/></svg></div>
+    <div class="frame ask boot"><div class="skin"></div><div class="body"><img src="assets/img/tess.webp" alt=""><div><div class="name tess" style="font-size:18px">Tess · Ingeniera</div><div class="q">¿Dónde aterrizamos primero?</div></div></div></div>
+    <div class="choices">
+      <div class="pill sel boot d2"><span class="disc"><svg><use href="#i-sat"/></svg></span><div><div class="t">Cerca del rover</div><div class="d">Ayuda cerca, pero el suelo es más duro.</div></div><span class="go">ELEGIR</span></div>
+      <div class="pill boot d3"><span class="disc"><svg><use href="#i-pin"/></svg></span><div><div class="t">Llanura plana</div><div class="d">Aterrizaje fácil y lejos de todo.</div></div><span class="go">ELEGIR</span></div>
+    </div>
+  </div>
+
+  <div class="sec"><b>04</b><h2>Mapa holográfico</h2><p>Leyenda corta, plano luminoso con ruta animada y la lista de objetivos de la misión.</p></div>
+  <div class="screen c1">
+    <div class="veil"></div>
+    <div class="frame mapdlg boot"><div class="skin"></div><div class="body">
+      <header><div class="banner"><span class="eyebrow">/ Mapa</span><strong>Colonia · Jezero</strong></div><div class="close"><svg><use href="#i-close"/></svg></div></header>
+      <div class="grid3">
+        <div class="legend">
+          <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#eef4fa" stroke="#7fe3ff" stroke-width="3"/></svg>Tú</div>
+          <div><svg viewBox="0 0 24 24"><path d="M12 3l3 6 6 1-4.5 4.5L18 21l-6-3-6 3 1.5-6.5L3 10l6-1z" fill="#fff" stroke="#7fe3ff" stroke-width="2"/></svg>Objetivo</div>
+          <div><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="4" fill="rgba(127,227,255,.25)" stroke="#7fe3ff" stroke-width="2"/></svg>Sala</div>
+          <div><svg viewBox="0 0 24 24"><path d="M3 12h18" stroke="#fff" stroke-width="3" stroke-dasharray="4 4"/></svg>Ruta</div>
+        </div>
+        <div class="holo">
+          <svg class="plan" viewBox="0 0 560 470">
+            <line class="hall" x1="150" y1="250" x2="300" y2="250"/><line class="hall" x1="300" y1="250" x2="300" y2="120"/><line class="hall" x1="300" y1="250" x2="440" y2="330"/><line class="hall" x1="300" y1="250" x2="300" y2="380"/>
+            <rect class="room" x="90" y="200" width="120" height="100" rx="28"/>
+            <rect class="room" x="250" y="70" width="110" height="90" rx="24"/>
+            <circle class="room" cx="300" cy="250" r="52"/>
+            <rect class="room" x="390" y="290" width="120" height="86" rx="22"/>
+            <rect class="room" x="245" y="360" width="110" height="80" rx="22"/>
+            <text class="lab" x="150" y="320" text-anchor="middle">Comedor</text>
+            <text class="lab" x="305" y="58" text-anchor="middle">Invernadero</text>
+            <text class="lab" x="300" y="255" text-anchor="middle">Mando</text>
+            <text class="lab" x="450" y="396" text-anchor="middle">Soporte vital</text>
+            <text class="lab" x="300" y="460" text-anchor="middle">Energía</text>
+            <path class="route" d="M150 250 L300 250 L440 330"/>
+            <circle class="youring" cx="150" cy="250" r="14"/><circle class="you" cx="150" cy="250" r="11"/>
+            <path class="goal" d="M450 312l6 12 13 2-9.5 9 2.3 13-11.8-6.3-11.8 6.3 2.3-13-9.5-9 13-2z"/>
+          </svg>
+        </div>
+        <div class="obj"><h4>OBJETIVOS</h4>
+          <ul>
+            <li class="done"><svg><use href="#i-check"/></svg><span>Revisa la colonia</span></li>
+            <li class="now"><svg><use href="#i-dot"/></svg><span>Consigue agua para las plantas</span></li>
+            <li><svg><use href="#i-ring"/></svg><span>Siembra lechuga</span></li>
+            <li><svg><use href="#i-ring"/></svg><span>Riega los brotes</span></li>
+          </ul>
+          <p class="note">Geometría de ejemplo: el mapa final se dibuja con las posiciones reales de los layouts de la colonia, sobre una base ilustrada (ver prompts de Codex).</p>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="sec"><b>05</b><h2>Pausa</h2><p>Tres píldoras grandes y el resumen de la misión. Único lugar con desenfoque.</p></div>
+  <div class="screen c1 blur">
+    <div class="bgblur"></div>
+    <div class="ptitle boot">En pausa</div>
+    <div class="pmenu">
+      <div class="pbtn main boot d2"><span class="k"><svg><use href="#i-play"/></svg></span>Seguir</div>
+      <div class="pbtn boot d3"><span class="k"><svg><use href="#i-gear"/></svg></span>Ajustes</div>
+      <div class="pbtn boot d3"><span class="k"><svg><use href="#i-home"/></svg></span>Salir al menú</div>
+    </div>
+    <div class="frame recap boot d2"><div class="skin"></div><div class="body">
+      <div class="eyebrow">Misión 1 · El viaje</div><div class="t2">Despierta la nave</div><div class="steps"><i class="on"></i><i class="on"></i><i class="now"></i><i></i><i></i></div>
+      <p class="note" style="margin-top:16px">Paso 3 de 5 · Tu avance se guarda solo.</p>
+    </div></div>
+  </div>
+
+  <div class="sec"><b>06</b><h2>Confirmar</h2><p>Título con barra, una frase, dos botones; el seguro es el principal.</p></div>
+  <div class="screen c2">
+    <div class="veil"></div>
+    <div class="frame confirm boot"><div class="skin"></div><div class="body">
+      <h3>Salir al menú</h3>
+      <p>Tu avance se guarda. Puedes volver cuando quieras.</p>
+      <div class="row"><div class="cbtn">Salir</div><div class="cbtn main">Seguir jugando</div></div>
+    </div></div>
+  </div>
+
+  <div class="sec"><b>07</b><h2>Color y tipografía</h2><p>Base de 5 azules aprobada, más dos acentos propuestos.</p></div>
+  <div class="specs">
+    <div class="card"><div class="sw">
+      <div style="background:#141c33">Noche #141c33</div><div style="background:#2f456f">Casco #2f456f</div><div style="background:#5474ac">Acero #5474ac</div><div style="background:#8db0d0;color:#141c33">Bruma #8db0d0</div>
+      <div style="background:#eef4fa;color:#141c33">Nube #eef4fa</div><div style="background:#7fe3ff;color:#141c33;box-shadow:0 0 18px rgba(127,227,255,.6)">Holo #7fe3ff<br>propuesto · 11,5:1</div><div style="background:#4cc4ff;color:#141c33">Holo 2 #4cc4ff<br>propuesto · 8,6:1</div><div style="background:#f2b544;color:#141c33">Ámbar #f2b544<br>alerta y Tess · 9,2:1</div>
+    </div><p class="note">Contraste medido sobre Noche. El holo es luz y línea; el ámbar sigue siendo solo alerta y Tess.</p></div>
+    <div class="card type">
+      <div class="d1">Exo 2 900 itálica</div>
+      <div class="d2">Chakra Petch 700 itálica</div>
+      <div class="d3">Exo 2 800 · títulos de 24 px</div>
+      <div class="d4">Exo 2 700 · texto de 20 px en celular</div>
+      <div class="d5">CHAKRA PETCH 700 · RÓTULOS 13 A 14 PX</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

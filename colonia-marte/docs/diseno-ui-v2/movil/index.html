@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celular: HUD y diálogo</title>
+<style>
+@font-face { font-family: "Unbounded"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 600; font-style: italic; src: url(assets/fonts/exo-2-latin-600-italic.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 700; src: url(assets/fonts/exo-2-latin-700-normal.woff2) format("woff2"); }
+:root { --noche: #141c33; --casco: #2f456f; --bruma: #8db0d0; --nube: #eef4fa; --ambar: #f2b544; --line: #d6e8fb; --who: #cc5e58;
+  --glow: drop-shadow(0 0 3px rgba(141,176,208,.55)) drop-shadow(0 1px 2px rgba(13,20,38,.7)); --ease: cubic-bezier(0.23, 1, 0.32, 1); }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body { font-family: "Exo 2", sans-serif; color: var(--line); background: url(assets/img/escena-c2.webp) center / cover; }
+body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(13,20,38,.6) 0%, transparent 30%), linear-gradient(0deg, rgba(13,20,38,.65) 0%, transparent 40%); }
+.hud { position: fixed; inset: 0; filter: var(--glow); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+/* top: mission chip on the left (patch + objective), rings on the right; no centered strip on phone */
+.mission { position: absolute; left: 14px; top: 10px; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 160px); }
+.mission img { width: 44px; height: 44px; flex: none; }
+.mission .dots { display: flex; gap: 5px; margin-bottom: 5px; }
+.mission .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.mission .dots i.now { background: var(--ambar); width: 12px; height: 12px; margin-top: -1.5px; }
+.mission .dots i.todo { background: none; border: 1.5px solid var(--line); }
+.mission b { display: block; font: 900 17px/1.1 "Unbounded"; text-transform: uppercase; color: var(--nube); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.round { position: absolute; top: 10px; width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--line); background: rgba(13,20,38,.3); color: var(--line); display: grid; place-items: center; }
+.round svg { width: 24px; height: 24px; }
+.r-map { right: 74px; } .r-pause { right: 14px; }
+
+/* vitals: icon + segments, no labels on phone (icons carry meaning, labels via aria) */
+.vitals { position: absolute; left: 14px; bottom: 12px; display: grid; gap: 6px; }
+.vital { display: flex; align-items: center; gap: 8px; height: 26px; }
+.vital svg { width: 22px; height: 22px; }
+.segs { display: flex; gap: 4px; } .segs i { width: 18px; height: 11px; transform: skewX(-28deg); border: 1.5px solid currentColor; } .segs i.on { background: currentColor; }
+.low { color: var(--ambar); } .low .segs i.on { animation: low 1.6s ease-in-out infinite; } @keyframes low { 50% { opacity: .45; } }
+
+/* Iris radio: small holo + subtitle pill, minimum 20 px text */
+.iris { position: absolute; right: 14px; bottom: 12px; width: 76px; height: 92px; border: 2px solid var(--line); border-radius: 5px; overflow: hidden; background: rgba(47,69,111,.35); }
+.iris img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; filter: grayscale(1) brightness(1.15); mix-blend-mode: screen; }
+.iris::after { content: ""; position: absolute; inset: 0; background: #7fb2e6; mix-blend-mode: multiply; }
+.say { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(380px, calc(100% - 320px)); min-width: 220px; padding: 8px 14px; border-radius: 10px;
+  background: rgba(13,20,38,.82); color: var(--nube); font: 700 20px/1.3 "Exo 2"; filter: none; }
+.say b { color: #9fd2ff; }
+
+/* dialogue variant on phone: band, small holo, 20 px text, 64 px next */
+.dlg { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: 172px; background: linear-gradient(0deg, rgba(13,20,38,.95) 0%, rgba(13,20,38,.8) 65%, transparent 100%); animation: boot 240ms var(--ease) both; }
+@keyframes boot { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+.dlg .face { position: absolute; left: 14px; bottom: 12px; width: 96px; height: 120px; border: 2px solid var(--who); border-radius: 5px; overflow: hidden; background: rgba(47,69,111,.35); }
+.dlg .face img { position: absolute; left: 50%; bottom: 0; width: 130px; transform: translateX(-50%); filter: grayscale(1) brightness(1.15); mix-blend-mode: screen; }
+.dlg .face::after { content: ""; position: absolute; inset: 0; background: var(--who); mix-blend-mode: multiply; opacity: .85; }
+.dlg .body { position: absolute; left: 124px; right: 92px; bottom: 14px; }
+.dlg .who { font: 900 20px/1 "Unbounded"; text-transform: uppercase; color: var(--who); }
+.dlg .who em { font-style: normal; color: var(--nube); }
+.dlg p { margin-top: 8px; font: 700 20px/1.3 "Exo 2"; color: var(--nube); }
+.dlg p span { color: var(--ambar); }
+.dlg .next { position: absolute; right: 14px; bottom: 14px; width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--nube); background: radial-gradient(circle, var(--nube) 0 25px, transparent 26px); color: var(--noche); display: grid; place-items: center; }
+body.dialogo .dlg { display: block; }
+body.dialogo .vitals, body.dialogo .iris, body.dialogo .say { display: none; }
+@media (max-width: 700px) { .say { left: 166px; right: 102px; width: auto; min-width: 0; transform: none; } .mission b { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="mission"><img src="assets/img/parche-c2.webp" alt="Misión 2"><div><div class="dots"><i></i><i></i><i></i><i></i><i class="now"></i></div><b>Busca rocas del río</b></div></div>
+  <div class="round r-map" aria-label="Mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></div>
+  <div class="round r-pause" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></div>
+  <div class="vitals">
+    <div class="vital" aria-label="Aire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12c3-4 6 4 9 0s5-3 7-1"/><path d="M4 17c3-4 6 4 9 0s5-3 7-1"/><path d="M4 7c3-4 6 4 9 0s5-3 7-1"/></svg><span class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div>
+    <div class="vital low" aria-label="Energía baja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4"/></svg><span class="segs"><i class="on"></i><i></i><i></i><i></i><i></i></span></div>
+    <div class="vital" aria-label="Escudo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg><span class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></div>
+  </div>
+  <div class="iris"><img src="assets/img/iris.webp" alt="Iris"></div>
+  <p class="say"><b>IRIS:</b> Mira esas piedras redondas.</p>
+</div>
+<section class="dlg"><div class="face"><img src="assets/img/vera.webp" alt="Vera"></div>
+  <div class="body"><div class="who"><em>/</em>Vera</div><p>Marte no tiene un campo magnético. Por eso la colonia necesita su <span>escudo</span>.</p></div>
+  <div class="next" aria-label="Seguir"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg></div></section>
+<script>if (location.search.includes("dialogo")) document.body.classList.add("dialogo");</script>
+</body>
+</html>

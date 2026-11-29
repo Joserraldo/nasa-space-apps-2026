@@ -1,0 +1,121 @@
+{
+  "id": "nw-08",
+  "name": "NW-08 Life Support (Oxygen & Water)",
+  "module": 2,
+  "size": [6, 4],
+  "clearHeight": 2.98,
+  "environment": "AMB-02",
+  "walls": {
+    "north": [
+      { "id": "ST-W02", "params": { "mode": "vertical", "accent": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W01", "params": { "style": "split" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-D01", "params": { "opening": "standard", "state": "cyan" } },
+      { "id": "ST-W07", "params": { "pattern": "chevron" } }
+    ],
+    "south": [
+      { "id": "ST-W07", "params": { "pattern": "chevron" } },
+      { "id": "ST-W02", "params": { "mode": "vertical", "accent": "cyan" } },
+      { "id": "ST-D01", "params": { "opening": "standard", "state": "doorOpen" } },
+      { "id": "ST-W01", "params": { "style": "split" } },
+      { "id": "ST-W02", "params": { "mode": "horizontal", "accent": "cyan" } },
+      { "id": "ST-W07", "params": { "pattern": "stepped" } }
+    ],
+    "west": [
+      { "id": "ST-W02", "params": { "mode": "vertical", "accent": "cyan" } },
+      "skip",
+      { "id": "ST-W04", "params": { "mode": "transparent" } },
+      { "id": "ST-W05", "params": { "mode": "vent" } }
+    ],
+    "east": [
+      { "id": "ST-W05", "params": { "mode": "vent" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W02", "params": { "mode": "vertical", "accent": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "split" } }
+    ]
+  },
+  "floor": {
+    "default": { "id": "ST-F03", "params": { "pattern": "angular" } },
+    "overrides": [
+      { "cell": [2, 1], "span": [2, 2], "id": "ST-F04", "params": { "accent": "cyan" } },
+      { "cell": [1, 0], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [2, 0], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [3, 0], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [1, 1], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [4, 1], "id": "ST-F01", "params": { "style": "dark" } },
+      { "cell": [4, 2], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [3, 3], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [4, 3], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [5, 3], "id": "ST-F03", "params": { "pattern": "grate" } },
+      { "cell": [2, 3], "id": "ST-F03", "params": { "pattern": "grate" } }
+    ]
+  },
+  "ceiling": {
+    "default": { "id": "ST-R01", "params": { "layout": "single" } },
+    "overrides": [
+      { "cell": [2, 1], "span": [2, 2], "id": "ST-R02", "params": { "tone": "cyan" } },
+      { "cell": [1, 1], "id": "ST-R04", "params": { "tone": "cyan" } },
+      { "cell": [4, 1], "id": "ST-R04", "params": { "tone": "cyan" } },
+      { "cell": [1, 2], "id": "ST-R04", "params": { "tone": "warm" } },
+      { "cell": [5, 2], "id": "ST-R04", "params": { "tone": "warm" } }
+    ]
+  },
+  "pieces": [
+    { "id": "ST-C01", "position": [2.0, 0, 0.28], "rot": 0, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [8.0, 0, 0.28], "rot": 0, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [10.0, 0, 0.28], "rot": 0, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [0.3, 0, 1.9], "rot": 90, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [0.3, 0, 6.1], "rot": 90, "params": { "accent": "cyan" } },
+
+    { "id": "NW-02-C", "position": [4.55, 0.08, 3.65], "rot": 24, "params": { "level": "full" } },
+    { "id": "NW-02-C", "position": [5.72, 0.08, 4.48], "rot": -18, "params": { "level": "full" } },
+    { "id": "NW-02-C", "position": [4.48, 0.08, 4.88], "rot": 36, "params": { "level": "low" } },
+
+    { "id": "NW-08-A", "position": [3.35, 0, 0.72], "rot": 8, "params": { "mode": "oxygen" } },
+    { "id": "NW-08-A", "position": [4.88, 0, 0.72], "rot": 6, "params": { "mode": "recycler" } },
+    { "id": "NW-08-A", "position": [6.88, 0, 1.15], "rot": 14, "params": { "mode": "oxygen" } },
+    { "id": "NW-08-A", "position": [8.38, 0, 2.08], "rot": 16, "params": { "mode": "recycler" } },
+
+    { "id": "NW-01-C", "position": [3.5, 2.34, 0.85], "rot": 0, "params": { "shape": "elbow" } },
+    { "id": "NW-01-C", "position": [5.5, 2.56, 0.85], "rot": 0, "params": { "shape": "straight" } },
+    { "id": "NW-01-C", "position": [7.5, 2.34, 0.85], "rot": 180, "params": { "shape": "elbow" } },
+
+    { "id": "NW-05-B", "position": [11.62, 0, 2.6], "rot": -90, "params": { "status": "nominal" } },
+    { "id": "NW-05-B", "position": [11.62, 0, 4.6], "rot": -90, "params": { "status": "cycling" } },
+
+    { "id": "CR-03", "position": [1.18, 0, 3.05], "rot": 90, "params": { "screen": "greenhouse" } },
+    { "id": "CF-02", "position": [1.96, 0, 3.05], "rot": -90, "params": { "accent": "cyan" } },
+    { "id": "CR-03", "position": [1.18, 0, 5.15], "rot": 90, "params": { "screen": "terminal" } },
+    { "id": "CF-02", "position": [1.96, 0, 5.15], "rot": -90, "params": { "accent": "cyan" } },
+
+    { "id": "AT-02", "position": [3.35, 0, 5.65], "rot": 142, "params": { "screen": "greenhouse", "accent": "cyan" } },
+    { "id": "AT-05", "position": [11.15, 0, 6.45], "rot": -90, "params": { "style": "lush", "seed": 2 } },
+    { "id": "PR-05", "position": [11.82, 1.58, 3.6], "rot": -90, "params": { "screen": "greenhouse", "mount": "wall" } },
+
+    { "id": "MT-T06", "position": [-3.8, -0.08, 3.4], "rot": 18, "params": { "biome": "jezero", "seed": 1 } },
+    { "id": "MI-03", "position": [-2.8, 0.22, 3.4], "rot": 90, "params": { "layout": "bridge" } },
+    { "id": "MI-06", "position": [-3.6, 0.14, 4.8], "rot": 25, "params": { "tone": "cyan" } }
+  ],
+  "lights": [
+    { "position": [5.35, 1.15, 3.85], "color": "#28e4ff", "intensity": 0.80, "distance": 2.10, "decay": 2 },
+    { "position": [1.35, 0.18, 4.1], "color": "#20e0ff", "intensity": 0.72, "distance": 1.40, "decay": 2 },
+    { "position": [-2.4, 2.65, 3.6], "color": "#f6f5ff", "intensity": 3.8, "distance": 8.0, "decay": 2 }
+  ],
+  "views": [
+    {
+      "id": "lifesupport-main",
+      "label": "View 1 (Water Tanks, Electrolyzers & Cyan Pipes / v2-t039.70 + v3-t054.60)",
+      "position": [9.65, 1.76, 7.12],
+      "target": [5.15, 1.24, 2.72],
+      "fov": 56
+    },
+    {
+      "id": "lifesupport-electrolyzers",
+      "label": "View 2 (O2 Electrolyzer & Water Recycler Bank)",
+      "position": [8.65, 1.58, 2.65],
+      "target": [3.45, 1.24, 0.85],
+      "fov": 54
+    }
+  ]
+}

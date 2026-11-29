@@ -1,0 +1,150 @@
+{
+  "id": "nw-10",
+  "name": "NW-10 Science Laboratory",
+  "module": 2,
+  "size": [6, 6],
+  "clearHeight": 2.98,
+  "environment": "AMB-02",
+  "walls": {
+    "north": [
+      { "id": "ST-W01", "params": { "style": "standard" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W01", "params": { "style": "standard" } },
+      { "id": "ST-W02", "params": { "mode": "vertical", "accent": "cyan" } }
+    ],
+    "south": [
+      { "id": "ST-W01", "params": { "style": "standard" } },
+      { "id": "ST-D01", "params": { "opening": "standard", "state": "cyan" } },
+      { "id": "ST-W02", "params": { "mode": "horizontal", "accent": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-D01", "params": { "opening": "standard", "state": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "standard" } }
+    ],
+    "west": [
+      { "id": "ST-W01", "params": { "style": "standard" } },
+      { "id": "ST-W01", "params": { "style": "split" } },
+      { "id": "ST-W01", "params": { "style": "banded" } },
+      { "id": "ST-W01", "params": { "style": "split" } },
+      { "id": "ST-W02", "params": { "mode": "horizontal", "accent": "cyan" } },
+      { "id": "ST-W01", "params": { "style": "standard" } }
+    ],
+    "east": [
+      { "id": "ST-W01", "params": { "style": "standard" } },
+      { "id": "ST-W04", "params": { "mode": "marsSurface" } },
+      "skip",
+      { "id": "ST-W04", "params": { "mode": "marsSurface" } },
+      "skip",
+      { "id": "ST-W01", "params": { "style": "standard" } }
+    ]
+  },
+  "floor": {
+    "default": { "id": "ST-F01", "params": { "style": "seamless" } },
+    "overrides": [
+      { "cell": [0, 0], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [0, 1], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [0, 2], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [0, 3], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [0, 4], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [0, 5], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [5, 0], "id": "ST-F01", "params": { "style": "border", "side": "east" } },
+      { "cell": [5, 1], "id": "ST-F01", "params": { "style": "border", "side": "east" } },
+      { "cell": [5, 2], "id": "ST-F01", "params": { "style": "border", "side": "east" } },
+      { "cell": [5, 3], "id": "ST-F01", "params": { "style": "border", "side": "east" } },
+      { "cell": [5, 4], "id": "ST-F01", "params": { "style": "border", "side": "east" } },
+      { "cell": [5, 5], "id": "ST-F01", "params": { "style": "border", "side": "east" } }
+    ]
+  },
+  "ceiling": {
+    "default": { "id": "ST-R01", "params": { "layout": "plain" } },
+    "overrides": [
+      { "cell": [0, 0], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 1], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 2], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 3], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 4], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [0, 5], "id": "ST-R01", "params": { "layout": "cornice", "side": "west" } },
+      { "cell": [5, 0], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [5, 1], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [5, 2], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [5, 3], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [5, 4], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [5, 5], "id": "ST-R01", "params": { "layout": "cornice", "side": "east" } },
+      { "cell": [2, 2], "span": [2, 2], "id": "ST-R02", "params": { "tone": "conference" } }
+    ]
+  },
+  "pieces": [
+    { "id": "ST-C01", "position": [3.45, 0, 0.36], "rot": 0, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [8.55, 0, 0.36], "rot": 0, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [0.38, 0, 2.75], "rot": 90, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [0.38, 0, 7.85], "rot": 90, "params": { "accent": "cyan" } },
+
+    { "id": "BR-04", "position": [6.00, 1.00, 0.24], "rot": 0, "params": { "screen": "colony-map", "view": "microscope-scan" } },
+    { "id": "BR-04", "position": [0.24, 1.00, 5.30], "rot": 90, "params": { "screen": "colony-map", "view": "lab-analysis" } },
+    { "id": "AP-05", "position": [1.85, 1.24, 0.20], "rot": 0, "params": { "variant": "lab-plan" } },
+    { "id": "AP-05", "position": [10.22, 1.14, 0.20], "rot": 0, "params": { "variant": "lab-guide" } },
+    { "id": "AP-08", "position": [9.22, 1.22, 0.20], "rot": 0, "params": { "style": "specimenShelf" } },
+    { "id": "AP-08", "position": [0.20, 1.22, 1.55], "rot": 90, "params": { "style": "softStowage" } },
+    { "id": "AP-08", "position": [0.24, 0, 10.65], "rot": 90, "params": { "style": "crewBookshelf" } },
+    { "id": "AP-08", "position": [9.25, 0, 1.05], "rot": -18, "params": { "style": "toolCrateKit" } },
+
+    { "id": "CF-03", "position": [6.00, 0, 0.58], "rot": 0, "params": { "style": "standard" } },
+    { "id": "AP-08", "position": [5.58, 0.895, 0.58], "rot": 0, "params": { "style": "labKit" } },
+    { "id": "PR-03", "position": [6.42, 0.895, 0.62], "rot": -14, "params": { "view": "telemetry" } },
+    { "id": "CR-03", "position": [10.45, 0, 2.58], "rot": -90, "params": { "screen": "energy", "view": "lab-analysis" } },
+    { "id": "PR-03", "position": [10.35, 0.825, 3.12], "rot": -78, "params": { "view": "map" } },
+    { "id": "CF-02", "position": [9.62, 0, 2.58], "rot": 90, "params": { "accent": "white" } },
+
+    { "id": "CF-03", "position": [0.58, 0, 4.35], "rot": 90, "params": { "style": "standard" } },
+    { "id": "CF-03", "position": [0.58, 0, 6.25], "rot": 90, "params": { "style": "standard" } },
+    { "id": "AP-08", "position": [0.58, 0.895, 6.20], "rot": 90, "params": { "style": "labKit" } },
+    { "id": "CF-03", "position": [0.64, 0, 9.20], "rot": 90, "params": { "style": "console" } },
+    { "id": "DN-06", "position": [0.58, 0.89, 3.55], "rot": 0, "params": { "tone": "cyan" } },
+    { "id": "DN-09", "position": [1.05, 0, 7.65], "rot": 90, "params": { "style": "twin" } },
+    { "id": "MI-09", "position": [2.95, 0, 9.75], "rot": 18, "params": { "style": "standard" } },
+
+    { "id": "CF-03", "position": [11.40, 0, 4.35], "rot": -90, "params": { "style": "standard" } },
+    { "id": "CF-03", "position": [11.40, 0, 6.25], "rot": -90, "params": { "style": "standard" } },
+    { "id": "CF-03", "position": [11.36, 0, 8.25], "rot": -90, "params": { "style": "compact" } },
+    { "id": "DN-06", "position": [11.40, 0.89, 6.25], "rot": 0, "params": { "tone": "cyan" } },
+    { "id": "AP-08", "position": [11.40, 0.895, 4.35], "rot": -90, "params": { "style": "medKit" } },
+
+    { "id": "NW-10-A", "position": [4.65, 0, 4.55], "rot": 0, "params": { "mode": "rock" } },
+    { "id": "NW-10-A", "position": [7.35, 0, 4.55], "rot": 0, "params": { "mode": "ice" } },
+    { "id": "NW-10-A", "position": [6.00, 0, 6.95], "rot": 0, "params": { "mode": "microscope" } },
+    { "id": "AP-08", "position": [5.30, 0.845, 6.96], "rot": 8, "params": { "style": "labKit" } },
+    { "id": "AP-08", "position": [0.58, 0.895, 4.35], "rot": 90, "params": { "style": "workstationClutter" } },
+    { "id": "CF-02", "position": [4.55, 0, 7.05], "rot": 90, "params": { "accent": "white" } },
+    { "id": "CF-02", "position": [7.45, 0, 7.05], "rot": -90, "params": { "accent": "white" } },
+
+    { "id": "PR-02", "position": [1.15, 0, 1.50], "rot": 0, "params": { "style": "octagonal" } },
+    { "id": "PR-01", "position": [1.15, 0.42, 1.50], "rot": 25, "params": { "fullness": "lush", "seed": 4 } },
+    { "id": "PR-02", "position": [11.05, 0, 0.85], "rot": 0, "params": { "style": "octagonal" } },
+    { "id": "PR-01", "position": [11.05, 0.42, 0.85], "rot": -35, "params": { "fullness": "lush", "seed": 9 } }
+  ],
+  "lights": [
+    { "position": [6.0, 2.38, 6.0], "color": "#f4f6ff", "intensity": 1.34, "distance": 10.5, "decay": 1.5 },
+    { "position": [6.0, 2.25, 2.8], "color": "#f4f6ff", "intensity": 1.25, "distance": 9.5, "decay": 1.5 },
+    { "position": [11.1, 1.62, 5.2], "color": "#ffb270", "intensity": 1.65, "distance": 6.4, "decay": 1.55 },
+    { "position": [9.4, 2.15, 5.4], "color": "#f4f6ff", "intensity": 0.98, "distance": 8.5, "decay": 1.5 },
+    { "position": [2.6, 2.15, 5.4], "color": "#f4f6ff", "intensity": 1.05, "distance": 8.5, "decay": 1.5 },
+    { "position": [6.0, 2.10, 9.4], "color": "#f4f6ff", "intensity": 1.05, "distance": 8.8, "decay": 1.5 }
+  ],
+  "views": [
+    {
+      "id": "lab-main",
+      "label": "View 1 (Science Laboratory / v1-t012.40)",
+      "position": [6.45, 1.88, 11.10],
+      "target": [5.85, 1.08, 3.60],
+      "fov": 56
+    },
+    {
+      "id": "lab-chambers",
+      "label": "View 2 (Glovebox Sample Chambers & Microscope)",
+      "position": [3.85, 1.58, 9.10],
+      "target": [6.15, 1.05, 4.65],
+      "fov": 52
+    }
+  ]
+}

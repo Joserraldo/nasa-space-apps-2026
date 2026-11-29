@@ -1,0 +1,135 @@
+{
+  "id": "energy-field",
+  "name": "Zone 1: Energy Field (C4 Solar Farm, Kilopower & Batteries)",
+  "biome": "jezero",
+  "environment": "AMB-04",
+  "terrainSeed": 42,
+  "placements": [
+    {
+      "id": "MI-01",
+      "at": [10.8, -2.0],
+      "params": {
+        "layout": "plaza",
+        "size": [17, 16],
+        "platformSkirt": true,
+        "outline": [
+          [-7.2, -8.0],
+          [7.2, -8.0],
+          [8.5, -6.7],
+          [8.5, 6.7],
+          [7.2, 8.0],
+          [-7.2, 8.0],
+          [-8.5, 6.7],
+          [-8.5, -6.7]
+        ],
+        "lanes": [
+          [[-6.6, -6.2], [6.6, -6.2]],
+          [[-6.6, 6.2], [6.6, 6.2]],
+          [[-1.2, -6.2], [-1.2, 6.2]],
+          [[6.6, -6.2], [6.6, 6.2]]
+        ],
+        "grates": [
+          [-1.2, -3.8, 0],
+          [-1.2, 3.8, 0],
+          [3.8, 0.0, 90]
+        ],
+        "markings": [
+          { "at": [-4.4, 0.0], "rot": 90, "kind": "pad" },
+          { "at": [3.8, -5.0], "rot": 0, "kind": "arrow" },
+          { "at": [3.8, 5.0], "rot": 180, "kind": "arrow" }
+        ]
+      }
+    },
+    { "id": "NX-09", "at": [6.4, -5.6], "rot": 0, "params": { "kind": "station" } },
+    { "id": "NX-09", "at": [6.4, 1.6], "rot": 0, "params": { "kind": "station" } },
+
+    { "id": "NX-08", "at": [13.0, -6.0], "rot": -90, "params": { "charge": "full" } },
+    { "id": "NX-08", "at": [13.0, -2.0], "rot": -90, "params": { "charge": "high" } },
+    { "id": "NX-08", "at": [13.0, 2.0], "rot": -90, "params": { "charge": "low" } },
+    { "id": "NX-08", "at": [16.4, -6.0], "rot": 90, "params": { "charge": "full" } },
+    { "id": "NX-08", "at": [16.4, -2.0], "rot": 90, "params": { "charge": "high" } },
+    { "id": "NX-08", "at": [16.4, 2.0], "rot": 90, "params": { "charge": "low" } },
+
+    { "id": "NX-06", "at": [-21.2, -11.6], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+    { "id": "NX-06", "at": [-14.8, -11.6], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+    { "id": "NX-06", "at": [-8.4, -11.6], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+    { "id": "NX-06", "at": [-2.0, -11.6], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+
+    { "id": "NX-06", "at": [-21.2, -5.6], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+    { "id": "NX-06", "at": [-14.8, -5.6], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+    { "id": "NX-06", "at": [-8.4, -5.6], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+    { "id": "NX-06", "at": [-2.0, -5.6], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+
+    { "id": "NX-06", "at": [-21.2, 0.4], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+    { "id": "NX-06", "at": [-14.8, 0.4], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+    { "id": "NX-06", "at": [-8.4, 0.4], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+    { "id": "NX-06", "at": [-2.0, 0.4], "yOffset": -0.05, "rot": 0, "params": { "state": "clean" } },
+
+    { "id": "NX-09", "at": [1.8, -9.8], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [1.8, -4.6], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [1.8, 0.6], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [9.6, -2.0], "rot": 90, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [10.8, 8.6], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+    { "id": "NX-09", "at": [10.8, 13.8], "yOffset": -0.04, "rot": 0, "params": { "kind": "tray" } },
+
+    { "id": "NX-09", "at": [6.4, 8.6], "yOffset": -0.05, "rot": 0, "params": { "kind": "pylon" } },
+    { "id": "NX-09", "at": [6.4, 14.0], "yOffset": -0.05, "rot": 0, "params": { "kind": "pylon" } },
+    { "id": "NX-09", "at": [6.4, 19.4], "yOffset": -0.05, "rot": 0, "params": { "kind": "pylon" } },
+    { "id": "NX-09", "at": [6.4, 24.8], "yOffset": -0.05, "rot": 0, "params": { "kind": "pylon" } },
+
+    { "id": "NX-09", "at": [10.4, -10.8], "yOffset": -0.05, "rot": -135, "params": { "kind": "pylon" } },
+    { "id": "NX-09", "at": [14.2, -14.6], "yOffset": -0.05, "rot": -135, "params": { "kind": "pylon" } },
+    { "id": "NX-09", "at": [18.0, -18.4], "yOffset": -0.05, "rot": -135, "params": { "kind": "pylon" } },
+    { "id": "NX-09", "at": [21.8, -22.2], "yOffset": -0.05, "rot": -135, "params": { "kind": "pylon" } },
+
+    { "id": "NX-07", "at": [26.8, -25.8], "yOffset": -0.08, "rot": 25 },
+    { "id": "NX-07", "at": [32.8, -25.8], "yOffset": -0.08, "rot": -35 },
+    { "id": "NX-07", "at": [26.8, -31.8], "yOffset": -0.08, "rot": 145 },
+    { "id": "NX-07", "at": [32.8, -31.8], "yOffset": -0.08, "rot": -125 },
+
+    { "id": "MI-06", "at": [23.6, -25.8], "yOffset": -0.04, "params": { "tone": "warning" } },
+    { "id": "MI-06", "at": [36.0, -25.8], "yOffset": -0.04, "params": { "tone": "warning" } },
+    { "id": "MI-06", "at": [23.6, -31.8], "yOffset": -0.04, "params": { "tone": "warning" } },
+    { "id": "MI-06", "at": [36.0, -31.8], "yOffset": -0.04, "params": { "tone": "warning" } },
+
+    { "id": "MI-02", "at": [3.6, -8.6], "rot": 45 },
+    { "id": "MI-02", "at": [3.6, 4.6], "rot": -45 },
+    { "id": "MI-02", "at": [18.0, -8.6], "rot": 135 },
+    { "id": "MI-02", "at": [18.0, 4.6], "rot": -135 },
+
+    { "id": "MT-T06", "at": [-18.5, -24.5], "rot": 22, "params": { "seed": 1, "biome": "jezero" } },
+    { "id": "MT-T06", "at": [5.5, -26.5], "rot": -38, "params": { "seed": 1, "biome": "jezero" } },
+    { "id": "MT-T04", "at": [-27.5, -16.2], "rot": 40, "params": { "seed": 4, "biome": "jezero", "scale": "tall" } },
+    { "id": "MT-T04", "at": [22.8, -8.5], "rot": -65, "params": { "seed": 4, "biome": "jezero", "scale": "tall" } }
+  ],
+  "views": [
+    {
+      "id": "overview",
+      "label": "Energy Zone Overview",
+      "position": [-13.8, 7.3, 20.8],
+      "target": [5.4, 1.35, -7.8],
+      "fov": 42
+    },
+    {
+      "id": "kilopower",
+      "label": "Kilopower Reactors",
+      "position": [22.8, 3.8, -17.4],
+      "target": [29.8, 1.9, -28.8],
+      "fov": 42
+    },
+    {
+      "id": "rationing",
+      "label": "Batteries & Substation",
+      "position": [2.8, 3.4, 9.2],
+      "target": [12.0, 1.5, -2.0],
+      "fov": 42
+    },
+    {
+      "id": "dusty-solar",
+      "label": "Solar Rows (Clean vs Dusty)",
+      "position": [-26.5, 4.8, 7.6],
+      "target": [-10.5, 1.4, -6.5],
+      "fov": 43
+    }
+  ]
+}
