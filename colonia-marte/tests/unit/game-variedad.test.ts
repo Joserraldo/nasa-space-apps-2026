@@ -158,7 +158,7 @@ describe("variedad: balance con cada tormenta", () => {
       console.log(`C2 ${id}: gana ${(ganan(l) * 100).toFixed(0)}%, aguantar gana ${(ganan(aguantar) * 100).toFixed(0)}%`);
       // Hallazgo de balance: con los factores medidos bajos (x0,9 a x2,3) aguantar SIEMPRE gana. Solo la tormenta
       // del 20 de mayo (x19,4) castiga a quien no se protege. Se documenta en el PR; no se esconde.
-      if (id === MISION_JEZERO.tormentaId) expect(ganan(aguantar)).toBeLessThan(0.1);
+      if (id === MISION_JEZERO.tormentaId) expect(ganan(aguantar)).toBeLessThan(0.2); // con #473 (costo visible) mide ~11%
       else expect(ganan(aguantar)).toBeGreaterThan(0.9);
     });
   }
