@@ -1,0 +1,330 @@
+{
+  "capitulo": 6,
+  "mision": "jezero-final",
+  "escenas": [
+    {
+      "id": "final-mapa",
+      "paso": 1,
+      "sala": "colonia-mapa",
+      "hablante": "iris",
+      "linea": "final.mapa",
+      "respuestas": [
+        {
+          "id": "abrir",
+          "texto": "final.accion.historia",
+          "icono": "map",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "final-recuerdo-1"
+        },
+        {
+          "id": "nasa",
+          "texto": "final.accion.nasa",
+          "icono": "objective",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-nasa-artemis",
+      "paso": 1,
+      "sala": "colonia-mapa",
+      "hablante": "control",
+      "linea": "final.nasa.artemis",
+      "respuestas": [
+        {
+          "id": "cerrar",
+          "texto": "c3.accion.cerrar",
+          "icono": "back",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "final-mapa"
+        }
+      ],
+      "fuente": "final.nasa.fuente.artemis",
+      "urlFuente": "https://www.nasa.gov/humans-in-space/artemis/"
+    },
+    {
+      "id": "final-recuerdo-1",
+      "paso": 1,
+      "sala": "colonia-mapa",
+      "hablante": "iris",
+      "linea": "final.recuerdo.neutro",
+      "respuestas": [
+        {
+          "id": "siguiente",
+          "texto": "final.accion.siguiente",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-recuerdo-2",
+      "paso": 1,
+      "sala": "colonia-mapa",
+      "hablante": "iris",
+      "linea": "final.recuerdo.neutro",
+      "respuestas": [
+        {
+          "id": "siguiente",
+          "texto": "final.accion.siguiente",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-recuerdo-3",
+      "paso": 1,
+      "sala": "colonia-mapa",
+      "hablante": "iris",
+      "linea": "final.recuerdo.neutro",
+      "respuestas": [
+        {
+          "id": "siguiente",
+          "texto": "final.accion.siguiente",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-recuerdo-4",
+      "paso": 1,
+      "sala": "colonia-mapa",
+      "hablante": "iris",
+      "linea": "final.recuerdo.neutro",
+      "respuestas": [
+        {
+          "id": "siguiente",
+          "texto": "final.accion.siguiente",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-recuerdo-5",
+      "paso": 1,
+      "sala": "colonia-mapa",
+      "hablante": "iris",
+      "linea": "final.recuerdo.neutro",
+      "respuestas": [
+        {
+          "id": "terminar",
+          "texto": "final.accion.terminar",
+          "icono": "next",
+          "hace": {
+            "tipo": "final",
+            "accion": "recorrer"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-luna",
+      "paso": 1,
+      "sala": "colonia-mapa",
+      "hablante": "iris",
+      "linea": "final.luna",
+      "respuestas": [
+        {
+          "id": "seguir",
+          "texto": "juego.accion.seguir",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "si": "con-luna"
+    },
+    {
+      "id": "final-cosecha",
+      "paso": 2,
+      "sala": "colonia-invernadero",
+      "hablante": "nia",
+      "linea": "final.cosecha",
+      "respuestas": [
+        {
+          "id": "cosecha",
+          "texto": "final.accion.cosecha",
+          "icono": "tap",
+          "hace": {
+            "tipo": "final",
+            "accion": "cosecha"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-mesa",
+      "paso": 2,
+      "sala": "colonia-despensa",
+      "hablante": "nia",
+      "linea": "final.mesa",
+      "respuestas": [
+        {
+          "id": "mesa",
+          "texto": "final.accion.mesa",
+          "icono": "tap",
+          "hace": {
+            "tipo": "final",
+            "accion": "mesa"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-luces",
+      "paso": 3,
+      "sala": "colonia-hangar",
+      "hablante": "tess",
+      "linea": "final.luces",
+      "respuestas": [
+        {
+          "id": "baterias",
+          "texto": "final.accion.baterias",
+          "icono": "tap",
+          "hace": {
+            "tipo": "final",
+            "accion": "baterias"
+          }
+        },
+        {
+          "id": "lamparas",
+          "texto": "final.accion.lamparas",
+          "icono": "tap",
+          "hace": {
+            "tipo": "final",
+            "accion": "lamparas"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-aplazo-energia",
+      "paso": 3,
+      "sala": "colonia-hangar",
+      "hablante": "tess",
+      "linea": "final.aplazo.energia",
+      "respuestas": [
+        {
+          "id": "reintentar",
+          "texto": "final.accion.reintentar",
+          "icono": "back",
+          "hace": {
+            "tipo": "final",
+            "accion": "reintentar"
+          },
+          "irA": "final-luces"
+        }
+      ],
+      "si": "aplazo-energia"
+    },
+    {
+      "id": "final-aplazo-reservas",
+      "paso": 3,
+      "sala": "colonia-hangar",
+      "hablante": "tess",
+      "linea": "final.aplazo.reservas",
+      "respuestas": [
+        {
+          "id": "reintentar",
+          "texto": "final.accion.reintentar",
+          "icono": "back",
+          "hace": {
+            "tipo": "final",
+            "accion": "reintentar"
+          },
+          "irA": "final-luces"
+        }
+      ],
+      "si": "aplazo-reservas"
+    },
+    {
+      "id": "final-pista",
+      "paso": 4,
+      "sala": "colonia-hangar",
+      "hablante": "tess",
+      "linea": "final.pista",
+      "respuestas": [
+        {
+          "id": "autorizar",
+          "texto": "final.accion.autorizar",
+          "icono": "tap",
+          "hace": {
+            "tipo": "final",
+            "accion": "autorizar"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-control",
+      "paso": 4,
+      "sala": "colonia-hangar",
+      "hablante": "control",
+      "linea": "final.control",
+      "respuestas": [
+        {
+          "id": "seguir",
+          "texto": "juego.accion.seguir",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-esclusa",
+      "paso": 5,
+      "sala": "colonia-esclusa",
+      "hablante": "nia",
+      "linea": "final.esclusa",
+      "respuestas": [
+        {
+          "id": "puerta",
+          "texto": "final.accion.puerta",
+          "icono": "tap",
+          "hace": {
+            "tipo": "final",
+            "accion": "puerta"
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-insignias",
+      "paso": 5,
+      "sala": "colonia-esclusa",
+      "hablante": "iris",
+      "linea": "final.insignias",
+      "respuestas": [
+        {
+          "id": "insignias",
+          "texto": "final.accion.insignias",
+          "icono": "tap",
+          "hace": {
+            "tipo": "final",
+            "accion": "insignias"
+          }
+        }
+      ]
+    }
+  ]
+}
