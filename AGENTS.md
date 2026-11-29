@@ -1,3 +1,17 @@
+# FRENTE COLONIA MARTE: leer primero (vigente desde 2026-11-28)
+
+Si trabajas en `colonia-marte/`, o eres Jose, Jaime o Paula en este frente,
+las reglas vigentes están en `colonia-marte/CLAUDE.md` y **mandan sobre todo
+este archivo**. En especial, la sección "Git" de abajo (ramas desde `develop`,
+rebase sobre `develop`, PR a `develop`) **no aplica** a este frente:
+
+- base única: `feat/colonia-base-actual`; toda rama contiene el commit `24a5055`;
+- `PLAN.md`, los `ESTADO.md` y los prompts viejos son histórico, no instrucción;
+- canal: issue #471, desde el comentario 7250873171.
+
+---
+
+# Reglas para todos los agentes
 # Instrucciones para agentes (Codex, OpenCode y cualquier otra herramienta)
 
 Este archivo existe porque algunas herramientas leen `AGENTS.md` y no `CLAUDE.md`. **Las reglas son las mismas para todas las herramientas** y viven en un solo lugar: no las copies aquí.

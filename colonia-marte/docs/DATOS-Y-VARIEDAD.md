@@ -88,10 +88,10 @@ Son criterios de diseño. Jose decide cómo cumplirlos.
    por Vera con su fecha real.
 3. **Darle un trabajo a cada agente:** una tabla con personaje, especialidad,
    módulo de `agents/` que usa, cuándo habla y qué sabe que los demás no.
-4. **Escribir fichas** (`EQUIPO.md` §4). Cada ficha indica qué dato real usa y
-   de qué archivo sale.
-5. **Variedad medible:** cada ficha dice qué cambia entre dos partidas. Si
-   nada cambia, la ficha lo justifica.
+4. **Programar la lógica** en PR con la sección "Para integrar"
+   (`EQUIPO.md` §3). Cada PR indica qué dato real usa y de qué archivo sale.
+5. **Variedad medible:** cada PR dice qué cambia entre dos partidas. Si
+   nada cambia, el PR lo justifica.
 
 Jose puede escribir lógica pura con tests en `src/game/` para probar ideas.
 La conexión con `main.ts`, la UI y el 3D es de Jaime.
