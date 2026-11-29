@@ -9,11 +9,12 @@ import type { SettingsState } from "../ui/state/settings";
 import type { EstadoJuego } from "./adaptador";
 import { coloniaVacia, estadoIris, type Colonia } from "./colonia";
 import { misionPara } from "./dificultad";
+import { misionDeSemilla } from "./variedad";
 import { CAPITULOS, costoDe as costoDeHecho, type Escena, type Hecho, type MisionHistoria, type Respuesta } from "./historia";
 import { traducir, type Idioma } from "./i18n";
 import {
   actuarCultivo, aplicarAccion, aterrizar, avanzarTick, avisoCultivo, costoDe, cultivoVacio,
-  elegirDilema, elegirPlan, esMisionCultivo, modulosColocados, novedades, partidaDeCultivo, partidaDeMision, puedeAplicar,
+  elegirDilema, elegirPlan, esMisionCultivo, modulosColocados, novedades, partidaDeCultivo, partidaDeMision, puedeAplicar, SEMILLA_DORADA,
   type GameState, type Mision, type Resource,
 } from "./motor";
 import type { SalaId } from "./salas";
@@ -33,6 +34,8 @@ export interface Juego {
   corrigioIris?: boolean;
   /** Cada reintento cambia la semilla. */
   intento: number;
+  /** Semilla de la partida: decide la tormenta de C1 y C2 (variedad.ts). Sin ella, la dorada. */
+  semilla?: string;
   partida: GameState;
   colonia?: Colonia;
   confirmacion?: string;
@@ -53,11 +56,11 @@ export function misionDe(juego: Juego): MisionHistoria {
   return { ...CAPITULOS[juego.capitulo]!.mision, dificultad: juego.partida.dificultad };
 }
 
-function partidaNueva(capitulo: number, intento: number, ajustes: SettingsState): GameState {
+function partidaNueva(capitulo: number, intento: number, ajustes: SettingsState, semillaBase: string): GameState {
   const { mision, capitulo: numero } = CAPITULOS[capitulo]!;
   const semilla = `colonia-c${numero}-${intento}`;
   return esMisionCultivo(mision) ? partidaDeCultivo(misionPara(mision, ajustes), semilla)
-    : irisAntesDeTormenta(partidaDeMision(misionPara(mision, ajustes), semilla), mision, numero);
+    : irisAntesDeTormenta(partidaDeMision(misionPara(misionDeSemilla(mision, numero, semillaBase), ajustes), semilla), mision, numero);
 }
 
 /** Las misiones compartidas empiezan con avería; en la historia sucede durante la tormenta. */
@@ -66,8 +69,9 @@ export function irisAntesDeTormenta(partida: GameState, mision: Mision, capitulo
   return { ...partida, iaBase: capitulo === 1 ? "tutorial" : "pistas", equipos: { ...partida.equipos, ia_base: "ok" } };
 }
 
-export function nuevoJuego(ajustes: SettingsState): Juego {
-  return { version: 1, fase: "intro", capitulo: 0, escena: 0, plan: null, intento: 0, partida: partidaNueva(0, 0, ajustes) };
+/** `semilla` (opcional) cambia la tormenta de C1 y C2; sin ella es la dorada, como siempre. */
+export function nuevoJuego(ajustes: SettingsState, semilla: string = SEMILLA_DORADA): Juego {
+  return { version: 1, fase: "intro", capitulo: 0, escena: 0, plan: null, intento: 0, semilla, partida: partidaNueva(0, 0, ajustes, semilla) };
 }
 
 export function decidirEnIntro(juego: Juego, plan: Plan): Juego {
@@ -307,7 +311,7 @@ export function continuar(juego: Juego, ajustes: SettingsState): Juego {
   const siguiente = CAPITULOS[capitulo]!;
   const colonia = esMisionCultivo(siguiente.mision) ? { ...(juego.colonia ?? coloniaVacia()), cultivo: cultivoVacio(), ampliaciones: [] }
     : !logrado && siguiente.capitulo === 2 ? undefined : juego.colonia;
-  return { version: 1, fase: "tarjeta", capitulo, escena: 0, plan: null, intento, partida: partidaNueva(capitulo, intento, ajustes), ...(colonia && { colonia }) };
+  return { version: 1, fase: "tarjeta", capitulo, escena: 0, plan: null, intento, semilla: juego.semilla ?? SEMILLA_DORADA, partida: partidaNueva(capitulo, intento, ajustes, juego.semilla ?? SEMILLA_DORADA), ...(colonia && { colonia }) };
 }
 
 /** Lo que el adaptador necesita para pintar el HUD, la pausa y las tarjetas. */
