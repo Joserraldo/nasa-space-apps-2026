@@ -7,14 +7,15 @@
  *  - Vera (meteoróloga): fecha, clase GOES, velocidad de la nube y si en Marte fue medido o modelado. Fuente: DONKI.
  *  - Nia (doctora): su consejo depende del factor RAD medido en Marte (umbral UMBRAL_OBSERVADO = 1,5, el mismo
  *    de data/src/tarjeta.ts). Fuente: RAD de Curiosity vía OSDR RadLab.
- *  - Control (Tierra): Kp máximo (fase GST, si existe) y el retraso de la señal, calculado en data/src/comunicaciones.ts
- *    (distancia NSSDC / velocidad de la luz). Sin GST no dice Kp.
+ *  - Control (Tierra): Kp máximo (fase GST, si existe) y el retraso de la señal "unos 4 a 20 minutos", la misma cifra y
+ *    fuente que c2.viaje (clave fuente.nasa.retrasoSenal, NASA Deep Space Atomic Clock). Sin GST no dice Kp.
+ *    Ojo: data/src/comunicaciones.ts calcula 3,0 a 22,3 min con NSSDC; unificar el dataset es un pedido aparte.
  *  - Teo (matemático, desde C3): envuelve `compararOpciones` con usos limitados por capítulo. Los usos y los costos
  *    de las acciones son valores de juego, no datos NASA, y Teo lo dice.
  */
 import { avisoUsos, conAvisoUsos, compararOpciones, sinUsosMatematico } from "../../../agents/src/index";
 import type { Linea } from "../../../agents/src/index";
-import { FUENTE_DISTANCIA, RETRASO_MARTE_MIN, UMBRAL_OBSERVADO, tormentasCuradas } from "../../../data/src/index";
+import { UMBRAL_OBSERVADO, tormentasCuradas } from "../../../data/src/index";
 import type { Tormenta } from "../../../data/src/index";
 import textosEn from "../../data/story/i18n/voces-datos-en.json";
 import textosEs from "../../data/story/i18n/voces-datos-es.json";
@@ -31,6 +32,10 @@ export interface VozDato extends Voz {
 
 /** Textos nuevos de este archivo. `i18n.ts` no los carga: se resuelven con `textosDeVoz`. */
 export const TEXTOS_VOCES: Record<Idioma, Record<string, string>> = { en: textosEn, es: textosEs };
+
+/** Retraso de la señal Marte-Tierra, un sentido, en minutos: el mismo "4 a 20" de c2.viaje y de EQUIPO.md §6 (fuente NASA citada, fuera del dataset). */
+export const RETRASO_SENAL_NASA_MIN = { min: 4, max: 20 } as const;
+export const FUENTE_RETRASO_SENAL = "https://www.nasa.gov/missions/tech-demonstration/deep-space-atomic-clock/";
 
 /** Valor de juego (no es un dato NASA): cuántas veces por capítulo puede preguntar el niño "¿y si...?". */
 export const USOS_TEO_POR_CAPITULO = 2;
@@ -113,8 +118,7 @@ export function niaSegunFactor(tormentaId: string, estado: Pick<GameState, "trip
 
 /**
  * Control cuenta lo que pasó en la Tierra: Kp máximo (fase GST, solo si el evento la tiene) y el retraso de
- * la señal. El retraso sale de `RETRASO_MARTE_MIN` (data/src/comunicaciones.ts): distancia mínima y máxima
- * Tierra-Marte de NASA NSSDC dividida por la velocidad de la luz, un sentido. Hoy da 3,0 a 22,3 min.
+ * la señal. El retraso es RETRASO_SENAL_NASA_MIN (4 a 20 min) y cita fuente.nasa.retrasoSenal, igual que c2.viaje.
  */
 export function controlDesdeLaTierra(tormentaId: string, idioma: Idioma = "en"): VozDato {
   const t = tormenta(tormentaId);
@@ -125,8 +129,8 @@ export function controlDesdeLaTierra(tormentaId: string, idioma: Idioma = "en"):
     lineas.push({ clave: "voces.control.kp", vars: { kp: num(idioma, gst.kpMax) } });
     fuentes.push(fuenteDe(t, gst.url, gst.idFuente));
   } else lineas.push({ clave: "voces.control.sinKp" });
-  lineas.push({ clave: "voces.control.retraso", vars: { min: num(idioma, RETRASO_MARTE_MIN.min, 0), max: num(idioma, RETRASO_MARTE_MIN.max, 0) } });
-  fuentes.push({ nombreKey: "fuente.nssdc", url: FUENTE_DISTANCIA, idFuente: "marsfact", consultadoEl: t.fuente.consultadoEl, dueno: "NASA NSSDC", estadoDato: "curado" });
+  lineas.push({ clave: "voces.control.retraso", vars: { min: num(idioma, RETRASO_SENAL_NASA_MIN.min, 0), max: num(idioma, RETRASO_SENAL_NASA_MIN.max, 0) } });
+  fuentes.push({ nombreKey: "fuente.nasa.retrasoSenal", url: FUENTE_RETRASO_SENAL, idFuente: "dsac", consultadoEl: "2026-11-29", dueno: "NASA" });
   return voz("control_mision", "charla", lineas, fuentes);
 }
 

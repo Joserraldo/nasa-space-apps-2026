@@ -1,14 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { existe, type Idioma } from "../../src/game/i18n";
+import { existe, traducir, type Idioma } from "../../src/game/i18n";
 import { MISION_JEZERO, partidaDeMision, type GameState } from "../../src/game/motor";
 import {
-  controlDesdeLaTierra, niaSegunFactor, teoDisponible, teoQueSi, TEXTOS_VOCES, textosDeVoz, USOS_TEO_POR_CAPITULO,
+  controlDesdeLaTierra, FUENTE_RETRASO_SENAL, niaSegunFactor, teoDisponible, teoQueSi, TEXTOS_VOCES, textosDeVoz, USOS_TEO_POR_CAPITULO,
   veraCuentaLaTormenta, type VozDato,
 } from "../../src/game/voces-datos";
 import { gruposDeTormenta, tormentaDeCapitulo } from "../../src/game/variedad";
 import { tormentasCuradas } from "../../src/game/puente-datos";
-import { RETRASO_MARTE_MIN } from "../../../data/src/index";
 
 const IDIOMAS: Idioma[] = ["en", "es"];
 /** El json del dataset, leído directo del disco (no por el código bajo prueba). */
@@ -136,11 +135,17 @@ describe("Control desde la Tierra", () => {
     expect(texto(controlDesdeLaTierra("2024-10-03-x90"))).toContain("Kp 7.33");
     expect(texto(controlDesdeLaTierra("2024-05-20-marte"))).not.toContain("Kp ");
   });
-  it("el retraso sale de RETRASO_MARTE_MIN (NSSDC / velocidad de la luz), no de un número propio", () => {
-    expect(RETRASO_MARTE_MIN).toEqual({ min: 3, max: 22.3 });
-    const l = controlDesdeLaTierra("2024-05-20-marte").lineas.find((x) => x.clave === "voces.control.retraso")!;
-    expect(l.vars).toEqual({ min: "3", max: "22" });
-    expect(controlDesdeLaTierra("2024-05-20-marte").fuentes.at(-1)!.nombreKey).toBe("fuente.nssdc");
+  it("el retraso es el 4 a 20 de c2.viaje, con la misma fuente (no el cálculo de data/)", () => {
+    const v = controlDesdeLaTierra("2024-05-20-marte");
+    const l = v.lineas.find((x) => x.clave === "voces.control.retraso")!;
+    expect(l.vars).toEqual({ min: "4", max: "20" });
+    expect(texto(v)).toContain("4 to 20 minutes");
+    expect(texto(v, "es")).toContain("unos 4 a 20 minutos");
+    expect(v.fuentes.at(-1)!.nombreKey).toBe("fuente.nasa.retrasoSenal");
+    expect(v.fuentes.at(-1)!.url).toBe(FUENTE_RETRASO_SENAL);
+    expect(traducir("en", v.fuentes.at(-1)!.nombreKey)).toContain("Deep Space Atomic Clock");
+    // c2.viaje dice lo mismo: coherencia entre la voz y la historia.
+    expect(traducir("en", "c2.viaje")).toContain("4 to 20 minutes");
   });
 });
 

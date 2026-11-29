@@ -13,6 +13,6 @@
   "voces.nia.dosis": "La dosis más alta de la tripulación hasta ahora es {dosis} mSv.",
   "voces.control.kp": "Aquí en la Tierra la tormenta llegó a Kp {kp} de 9. ¡Las tormentas magnéticas así hacen auroras!",
   "voces.control.sinKp": "No tengo una lectura de tormenta magnética en la Tierra para esta.",
-  "voces.control.retraso": "Un mensaje tarda de {min} a {max} minutos en cruzar entre la Tierra y Marte, en un sentido.",
+  "voces.control.retraso": "Un mensaje tarda unos {min} a {max} minutos en cruzar entre la Tierra y Marte, en un sentido.",
   "voces.teo.valoresDeJuego": "Estos costos son reglas del juego, no datos de la NASA."
 }
