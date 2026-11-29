@@ -185,5 +185,11 @@
   "juego.motivo.soporte_vital": "Se acabó el aire.",
   "juego.motivo.blindaje": "El escudo se rompió.",
   "juego.motivo.radiacion": "La tripulación recibió demasiada radiación.",
-  "juego.motivo.plazo": "Se acabó el tiempo."
+  "juego.motivo.plazo": "Se acabó el tiempo.",
+  "juego.costo.sube.energia": "Sube la energía",
+  "juego.costo.baja.energia": "Baja la energía",
+  "juego.costo.sube.aire": "Sube el aire",
+  "juego.costo.baja.aire": "Baja el aire",
+  "juego.costo.sube.escudo": "Sube el escudo",
+  "juego.costo.baja.escudo": "Baja el escudo"
 }

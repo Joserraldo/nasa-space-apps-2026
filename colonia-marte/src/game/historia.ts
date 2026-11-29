@@ -3,7 +3,10 @@ import c1 from "../../data/story/c1.json";
 import c2 from "../../data/story/c2.json";
 import type { LineaGuion, RespuestaGuion } from "./adaptador";
 import { HABLANTES } from "./hablantes";
-import { MISION_JEZERO, MISION_VIAJE_MARTE, type Equipment, type Mision } from "./motor";
+import {
+  costoDe as costoDeAccion, modulosColocados, MISION_JEZERO, MISION_VIAJE_MARTE,
+  type Equipment, type GameState, type Mision, type Resource,
+} from "./motor";
 import { SALAS, type SalaId } from "./salas";
 
 /** Qué hace el juego cuando el niño toca una respuesta. */
@@ -84,3 +87,69 @@ export function validarCapitulo(entrada: { capitulo: number; mision: string; esc
 }
 
 export const CAPITULOS: readonly Capitulo[] = [validarCapitulo(c1), validarCapitulo(c2)];
+
+/** Los medidores, en el orden en que se nombran. */
+const RECURSOS: readonly Resource[] = ["energia", "soporte_vital", "blindaje"];
+type Deltas = Partial<Record<Resource, number>>;
+
+function sumar(...partes: Deltas[]): Deltas {
+  const total: Deltas = {};
+  for (const p of partes) for (const r of RECURSOS) total[r] = (total[r] ?? 0) + (p[r] ?? 0);
+  return total;
+}
+
+type Opcion = NonNullable<Mision["decisionInicial"]>["opciones"][number];
+
+/** Efecto de una opción de plan o de dilema: la acción base más el extra que el motor aplicaría. */
+function efectoDeOpcion(opcion: Opcion, mision: Mision, estado?: GameState): Deltas {
+  const base = costoDeAccion(opcion.accion, mision);
+  // Igual que engine/dilema.ts: el extra solo cuenta si no pide un módulo, o si ya se construyó.
+  const extra = opcion.extra;
+  const aplica = extra && (!opcion.extraSiTiene || (estado !== undefined && modulosColocados(estado).includes(opcion.extraSiTiene)));
+  return sumar(base.inmediato, base.retrasado, aplica ? sumar(extra.inmediato, extra.retrasado) : {});
+}
+
+/**
+ * Qué medidores suben y cuáles bajan al tocar una respuesta, antes de tocarla. Sale de los datos de la
+ * misión y de design/ (los mismos que usa el motor), no de una simulación: el efecto neto es el costo
+ * inmediato más el beneficio retrasado, así que no depende de la dificultad ni de cuándo llegue el retraso.
+ * No cuenta el consumo normal de cada turno ni la tormenta. Devuelve null si la respuesta no cambia nada.
+ * `plan` es el que el niño eligió (para «aplicar-plan»); `estado`, para los extras que piden un módulo.
+ */
+export function costoDe(hace: Hecho, mision: Mision, estado?: GameState, plan?: string | null): { sube: Resource[]; baja: Resource[] } | null {
+  let neto: Deltas | null = null;
+  const accion = (c: { inmediato: Deltas; retrasado: Deltas }) => sumar(c.inmediato, c.retrasado);
+  switch (hace.tipo) {
+    case "elegir-plan": {
+      const o = mision.decisionInicial?.opciones.find((x) => x.id === hace.opcion);
+      neto = o ? efectoDeOpcion(o, mision, estado) : null;
+      break;
+    }
+    case "aplicar-plan": {
+      const o = plan ? mision.decisionInicial?.opciones.find((x) => x.id === plan) : undefined;
+      neto = o ? efectoDeOpcion(o, mision, estado) : null;
+      break;
+    }
+    case "dilema": {
+      const o = mision.dilemaPaso6.opciones.find((x) => x.id === hace.opcion);
+      neto = o ? efectoDeOpcion(o, mision, estado) : null;
+      break;
+    }
+    case "aterrizar": {
+      const s = mision.sitiosCandidatos.find((x) => x.id === hace.sitio);
+      neto = s ? accion(s.aterrizaje) : null;
+      break;
+    }
+    case "modulo": neto = accion(costoDeAccion({ tipo: "colocar_modulo", modulo: hace.modulo }, mision)); break;
+    case "reparar": neto = accion(costoDeAccion({ tipo: "reparar", equipo: hace.equipo }, mision)); break;
+    case "telemetria": neto = accion(costoDeAccion({ tipo: "enviar_telemetria" }, mision)); break;
+    case "seguir":
+    case "esperar-final":
+      return null;
+  }
+  if (!neto) return null;
+  const n = neto;
+  const sube = RECURSOS.filter((r) => (n[r] ?? 0) > 0);
+  const baja = RECURSOS.filter((r) => (n[r] ?? 0) < 0);
+  return sube.length || baja.length ? { sube, baja } : null;
+}

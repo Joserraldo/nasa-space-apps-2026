@@ -185,5 +185,11 @@
   "juego.motivo.soporte_vital": "The air ran out.",
   "juego.motivo.blindaje": "The shield broke.",
   "juego.motivo.radiacion": "The crew took too much radiation.",
-  "juego.motivo.plazo": "Time ran out."
+  "juego.motivo.plazo": "Time ran out.",
+  "juego.costo.sube.energia": "Power up",
+  "juego.costo.baja.energia": "Power down",
+  "juego.costo.sube.aire": "Air up",
+  "juego.costo.baja.aire": "Air down",
+  "juego.costo.sube.escudo": "Shield up",
+  "juego.costo.baja.escudo": "Shield down"
 }

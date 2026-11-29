@@ -4,13 +4,15 @@
  * El tiempo avanza por turnos: cada acción que cuesta algo pasa un turno.
  */
 import type { Efecto } from "../audio/efectos";
+import type { CrewDialogueState } from "../ui/organisms/crew-dialogue";
 import type { SettingsState } from "../ui/state/settings";
 import type { EstadoJuego } from "./adaptador";
 import { misionPara } from "./dificultad";
-import { CAPITULOS, type Escena, type Hecho, type Respuesta } from "./historia";
+import { CAPITULOS, costoDe, type Escena, type Hecho, type Respuesta } from "./historia";
+import { traducir, type Idioma } from "./i18n";
 import {
   aplicarAccion, aterrizar, avanzarTick, elegirDilema, elegirPlan, novedades, partidaDeMision,
-  type GameState, type Mision,
+  type GameState, type Mision, type Resource,
 } from "./motor";
 import { NIVEL_BAJO } from "./adaptador";
 import type { SalaId } from "./salas";
@@ -161,4 +163,32 @@ export function vistaDe(juego: Juego): EstadoJuego {
   const mision = misionDe(juego);
   const sala: SalaId = escena.sala;
   return { capitulo, mision, partida: juego.partida, paso: juego.fase === "resultado" ? mision.pasos.at(-1)!.n : escena.paso, sala };
+}
+
+const CLAVE_RECURSO: Record<Resource, string> = { energia: "energia", soporte_vital: "aire", blindaje: "escudo" };
+
+/** Lo que cuesta y da una respuesta, un medidor por parte («Baja la energía», «Sube el escudo»), sin números. [] si no cambia nada. */
+export function partesDeCosto(juego: Juego, hace: Hecho, idioma: Idioma): string[] {
+  const costo = costoDe(hace, misionDe(juego), juego.partida, juego.plan);
+  if (!costo) return [];
+  const orden: Resource[] = ["energia", "soporte_vital", "blindaje"];
+  return orden
+    .filter((r) => costo.sube.includes(r) || costo.baja.includes(r))
+    .map((r) => traducir(idioma, `juego.costo.${costo.sube.includes(r) ? "sube" : "baja"}.${CLAVE_RECURSO[r]}`));
+}
+
+/** Texto de una respuesta con su costo: en pantalla «Texto — A · B» y en voz «Texto. A, B.». */
+export function conCosto(texto: string, partes: string[]): { label: string; voiceLine: string } {
+  return partes.length ? { label: `${texto} — ${partes.join(" · ")}`, voiceLine: `${texto}. ${partes.join(", ")}.` } : { label: texto, voiceLine: texto };
+}
+
+/** Añade el costo a cada respuesta del diálogo ya traducido (las de `escena`, mismas ids). */
+export function dialogoConCosto(juego: Juego, escena: Escena, dialogo: CrewDialogueState, idioma: Idioma): CrewDialogueState {
+  return {
+    ...dialogo,
+    replies: dialogo.replies.map((r) => {
+      const hace = escena.respuestas.find((x) => x.id === r.id)?.hace;
+      return hace ? { ...r, ...conCosto(r.label, partesDeCosto(juego, hace, idioma)) } : r;
+    }),
+  };
 }
