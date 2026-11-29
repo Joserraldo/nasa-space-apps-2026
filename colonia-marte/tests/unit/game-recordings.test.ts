@@ -14,8 +14,8 @@ const IDIOMAS = ["en", "es"] as const;
  * Líneas nuevas de la Parada 2 que aún no tienen grabación: suenan con la voz del navegador hasta que se
  * graben. La lista vive también en docs/modo-historia/historia/VOCES-PENDIENTES.md y solo puede encoger.
  */
-/** Capítulos cuya voz grabada está pedida pero aún no existe (C4: sus voces están en «Para integrar» del PR de C4). Solo puede encoger. */
-const CAPITULOS_SIN_VOZ = new Set([4]);
+/** Capítulos cuya voz grabada está pedida pero aún no existe (C4 y C5: sus voces están en «Para integrar» de sus PR). Solo puede encoger. */
+const CAPITULOS_SIN_VOZ = new Set([4, 5]);
 const conVoz = CAPITULOS.filter((c) => !CAPITULOS_SIN_VOZ.has(c.capitulo));
 
 const VOCES_PENDIENTES = new Set([

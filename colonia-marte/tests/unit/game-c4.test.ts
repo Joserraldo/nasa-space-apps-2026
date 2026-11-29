@@ -197,7 +197,8 @@ describe("C4 · La gran tormenta de polvo", () => {
     expect(otra.colonia!.polvo).toEqual({ estantes: null, medidor: false, ruta: null, garaje: false, refugio: false });
     const ganada = jugar("uno", "atajo");
     expect(estadoTarjeta(vistaDe(ganada), "es").texto).toBe("El rover volvió. Las plantas también están a salvo.");
-    expect(continuar(ganada, DEFAULT_SETTINGS).fase).toBe("terminado");
+    // C4 ya no es el último capítulo: ganar lleva a la tarjeta de C5 (con la bandeja de C3 heredada).
+    expect(continuar(ganada, DEFAULT_SETTINGS)).toMatchObject({ fase: "tarjeta", capitulo: 4 });
   });
 
   it("el último paso cambia con la decisión del paso 2", () => {
