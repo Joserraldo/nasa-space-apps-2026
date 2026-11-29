@@ -317,5 +317,11 @@
   "juego.motivo.soporte_vital": "The air ran out.",
   "juego.motivo.blindaje": "The shield broke.",
   "juego.motivo.radiacion": "The crew took too much radiation.",
-  "juego.motivo.plazo": "Time ran out."
+  "juego.motivo.plazo": "Time ran out.",
+  "explorador.traje.blanco": "White",
+  "explorador.traje.ambar": "Amber",
+  "explorador.traje.celeste": "Sky blue",
+  "explorador.traje.oxido": "Rust",
+  "explorador.traje.verde": "Green",
+  "explorador.traje.bruma": "Mist"
 }

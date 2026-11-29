@@ -317,5 +317,11 @@
   "juego.motivo.soporte_vital": "Se acabó el aire.",
   "juego.motivo.blindaje": "El escudo se rompió.",
   "juego.motivo.radiacion": "La tripulación recibió demasiada radiación.",
-  "juego.motivo.plazo": "Se acabó el tiempo."
+  "juego.motivo.plazo": "Se acabó el tiempo.",
+  "explorador.traje.blanco": "Blanco",
+  "explorador.traje.ambar": "Ámbar",
+  "explorador.traje.celeste": "Celeste",
+  "explorador.traje.oxido": "Óxido",
+  "explorador.traje.verde": "Verde",
+  "explorador.traje.bruma": "Bruma"
 }
