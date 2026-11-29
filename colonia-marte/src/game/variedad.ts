@@ -12,8 +12,8 @@
  * La semilla dorada (SEMILLA_DORADA) conserva las tormentas de siempre (las de MISION_VIAJE_MARTE y
  * MISION_JEZERO): la demo, las voces grabadas y los tests no cambian.
  */
-import { elegir, hashSeed, MISION_JEZERO, MISION_VIAJE_MARTE, regionPorSemilla, semillaDelDia, SEMILLA_DORADA, type Mision } from "./motor";
-import { tarjetaTormentaPorEvento, terrenoJezero, tormentasCuradas, UMBRAL_OBSERVADO, type TarjetaFuente, type Tormenta } from "./puente-datos";
+import { elegir, hashSeed, MISION_JEZERO, MISION_MARTE_POLO_NORTE, MISION_VIAJE_MARTE, regionPorSemilla, semillaDelDia, SEMILLA_DORADA, type Mision } from "./motor";
+import { tarjetaTormentaPorEvento, terrenoJezero, terrenoMarteNorte, tormentasCuradas, UMBRAL_OBSERVADO, type TarjetaFuente, type Tormenta } from "./puente-datos";
 import type { Idioma, Vars } from "./i18n";
 
 export type CapituloVariable = "c1" | "c2";
@@ -58,6 +58,20 @@ export function misionDeSemilla<M extends Mision>(mision: M, capitulo: number, s
 export function regionSugerida(semilla: string): string {
   const ofrecidos = new Set(MISION_JEZERO.sitiosCandidatos.map((s) => s.id));
   return regionPorSemilla(semilla, terrenoJezero.sitios.filter((s) => ofrecidos.has(s.id))).id;
+}
+
+/** Destino polar de la expedición de C5 para la semilla dorada (el mismo cráter que la carga de provisiones de la misión). */
+export const DESTINO_POLAR_DORADO = "crater-escorial";
+
+/**
+ * Destino del hielo en C5 (id de uno de los 3 sitios de marte-polo-norte, datos MOLA de data/terreno/marte-norte).
+ * Cada semilla elige uno; la dorada siempre va al mismo (DESTINO_POLAR_DORADO). Olympia Undae queda fuera,
+ * igual que en la misión: ella no tiene costo para un cuarto sitio.
+ */
+export function destinoPolar(semilla: string): string {
+  if (semilla === SEMILLA_DORADA) return DESTINO_POLAR_DORADO;
+  const ofrecidos = new Set(MISION_MARTE_POLO_NORTE.sitiosCandidatos.map((s) => s.id));
+  return elegir(hashSeed(`${semilla}#polo`), terrenoMarteNorte.sitios.filter((s) => ofrecidos.has(s.id)).map((s) => s.id)).elegido;
 }
 
 /** Ficha de fuente de la tormenta (pieza 18 "Resultado del capítulo"). */
