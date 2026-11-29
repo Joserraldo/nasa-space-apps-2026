@@ -131,6 +131,43 @@ Si una mecánica necesita una pieza de interfaz, la pides en el #471.
 
 Prohibido decir «funciona» sin esas cuatro pruebas.
 
+## 5 quater. La tripulación viva: conectar `agents/` al juego (trabajo principal)
+
+**El hueco.** Tu paquete `agents/` (en `develop`) ya tiene:
+- expertos que leen el `GameState` y responden;
+- Iris nivel 2 (`preguntaIris`, que nunca bloquea);
+- Iris nivel 3 (`irisDanada` y `verificarIris`, donde la Ingeniera ayuda a corregirla);
+- las escenas `escenaTormenta` y `escenaPolvo`;
+- y el clasificador `clasificarConAtajos`, que funciona sin API.
+
+Pero **el juego jugable no lo usa**: en `feat/ui-conectar-colonia`, la tripulación solo dice las frases fijas de `data/story/*.json`. Esta es la causa de fondo de la monotonía: la tripulación no reacciona a lo que pasa.
+
+**Qué haces:**
+1. **Unir los nombres.** El juego usa a Tess (ingeniera), Nia (doctora), Vera (experta solar), Teo (matemático) e Iris; `agents/` usa roles (Ingeniera, Doctora, Meteoróloga…). Haz una tabla de correspondencia en `historia/TRIPULACION.md` y propón el rol que le falta a Teo.
+2. **La tripulación reacciona al estado.** Conecta `responder()` al motor del juego: cuando baja un recurso, empieza una tormenta o el niño duda, el experto que corresponde dice **una línea útil**, con la prioridad `alerta`, `consejo` o `charla`, y sin repetirse. Usa el `Dialogo` que ya devuelve tu paquete; la interfaz lo pinta con la radio de Iris o con el diálogo aprobado.
+3. **«Pregúntale a la tripulación».** En los momentos de decisión, el niño puede tocar a un tripulante y escuchar qué opina, con botones (sin escribir). Cada experto defiende una opción distinta, como en `escenaTormenta`. Así la decisión se vuelve un debate que el niño escucha y resuelve.
+4. **Iris nivel 2 y 3 en C1 y C2.**
+   - Una pregunta de Iris que se puede saltar.
+   - Una falla de Iris: dice un número equivocado, el niño lo compara con el medidor, Tess ayuda y el niño la repara.
+
+   Esto es la pieza 2 de §5 ter, hecha con tu propio código.
+5. **Memoria corta.** La tripulación recuerda 2 o 3 decisiones del niño y las menciona después («elegiste el refugio, buena idea»). Esto conecta con `CONSECUENCIAS.md`.
+
+**Reglas:**
+- Agentes nunca aplica acciones: propone, y el niño confirma.
+- El modelo de lenguaje solo clasifica y nunca inventa números.
+- Inglés primero, y las mismas claves en `en.json` y `es.json`.
+- La ciencia se revisa con `docs/science/revision-agentes.md`.
+- La tripulación nunca presiona ni se pone triste.
+- Como máximo, una línea espontánea cada 60 segundos, para que no se vuelva ruido.
+
+**Dónde:**
+- **Rama:** `feat/historia-mecanicas`. Puedes traer `agents/` como dependencia del juego si no rompe el build.
+- **Si el juego no puede importar el paquete:** propón en el #471 la forma de integrarlo (copiar, crear un workspace o un adaptador) antes de hacerlo.
+- **Lo que no tocas:** `src/ui/**` sigue siendo nuestro. Si hace falta un botón «preguntar a la tripulación», lo pides.
+
+**Se demuestra** con tests de cada reacción (estado → experto → clave i18n), `npm test` y `npm run build` en verde, y un clip en `/play` donde se vea a la tripulación reaccionar a una tormenta y a una pregunta del niño.
+
 ## 6. Entregables de esta parada
 
 1. `investigacion/agentes/A.md` a `D.md`: los 4 informes.
@@ -151,6 +188,7 @@ Prohibido decir «funciona» sin esas cuatro pruebas.
 7. `investigacion/agentes/E.md` a `I.md` (segunda ola), `historia/SORPRESAS.md` (el banco del agente G) y los prototipos de §5 bis con su ficha.
 
 8. El PR `feat/historia-mecanicas` con las piezas 1 a 3 de §5 ter funcionando en `/play`.
+9. `historia/TRIPULACION.md` y los puntos 1 a 4 de §5 quater (la tripulación conectada al juego), con tests y un clip.
 
 **Parada:** entregas los informes A a D, `MECANICAS.md` de C1 y C2, y **el PR con las piezas 1 a 3 en el juego**. Investigación y código van en paralelo: los informes no bloquean la pieza 1, que ya está justificada por tu Parada 1. Con el visto bueno siguen las piezas 4 y 5, la segunda ola de agentes (E a I) y los prototipos de §5 bis.
 
