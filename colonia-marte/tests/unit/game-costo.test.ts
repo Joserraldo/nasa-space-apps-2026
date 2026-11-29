@@ -55,7 +55,13 @@ describe("costo visible de cada respuesta", () => {
     const base = { ...nuevoJuego(DEFAULT_SETTINGS), fase: "tarjeta" as const };
     let juego: Juego = empezarCapitulo(base);
     while (escenaActual(juego).id !== "c1-plan") juego = responder(juego, "ok").juego;
-    const escena = escenaActual(juego);
+    const conComparacion = escenaActual(juego);
+    // En la base, estas respuestas ya traen la comparación de la UI v2 (efectos): no se les repite el costo en texto.
+    expect(conComparacion.respuestas.every((r) => r.efectos?.length)).toBe(true);
+    const yaComparado = estadoDialogo(conComparacion, "en");
+    expect(dialogoConCosto(juego, conComparacion, yaComparado, "en")).toEqual(yaComparado);
+    // Sin la comparación (las respuestas sin `efectos`), el costo se añade al texto.
+    const escena = { ...conComparacion, respuestas: conComparacion.respuestas.map(({ efectos: _efectos, ...r }) => r) };
     expect(escena.respuestas.map((r) => r.id)).toEqual(["refugio", "escudo"]);
     const esperado = { en: [["Power down", "Air down", "Shield up"], ["Power down", "Shield up"]], es: [["Baja la energía", "Baja el aire", "Sube el escudo"], ["Baja la energía", "Sube el escudo"]] };
     for (const idioma of IDIOMAS) {

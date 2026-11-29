@@ -339,11 +339,12 @@ export function conCosto(texto: string, partes: string[]): { label: string; voic
   return partes.length ? { label: `${texto} — ${partes.join(" · ")}`, voiceLine: `${texto}. ${partes.join(", ")}.` } : { label: texto, voiceLine: texto };
 }
 
-/** Añade el costo a cada respuesta del diálogo ya traducido (las de `escena`, mismas ids). */
+/** Añade el costo a cada respuesta del diálogo ya traducido (las de `escena`, mismas ids). Las que ya traen la comparación de la UI v2 (`comparison`) se dejan como están. */
 export function dialogoConCosto(juego: Juego, escena: Escena, dialogo: CrewDialogueState, idioma: Idioma): CrewDialogueState {
   return {
     ...dialogo,
     replies: dialogo.replies.map((r) => {
+      if (r.comparison?.length) return r;
       const hace = escena.respuestas.find((x) => x.id === r.id)?.hace;
       return hace ? { ...r, ...conCosto(r.label, partesDeCosto(juego, hace, idioma)) } : r;
     }),
