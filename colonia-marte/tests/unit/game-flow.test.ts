@@ -17,7 +17,9 @@ function rutas(inicio: Juego): Ruta[] {
     expect(elegidas.length, "el capítulo no termina").toBeLessThan(30);
     const escena = escenaActual(juego);
     expect(escena.respuestas.length).toBeGreaterThan(0);
-    for (const r of escena.respuestas) {
+    // Dos respuestas «seguir» dejan la partida idéntica: contarlas como rutas distintas inflaría las proporciones.
+    const soloSeguir = escena.respuestas.every((r) => r.hace.tipo === "seguir");
+    for (const r of soloSeguir ? escena.respuestas.slice(0, 1) : escena.respuestas) {
       const paso = responder(juego, r.id);
       expect(paso.rechazada, `${escena.id} ${r.id}`).toBe(false);
       seguir(paso.juego, [...elegidas, `${escena.id}:${r.id}`]);
@@ -122,7 +124,7 @@ describe("flujo del juego", () => {
     if (esMisionCultivo(mision)) throw new Error("Se esperaba C1");
     const inicio = { ...base, intento: 18, partida: partidaDeMision(mision, "colonia-c1-18") };
     const envio = elegir(empezarCapitulo(decidirEnIntro(inicio, "refugio")), "ok", "ok", "centro", "bateria",
-      "panel_solar", "ok", "ok", "revisar", "energia_al_aire");
+      "panel_solar", "ok", "ok", "revisar", "agua", "ok", "energia_al_aire");
     expect(escenaActual(envio)).toMatchObject({ id: "c1-telemetria", linea: "juego.envio.aire" });
     expect(estadoHud(vistaDe(envio), "es", ajustes).objective.step).toBe("Turnos antes del límite: 5");
     expect(responder(envio, "enviar").rechazada).toBe(true);
@@ -133,7 +135,7 @@ describe("flujo del juego", () => {
 
   it("distingue falta de aire de falta de energía cuando no se puede enviar el informe", () => {
     const inicio = empezarCapitulo(decidirEnIntro(nuevoJuego(DEFAULT_SETTINGS), "refugio"));
-    const envio = elegir(inicio, "ok", "ok", "centro", "panel_solar", "escudo", "ok", "ok", "revisar", "energia_al_aire");
+    const envio = elegir(inicio, "ok", "ok", "centro", "panel_solar", "escudo", "ok", "ok", "revisar", "agua", "ok", "energia_al_aire");
     const partida = { ...envio.partida, recursos: { ...envio.partida.recursos, energia: 5, soporte_vital: 50 } };
     expect(escenaActual({ ...envio, partida }).linea).toBe("juego.envio.energia");
   });

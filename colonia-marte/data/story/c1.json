@@ -236,6 +236,71 @@
       ]
     },
     {
+      "id": "c1-iris-error",
+      "paso": 6,
+      "sala": "nave-refugio",
+      "hablante": "iris",
+      "linea": "c1.irisError",
+      "respuestas": [
+        {
+          "id": "agua",
+          "texto": "historia.iris.agua",
+          "icono": "shield",
+          "hace": {
+            "tipo": "corregir-iris",
+            "correcta": true
+          }
+        },
+        {
+          "id": "lejos",
+          "texto": "historia.iris.lejos",
+          "icono": "map",
+          "hace": {
+            "tipo": "corregir-iris",
+            "correcta": false,
+            "vuelve": "c1-iris-pista"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c1-iris-pista",
+      "paso": 6,
+      "sala": "nave-refugio",
+      "hablante": "tess",
+      "linea": "c1.irisPista",
+      "respuestas": [
+        {
+          "id": "agua",
+          "texto": "historia.iris.agua",
+          "icono": "shield",
+          "hace": {
+            "tipo": "corregir-iris",
+            "correcta": true
+          }
+        }
+      ],
+      "si": "sin-corregir"
+    },
+    {
+      "id": "c1-iris-gracias",
+      "paso": 6,
+      "sala": "nave-refugio",
+      "hablante": "iris",
+      "linea": "c1.irisGracias",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.iris.seguir",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "fuente.nasa.orionRefugio"
+    },
+    {
       "id": "c1-dilema",
       "paso": 6,
       "sala": "nave-refugio",
