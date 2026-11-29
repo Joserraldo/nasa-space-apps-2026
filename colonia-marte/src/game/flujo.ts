@@ -28,6 +28,8 @@ export interface Juego {
   /** Índice de la escena dentro del capítulo. */
   escena: number;
   plan: Plan | null;
+  /** El niño corrigió a Iris en C1 (opcional: los guardados viejos no lo tienen). */
+  corrigioIris?: boolean;
   /** Cada reintento cambia la semilla. */
   intento: number;
   partida: GameState;
@@ -71,7 +73,8 @@ function entrar(juego: Juego, indice: number): Juego {
   const { escenas } = CAPITULOS[juego.capitulo]!;
   const mision = misionDe(juego);
   let i = indice;
-  while (i < escenas.length && escenas[i]!.si === "sin-plan" && juego.plan) i++;
+  const omitida = (si: Escena["si"]) => (si === "sin-plan" && juego.plan !== null) || (si === "sin-corregir" && juego.corrigioIris === true);
+  while (i < escenas.length && omitida(escenas[i]!.si)) i++;
   const escena = escenas[i];
   const partida = !escena ? esperar(juego.partida, mision, () => false)
     : escena.antes === "tormenta" ? esperar(juego.partida, mision, (s) => s.tick >= mision.tickTormenta)
@@ -104,6 +107,8 @@ function aplicar(juego: Juego, hace: Hecho): { partida: GameState; plan: Plan | 
     case "dilema": return hecho(turno(elegirDilema(antes, hace.opcion, mision)));
     case "telemetria": return hecho(aplicarAccion(antes, { tipo: "enviar_telemetria" }, mision));
     case "esperar-final": return hecho(esperar(antes, mision, () => false), false);
+    // No cuesta nada ni avanza el tiempo: la lógica de a dónde sigue está en responder().
+    case "corregir-iris": return hecho(antes, false);
   }
 }
 
@@ -120,9 +125,9 @@ function sonidos(antes: GameState, despues: GameState, hace: Hecho, mision: Misi
   const lista: Efecto[] = [];
   const propios: Partial<Record<Hecho["tipo"], Efecto>> = {
     aterrizar: "aceptada", modulo: "moduloInstalado", reparar: "moduloOperativo", dilema: "aceptada",
-    telemetria: "telemetriaEnviada", "elegir-plan": "confirmar", "aplicar-plan": "confirmar",
+    telemetria: "telemetriaEnviada", "elegir-plan": "confirmar", "aplicar-plan": "confirmar", "corregir-iris": "aceptada",
   };
-  lista.push(propios[hace.tipo] ?? "boton");
+  lista.push(hace.tipo === "corregir-iris" && !hace.correcta ? "boton" : propios[hace.tipo] ?? "boton");
   if (antes === despues) return lista;
   const n = novedades(antes, despues, mision);
   if (n.termino === "exito") lista.push("telemetriaRecibida");
@@ -141,8 +146,12 @@ export function responder(juego: Juego, respuestaId: string): Paso {
   if (!respuesta) return nada;
   const { partida, plan, rechazada } = aplicar(juego, respuesta.hace);
   if (rechazada) return nada;
-  const siguiente: Juego = { ...juego, partida, plan };
-  const llego = partida.resultado !== "en_curso" ? { ...siguiente, fase: "resultado" as const } : entrar(siguiente, juego.escena + 1);
+  const hace = respuesta.hace;
+  const siguiente: Juego = { ...juego, partida, plan, ...(hace.tipo === "corregir-iris" && hace.correcta ? { corrigioIris: true } : {}) };
+  // Una corrección fallida vuelve a la escena indicada, sin castigo; todo lo demás sigue con la escena siguiente.
+  const vuelve = hace.tipo === "corregir-iris" && !hace.correcta
+    ? CAPITULOS[juego.capitulo]!.escenas.findIndex((e) => e.id === hace.vuelve) : -1;
+  const llego = partida.resultado !== "en_curso" ? { ...siguiente, fase: "resultado" as const } : entrar(siguiente, vuelve >= 0 ? vuelve : juego.escena + 1);
   return { juego: llego, sonidos: sonidos(juego.partida, llego.partida, respuesta.hace, misionDe(juego)), rechazada: false };
 }
 

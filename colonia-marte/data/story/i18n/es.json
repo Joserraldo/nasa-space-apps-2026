@@ -191,5 +191,19 @@
   "juego.costo.sube.aire": "Sube el aire",
   "juego.costo.baja.aire": "Baja el aire",
   "juego.costo.sube.escudo": "Sube el escudo",
-  "juego.costo.baja.escudo": "Baja el escudo"
+  "juego.costo.baja.escudo": "Baja el escudo",
+  "c1.irisError": "Revisé de nuevo. El lugar más seguro está lejos del agua.",
+  "historia.iris.agua": "Dile: el agua frena los rayos",
+  "historia.iris.lejos": "Dile: sí, lejos del agua",
+  "c1.irisPista": "Miremos otra vez. El agua y los víveres frenan los rayos.",
+  "c1.irisGracias": "¡Gracias! El refugio de Orion de la NASA también usa víveres densos.",
+  "historia.iris.seguir": "Seguir adelante",
+  "c2.viaje": "Nuestro mensaje tarda de 4 a 20 minutos hasta la Tierra.",
+  "historia.mientras": "Trabajar mientras esperamos",
+  "c2.tarea": "Mientras viaja, revisa los sellos de los módulos.",
+  "historia.sellos.puerta": "Revisar la puerta de aire",
+  "historia.sellos.tubos": "Revisar las tuberías de agua",
+  "c2.respuesta": "¡Los sellos están firmes! Y la Tierra respondió: bien hecho, tripulación.",
+  "historia.leer": "Leer la respuesta",
+  "fuente.nasa.retrasoSenal": "NASA (Reloj Atómico del Espacio Profundo: cuánto tarda una señal de Marte a la Tierra)"
 }

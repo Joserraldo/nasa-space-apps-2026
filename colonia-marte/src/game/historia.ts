@@ -19,7 +19,9 @@ export type Hecho =
   | { tipo: "reparar"; equipo: Equipment }
   | { tipo: "dilema"; opcion: string }
   | { tipo: "telemetria" }
-  | { tipo: "esperar-final" };
+  | { tipo: "esperar-final" }
+  /** Iris se equivocó y el niño la corrige. Si falla, vuelve a la escena `vuelve` sin costo ni castigo. */
+  | { tipo: "corregir-iris"; correcta: boolean; vuelve?: string };
 
 export interface Respuesta extends RespuestaGuion { hace: Hecho }
 
@@ -31,8 +33,8 @@ export interface Escena extends LineaGuion {
   respuestas: Respuesta[];
   /** El tiempo avanza hasta la tormenta antes de mostrarla. */
   antes?: "tormenta";
-  /** Solo se muestra si el niño no eligió plan en la intro. */
-  si?: "sin-plan";
+  /** «sin-plan»: solo si el niño no eligió plan en la intro. «sin-corregir»: solo si aún no corrigió a Iris. */
+  si?: "sin-plan" | "sin-corregir";
   /** Fuente del dato real que menciona la línea; se muestra como «dato real, no en vivo». */
   fuente?: string;
 }
@@ -45,7 +47,7 @@ function falla(donde: string, motivo: string): never {
   throw new Error(`guion ${donde}: ${motivo}`);
 }
 
-function comprobarHecho(hace: Hecho, mision: Mision, donde: string): void {
+function comprobarHecho(hace: Hecho, mision: Mision, donde: string, idsDelCapitulo: ReadonlySet<string>): void {
   switch (hace.tipo) {
     case "elegir-plan":
       if (!mision.decisionInicial?.opciones.some((o) => o.id === hace.opcion)) falla(donde, `plan desconocido ${hace.opcion}`);
@@ -58,6 +60,10 @@ function comprobarHecho(hace: Hecho, mision: Mision, donde: string): void {
       return;
     case "modulo":
       if (!mision.modulosDisponibles.includes(hace.modulo)) falla(donde, `módulo no disponible ${hace.modulo}`);
+      return;
+    case "corregir-iris":
+      if (!hace.correcta && !hace.vuelve) falla(donde, "una corrección fallida necesita una escena a la que volver");
+      if (hace.vuelve && !idsDelCapitulo.has(hace.vuelve)) falla(donde, `escena desconocida ${hace.vuelve}`);
       return;
     case "reparar":
     case "seguir":
@@ -74,6 +80,7 @@ export function validarCapitulo(entrada: { capitulo: number; mision: string; esc
   const mision = MISIONES[entrada.mision] ?? falla(`c${entrada.capitulo}`, `misión desconocida ${entrada.mision}`);
   const escenas = entrada.escenas as Escena[];
   const ids = new Set<string>();
+  const todos = new Set(escenas.map((e) => e.id));
   for (const e of escenas) {
     if (ids.has(e.id)) falla(e.id, "escena repetida");
     ids.add(e.id);
@@ -81,7 +88,7 @@ export function validarCapitulo(entrada: { capitulo: number; mision: string; esc
     if (!(e.sala in SALAS)) falla(e.id, `sala desconocida ${e.sala}`);
     if (!mision.pasos.some((p) => p.n === e.paso)) falla(e.id, `paso desconocido ${e.paso}`);
     if (e.respuestas.length < 1 || e.respuestas.length > 3) falla(e.id, "de 1 a 3 respuestas");
-    for (const r of e.respuestas) comprobarHecho(r.hace, mision, e.id);
+    for (const r of e.respuestas) comprobarHecho(r.hace, mision, e.id, todos);
   }
   return { capitulo: entrada.capitulo, mision, escenas };
 }
@@ -145,6 +152,7 @@ export function costoDe(hace: Hecho, mision: Mision, estado?: GameState, plan?: 
     case "telemetria": neto = accion(costoDeAccion({ tipo: "enviar_telemetria" }, mision)); break;
     case "seguir":
     case "esperar-final":
+    case "corregir-iris":
       return null;
   }
   if (!neto) return null;
