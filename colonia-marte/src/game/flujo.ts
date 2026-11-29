@@ -17,6 +17,7 @@ import {
   elegirDilema, elegirPlan, esMisionCultivo, modulosColocados, novedades, partidaDeCultivo, partidaDeMision, puedeAplicar, SEMILLA_DORADA,
   type GameState, type Mision, type Resource,
 } from "./motor";
+import { actuarPolvo, avisoPolvo, costoRelativoPolvo, esMisionPolvo, partidaDePolvo, polvoVacio } from "./polvo-c4";
 import type { SalaId } from "./salas";
 
 export type Fase = "intro" | "tarjeta" | "escena" | "resultado" | "terminado";
@@ -59,7 +60,7 @@ export function misionDe(juego: Juego): MisionHistoria {
 function partidaNueva(capitulo: number, intento: number, ajustes: SettingsState, semillaBase: string): GameState {
   const { mision, capitulo: numero } = CAPITULOS[capitulo]!;
   const semilla = `colonia-c${numero}-${intento}`;
-  return esMisionCultivo(mision) ? partidaDeCultivo(misionPara(mision, ajustes), semilla)
+  return esMisionCultivo(mision) ? (esMisionPolvo(mision) ? partidaDePolvo : partidaDeCultivo)(misionPara(mision, ajustes), semilla)
     : irisAntesDeTormenta(partidaDeMision(misionPara(misionDeSemilla(mision, numero, semillaBase), ajustes), semilla), mision, numero);
 }
 
@@ -117,8 +118,15 @@ function corresponde(juego: Juego, si: Escena["si"]): boolean {
     case "reactivar-invernadero": return Boolean(colonia?.modulos.includes("invernadero") && colonia.tormenta === "refugio_y_apagar_invernadero");
     case "iris-reparada": return colonia?.decisionIris === "reparar";
     case "iris-estable": return colonia?.decisionIris !== "reparar";
+    case "un-estante": return juego.colonia?.polvo?.estantes === "uno";
+    case "ambos-estantes": return juego.colonia?.polvo?.estantes === "ambos";
     default: return true;
   }
+}
+
+/** El medidor que esta respuesta dejaría en cero, para avisar antes (C3: cultivo; C4: polvo). */
+export function avisoDeHecho(partida: GameState, hace: Hecho): Resource | undefined {
+  return hace.tipo === "cultivo" ? avisoCultivo(partida, hace.accion) : hace.tipo === "polvo" ? avisoPolvo(partida, hace.accion) : undefined;
 }
 
 export function empezarCapitulo(juego: Juego): Juego {
@@ -133,6 +141,10 @@ function aplicar(juego: Juego, hace: Hecho): { partida: GameState; plan: Plan | 
   if (hace.tipo === "seguir") return hecho(antes, false);
   if (esMisionCultivo(mision)) {
     const colonia = juego.colonia;
+    if (hace.tipo === "polvo") {
+      const resultado = colonia?.polvo && actuarPolvo(antes, colonia.polvo, hace.accion);
+      return resultado ? { ...hecho(resultado.partida, false), colonia: { ...colonia, polvo: resultado.polvo } } : hecho(antes);
+    }
     if (hace.tipo !== "cultivo" || !colonia?.cultivo) return hecho(antes);
     const resultado = actuarCultivo(antes, colonia.cultivo, hace.accion);
     if (!resultado) return hecho(antes);
@@ -145,7 +157,8 @@ function aplicar(juego: Juego, hace: Hecho): { partida: GameState; plan: Plan | 
   }
   const turno = (s: GameState) => (s === antes ? s : avanzarTick(s, mision));
   switch (hace.tipo) {
-    case "cultivo": return hecho(antes);
+    case "cultivo":
+    case "polvo": return hecho(antes);
     case "elegir-plan": return { partida: antes, plan: hace.opcion as Plan, rechazada: false };
     case "aplicar-plan": {
       // Sin energía para el plan, la tormenta llega igual.
@@ -209,10 +222,10 @@ export function escenaActual(juego: Juego): Escena {
   // La espera de la Tierra de C2 (c2-viaje, c2-tarea, c2-respuesta) es historia propia: solo el envío y su espera final se recalculan.
   if (!esMisionCultivo(mision) && escena.paso === 7 && /-(telemetria|espera)$/.test(escena.id)) return escenaEnvio(juego, escena, mision);
   const pendiente = escena.respuestas.find(r => r.id === juego.confirmacion)?.hace;
-  if (pendiente?.tipo === "cultivo") {
-    const recurso = avisoCultivo(juego.partida, pendiente.accion);
-    if (recurso) return {
-      ...escena, hablante: "tess", linea: `c3.aviso.${recurso}`,
+  const recurso = pendiente ? avisoDeHecho(juego.partida, pendiente) : undefined;
+  if (pendiente && recurso) {
+    return {
+      ...escena, hablante: "tess", linea: `${pendiente.tipo === "polvo" ? "c4" : "c3"}.aviso.${recurso}`,
       respuestas: [
         { id: "volver", texto: "c3.accion.volver", icono: "back", hace: { tipo: "seguir" } },
         { id: "confirmar", texto: "c3.accion.confirmar", icono: "next", hace: pendiente },
@@ -265,7 +278,7 @@ export function responder(juego: Juego, respuestaId: string): Paso {
     ? escenas[juego.escena]!.respuestas.find(r => r.id === juego.confirmacion)
     : escena.respuestas.find(r => r.id === respuestaId);
   if (!respuesta) return nada;
-  if (!juego.confirmacion && respuesta.hace.tipo === "cultivo" && avisoCultivo(juego.partida, respuesta.hace.accion)) {
+  if (!juego.confirmacion && avisoDeHecho(juego.partida, respuesta.hace)) {
     return { juego: { ...juego, confirmacion: respuesta.id }, sonidos: ["alerta"], rechazada: false };
   }
   const { partida, plan, rechazada, colonia: cultivada } = aplicar(juego, respuesta.hace);
@@ -309,7 +322,9 @@ export function continuar(juego: Juego, ajustes: SettingsState): Juego {
   if (capitulo >= CAPITULOS.length) return { ...juego, fase: "terminado" };
   const intento = logrado ? 0 : juego.intento + 1;
   const siguiente = CAPITULOS[capitulo]!;
-  const colonia = esMisionCultivo(siguiente.mision) ? { ...(juego.colonia ?? coloniaVacia()), cultivo: cultivoVacio(), ampliaciones: [] }
+  // C4 hereda la bandeja de C3 (cultivo) y empieza con sus decisiones en blanco, también al reintentar.
+  const colonia = esMisionPolvo(siguiente.mision) ? { ...(juego.colonia ?? coloniaVacia()), cultivo: juego.colonia?.cultivo ?? cultivoVacio(), polvo: polvoVacio() }
+    : esMisionCultivo(siguiente.mision) ? { ...(juego.colonia ?? coloniaVacia()), cultivo: cultivoVacio(), ampliaciones: [] }
     : !logrado && siguiente.capitulo === 2 ? undefined : juego.colonia;
   return { version: 1, fase: "tarjeta", capitulo, escena: 0, plan: null, intento, semilla: juego.semilla ?? SEMILLA_DORADA, partida: partidaNueva(capitulo, intento, ajustes, juego.semilla ?? SEMILLA_DORADA), ...(colonia && { colonia }) };
 }
@@ -329,6 +344,12 @@ const CLAVE_RECURSO: Record<Resource, string> = { energia: "energia", soporte_vi
 /** Lo que cuesta y da una respuesta, un medidor por parte («Baja la energía», «Sube el escudo»), sin números. [] si no cambia nada. */
 export function partesDeCosto(juego: Juego, hace: Hecho, idioma: Idioma): string[] {
   const mision = misionDe(juego);
+  if (hace.tipo === "polvo") {
+    const relativo = costoRelativoPolvo(hace.accion);
+    const clave = (r: Resource) => (r === "energia" ? "energia" : "reservas");
+    return relativo ? (["energia", "soporte_vital"] as const).filter(r => relativo.sube.includes(r) || relativo.baja.includes(r))
+      .map(r => traducir(idioma, `c4.costo.${relativo.sube.includes(r) ? "sube" : "baja"}.${clave(r)}`)) : [];
+  }
   if (esMisionCultivo(mision)) return [];
   const costo = costoDeHecho(hace, mision, juego.partida, juego.plan);
   if (!costo) return [];
