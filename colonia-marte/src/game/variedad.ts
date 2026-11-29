@@ -37,7 +37,9 @@ export const semillaDeReto = (fechaISO: string): string => semillaDelDia(fechaIS
 /** Tormenta (id) de un capítulo para una semilla. La dorada devuelve la de siempre. */
 export function tormentaDeCapitulo(capitulo: CapituloVariable, semilla: string): string {
   if (semilla === SEMILLA_DORADA) return DORADA[capitulo];
-  return elegir(hashSeed(`${semilla}#${capitulo}`), gruposDeTormenta()[capitulo]).elegido;
+  // C2 nunca repite la tormenta de C1: el viaje y la llegada están separados por meses.
+  const grupo = gruposDeTormenta()[capitulo].filter((id) => capitulo === "c1" || id !== tormentaDeCapitulo("c1", semilla));
+  return elegir(hashSeed(`${semilla}#${capitulo}`), grupo).elegido;
 }
 
 /** Copia de la misión con otra tormenta. No muta la original. */

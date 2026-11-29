@@ -39,6 +39,11 @@ describe("variedad: grupos derivados de los datos", () => {
     expect(new Set(semillas.map((s) => tormentaDeCapitulo("c2", s))).size).toBe(g.c2.length);
   });
 
+  it("C2 nunca repite la tormenta de C1 y sigue cubriendo sus 6 eventos", () => {
+    for (const s of semillas) expect(tormentaDeCapitulo("c2", s), s).not.toBe(tormentaDeCapitulo("c1", s));
+    expect(new Set(semillas.map((s) => tormentaDeCapitulo("c2", s))).size).toBe(6);
+  });
+
   it("el reto de la clase: la misma fecha da las mismas tormentas", () => {
     expect(semillaDeReto("2026-12-01")).toBe(semillaDelDia("2026-12-01"));
     expect(tormentaDeCapitulo("c1", semillaDeReto("2026-12-01"))).toBe(tormentaDeCapitulo("c1", semillaDeReto("2026-12-01")));
