@@ -6,6 +6,9 @@ GitHub el veredicto que Paula da. Nunca aprueba por su cuenta.
 ```text
 /loop 30m Ciclo de revisión de Paula en colonia-marte (repo Joserraldo/nasa-space-apps-2026).
 
+0. Pedidos de UI nuevos en #474 (punto de lectura en ~/.colonia-loop/paula-474.txt; si no existe, usa 0):
+   gh api repos/Joserraldo/nasa-space-apps-2026/issues/474/comments --paginate --jq '.[] | select(.id > ULTIMO and .user.login != "Paulasaah") | {id, user: .user.login, body}'
+   Preséntaselos a Paula primero; los que digan "bloquea", antes que los demás. Con su decisión, responde en el hilo: hecho (con commit), en curso o no (con alternativa). Si es trabajo visual, pásaselo a la sesión de UI.
 1. Lista los PR contra feat/colonia-base-actual con la etiqueta paula:revisar:
    gh pr list -R Joserraldo/nasa-space-apps-2026 --base feat/colonia-base-actual --label paula:revisar --json number,title,author,headRefName,updatedAt
 2. De cada uno, verifica sin opinar:
