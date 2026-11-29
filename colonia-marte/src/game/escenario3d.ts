@@ -11,12 +11,14 @@ import nw01 from "../../data/layouts/rooms/nw-01.json";
 import nw02 from "../../data/layouts/rooms/nw-02.json";
 import nw03 from "../../data/layouts/rooms/nw-03.json";
 import nw04 from "../../data/layouts/rooms/nw-04.json";
+import nw05 from "../../data/layouts/rooms/nw-05.json";
 import nw06 from "../../data/layouts/rooms/nw-06.json";
 import nw07 from "../../data/layouts/rooms/nw-07.json";
 import nw08 from "../../data/layouts/rooms/nw-08.json";
 import nw09 from "../../data/layouts/rooms/nw-09.json";
 import nw10 from "../../data/layouts/rooms/nw-10.json";
 import nw12 from "../../data/layouts/rooms/nw-12.json";
+import nw13 from "../../data/layouts/rooms/nw-13.json";
 import nw14 from "../../data/layouts/rooms/nw-14.json";
 import nw15 from "../../data/layouts/rooms/nw-15.json";
 import nw16 from "../../data/layouts/rooms/nw-16.json";
@@ -53,8 +55,8 @@ import { prepararEnOrden } from "./preparacion";
 const COLONIAS = { colonia, "colonia-c2": coloniaC2, "colonia-c3": coloniaC3 } as const;
 
 const SALAS_3D = {
-  "nw-01": nw01, "nw-02": nw02, "nw-03": nw03, "nw-04": nw04, "nw-06": nw06, "nw-07": nw07,
-  "nw-08": nw08, "nw-09": nw09, "nw-10": nw10, "nw-12": nw12, "nw-14": nw14, "nw-15": nw15,
+  "nw-01": nw01, "nw-02": nw02, "nw-03": nw03, "nw-04": nw04, "nw-05": nw05, "nw-06": nw06, "nw-07": nw07,
+  "nw-08": nw08, "nw-09": nw09, "nw-10": nw10, "nw-12": nw12, "nw-13": nw13, "nw-14": nw14, "nw-15": nw15,
   "nw-16": nw16, "nw-17": nw17, "nw-18": nw18, "nw-19": nw19, ap, canteen,
 } as const satisfies Record<Exclude<EscenarioId, "space" | keyof typeof COLONIAS>, unknown>;
 

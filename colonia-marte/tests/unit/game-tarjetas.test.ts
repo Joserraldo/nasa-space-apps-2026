@@ -204,7 +204,7 @@ describe("tarjetas de ciencia: escenas de la historia", () => {
   it("cada escena mapeada existe en el guion y en la sala esperada", () => {
     const esperado: [string, string, string][] = [
       ["c1-nia", "c1-refugio", "nave-refugio"], ["c1-iris", "c1-refugio", "nave-refugio"], ["c1-dilema", "c1-refugio", "nave-refugio"],
-      ["c1-espera", "c1-cierre", "nave-puente"], ["c2-nia", "c2-enfermeria", "colonia-exterior"], ["c3-despensa", "c3-despensa", "colonia-despensa"],
+      ["c1-espera", "c1-cierre", "nave-puente"], ["c2-nia", "c2-enfermeria", "colonia-refugio"], ["c3-despensa", "c3-despensa", "colonia-despensa"],
       ["c3-invernadero-nuevo", "c3-invernadero", "colonia-invernadero"], ["c3-invernadero-reactivado", "c3-invernadero", "colonia-invernadero"],
       ["c3-cosecha", "c3-cultivo", "colonia-invernadero"],
     ];

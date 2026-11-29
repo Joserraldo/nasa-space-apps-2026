@@ -2,8 +2,9 @@
 import { GameStateSchema } from "../../../contracts/src/index";
 import { ColoniaSchema, recuperarColonia } from "./colonia";
 import { CAPITULOS } from "./historia";
-import { irisAntesDeTormenta, type Juego } from "./flujo";
-import { avisoCultivo, esMisionCultivo } from "./motor";
+import { avisoDeHecho, irisAntesDeTormenta, type Juego } from "./flujo";
+import { esMisionCultivo } from "./motor";
+import { esMisionPolvo } from "./polvo-c4";
 
 export const CLAVE_PARTIDA = "colonia.progress.partida";
 
@@ -30,9 +31,10 @@ export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
       ? recuperarColonia(partida.data, j.escena > capitulo.escenas.findIndex(e => e.id === "c2-iris"))
       : undefined);
     if (esMisionCultivo(capitulo.mision) && !datos?.cultivo) return null;
+    if (esMisionPolvo(capitulo.mision) && !datos?.polvo) return null;
     if (j.confirmacion !== undefined) {
       const hace = capitulo.escenas[j.escena]!.respuestas.find(r => r.id === j.confirmacion)?.hace;
-      if (j.fase !== "escena" || hace?.tipo !== "cultivo" || !avisoCultivo(partida.data, hace.accion)) return null;
+      if (j.fase !== "escena" || !hace || !avisoDeHecho(partida.data, hace)) return null;
     }
     const fase = j.fase === "terminado" && capitulo.capitulo === 2 && partida.data.resultado === "exito" ? "resultado" : j.fase;
     const estado = esMisionCultivo(capitulo.mision) ? partida.data : irisAntesDeTormenta(partida.data, capitulo.mision, capitulo.capitulo);

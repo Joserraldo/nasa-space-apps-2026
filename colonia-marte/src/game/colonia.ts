@@ -17,6 +17,14 @@ export const ColoniaSchema = z.object({
     siguiente: z.enum(["vacia", "brote"]),
     cosechas: z.number().int().nonnegative(),
   }).optional(),
+  /** C4: lo que decidió en la tormenta de polvo (polvo-c4.ts). */
+  polvo: z.object({
+    estantes: z.enum(["uno", "ambos"]).nullable(),
+    medidor: z.boolean(),
+    ruta: z.enum(["atajo", "balizas"]).nullable(),
+    garaje: z.boolean(),
+    refugio: z.boolean(),
+  }).optional(),
 });
 
 export type Colonia = z.infer<typeof ColoniaSchema>;
