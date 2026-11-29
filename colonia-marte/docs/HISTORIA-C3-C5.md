@@ -176,6 +176,13 @@ En el paso 4, la línea de Control solo se oye después de confirmar que las luc
 
 **Continuidad y salas.** Paso 1: NW-12 y un mapa con el sitio y los módulos reales del recorrido. Paso 2: NW-02 y comedor ya modelados; mostrar el estado de cultivo y la despensa guardados. Pasos 3–4: encargar interior de NW-04; `final` ya tiene pista MI-07 y MV-12 colocados, pero falta la secuencia de descenso, balizas NX-02 controlables y confirmación de pista. Paso 5: reutilizar la maqueta NW-05 y la fachada NX-04 del exterior, conectadas como un solo acceso. Para los cinco pasos, conservar el distrito denso y el Jezero de suelo óxido; el crecimiento aparece por ampliaciones, no por mudar la colonia.
 
+### Implementación del Final (lógica, PR de `feat/final-familias`)
+
+- Código: `src/game/final-familias.ts`; guion `data/story/final.json`; textos `data/story/i18n/final-en.json` y `final-es.json`. Es el capítulo 6 y se juega con las reservas reales con que se salió de C5.
+- Los cinco recuerdos salen del guardado (`recuerdosDelFinal`). C1 y C3 no se guardaban: se añadió `Juego.viaje` (plan elegido y aplicado, de las causas) y `colonia.luz`. Lo que no consta usa el hecho compartido, sin beneficio inventado.
+- Decisión del paso 3 (valores de juego): baterías E -18 / V -4; pausar lámparas E -4 / V -18. Si no alcanza, **no hay derrota**: se aplaza el descenso, se explica y la colonia recarga 8 (decisión de Jose para esta entrega; sustituye las dos tarjetas de derrota de la tabla).
+- Al ganar queda `colonia.final.completo`; `misionesExtraDesbloqueadas(guardado)` devuelve `luna-polo-sur`, `luna-lado-visible` y `outpost-sorpresa` solo entonces. Esas misiones y su UI no están implementadas.
+
 ## Rótulos, estados y continuidad compartida
 
 | Uso | EN | ES |
