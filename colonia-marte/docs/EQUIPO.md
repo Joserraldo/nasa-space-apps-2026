@@ -1,105 +1,103 @@
-# Equipo: base única, reglas y tareas
+# Equipo: reglas, roles y flujo de trabajo
 
-Actualizado: 2026-11-28. Responsable de la base: Paula.
-Canal de coordinación: issue #471.
+Actualizado: 2026-11-28. Canal de coordinación: issue #471.
+Qué existe para construir el juego: `CATALOGO.md`.
 
-## 1. Regla principal: una sola base
+## 1. Las reglas
 
-**Rama base: `feat/colonia-base-actual`.** Es la versión más reciente del juego.
-Todo trabajo nuevo sale de esta rama y vuelve a ella por PR.
+Son obligatorias. Un PR que no las cumple se devuelve sin revisar.
 
-Otras ramas que existen están atrasadas y **no se usan para probar ni para
-basar trabajo nuevo**: `feat/ui-conectar-colonia`, `feat/ui-colonia-marte`,
-`feat/integracion-colonia-marte`, `develop`. `feat/ui-conectar-colonia` está
-30 commits y unos 100 archivos por detrás de esta base.
+| # | Regla |
+| --- | --- |
+| R1 | **Una sola base: `feat/colonia-base-actual`.** Todo trabajo sale de ahí y vuelve ahí por PR. No se prueba ni se basa trabajo en `feat/ui-conectar-colonia`, `feat/ui-colonia-marte`, `feat/integracion-colonia-marte` ni `develop`: están atrasadas. |
+| R2 | **Antes de probar, actualizar.** `git fetch origin && git rebase origin/feat/colonia-base-actual`. Cada PR anota el hash de la base sobre la que se probó. |
+| R3 | **Cada parte tiene un dueño** (sección 2). Nadie cambia la parte de otro sin pasar por su dueño en #471. |
+| R4 | **Primero se usa lo que existe.** Antes de pedir una sala, un objeto, una pantalla o un sonido nuevo, se busca en `CATALOGO.md`. Muchas salas existen sin historia: esas van primero. |
+| R5 | **La interfaz es la UI v2.** Ninguna mecánica se diseña ni se integra con la UI vieja. Si falta una pantalla, se pide a Paula. |
+| R6 | **Nada entra sin ficha aprobada.** Toda mecánica o escena nueva empieza con una ficha (sección 4) aprobada por Paula en #471. |
+| R7 | **Pedir algo nuevo lleva referencia real.** Una sala, un objeto o una pantalla nueva se piden con una imagen del objeto real (NASA u otra fuente con licencia), guardada en el PR, con su fuente. |
+| R8 | **Evidencia en cada PR:** capturas en `/play` en EN y ES, tomadas sobre la base actual, y `npm test`, `npx tsc --noEmit` y `npm run build` en verde. Si algo no pasa, se dice en el PR. |
+| R9 | **Nadie hace force-push sobre la base.** Solo Paula la actualiza, con commits `wip(base): ...` o por merge de PR aprobados. |
+| R10 | **Datos de ciencia con fuente.** Todo dato que aprende el niño cita su fuente (NASA, JPL, ESA). Sin fuente, no entra. |
 
-Antes de probar o de abrir un PR:
+## 2. Roles y dueños
 
-```bash
-git fetch origin
-git switch <tu-rama>
-git rebase origin/feat/colonia-base-actual
-git log -1 --oneline origin/feat/colonia-base-actual   # anotar este hash en el PR
+| Persona | Es dueña de | Entrega | No hace |
+| --- | --- | --- | --- |
+| **Jose**: historia y diseño de juego | **Qué pasa y por qué.** Historia, capítulos, mecánicas, qué aprende el niño, qué sala y qué modelo se usa en cada momento, los textos y las voces que hacen falta | Fichas (sección 4), textos en `data/story/`, lógica pura con tests en `src/game/` cuando ayude a probar la idea | No conecta en `main.ts`, ni en la UI, ni en el 3D. No cambia el aspecto visual |
+| **Jaime**: integración y audio | **Cómo entra al juego.** Conectar las fichas aprobadas en `main.ts`, en la UI v2 y en las salas. Mantener las pruebas en verde. Inventario de audio y pedidos para ElevenLabs | PR de integración, uno por ficha, con evidencia (R8) | No inventa mecánicas ni textos. Si una ficha no se puede hacer, lo dice en #471 y propone alternativa |
+| **Paula**: dirección | **Cómo se ve y qué entra.** UI v2, estilo, modelos y salas, aprobación de fichas, revisión final | Diseño, aprobación en #471, actualización de la base | — |
+| **Santiago** | Revisor cuando esté disponible | — | Mientras no esté, revisa Jaime |
+
+## 3. El flujo
+
+```text
+1. Jose investiga y escribe una ficha  ->  la publica en #471
+2. Paula aprueba, pide cambios o rechaza  ->  en #471
+3. Jaime integra la ficha aprobada        ->  PR contra feat/colonia-base-actual
+4. Paula verifica en /play                ->  merge a la base
 ```
 
-Todo PR indica en su descripción el hash de la base sobre la que se probó.
-Un PR probado sobre otra base se devuelve sin revisar.
+- Jose puede adelantar varias fichas mientras Jaime integra otras.
+- Si Jaime encuentra que algo no funciona en el juego real, se lo devuelve a
+  Jose en #471 con una captura. Jose ajusta la ficha.
+- Una ficha que cambia una decisión anterior lo dice explícitamente y cita la
+  fuente que la justifica.
 
-Nadie hace force-push sobre `feat/colonia-base-actual`. Paula la actualiza con
-commits `wip(base): ...` cuando hay avances de UI o de salas.
+## 4. La ficha de mecánica
 
-## 2. Qué contiene esta base y qué está roto
+Es el contrato entre Jose y Jaime. Si a Jaime le falta un dato para
+integrarla, la ficha está incompleta.
 
-Es una foto del trabajo en curso. **Puede tener errores, y se sube así a propósito**,
-para que se integre sobre lo real y no sobre versiones viejas.
+```text
+id: c2-espera-tierra
+capítulo y momento: C2, después de aterrizar, antes de salir al exterior
+sala: id de src/game/salas.ts (ver CATALOGO.md §2)
+modelos y objetos: personajes y piezas del kit que aparecen (CATALOGO.md §3 y §4)
+pantallas de UI: cuáles de la UI v2 usa (CATALOGO.md §1)
+qué hace el niño: verbos concretos (mirar, elegir, arrastrar, esperar...)
+qué pasa si acierta / si se equivoca: consecuencia visible en el juego
+qué aprende: una frase, con su fuente (R10)
+textos: claves y texto en ES y EN
+voces y sonidos: líneas nuevas y efectos que hacen falta
+algo nuevo que no existe: sala, objeto o pantalla, con referencia real (R7)
+cómo se verifica: qué debe verse en /play para darla por integrada
+```
 
-| Parte | Estado |
-| --- | --- |
-| Juego integrado para niños (idioma, intro, audio, rendimiento) | 30 commits nuevos respecto de `feat/ui-conectar-colonia` |
-| UI v2 "Solar Shield" en el juego | A medias. HUD, diálogo, decisiones con retrato y mapa: hechos. Pausa, ajustes, salida y pantalla de carga: en curso |
-| Maquetas de la UI v2 | `colonia-marte/docs/diseno-ui-v2/`. Son la referencia visual aprobada. Se abren con `index.html` de cada carpeta (sin las capturas PNG, que quedaron fuera por peso) |
-| Imágenes de la UI v2 | WebP en `public/`. Los PNG originales no se suben |
-| Salas 3D (13 layouts y piezas del kit) | Cambios en curso, sin revisión final |
-| Pruebas | `tsc --noEmit` sin errores al momento de subir. Tests y build no se corrieron sobre esta foto |
+## 5. Tareas actuales
 
-Si algo falla al arrancar, se reporta en #471 con el comando y el error, y se
-sigue con lo que sí funciona.
+### Jose
 
-## 3. Jose: historia, mecánicas y tripulación
-
-1. **Rebase de #473** sobre `feat/colonia-base-actual` y cambiar su base a esa rama.
-   Conflictos esperados: `src/game/flujo.ts`, `src/game/historia.ts`,
-   `src/game/main.ts`, `data/story/c1.json`, `data/story/c2.json`,
-   `data/story/i18n/en.json`, `data/story/i18n/es.json`,
-   `tests/unit/game-flow.test.ts`, `tests/unit/game-recordings.test.ts`.
-   En conflictos de UI gana la base; en conflictos de contenido de historia gana #473.
-2. **Conectar en `main.ts`** el costo visible y `src/game/tripulacion.ts`
-   (el diff de 3 líneas del PR), ya sobre la base nueva. Autorizado.
-3. Volver a sacar capturas en `/play` en EN y ES **sobre la base nueva**.
-   Las capturas actuales del PR son de la base vieja.
-4. Seguir con las piezas 4 y 5 y la segunda ola de agentes de la tripulación.
+1. **Recorrer el catálogo** y proponer en #471 qué capítulo usa cada sala
+   registrada sin capítulo (9 salas) y si alguna de las 4 sin registrar tiene
+   lugar en la historia.
+2. **Pasar a fichas** las piezas de #473 (costo visible, Iris se equivoca,
+   espera de la Tierra, tripulación) para que Jaime las conecte con la UI v2.
+3. **Piezas 4 y 5 y la segunda ola de la tripulación**, como fichas.
+4. **C4, C5 y el final**: de esbozo (`docs/HISTORIA-C3-C5.md`) a escenas,
+   usando salas que hoy no tienen capítulo.
 5. Mantener 4 a 20 minutos como retraso de señal (fuente NASA).
 
-Libertad: puede cambiar mecánicas y textos si la investigación lo justifica,
-citando la fuente en el PR. No cambia el estilo visual de la UI v2 sin pasar
-por Paula.
+Libertad: puede cambiar el rumbo de mecánicas y textos si la investigación lo
+justifica, citando la fuente. Lo que el juego no puede hacer por ser web y por
+el stack está en `docs/ESPECIFICACION-TECNICA.md`.
 
-## 4. Jaime: integración y audio
+### Jaime
 
-Toma el rol de integración que tenía Santiago mientras él no esté disponible.
-
-### 4.1 Integración
-
-1. Clonar y arrancar la base: `cd colonia-marte && npm install && npm run dev`, abrir `/play`.
-2. Revisar #473 como revisor en lugar de Santiago: que corra sobre la base
-   nueva, que `npm test`, `npx tsc --noEmit` y `npm run build` pasen, y que las
-   piezas se vean en `/play`.
-3. Integrar en la base las escenas y salas que entregue el equipo, una sala o
-   escena por PR, con captura antes y después.
-
-### 4.2 Audio
-
-Lo que ya existe en `public/audio/`:
-
-| Tipo | Cantidad | Dónde |
-| --- | --- | --- |
-| Voces | 131 líneas en ES y 131 en EN | `public/audio/voz/es`, `public/audio/voz/en` |
-| Música | 5 pistas: apertura, calma, curiosa, tensión, final | `public/audio/musica` |
-| Efectos | 16: botón, mapa, alerta, daño, gasto, beneficio, aceptada, rechazada, recursoBajo, iris, irisDanada, motor, moduloInstalado, moduloOperativo, telemetriaEnviada, telemetriaRecibida | `public/audio/efectos` |
-
-Guion original: `docs/GUION-AUDIO.md`.
-
-Tarea:
-
-1. Escuchar todo en el juego y anotar qué falta o desentona.
-2. Listar lo que falta:
-   - las 13 líneas nuevas de Jose (lista de voces pendientes de #473);
-   - los sonidos de la UI v2: hover, clic, aviso bien/dato/alerta, llegada del
-     personaje, parche ganado, carga y resultado (ver las maquetas en
-     `docs/diseno-ui-v2/`);
-   - cualquier otro sonido que mejore la experiencia.
-3. Escribir el pedido en `docs/audio/PEDIDO-ELEVENLABS.md`. Paula lo genera.
-   Una ficha por pieza:
+1. **Arrancar la base:** `cd colonia-marte && npm install && npm run dev`,
+   abrir `/play` y recorrer intro, C1, C2 y C3. Reportar en #471 lo que no
+   funcione.
+2. **Integrar #473:** rebase sobre la base nueva, conectar en `main.ts` el
+   costo visible y `src/game/tripulacion.ts`, y mostrarlos con las piezas de la
+   UI v2. Conflictos esperados: `flujo.ts`, `historia.ts`, `main.ts`,
+   `c1.json`, `c2.json`, `i18n/en.json`, `i18n/es.json`, `game-flow.test.ts`,
+   `game-recordings.test.ts`. En conflictos de UI gana la base; en contenido
+   de historia gana #473.
+3. **Revisar los PR** de Jose en lugar de Santiago.
+4. **Audio:** escuchar todo en el juego y escribir
+   `docs/audio/PEDIDO-ELEVENLABS.md` con lo que falta: las 13 líneas nuevas de
+   #473, los sonidos de la UI v2 (hover, clic, avisos, llegada, parche ganado,
+   carga, resultado) y lo que pidan las fichas. Una ficha por sonido:
 
 ```text
 id: ui-parche-ganado
@@ -113,20 +111,21 @@ voz (solo voces): personaje, idioma, texto exacto
 volumen relativo: bajo | medio
 ```
 
-No se agregan archivos de audio sin licencia ni de fuentes externas sin anotarlos
-en `CREDITS.md`.
+Paula genera el audio. No se agregan sonidos sin licencia ni sin anotarlos en
+`CREDITS.md`.
 
-## 5. Cómo se entrega
+## 6. Estado de la base
 
-- Un PR por pieza, contra `feat/colonia-base-actual`, con el hash de base,
-  cómo probarlo y capturas en EN y ES.
-- Aviso en #471 con el enlace al PR.
-- Paula revisa y verifica antes de que entre a la base.
-- Archivos fuera de lo asignado: se explican en el PR, como hizo Jose con
-  `tripulacion.ts`.
+La base se subió con trabajo en curso a propósito, para integrar sobre lo real.
 
-## 6. Decisiones abiertas (respuesta en #471)
+| Parte | Estado |
+| --- | --- |
+| Juego integrado (idioma, intro, audio, rendimiento) | 30 commits por delante de `feat/ui-conectar-colonia` |
+| UI v2 en el juego | HUD, diálogo, decisiones y mapa hechos; pausa, ajustes, salida y carga en curso |
+| Salas | Cambios recientes sin revisión final |
+| Pruebas | `tsc --noEmit` sin errores al subir. Tests y build no se corrieron sobre esta foto |
 
-- Pieza de interfaz para mostrar el costo y para "Ask the crew": la define Paula
-  con la UI v2.
-- Grabación de las voces nuevas: sale del pedido de Jaime (punto 4.2).
+## 7. Decisiones abiertas
+
+- Pieza de UI para el costo visible y para "Ask the crew": la define Paula.
+- Qué capítulos usan las salas sin historia: lo propone Jose (tarea 1).
