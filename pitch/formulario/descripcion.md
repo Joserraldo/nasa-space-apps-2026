@@ -2,6 +2,18 @@
 
 > **Borrador actualizado el 15 nov (mañana) contra `develop` y `feat/ui-escenarios` — un segundo humano lo revisa antes de enviar.** Lo escribió un agente de apoyo a pedido de Santiago; José (dueño de `pitch/`) debe revisarlo.
 
+> **Ojo (30 nov): este borrador describe el juego anterior (`ui/`). No enviarlo así.** Comprobado sobre `feat/colonia-base-actual` (`c237a45e`):
+>
+> | El borrador dice | Hoy |
+> |---|---|
+> | El juego es la interfaz en React | `colonia-marte/`: TypeScript, Vite y Three.js, sin React |
+> | Se juega una sola misión | `/play` recorre intro y capítulos 1 a 3 en inglés y español. Los capítulos 4, 5, el final y tres extras están en #482 a #487, sin fusionar |
+> | No hay salida de voz | Hay voces grabadas, música y efectos generados con ElevenLabs |
+> | El niño escribe frases o usa botones | `/play` responde con botones; no encontré campo de texto en `src/game` |
+> | La web publicada es el juego | El despliegue publica `ui/dist` y no escucha esta rama: `colonia-marte/` no está publicado |
+>
+> Falta revisar frase por frase el resto (datos de NASA, expertos, tecnología) y reescribirlo en EN y ES cuando se fusionen #478 a #487.
+
 The form fields are not confirmed (the Submission Guide is not in the repo). **Before sending, check every sentence against the build that is actually deployed on submission day.** This draft only describes what exists today: one playable mission (Mars, Jezero crater, one fixed "golden" scenario), the experts, Iris, the real storm, the chain of causes. Anything else is under "Future work (not in this version)". Items marked **POR VERIFICAR** need a human check.
 
 ---
