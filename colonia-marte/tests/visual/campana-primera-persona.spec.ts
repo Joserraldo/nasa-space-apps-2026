@@ -10,7 +10,7 @@ const turno = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.get
 
 async function abrir(page: Page, juego: unknown) {
   await page.addInitScript(({ estado, clave, settings, config }) => {
-    localStorage.setItem(clave, JSON.stringify(estado));
+    if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify(estado));
     localStorage.setItem(settings, JSON.stringify(config));
   }, { estado: juego, clave: CLAVE_PARTIDA, settings: SETTINGS_KEY, config: ajustes });
   await page.goto("/play?explorar=1&lang=es");
