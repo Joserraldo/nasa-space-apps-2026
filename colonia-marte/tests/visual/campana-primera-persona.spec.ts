@@ -13,7 +13,7 @@ async function abrir(page: Page, juego: unknown) {
     if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify(estado));
     localStorage.setItem(settings, JSON.stringify(config));
   }, { estado: juego, clave: CLAVE_PARTIDA, settings: SETTINGS_KEY, config: ajustes });
-  await page.goto("/play?explorar=1&lang=es");
+  await page.goto("/play?explorar=1&lang=es&diagnostico=1");
   await page.locator("[data-ui=menu-continue]").click();
   await expect(baliza(page)).toHaveAttribute("aria-label", /^Acércate:/, { timeout: 60_000 });
 }
@@ -82,13 +82,15 @@ test("NW15: guarda y cruza a la sala común por el acceso", async ({ page }) => 
   await page.keyboard.press("e");
   await expect(page.locator("[data-modo=traslado]")).toBeVisible();
   // Rodea la consola central por estribor. Con la cámara mirando al sur, A desplaza al este.
-  async function andar(tecla: string, tiempo: number) {
+  async function andar(tecla: string, eje: "X" | "Z", hasta: number) {
     await page.keyboard.down(tecla);
-    await page.waitForTimeout(tiempo);
-    await page.keyboard.up(tecla);
+    try {
+      await expect.poll(() => page.locator("[data-modo=traslado]").evaluate((node, atributo) =>
+        Number((node as HTMLElement).dataset[`recorrido${atributo}`]), eje), { timeout: 20_000 }).toBeGreaterThan(hasta);
+    } finally { await page.keyboard.up(tecla); }
   }
-  await andar("a", 3_600);
-  await andar("w", 5_400);
+  await andar("a", "X", 8.45);
+  await andar("w", "Z", 7.19);
   await page.keyboard.down("d");
   try { await expect(baliza(page)).toHaveAttribute("aria-label", /^Cruzar:.*Sala común/i, { timeout: 16_000 }); }
   finally { await page.keyboard.up("d"); }

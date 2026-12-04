@@ -83,7 +83,9 @@ export function mountJuego(): void {
   const intro = cargarIntro();
   const escenario = crearEscenario3d(lienzo);
   let juego: Juego | null = null;
-  const probarExploracion = new URLSearchParams(location.search).get("explorar") === "1";
+  const parametros = new URLSearchParams(location.search);
+  const probarExploracion = parametros.get("explorar") === "1";
+  const diagnosticoExploracion = probarExploracion && parametros.get("diagnostico") === "1";
   let explorador: Explorador | undefined;
   let traslado: TrasladoSala | undefined;
   const sello = (g: Juego) => `${g.capitulo}:${g.intento}:${g.partida.seed}:${g.partida.tick}`;
@@ -491,6 +493,10 @@ export function mountJuego(): void {
       escenario.alPintar((dt, camera) => {
         recorridoUI.actualizar(dt);
         recorrido.aplicar(camera, reducir.matches);
+        if (diagnosticoExploracion) {
+          hud.layer.dataset.recorridoX = recorrido.posicion.x.toFixed(2);
+          hud.layer.dataset.recorridoZ = recorrido.posicion.z.toFixed(2);
+        }
         if (dialogo) return;
         const cerca = recorrido.cerca(objetivo);
         if (salidaSala && (ultimaPosicion.distanceToSquared(recorrido.posicion) > .09 ||
