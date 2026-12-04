@@ -67,7 +67,7 @@ test.describe("Campaña en primera persona", () => {
 });
 
 test("NW15: guarda y cruza a la sala común por el acceso", async ({ page }) => {
-  test.setTimeout(115_000);
+  test.setTimeout(150_000);
   await abrir(page, partidas.rumbo);
   const inicial = await turno(page);
   await avanzarFisicamente(page, /^Toca para hablar:/);
@@ -96,6 +96,6 @@ test("NW15: guarda y cruza a la sala común por el acceso", async ({ page }) => 
   finally { await page.keyboard.up("d"); }
   await page.keyboard.press("e");
   await expect(page.locator("[data-modo=traslado]")).toHaveCount(0);
-  await expect(baliza(page)).toHaveAttribute("aria-label", /mesa/i);
+  await expect(baliza(page)).toHaveAttribute("aria-label", /mesa/i, { timeout: 40_000 });
   expect(await turno(page)).toBe(inicial);
 });

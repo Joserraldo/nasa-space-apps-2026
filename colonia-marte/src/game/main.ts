@@ -478,6 +478,11 @@ export function mountJuego(): void {
     !traslado && (datos.id === "c2-ruta" || datos.id === "c2-sitio") ? crearMapaJezero(t) : undefined,
     (abierto) => lienzo.classList.toggle("juego__3d--mapa", abierto));
     capa.append(hud.layer, menu.dialog, ajustesMenu.dialog, mapaDePausa);
+    // La sala se prepara mientras el niño se orienta y camina hacia la salida.
+    const destino3d = traslado ? SALAS[traslado.destino].escenario : undefined;
+    if (destino3d && !escenario.estaListo(destino3d)) {
+      void escenario.preparar(destino3d).catch(() => { /* mostrar() reintenta e informa si vuelve a fallar. */ });
+    }
     const recorridoUI = recorrido && montarExploracion(lienzo, recorrido, activo, usar, ajustes.joystickSide);
     if (recorrido && recorridoUI) {
       const objetivo = salidaSala ?? recorrido.zona.accion;
