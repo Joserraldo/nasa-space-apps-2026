@@ -6,6 +6,8 @@ import "./juego.css";
 import { Vector3 } from "three";
 import { Explorador, montarExploracion } from "./exploracion";
 import { objetivoFisico, zonaDeSala } from "./zonas-explorables";
+import { updateBridgeScreens } from "../materials/screens";
+import { cargarTraslado, guardarTraslado, nuevoTraslado, salidaDeSala, siguienteMarca, type TrasladoSala } from "./recorrido-salas";
 import { crearMezclador } from "../audio/mezclador";
 import { conectarVoz, leerRespuesta } from "../audio/voz";
 import { isChapterId, type ChapterId } from "../ui/content/chapters";
@@ -83,6 +85,12 @@ export function mountJuego(): void {
   let juego: Juego | null = null;
   const probarExploracion = new URLSearchParams(location.search).get("explorar") === "1";
   let explorador: Explorador | undefined;
+  let traslado: TrasladoSala | undefined;
+  const sello = (g: Juego) => `${g.capitulo}:${g.intento}:${g.partida.seed}:${g.partida.tick}`;
+  const cambiarTraslado = (valor?: TrasladoSala) => {
+    traslado = valor;
+    guardarTraslado(almacen, valor);
+  };
   /** Detiene lo que esté corriendo en la pantalla actual. */
   let salir = () => {};
 
@@ -188,9 +196,17 @@ export function mountJuego(): void {
       if (cambioIdioma || Boolean(cargar(almacen)) !== Boolean(guardada)) inicio();
     });
     const portada = createMainMenu(guardada ? capituloDe(guardada) : undefined, {
-      onContinue: () => void salirDeMenu(portada.dialog, () => { juego = guardada; mostrar(); }),
+      onContinue: () => void salirDeMenu(portada.dialog, () => {
+        juego = guardada;
+        if (probarExploracion && juego?.fase === "escena") {
+          const destino = escenaActual(juego);
+          traslado = cargarTraslado(almacen, destino.sala, destino.id, sello(juego));
+        } else traslado = undefined;
+        mostrar();
+      }),
       onNewGame: () => void salirDeMenu(portada.dialog, () => {
         borrar(almacen);
+        cambiarTraslado();
         juego = nuevoJuego(ajustes);
         verIntro();
       }),
@@ -371,8 +387,11 @@ export function mountJuego(): void {
     const actual = juego!;
     const datos = escenaActual(actual);
     const idioma = idiomaDe(ajustes);
-    const sala = SALAS[datos.sala];
-    const zona = probarExploracion ? zonaDeSala(datos.sala) : undefined;
+    const salaVisible = traslado?.origen ?? datos.sala;
+    const sala = SALAS[salaVisible];
+    const salidaSala = traslado ? salidaDeSala(salaVisible) : undefined;
+    const destinoSala = traslado ? t(SALAS[traslado.destino].nombre) : undefined;
+    const zona = probarExploracion ? zonaDeSala(salaVisible) : undefined;
     explorador = zona ? (explorador?.zona === zona ? explorador : new Explorador(zona, escenario.alturaSuelo(sala.escenario))) : undefined;
     const recorrido = explorador;
     escenario.mostrar(sala.escenario, sala.ambiente);
@@ -380,12 +399,21 @@ export function mountJuego(): void {
     const estado = vistaDe(actual);
     const { mision } = estado;
     const tormenta = !esMisionCultivo(mision) && actual.partida.tick >= mision.tickTormenta && datos.paso >= 5 && datos.paso <= 6;
+    if (salaVisible === "nave-puente") updateBridgeScreens({ language: idioma, showValues: muestraNumeros(ajustes),
+      vitals: { energia: actual.partida.recursos.energia, aire: actual.partida.recursos.soporte_vital, escudo: actual.partida.recursos.blindaje }, alert: tormenta });
     mezclador.musica(tormenta ? "tension" : "curiosa");
     if (tormenta) velo.className = "juego__velo juego__velo--alerta";
 
     if (actual.colonia?.cultivo) escenario.mostrarCultivo(actual.colonia.cultivo);
     const vista = estadoHud(estado, idioma, ajustes);
-    if (datos.sala === "colonia-mapa" && actual.colonia?.sitio) {
+    if (destinoSala) {
+      const nombre = t(sala.nombre);
+      const objetivo = `${t("exploracion.ir")} ${destinoSala}`;
+      vista.zone = { name: nombre, deck: t(sala.area), glyph: sala.glyph, voiceLine: nombre };
+      vista.minimap = { label: t(sala.area), heading: sala.rumbo };
+      vista.objective = { ...vista.objective, title: objetivo, voiceLine: objetivo };
+    }
+    if (!traslado && datos.sala === "colonia-mapa" && actual.colonia?.sitio) {
       vista.zone.deck = t(`historia.sitio.${actual.colonia.sitio}`);
       vista.minimap.label = vista.zone.deck;
     }
@@ -419,10 +447,19 @@ export function mountJuego(): void {
 
     const activo = () => !dialogo && !menu.dialog.open && !mapaDePausa.open &&
       !lienzo.classList.contains("juego__3d--mapa");
-    const inspeccion = datos.id === "c1-iris-error" && !!recorrido;
+    const inspeccion = !traslado && datos.id === "c1-iris-error" && !!recorrido;
+    let entrando = false;
     let inspeccionado = evidencia;
     const usar = () => {
-      if (!activo() || (recorrido && !recorrido.cerca())) return;
+      if (!activo() || entrando || (recorrido && !recorrido.cerca(salidaSala))) return;
+      if (salidaSala) {
+        entrando = true;
+        mezclador.efecto("confirmar");
+        cambiarTraslado();
+        explorador = undefined;
+        mostrar(true);
+        return;
+      }
       if (inspeccion && !inspeccionado) {
         inspeccionado = true;
         mezclador.efecto("clic");
@@ -436,13 +473,17 @@ export function mountJuego(): void {
       mezclador.pausar(true);
       menu.open();
     }, textos(), (linea) => mezclador.voz.decir(linea),
-    datos.id === "c2-ruta" || datos.id === "c2-sitio" ? crearMapaJezero(t) : undefined,
+    !traslado && (datos.id === "c2-ruta" || datos.id === "c2-sitio") ? crearMapaJezero(t) : undefined,
     (abierto) => lienzo.classList.toggle("juego__3d--mapa", abierto));
     capa.append(hud.layer, menu.dialog, ajustesMenu.dialog, mapaDePausa);
     const recorridoUI = recorrido && montarExploracion(lienzo, recorrido, activo, usar, ajustes.joystickSide);
     if (recorrido && recorridoUI) {
-      const ancla = new Vector3(...recorrido.zona.accion.ancla);
-      ancla.y = recorrido.alturaDeObjeto();
+      const objetivo = salidaSala ?? recorrido.zona.accion;
+      const ancla = new Vector3(...objetivo.ancla);
+      ancla.y = recorrido.alturaDeObjeto(objetivo.ancla);
+      const marca = ancla.clone();
+      const ultimaPosicion = new Vector3(Infinity, 0, Infinity);
+      if (destinoSala) hud.layer.dataset.modo = "traslado";
       const punto = new Vector3();
       const direccion = new Vector3();
       const reducir = matchMedia("(prefers-reduced-motion: reduce)");
@@ -451,14 +492,20 @@ export function mountJuego(): void {
         recorridoUI.actualizar(dt);
         recorrido.aplicar(camera, reducir.matches);
         if (dialogo) return;
-        const cerca = recorrido.cerca();
+        const cerca = recorrido.cerca(objetivo);
+        if (salidaSala && (ultimaPosicion.distanceToSquared(recorrido.posicion) > .09 ||
+          Math.hypot(marca.x - recorrido.posicion.x, marca.z - recorrido.posicion.z) < .1)) {
+          ultimaPosicion.copy(recorrido.posicion);
+          const p = siguienteMarca(recorrido.zona, recorrido.posicion.toArray(), salidaSala);
+          marca.set(p[0], recorrido.alturaDeObjeto(p), p[2]);
+        }
         const clave = `${cerca}:${inspeccionado}`;
         if (clave !== estadoAnterior) {
           const activar = estadoAnterior !== undefined && cerca;
           estadoAnterior = clave;
-          const target = estado.lecturaEscudo && cerca && !inspeccion ? (vista.interaction.target ?? t(sala.objeto))
-            : t(objetivoFisico(datos.sala) ?? sala.objeto);
-          const action = cerca ? t(inspeccion && !inspeccionado ? "exploracion.inspeccionar" : "juego.hablar")
+          const target = destinoSala ?? (estado.lecturaEscudo && cerca && !inspeccion ? (vista.interaction.target ?? t(sala.objeto))
+            : t(objetivoFisico(datos.sala) ?? sala.objeto));
+          const action = cerca ? t(salidaSala ? "exploracion.cruzar" : inspeccion && !inspeccionado ? "exploracion.inspeccionar" : "juego.hablar")
             : t("exploracion.acercate");
           const titulo = inspeccionado ? t("exploracion.evidencia.reserva")
             : inspeccion ? t("exploracion.objetivo.reserva") : vista.objective?.title;
@@ -469,8 +516,8 @@ export function mountJuego(): void {
           if (activar && !reducir.matches) hud.layer.querySelector("[data-ui=beacon] .ui-world-beacon__label")
             ?.animate([{ opacity: .68, scale: ".96" }, { opacity: 1, scale: "1" }], { duration: 170, easing: "ease-out" });
         }
-        const delante = camera.getWorldDirection(direccion).dot(punto.copy(ancla).sub(camera.position)) > 0;
-        punto.copy(ancla).project(camera);
+        const delante = camera.getWorldDirection(direccion).dot(punto.copy(cerca ? ancla : marca).sub(camera.position)) > 0;
+        punto.copy(cerca ? ancla : marca).project(camera);
         // Si se gira de espaldas, conserva una pista en el borde en vez de perder el objetivo.
         const x = Math.max(0.14, Math.min(0.86, delante ? (punto.x + 1) / 2 : punto.x > 0 ? 0.14 : 0.86));
         const y = delante ? Math.max(0.24, Math.min(0.74, (1 - punto.y) / 2)) : 0.5;
@@ -509,6 +556,10 @@ export function mountJuego(): void {
         if (compactEffects) await dialogo.close();
         if (!dialogo.root.isConnected || juego !== actual) return;
         juego = paso.juego;
+        if (probarExploracion && juego.fase === "escena") {
+          const siguiente = escenaActual(juego);
+          cambiarTraslado(nuevoTraslado(datos.sala, siguiente.sala, siguiente.id, sello(juego)));
+        }
         mostrar(evento.detail === 0);
       }, textos(), { initialPage, managesReplyAudio: leerBotones, compactEffects, onNextPage: clicDeDialogo,
         laterLabel: compactEffects ? t("juego.compara.despues") : undefined,
@@ -543,7 +594,7 @@ export function mountJuego(): void {
   function mostrar(foco = false): void {
     const actual = juego!;
     guardar(almacen, actual);
-    const escenarioId = SALAS[vistaDe(actual).sala].escenario;
+    const escenarioId = SALAS[traslado?.origen ?? vistaDe(actual).sala].escenario;
     const pintar = () => {
       limpiar();
       if (actual.fase === "tarjeta" || actual.fase === "resultado") tarjeta(foco);

@@ -307,6 +307,8 @@
   "juego.continuar": "Continue",
   "juego.cargando": "Getting the ship ready…",
   "juego.error": "Something went wrong. Reload the page.",
+  "exploracion.ir": "Go to",
+  "exploracion.cruzar": "Cross",
   "exploracion.objeto.reserva": "Shelter supplies",
   "exploracion.objeto.estacion": "Exterior station",
   "exploracion.acercate": "Move closer",

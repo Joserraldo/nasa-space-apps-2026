@@ -597,5 +597,141 @@
         "reciclador_agua"
       ]
     }
+  },
+  "rumbo": {
+    "version": 1,
+    "fase": "escena",
+    "capitulo": 0,
+    "escena": 1,
+    "plan": "refugio",
+    "intento": 0,
+    "semilla": "jezero-2024-05-20",
+    "partida": {
+      "version": "0.2.0",
+      "seed": "colonia-c1-0",
+      "sitio": "outpost_sorpresa",
+      "dificultad": "facil",
+      "objetivo": "reportar_tierra",
+      "tick": 0,
+      "dia": 1,
+      "pausado": false,
+      "recursos": {
+        "energia": 60,
+        "soporte_vital": 60,
+        "blindaje": 60
+      },
+      "equipos": {
+        "panel_solar": "ok",
+        "bateria": "ok",
+        "reciclador_agua": "ok",
+        "invernadero": "ok",
+        "escudo": "ok",
+        "antena": "ok",
+        "ia_base": "ok"
+      },
+      "tripulacion": [
+        {
+          "id": "ingeniera",
+          "disponible": true,
+          "sesgo": -0.08,
+          "dosisMSv": 0
+        },
+        {
+          "id": "doctora",
+          "disponible": true,
+          "sesgo": 0.7,
+          "dosisMSv": 0
+        },
+        {
+          "id": "meteorologa",
+          "disponible": true,
+          "sesgo": -0.57,
+          "dosisMSv": 0
+        },
+        {
+          "id": "matematico",
+          "disponible": false,
+          "sesgo": -0.27,
+          "dosisMSv": 0
+        },
+        {
+          "id": "control_mision",
+          "disponible": false,
+          "sesgo": -0.58,
+          "dosisMSv": 0
+        }
+      ],
+      "iaBase": "tutorial",
+      "rendimiento": {
+        "rachaAciertos": 0,
+        "erroresRecientes": 0,
+        "ticksSinAccion": 0
+      },
+      "tormenta": {
+        "id": "2024-05-10-gannon",
+        "tipo": "CME",
+        "inicio": "2024-05-09T09:13Z",
+        "duracionHoras": 29.78,
+        "intensidad": 1,
+        "magnitudTexto": "X2.2 · 1330 km/s · Kp 9",
+        "fuente": {
+          "nombreKey": "fuente.donki",
+          "url": "https://ccmc.gsfc.nasa.gov/DONKI/view/CME/30619/-1",
+          "idFuente": "2024-05-09T09:24:00-CME-001",
+          "consultadoEl": "2026-11-13",
+          "dueno": "NASA CCMC (DONKI); Kp index: NOAA; Mars radiation: MSL Curiosity RAD (NASA) via OSDR RadLab",
+          "estadoDato": "curado"
+        },
+        "fases": [
+          {
+            "tipo": "FLR",
+            "idFuente": "2024-05-09T08:45:00-FLR-001",
+            "offsetHoras": 0,
+            "magnitudTexto": "X2.2",
+            "observadoEn": "Sol"
+          },
+          {
+            "tipo": "CME",
+            "idFuente": "2024-05-09T09:24:00-CME-001",
+            "offsetHoras": 0.18,
+            "magnitudTexto": "1330 km/s",
+            "observadoEn": "Sol"
+          },
+          {
+            "tipo": "SEP",
+            "idFuente": "2024-05-10T13:35:00-SEP-001",
+            "offsetHoras": 28.37,
+            "observadoEn": "Tierra"
+          },
+          {
+            "tipo": "GST",
+            "idFuente": "2024-05-10T15:00:00-GST-001",
+            "offsetHoras": 29.78,
+            "magnitudTexto": "Kp 9",
+            "observadoEn": "Tierra"
+          }
+        ],
+        "marcoMarte": "escenario",
+        "medicionMarte": {
+          "unidad": "µGy/h",
+          "fondo": 4.8,
+          "pico": 4.9,
+          "factor": 1,
+          "offsetHorasPico": 74.78
+        }
+      },
+      "orbita": {
+        "alturaKm": 397,
+        "franja": 1,
+        "bateriaPct": 100,
+        "senalPct": 100,
+        "escudoPct": 100
+      },
+      "efectosPendientes": [],
+      "causas": [],
+      "simulacionesRestantes": null,
+      "rngEstado": 1482218070,
+      "resultado": "en_curso"
+    }
   }
 }

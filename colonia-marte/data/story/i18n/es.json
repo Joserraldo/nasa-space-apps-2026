@@ -307,6 +307,8 @@
   "juego.continuar": "Continuar",
   "juego.cargando": "Preparando la nave…",
   "juego.error": "Algo salió mal. Recarga la página.",
+  "exploracion.ir": "Ir a",
+  "exploracion.cruzar": "Cruzar",
   "exploracion.objeto.reserva": "Reserva del refugio",
   "exploracion.objeto.estacion": "Estación exterior",
   "exploracion.acercate": "Acércate",

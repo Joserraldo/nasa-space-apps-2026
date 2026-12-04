@@ -36,9 +36,10 @@ describe("exploración de la campaña", () => {
     const jugador = new Explorador(puente);
     moverDurante(jugador, 0, 1);
     expect(jugador.cerca()).toBe(true);
-    expect(jugador.posicion.z).toBe(puente.limites[3]);
+    expect(jugador.posicion.z).toBeLessThan(4.23);
+    expect(ocupa(puente, jugador.posicion.x, jugador.posicion.z)).toBe(true);
     moverDurante(jugador, 1, 0);
-    expect(jugador.posicion.x).toBe(puente.limites[0]);
+    expect(jugador.posicion.x).toBeLessThan(5);
     jugador.detener();
     const posicion = jugador.posicion.clone();
     moverDurante(jugador, 0, 0);

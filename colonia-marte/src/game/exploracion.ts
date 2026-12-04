@@ -41,8 +41,8 @@ export class Explorador {
     this.posicion.y = this.altura(this.posicion.x, this.posicion.z);
   }
   private altura(x: number, z: number) { return this.zona.inicio[1] + (this.suelo?.(x, z) ?? 0); }
-  alturaDeObjeto() {
-    const [x, y, z] = this.zona.accion.ancla;
+  alturaDeObjeto(ancla = this.zona.accion.ancla) {
+    const [x, y, z] = ancla;
     return y + (this.suelo?.(x, z) ?? 0);
   }
   detener() { this.vx = 0; this.vz = 0; this.resto = 0; }
@@ -75,9 +75,9 @@ export class Explorador {
     this.giro -= dx * 0.004;
     this.inclinacion = Math.max(-1, Math.min(1, this.inclinacion - dy * 0.004));
   }
-  cerca() {
-    const [x, , z] = this.zona.accion.ancla;
-    return Math.hypot(this.posicion.x - x, this.posicion.z - z) <= this.zona.accion.alcance;
+  cerca(accion = this.zona.accion) {
+    const [x, , z] = accion.ancla;
+    return Math.hypot(this.posicion.x - x, this.posicion.z - z) <= accion.alcance;
   }
   aplicar(camera: PerspectiveCamera, reducir = true) {
     camera.position.copy(this.posicion);

@@ -6,12 +6,14 @@ import { drawMealHud, mealScreenTypes, type MealScreenType } from "./meal-screen
 import { decalTypes, drawDecalSticker, type DecalType } from "./decal-stickers";
 import { drawMarsViewport } from "./mars-viewport";
 import { drawMarsPolarViewport, drawMarsSurfaceViewport } from "./mars-surface-viewport";
+import { bridgeScreenTypes, drawBridgeScreen, type BridgeScreenState, type BridgeScreenType } from "./nw15-screens";
 import { drawWallBoard, wallBoardKeys, type WallBoardKey } from "./wall-boards";
 
 export { decalTypes, mealScreenTypes, wallBoardKeys, type DecalType, type MealScreenType, type WallBoardKey };
 
 export const screenTypes = [
   "dispenser", "terminal", "colony-map", "energy", "communications", "greenhouse", "solar-alert", "menu",
+  ...bridgeScreenTypes,
 ] as const;
 export type ScreenType = typeof screenTypes[number];
 export const extraScreenKeys = [
@@ -37,6 +39,26 @@ const DECAL_CELL_OFFSET = MEAL_CELL_OFFSET + mealScreenTypes.length;
 const EXTRA_CELL_OFFSET = DECAL_CELL_OFFSET + decalTypes.length;
 const BOARD_CELL_OFFSET = EXTRA_CELL_OFFSET + extraScreenKeys.length;
 let cached: ReturnType<typeof buildScreens> | undefined;
+let bridgeState: BridgeScreenState = {};
+let bridgeKey = "";
+const isBridge = (type: ScreenType): type is BridgeScreenType => (bridgeScreenTypes as readonly string[]).includes(type);
+
+function paintBridge(canvas: HTMLCanvasElement, type: BridgeScreenType) {
+  const ctx = canvas.getContext("2d")!;
+  ctx.save(); ctx.scale(ATLAS_SCALE, ATLAS_SCALE);
+  drawBridgeScreen(ctx, type, bridgeState);
+  ctx.restore();
+}
+
+/** Repaint only the four cockpit cells when their actual game state changes. */
+export function updateBridgeScreens(state: BridgeScreenState): void {
+  const { language, showValues, alert, vitals } = state;
+  const key = JSON.stringify([language, showValues, alert, vitals?.energia, vitals?.aire, vitals?.escudo]);
+  if (bridgeKey === key) return;
+  bridgeKey = key;
+  bridgeState = { language, showValues, alert, vitals: vitals && { ...vitals } };
+  cached?.repaintBridge();
+}
 
 function circle(context: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
   context.fillStyle = color;
@@ -864,6 +886,12 @@ function buildScreens() {
     const canvas = document.createElement("canvas");
     canvas.width = cellW;
     canvas.height = cellH;
+    if (isBridge(type)) {
+      paintBridge(canvas, type);
+      canvases.set(type, canvas);
+      drawCell(canvas, index);
+      return;
+    }
     const context = canvas.getContext("2d")!;
     context.save();
     context.scale(ATLAS_SCALE, ATLAS_SCALE);
@@ -955,7 +983,17 @@ function buildScreens() {
   texture.generateMipmaps = false;
   materials.M_screen.map = texture;
   materials.M_screen.needsUpdate = true;
-  return { canvases, sheet, texture };
+  return {
+    canvases, sheet, texture,
+    repaintBridge() {
+      for (const type of bridgeScreenTypes) {
+        const canvas = canvases.get(type)!;
+        paintBridge(canvas, type);
+        drawCell(canvas, screenTypes.indexOf(type));
+      }
+      texture.needsUpdate = true;
+    },
+  };
 }
 
 /** Shared packed canvas texture for all station UI, Iris expressions, and food dispenser screens. */

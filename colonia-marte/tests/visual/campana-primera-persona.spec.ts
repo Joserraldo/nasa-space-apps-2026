@@ -65,3 +65,35 @@ test.describe("Campaña en primera persona", () => {
     await expect.poll(() => turno(page)).toBe(antes + 1);
   });
 });
+
+test("NW15: guarda y cruza a la sala común por el acceso", async ({ page }) => {
+  test.setTimeout(115_000);
+  await abrir(page, partidas.rumbo);
+  const inicial = await turno(page);
+  await avanzarFisicamente(page, /^Toca para hablar:/);
+  await page.keyboard.press("e");
+  await page.locator(".ui-crew-dialogue [data-ui=crew-reply]").click();
+  await expect(page.locator("[data-modo=traslado]")).toBeVisible();
+  await expect(baliza(page)).toHaveAttribute("aria-label", /Sala común/i);
+  // Recargar durante el traslado no permite saltarse la puerta.
+  await page.reload();
+  await page.locator("[data-ui=menu-continue]").click();
+  await expect(page.locator("[data-modo=traslado]")).toBeVisible({ timeout: 50_000 });
+  await page.keyboard.press("e");
+  await expect(page.locator("[data-modo=traslado]")).toBeVisible();
+  // Rodea la consola central por estribor. Con la cámara mirando al sur, A desplaza al este.
+  async function andar(tecla: string, tiempo: number) {
+    await page.keyboard.down(tecla);
+    await page.waitForTimeout(tiempo);
+    await page.keyboard.up(tecla);
+  }
+  await andar("a", 3_600);
+  await andar("w", 5_400);
+  await page.keyboard.down("d");
+  try { await expect(baliza(page)).toHaveAttribute("aria-label", /^Cruzar:.*Sala común/i, { timeout: 16_000 }); }
+  finally { await page.keyboard.up("d"); }
+  await page.keyboard.press("e");
+  await expect(page.locator("[data-modo=traslado]")).toHaveCount(0);
+  await expect(baliza(page)).toHaveAttribute("aria-label", /mesa/i);
+  expect(await turno(page)).toBe(inicial);
+});

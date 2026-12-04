@@ -30,3 +30,9 @@ Los capítulos C4, C5, final y extras siguen en ramas separadas; no se dan por i
 - `npx vitest run tests/unit/game-exploracion.test.ts`: verifica alcance y entradas para todas las salas que usa la campaña actual, colisiones, frenado, consistencia a distintas tasas y altura del terreno.
 - `npx playwright test campana-primera-persona` con el servidor de `colonia-marte` en marcha: abre partidas reproducibles en el refugio, Jezero y el invernadero para comprobar interacción por proximidad y que el motor no cobre turnos al caminar.
 - Falta prueba en dispositivo táctil físico y una sesión con niños para validar si el acompañamiento les permite explicar qué observaron y por qué eligieron.
+
+## Salidas físicas
+
+Dentro de un capítulo, una decisión que cambia de sala activa un traslado. Se mantiene la sala de origen y el HUD señala el acceso al destino; la pista puede doblar alrededor de los muebles. La interacción de puerta requiere proximidad y no ejecuta otra acción del motor. El traslado se conserva al pausar o continuar una partida. Entre capítulos se conserva la transición de historia con su propia tarjeta.
+
+`src/game/recorrido-salas.ts` define las puertas con su punto de interacción y resuelve la guía local usando los mismos límites y colisiones que caminar. Esos puntos se revisan junto al layout de Antigravity; no forman un mapa continuo único. La vista original sigue disponible sin `explorar=1`.

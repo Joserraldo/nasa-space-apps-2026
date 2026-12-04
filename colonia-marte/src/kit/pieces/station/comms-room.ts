@@ -17,7 +17,7 @@ function parsePanoramicWindow(input: unknown): PanoramicWindowParams {
   return { mode: parseChoice(rec.mode, windowModes, "transparent") };
 }
 
-const consoleModes = ["comms", "command"] as const;
+const consoleModes = ["comms", "command", "transit"] as const;
 interface CurvedConsoleParams { mode: typeof consoleModes[number] }
 function parseCurvedConsole(input: unknown): CurvedConsoleParams {
   const rec = parseRecord(input, ["mode"]);
@@ -160,12 +160,14 @@ export function registerCommsRoomPieces(registry: PieceRegistry): void {
     variants: {
       comms: { mode: "comms" },
       command: { mode: "command" },
+      transit: { mode: "transit" },
     },
     metadata: { category: "largeFurniture", pivot: "base-center" },
     build: ({ mode }) => {
       const group = new Group();
       const screens: [ScreenType, ScreenType, ScreenType] = mode === "comms"
         ? ["communications", "communications", "colony-map"]
+        : mode === "transit" ? ["nw15-route", "nw15-vitals", "nw15-radio"]
         : ["colony-map", "energy", "terminal"];
 
       const segments: [number, number, number, number][] = [

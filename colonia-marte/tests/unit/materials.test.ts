@@ -88,7 +88,7 @@ describe("atlas UV and shared material boundary", () => {
 });
 
 describe("screen atlas coordinates", () => {
-  it("allocates eight distinct rectangles with half-texel gutters on the same texture", () => {
+  it("allocates distinct rectangles with half-texel gutters on the same texture", () => {
     const centers = new Set<string>();
     const plane = new PlaneGeometry();
     const original = Array.from(plane.getAttribute("uv").array);
@@ -98,7 +98,7 @@ describe("screen atlas coordinates", () => {
       expect(values.every(value => value > 0 && value < 1)).toBe(true);
       centers.add(`${uv.getX(0)},${uv.getY(0)}`);
     }
-    expect(centers.size).toBe(8);
+    expect(centers.size).toBe(screenTypes.length);
     expect(Array.from(plane.getAttribute("uv").array)).toEqual(original);
   });
 });
