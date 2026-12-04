@@ -2,7 +2,7 @@
  * Contenedor 3D del juego (pedido B7): arma las salas y la escena del espacio con las piezas de la
  * vista, sin editarlas, y permite cambiar de escenario y liberar todo.
  */
-import { DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, SphereGeometry, Vector3, type Object3D } from "three";
+import { DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, SphereGeometry, Vector3, type Object3D, type PerspectiveCamera } from "three";
 import coloniaC2 from "../../data/layouts/colonies/c2-inicio.json";
 import coloniaC3 from "../../data/layouts/colonies/c3.json";
 import colonia from "../../data/layouts/colonies/exterior-pilot.json";
@@ -71,6 +71,7 @@ export interface Escenario3d {
   mostrar(id: EscenarioId, ambiente: string): void;
   /** Cámara fija del escenario para las escenas de los capítulos. */
   vista(id: EscenarioId): void;
+  alPintar(callback?: (dt: number, camera: PerspectiveCamera) => void): void;
   ocultar(): void;
   alPrimerCuadro(callback: () => void): void;
   mostrarCultivo(cultivo: Cultivo): void;
@@ -81,6 +82,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
   let rendering: ReturnType<typeof createRendering> | undefined;
   let registry: ReturnType<typeof createProductionRegistry> | undefined;
   let detener: (() => void) | undefined;
+  let alPintar: ((dt: number, camera: PerspectiveCamera) => void) | undefined;
   let primerCuadro: (() => void) | undefined;
   const bandejas = new Map<string, Object3D>();
   interface Listo {
@@ -239,6 +241,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
       segundosEnEspacio = Math.min(SPACE_DURATION, segundosEnEspacio + dt);
       espacio.pose(segundosEnEspacio);
     }
+    alPintar?.(dt, camera);
     renderer.info.reset();
     composer.render(dt);
     const callback = primerCuadro;
@@ -255,6 +258,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
 
   return {
     ...preparacion,
+    alPintar(callback) { alPintar = callback; },
     ocultar,
     alPrimerCuadro(callback) { primerCuadro = callback; },
     mostrar,

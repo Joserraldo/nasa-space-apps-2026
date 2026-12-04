@@ -3,6 +3,8 @@
  * Usa los componentes de la vista sin editarlos.
  */
 import "./juego.css";
+import { Vector3 } from "three";
+import { Explorador, montarExploracion, zonaDeEscena } from "./exploracion";
 import { crearMezclador } from "../audio/mezclador";
 import { conectarVoz, leerRespuesta } from "../audio/voz";
 import { isChapterId, type ChapterId } from "../ui/content/chapters";
@@ -78,6 +80,8 @@ export function mountJuego(): void {
   const intro = cargarIntro();
   const escenario = crearEscenario3d(lienzo);
   let juego: Juego | null = null;
+  const probarExploracion = new URLSearchParams(location.search).get("explorar") === "1";
+  let explorador: Explorador | undefined;
   /** Detiene lo que esté corriendo en la pantalla actual. */
   let salir = () => {};
 
@@ -174,6 +178,7 @@ export function mountJuego(): void {
 
   function inicio(enfocarIdioma?: UILanguage): void {
     limpiar();
+    explorador = undefined;
     mezclador.musica("calma");
     escenario.ocultar();
     const guardada = cargar(almacen);
@@ -366,6 +371,9 @@ export function mountJuego(): void {
     const datos = escenaActual(actual);
     const idioma = idiomaDe(ajustes);
     const sala = SALAS[datos.sala];
+    const zona = probarExploracion ? zonaDeEscena(datos.id) : undefined;
+    explorador = zona ? (explorador?.zona === zona ? explorador : new Explorador(zona)) : undefined;
+    const recorrido = explorador;
     escenario.mostrar(sala.escenario, sala.ambiente);
     escenario.vista(sala.escenario);
     const estado = vistaDe(actual);
@@ -408,7 +416,10 @@ export function mountJuego(): void {
       } else inicio();
     });
 
-    const hud = createGameHud(vista, () => hablar(), () => {
+    const activo = () => !dialogo && !menu.dialog.open && !mapaDePausa.open &&
+      !lienzo.classList.contains("juego__3d--mapa");
+    const usar = () => { if (activo() && (!recorrido || recorrido.cerca())) hablar(); };
+    const hud = createGameHud(vista, usar, () => {
       if (dialogo?.root.classList.contains("is-closing")) return;
       mezclador.pausar(true);
       menu.open();
@@ -416,8 +427,40 @@ export function mountJuego(): void {
     datos.id === "c2-ruta" || datos.id === "c2-sitio" ? crearMapaJezero(t) : undefined,
     (abierto) => lienzo.classList.toggle("juego__3d--mapa", abierto));
     capa.append(hud.layer, menu.dialog, ajustesMenu.dialog, mapaDePausa);
+    const recorridoUI = recorrido && montarExploracion(lienzo, recorrido, activo, usar, ajustes.joystickSide);
+    if (recorrido && recorridoUI) {
+      const ancla = new Vector3(...recorrido.zona.accion.ancla);
+      const punto = new Vector3();
+      const direccion = new Vector3();
+      let cercaAntes: boolean | undefined;
+      escenario.alPintar((dt, camera) => {
+        recorridoUI.actualizar(dt);
+        recorrido.aplicar(camera);
+        if (dialogo) return;
+        const cerca = recorrido.cerca();
+        if (cerca !== cercaAntes) {
+          cercaAntes = cerca;
+          const target = t(sala.objeto);
+          const action = cerca ? t("juego.hablar") : idioma === "es" ? "Acércate" : "Move closer";
+          const objetivo = cerca ? vista.objective : {
+            ...vista.objective,
+            title: idioma === "es" ? "Acércate a los mandos" : "Walk to the ship controls",
+            voiceLine: idioma === "es" ? "Acércate a los mandos." : "Walk to the ship controls.",
+          };
+          hud.update({ objective: objetivo, interaction: { target, action, voiceLine: `${action}: ${target}.` } });
+        }
+        const delante = camera.getWorldDirection(direccion).dot(punto.copy(ancla).sub(camera.position)) > 0;
+        punto.copy(ancla).project(camera);
+        // Si se gira de espaldas, conserva una pista en el borde en vez de perder el objetivo.
+        const x = Math.max(0.14, Math.min(0.86, delante ? (punto.x + 1) / 2 : punto.x > 0 ? 0.14 : 0.86));
+        const y = delante ? Math.max(0.24, Math.min(0.74, (1 - punto.y) / 2)) : 0.5;
+        hud.placeInteraction({ x: x * lienzo.clientWidth, y: y * lienzo.clientHeight });
+      });
+    }
     // Los diálogos nativos van junto al HUD y se quitan al cambiar de pantalla.
     salir = () => {
+      recorridoUI?.dispose();
+      escenario.alPintar();
       lienzo.classList.remove("juego__3d--mapa");
       hud.dispose();
       menu.dialog.remove(); ajustesMenu.dialog.remove(); mapaDePausa.remove();
