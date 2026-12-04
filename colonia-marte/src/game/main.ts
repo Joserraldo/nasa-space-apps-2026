@@ -4,7 +4,8 @@
  */
 import "./juego.css";
 import { Vector3 } from "three";
-import { Explorador, montarExploracion, zonaDeEscena } from "./exploracion";
+import { Explorador, montarExploracion } from "./exploracion";
+import { objetivoFisico, zonaDeSala } from "./zonas-explorables";
 import { crearMezclador } from "../audio/mezclador";
 import { conectarVoz, leerRespuesta } from "../audio/voz";
 import { isChapterId, type ChapterId } from "../ui/content/chapters";
@@ -366,13 +367,13 @@ export function mountJuego(): void {
     if (foco) { titulo.tabIndex = -1; titulo.focus(); }
   }
 
-  function escena(paginaDialogo?: number, foco = false): void {
+  function escena(paginaDialogo?: number, foco = false, evidencia = false): void {
     const actual = juego!;
     const datos = escenaActual(actual);
     const idioma = idiomaDe(ajustes);
     const sala = SALAS[datos.sala];
-    const zona = probarExploracion ? zonaDeEscena(datos.id) : undefined;
-    explorador = zona ? (explorador?.zona === zona ? explorador : new Explorador(zona)) : undefined;
+    const zona = probarExploracion ? zonaDeSala(datos.sala) : undefined;
+    explorador = zona ? (explorador?.zona === zona ? explorador : new Explorador(zona, escenario.alturaSuelo(sala.escenario))) : undefined;
     const recorrido = explorador;
     escenario.mostrar(sala.escenario, sala.ambiente);
     escenario.vista(sala.escenario);
@@ -412,13 +413,24 @@ export function mountJuego(): void {
       mezclador.pausar(false);
       if (juego && !irAlMenu) {
         limpiar();
-        escena(dialogo?.page);
+        escena(dialogo?.page, false, inspeccionado);
       } else inicio();
     });
 
     const activo = () => !dialogo && !menu.dialog.open && !mapaDePausa.open &&
       !lienzo.classList.contains("juego__3d--mapa");
-    const usar = () => { if (activo() && (!recorrido || recorrido.cerca())) hablar(); };
+    const inspeccion = datos.id === "c1-iris-error" && !!recorrido;
+    let inspeccionado = evidencia;
+    const usar = () => {
+      if (!activo() || (recorrido && !recorrido.cerca())) return;
+      if (inspeccion && !inspeccionado) {
+        inspeccionado = true;
+        mezclador.efecto("clic");
+        if (ajustes.readAloud) mezclador.voz.decir(t("exploracion.evidencia.reserva"));
+        return;
+      }
+      hablar();
+    };
     const hud = createGameHud(vista, usar, () => {
       if (dialogo?.root.classList.contains("is-closing")) return;
       mezclador.pausar(true);
@@ -430,24 +442,32 @@ export function mountJuego(): void {
     const recorridoUI = recorrido && montarExploracion(lienzo, recorrido, activo, usar, ajustes.joystickSide);
     if (recorrido && recorridoUI) {
       const ancla = new Vector3(...recorrido.zona.accion.ancla);
+      ancla.y = recorrido.alturaDeObjeto();
       const punto = new Vector3();
       const direccion = new Vector3();
-      let cercaAntes: boolean | undefined;
+      const reducir = matchMedia("(prefers-reduced-motion: reduce)");
+      let estadoAnterior: string | undefined;
       escenario.alPintar((dt, camera) => {
         recorridoUI.actualizar(dt);
-        recorrido.aplicar(camera);
+        recorrido.aplicar(camera, reducir.matches);
         if (dialogo) return;
         const cerca = recorrido.cerca();
-        if (cerca !== cercaAntes) {
-          cercaAntes = cerca;
-          const target = t(sala.objeto);
-          const action = cerca ? t("juego.hablar") : idioma === "es" ? "Acércate" : "Move closer";
-          const objetivo = cerca ? vista.objective : {
-            ...vista.objective,
-            title: idioma === "es" ? "Acércate a los mandos" : "Walk to the ship controls",
-            voiceLine: idioma === "es" ? "Acércate a los mandos." : "Walk to the ship controls.",
-          };
-          hud.update({ objective: objetivo, interaction: { target, action, voiceLine: `${action}: ${target}.` } });
+        const clave = `${cerca}:${inspeccionado}`;
+        if (clave !== estadoAnterior) {
+          const activar = estadoAnterior !== undefined && cerca;
+          estadoAnterior = clave;
+          const target = estado.lecturaEscudo && cerca && !inspeccion ? (vista.interaction.target ?? t(sala.objeto))
+            : t(objetivoFisico(datos.sala) ?? sala.objeto);
+          const action = cerca ? t(inspeccion && !inspeccionado ? "exploracion.inspeccionar" : "juego.hablar")
+            : t("exploracion.acercate");
+          const titulo = inspeccionado ? t("exploracion.evidencia.reserva")
+            : inspeccion ? t("exploracion.objetivo.reserva") : vista.objective?.title;
+          hud.update({
+            objective: { ...vista.objective, title: titulo, voiceLine: titulo },
+            interaction: { target, action, voiceLine: `${action}: ${target}.` },
+          });
+          if (activar && !reducir.matches) hud.layer.querySelector("[data-ui=beacon] .ui-world-beacon__label")
+            ?.animate([{ opacity: .68, scale: ".96" }, { opacity: 1, scale: "1" }], { duration: 170, easing: "ease-out" });
         }
         const delante = camera.getWorldDirection(direccion).dot(punto.copy(ancla).sub(camera.position)) > 0;
         punto.copy(ancla).project(camera);

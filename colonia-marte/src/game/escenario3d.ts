@@ -71,6 +71,7 @@ export interface Escenario3d {
   mostrar(id: EscenarioId, ambiente: string): void;
   /** Cámara fija del escenario para las escenas de los capítulos. */
   vista(id: EscenarioId): void;
+  alturaSuelo(id: EscenarioId): ((x: number, z: number) => number) | undefined;
   alPintar(callback?: (dt: number, camera: PerspectiveCamera) => void): void;
   ocultar(): void;
   alPrimerCuadro(callback: () => void): void;
@@ -88,6 +89,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
   interface Listo {
     grupo: Group;
     espacio?: ReturnType<typeof createSpaceShot>;
+    suelo?: (x: number, z: number) => number;
     exterior?: { cielo: Mesh; actualizar: () => boolean; ambiente: string; dinamica: MarsExteriorDynamics };
     camara?: { posicion: Vector3; objetivo: Vector3; fov: number };
   }
@@ -117,6 +119,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
     const y = v.eyeHeight === undefined ? v.position[1] : terrainHeight(v.position[0], v.position[2], opciones) + v.eyeHeight;
     return {
       grupo,
+      suelo: (x, z) => terrainHeight(x, z, opciones),
       exterior: { cielo, actualizar: () => base.updateLods(rendering!.camera), ambiente: plano.environment, dinamica },
       camara: { posicion: new Vector3(v.position[0], y, v.position[2]), objetivo: new Vector3(...v.target), fov: v.fov },
     };
@@ -258,6 +261,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
 
   return {
     ...preparacion,
+    alturaSuelo(id) { return listos.get(id)?.suelo; },
     alPintar(callback) { alPintar = callback; },
     ocultar,
     alPrimerCuadro(callback) { primerCuadro = callback; },

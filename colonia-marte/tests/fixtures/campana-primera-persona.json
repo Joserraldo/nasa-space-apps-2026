@@ -1,0 +1,601 @@
+{
+  "refugio": {
+    "version": 1,
+    "fase": "escena",
+    "capitulo": 0,
+    "escena": 9,
+    "plan": "refugio",
+    "intento": 0,
+    "semilla": "jezero-2024-05-20",
+    "partida": {
+      "version": "0.2.0",
+      "seed": "colonia-c1-0",
+      "sitio": "outpost_sorpresa",
+      "dificultad": "facil",
+      "objetivo": "reportar_tierra",
+      "tick": 4,
+      "dia": 1,
+      "pausado": false,
+      "recursos": {
+        "energia": 50,
+        "soporte_vital": 25,
+        "blindaje": 57
+      },
+      "equipos": {
+        "panel_solar": "ok",
+        "bateria": "ok",
+        "reciclador_agua": "ok",
+        "invernadero": "ok",
+        "escudo": "ok",
+        "antena": "ok",
+        "ia_base": "averiado"
+      },
+      "tripulacion": [
+        {
+          "id": "ingeniera",
+          "disponible": true,
+          "sesgo": -0.08,
+          "dosisMSv": 5.157
+        },
+        {
+          "id": "doctora",
+          "disponible": true,
+          "sesgo": 0.7,
+          "dosisMSv": 5.157
+        },
+        {
+          "id": "meteorologa",
+          "disponible": true,
+          "sesgo": -0.57,
+          "dosisMSv": 5.157
+        },
+        {
+          "id": "matematico",
+          "disponible": false,
+          "sesgo": -0.27,
+          "dosisMSv": 0
+        },
+        {
+          "id": "control_mision",
+          "disponible": false,
+          "sesgo": -0.58,
+          "dosisMSv": 0
+        }
+      ],
+      "iaBase": "danada",
+      "rendimiento": {
+        "rachaAciertos": 0,
+        "erroresRecientes": 0,
+        "ticksSinAccion": 0
+      },
+      "tormenta": {
+        "id": "2024-05-10-gannon",
+        "tipo": "CME",
+        "inicio": "2024-05-09T09:13Z",
+        "duracionHoras": 29.78,
+        "intensidad": 1,
+        "magnitudTexto": "X2.2 · 1330 km/s · Kp 9",
+        "fuente": {
+          "nombreKey": "fuente.donki",
+          "url": "https://ccmc.gsfc.nasa.gov/DONKI/view/CME/30619/-1",
+          "idFuente": "2024-05-09T09:24:00-CME-001",
+          "consultadoEl": "2026-11-13",
+          "dueno": "NASA CCMC (DONKI); Kp index: NOAA; Mars radiation: MSL Curiosity RAD (NASA) via OSDR RadLab",
+          "estadoDato": "curado"
+        },
+        "fases": [
+          {
+            "tipo": "FLR",
+            "idFuente": "2024-05-09T08:45:00-FLR-001",
+            "offsetHoras": 0,
+            "magnitudTexto": "X2.2",
+            "observadoEn": "Sol"
+          },
+          {
+            "tipo": "CME",
+            "idFuente": "2024-05-09T09:24:00-CME-001",
+            "offsetHoras": 0.18,
+            "magnitudTexto": "1330 km/s",
+            "observadoEn": "Sol"
+          },
+          {
+            "tipo": "SEP",
+            "idFuente": "2024-05-10T13:35:00-SEP-001",
+            "offsetHoras": 28.37,
+            "observadoEn": "Tierra"
+          },
+          {
+            "tipo": "GST",
+            "idFuente": "2024-05-10T15:00:00-GST-001",
+            "offsetHoras": 29.78,
+            "magnitudTexto": "Kp 9",
+            "observadoEn": "Tierra"
+          }
+        ],
+        "marcoMarte": "escenario",
+        "medicionMarte": {
+          "unidad": "µGy/h",
+          "fondo": 4.8,
+          "pico": 4.9,
+          "factor": 1,
+          "offsetHorasPico": 74.78
+        }
+      },
+      "orbita": {
+        "alturaKm": 397,
+        "franja": 0,
+        "bateriaPct": 95,
+        "senalPct": 0,
+        "escudoPct": 84
+      },
+      "efectosPendientes": [],
+      "causas": [
+        {
+          "tick": 0,
+          "origen": "decision",
+          "descripcionKey": "causa.aterrizaje",
+          "recurso": "blindaje",
+          "delta": -5
+        },
+        {
+          "tick": 0,
+          "origen": "decision",
+          "descripcionKey": "causa.colocar_modulo",
+          "recurso": "energia",
+          "delta": -6,
+          "accion": {
+            "tipo": "colocar_modulo",
+            "modulo": "panel_solar"
+          }
+        },
+        {
+          "tick": 0,
+          "origen": "decision",
+          "descripcionKey": "causa.colocar_modulo",
+          "recurso": "soporte_vital",
+          "delta": -3,
+          "accion": {
+            "tipo": "colocar_modulo",
+            "modulo": "panel_solar"
+          }
+        },
+        {
+          "tick": 1,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "energia",
+          "delta": -3
+        },
+        {
+          "tick": 1,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "soporte_vital",
+          "delta": -3
+        },
+        {
+          "tick": 1,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "blindaje",
+          "delta": -2
+        },
+        {
+          "tick": 1,
+          "origen": "decision",
+          "descripcionKey": "causa.aterrizaje",
+          "recurso": "soporte_vital",
+          "delta": 3
+        },
+        {
+          "tick": 1,
+          "origen": "decision",
+          "descripcionKey": "causa.colocar_modulo",
+          "recurso": "energia",
+          "delta": 27
+        },
+        {
+          "tick": 1,
+          "origen": "decision",
+          "descripcionKey": "causa.colocar_modulo",
+          "recurso": "energia",
+          "delta": -6,
+          "accion": {
+            "tipo": "colocar_modulo",
+            "modulo": "escudo"
+          }
+        },
+        {
+          "tick": 1,
+          "origen": "decision",
+          "descripcionKey": "causa.colocar_modulo",
+          "recurso": "soporte_vital",
+          "delta": -3,
+          "accion": {
+            "tipo": "colocar_modulo",
+            "modulo": "escudo"
+          }
+        },
+        {
+          "tick": 2,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "energia",
+          "delta": -3
+        },
+        {
+          "tick": 2,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "soporte_vital",
+          "delta": -3
+        },
+        {
+          "tick": 2,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "blindaje",
+          "delta": -2
+        },
+        {
+          "tick": 2,
+          "origen": "decision",
+          "descripcionKey": "causa.colocar_modulo",
+          "recurso": "soporte_vital",
+          "delta": 4
+        },
+        {
+          "tick": 2,
+          "origen": "decision",
+          "descripcionKey": "causa.colocar_modulo",
+          "recurso": "blindaje",
+          "delta": 18
+        },
+        {
+          "tick": 3,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "energia",
+          "delta": -3
+        },
+        {
+          "tick": 3,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "soporte_vital",
+          "delta": -3
+        },
+        {
+          "tick": 3,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "blindaje",
+          "delta": -2
+        },
+        {
+          "tick": 3,
+          "origen": "mala_suerte",
+          "descripcionKey": "causa.tormenta",
+          "recurso": "energia",
+          "delta": -5
+        },
+        {
+          "tick": 3,
+          "origen": "mala_suerte",
+          "descripcionKey": "causa.tormenta",
+          "recurso": "blindaje",
+          "delta": -10
+        },
+        {
+          "tick": 3,
+          "origen": "decision",
+          "descripcionKey": "causa.refugiarse",
+          "recurso": "energia",
+          "delta": -3,
+          "accion": {
+            "tipo": "refugiarse"
+          }
+        },
+        {
+          "tick": 3,
+          "origen": "decision",
+          "descripcionKey": "causa.refugiarse",
+          "recurso": "soporte_vital",
+          "delta": -6,
+          "accion": {
+            "tipo": "refugiarse"
+          }
+        },
+        {
+          "tick": 4,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "energia",
+          "delta": -3
+        },
+        {
+          "tick": 4,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "soporte_vital",
+          "delta": -3
+        },
+        {
+          "tick": 4,
+          "origen": "sistema",
+          "descripcionKey": "causa.consumo",
+          "recurso": "blindaje",
+          "delta": -2
+        },
+        {
+          "tick": 4,
+          "origen": "decision",
+          "descripcionKey": "causa.refugiarse",
+          "recurso": "blindaje",
+          "delta": 12
+        },
+        {
+          "tick": 4,
+          "origen": "decision",
+          "descripcionKey": "causa.viaje.provisiones",
+          "recurso": "soporte_vital",
+          "delta": -18
+        },
+        {
+          "tick": 4,
+          "origen": "mala_suerte",
+          "descripcionKey": "causa.tormenta",
+          "recurso": "energia",
+          "delta": -5
+        },
+        {
+          "tick": 4,
+          "origen": "mala_suerte",
+          "descripcionKey": "causa.tormenta",
+          "recurso": "blindaje",
+          "delta": -10
+        }
+      ],
+      "simulacionesRestantes": null,
+      "rngEstado": 2618007016,
+      "resultado": "en_curso"
+    },
+    "lecturaEscudo": true
+  },
+  "jezero": {
+    "version": 1,
+    "fase": "escena",
+    "capitulo": 1,
+    "escena": 0,
+    "plan": null,
+    "intento": 0,
+    "semilla": "jezero-2024-05-20",
+    "partida": {
+      "version": "0.2.0",
+      "seed": "colonia-c2-0",
+      "sitio": "marte_jezero",
+      "dificultad": "facil",
+      "objetivo": "explorar",
+      "tick": 0,
+      "dia": 1,
+      "pausado": false,
+      "recursos": {
+        "energia": 70,
+        "soporte_vital": 80,
+        "blindaje": 60
+      },
+      "equipos": {
+        "panel_solar": "ok",
+        "bateria": "ok",
+        "reciclador_agua": "ok",
+        "invernadero": "ok",
+        "escudo": "ok",
+        "antena": "ok",
+        "ia_base": "ok"
+      },
+      "tripulacion": [
+        {
+          "id": "ingeniera",
+          "disponible": true,
+          "sesgo": -0.73,
+          "dosisMSv": 0
+        },
+        {
+          "id": "doctora",
+          "disponible": true,
+          "sesgo": 0.03,
+          "dosisMSv": 0
+        },
+        {
+          "id": "meteorologa",
+          "disponible": true,
+          "sesgo": 0.07,
+          "dosisMSv": 0
+        },
+        {
+          "id": "matematico",
+          "disponible": false,
+          "sesgo": 0.46,
+          "dosisMSv": 0
+        },
+        {
+          "id": "control_mision",
+          "disponible": false,
+          "sesgo": -0.56,
+          "dosisMSv": 0
+        }
+      ],
+      "iaBase": "pistas",
+      "rendimiento": {
+        "rachaAciertos": 0,
+        "erroresRecientes": 0,
+        "ticksSinAccion": 0
+      },
+      "tormenta": {
+        "id": "2024-05-20-marte",
+        "tipo": "CME",
+        "inicio": "2024-05-20T05:36Z",
+        "duracionHoras": 0,
+        "intensidad": 0.74,
+        "magnitudTexto": "1927 km/s",
+        "fuente": {
+          "nombreKey": "fuente.donki",
+          "url": "https://ccmc.gsfc.nasa.gov/DONKI/view/CME/31034/-1",
+          "idFuente": "2024-05-20T05:36:00-CME-001",
+          "consultadoEl": "2026-11-13",
+          "dueno": "NASA CCMC (DONKI); Mars radiation: MSL Curiosity RAD (NASA) via OSDR RadLab",
+          "estadoDato": "curado"
+        },
+        "fases": [
+          {
+            "tipo": "CME",
+            "idFuente": "2024-05-20T05:36:00-CME-001",
+            "offsetHoras": 0,
+            "magnitudTexto": "1927 km/s",
+            "observadoEn": "Sol"
+          }
+        ],
+        "marcoMarte": "observado",
+        "medicionMarte": {
+          "unidad": "µGy/h",
+          "fondo": 4.1,
+          "pico": 79.7,
+          "factor": 19.4,
+          "offsetHorasPico": 6.4
+        }
+      },
+      "orbita": {
+        "alturaKm": 413,
+        "franja": 1,
+        "bateriaPct": 100,
+        "senalPct": 100,
+        "escudoPct": 100
+      },
+      "efectosPendientes": [],
+      "causas": [],
+      "simulacionesRestantes": null,
+      "rngEstado": 2268224727,
+      "resultado": "en_curso"
+    }
+  },
+  "riego": {
+    "version": 1,
+    "fase": "escena",
+    "capitulo": 2,
+    "escena": 10,
+    "plan": null,
+    "intento": 0,
+    "semilla": "jezero-2024-05-20",
+    "partida": {
+      "version": "0.2.0",
+      "seed": "colonia-c3-0",
+      "sitio": "marte_jezero",
+      "dificultad": "facil",
+      "objetivo": "explorar",
+      "tick": 1,
+      "dia": 1,
+      "pausado": false,
+      "recursos": {
+        "energia": 34,
+        "soporte_vital": 48,
+        "blindaje": 55
+      },
+      "equipos": {
+        "panel_solar": "ok",
+        "bateria": "ok",
+        "reciclador_agua": "ok",
+        "invernadero": "ok",
+        "escudo": "ok",
+        "antena": "ok",
+        "ia_base": "ok"
+      },
+      "tripulacion": [
+        {
+          "id": "ingeniera",
+          "disponible": true,
+          "sesgo": -0.32,
+          "dosisMSv": 0
+        },
+        {
+          "id": "doctora",
+          "disponible": true,
+          "sesgo": 0.83,
+          "dosisMSv": 0
+        },
+        {
+          "id": "meteorologa",
+          "disponible": true,
+          "sesgo": -0.02,
+          "dosisMSv": 0
+        },
+        {
+          "id": "matematico",
+          "disponible": true,
+          "sesgo": -0.46,
+          "dosisMSv": 0
+        },
+        {
+          "id": "control_mision",
+          "disponible": false,
+          "sesgo": -0.39,
+          "dosisMSv": 0
+        }
+      ],
+      "iaBase": "pistas",
+      "rendimiento": {
+        "rachaAciertos": 0,
+        "erroresRecientes": 0,
+        "ticksSinAccion": 0
+      },
+      "tormenta": null,
+      "orbita": {
+        "alturaKm": 319,
+        "franja": 1,
+        "bateriaPct": 100,
+        "senalPct": 100,
+        "escudoPct": 100
+      },
+      "efectosPendientes": [],
+      "causas": [
+        {
+          "tick": 1,
+          "origen": "decision",
+          "descripcionKey": "causa.cultivo.conectar",
+          "recurso": "energia",
+          "delta": -8
+        },
+        {
+          "tick": 1,
+          "origen": "decision",
+          "descripcionKey": "causa.cultivo.conectar",
+          "recurso": "soporte_vital",
+          "delta": 12
+        }
+      ],
+      "simulacionesRestantes": null,
+      "rngEstado": 216572251,
+      "resultado": "en_curso"
+    },
+    "colonia": {
+      "sitio": "llanura-central",
+      "modulos": [
+        "panel_solar",
+        "invernadero"
+      ],
+      "decisionIris": "revisar",
+      "tormenta": "refugio_y_apagar_invernadero",
+      "irisC2": {
+        "nivel": "danada",
+        "equipo": "averiado"
+      },
+      "cultivo": {
+        "bandeja": "semilla",
+        "siguiente": "vacia",
+        "cosechas": 0
+      },
+      "ampliaciones": [
+        "reciclador_agua"
+      ]
+    }
+  }
+}
