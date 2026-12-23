@@ -95,9 +95,9 @@
     {
       "id": "ap-main",
       "label": "View 1 (Cozy Crew Cabin / Bed Niche, Porthole Window, Sunset Art, Study Desk & Personal Shelves)",
-      "position": [3.35, 1.44, 7.35],
-      "target": [4.25, 1.04, 1.75],
-      "fov": 58
+      "position": [5.62,1.35,6.64],
+      "target": [2.55,1.27,1.42],
+      "fov": 62
     },
     {
       "id": "ap-study",

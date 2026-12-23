@@ -1,14 +1,23 @@
 import {
   BackSide, Color, DirectionalLight, Fog, HemisphereLight, Mesh, PCFSoftShadowMap,
   PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3,
-  type Texture, type WebGLRenderer,
+  type Texture, type WebGLRenderer, type WebGLRenderTarget,
 } from "three";
 import type { createRendering } from "../core/rendering";
 import { materials, paletteUniforms, terrainUniforms } from "../materials/shared";
 import { paletteHex } from "../materials/palette";
 import type { EnvironmentPreset } from "./presets";
 
-const iblCache = new WeakMap<WebGLRenderer, Map<string, Texture>>();
+const iblCache = new WeakMap<WebGLRenderer, Map<string, WebGLRenderTarget>>();
+
+/** Release all cached PMREM render targets associated with a disposed renderer. */
+export function disposeEnvironmentCache(renderer: WebGLRenderer): void {
+  const perRenderer = iblCache.get(renderer);
+  if (!perRenderer) return;
+  for (const target of perRenderer.values()) target.dispose();
+  perRenderer.clear();
+  iblCache.delete(renderer);
+}
 
 /**
  * Build a lightweight procedural PMREM IBL reflection map tailored to the active preset so
@@ -27,7 +36,7 @@ function getEnvironmentIBL(
     iblCache.set(renderer, perRenderer);
   }
   const existing = perRenderer.get(preset.id);
-  if (existing) return existing;
+  if (existing) return existing.texture;
 
   const isExterior = preset.context === "exterior";
   const envScene = new Scene();
@@ -88,7 +97,7 @@ function getEnvironmentIBL(
   sphere.dispose();
   domeMat.dispose();
 
-  perRenderer.set(preset.id, target.texture);
+  perRenderer.set(preset.id, target);
   return target.texture;
 }
 
@@ -100,13 +109,18 @@ export function applyEnvironment(rendering: ReturnType<typeof createRendering>, 
   sun.color.set(paletteHex(preset.light.sun)); sun.intensity = preset.light.intensity;
   const direction = new Vector3(-0.4, preset.light.height, -0.7).normalize();
   sun.position.copy(direction).multiplyScalar(100);
-  sun.castShadow = preset.shadows;
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadowSize = rendering.quality?.exteriorShadowSize ?? 2048;
+  sun.castShadow = preset.shadows && shadowSize > 0;
+  if (sun.shadow.mapSize.x !== shadowSize) {
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+  }
   Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.05;
   hemisphere.color.set(paletteHex(preset.light.sky ?? preset.sky.horizon));
   hemisphere.groundColor.set(paletteHex(preset.light.ground)); hemisphere.intensity = preset.light.ambient;
-  renderer.shadowMap.enabled = preset.shadows; renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.enabled = preset.shadows && shadowSize > 0; renderer.shadowMap.type = PCFSoftShadowMap;
   scene.fog = new Fog(paletteHex(preset.fog.color), preset.fog.near, preset.fog.far);
   scene.background = new Color(paletteHex(preset.sky.horizon));
   const envTex = getEnvironmentIBL(renderer, preset, direction);

@@ -117,9 +117,9 @@
     {
       "id": "medbay-main",
       "label": "View 1 (Infirmary / Diagnostic Scanner Bed, IV Vitals Carts, Clinical Triage Desk & Mars Surface Window)",
-      "position": [5.45, 1.78, 9.25],
-      "target": [5.00, 1.04, 3.35],
-      "fov": 56
+      "position": [5.01,1.48,7.92],
+      "target": [3.61,1.07,3.22],
+      "fov": 65
     },
     {
       "id": "medbay-scanner",

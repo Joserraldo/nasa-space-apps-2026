@@ -137,9 +137,9 @@
     {
       "id": "lab-main",
       "label": "View 1 (Science Laboratory / v1-t012.40)",
-      "position": [6.45, 1.88, 11.10],
-      "target": [5.85, 1.08, 3.60],
-      "fov": 56
+      "position": [6.8,1.5,9.32],
+      "target": [5.4,1.1,5.52],
+      "fov": 62
     },
     {
       "id": "lab-chambers",

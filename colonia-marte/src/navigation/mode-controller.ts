@@ -48,7 +48,9 @@ export function createNavigation(camera: PerspectiveCamera, canvas: HTMLCanvasEl
     if (next === "tour") driver?.reset();
   };
   const keydown = (event: KeyboardEvent) => {
-    if (event.target !== canvas) return;
+    if (mode !== "walk") return;
+    const tag = (event.target as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     const key = event.key.toLowerCase();
     if ([" ", "home", "end", "pageup", "pagedown"].includes(key)) event.preventDefault();
     if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {

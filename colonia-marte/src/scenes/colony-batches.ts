@@ -11,7 +11,37 @@ interface Part {
   extent: number;
 }
 
+// Snap micro-bevels only on distant copies. Collapse faces whose vertices
+// coalesce; keep UVs, vertex paint and normals on the remaining faces.
+function distantCopy(source: BufferGeometry, cell: number) {
+  const geometry = source.clone();
+  const pos = geometry.getAttribute("position");
+  const ids = new Uint32Array(pos.count);
+  const cells = new Map<number, number>();
+  for (let i = 0; i < pos.count; i++) {
+    const x = Math.round(pos.getX(i)/cell);
+    const y = Math.round(pos.getY(i)/cell);
+    const z = Math.round(pos.getZ(i)/cell);
+    const key = x * 16777216 + y * 4096 + z;
+    const first = cells.get(key) ?? i;
+    cells.set(key,first);
+    ids[i] = first;
+    pos.setXYZ(i,pos.getX(first),pos.getY(first),pos.getZ(first));
+  }
+  const index = source.index;
+  const at = (i: number) => index ? index.getX(i) : i;
+  const faces: number[] = [];
+  for (let i=0; i<(index?.count ?? pos.count); i+=3) {
+    const a=at(i), b=at(i+1), c=at(i+2);
+    if (ids[a] !== ids[b] && ids[b] !== ids[c] && ids[c] !== ids[a]) faces.push(a,b,c);
+  }
+  if (!faces.length) return source;
+  geometry.setIndex(faces);
+  return geometry;
+}
+
 export class ColonyGroup extends Group {
+  private readonly simplified = [new WeakMap<BufferGeometry, BufferGeometry>(), new WeakMap<BufferGeometry, BufferGeometry>()];
   private readonly lods: LOD[] = [];
   private renderBatches?: ColonyRenderBatches;
   detailedTriangles = 0;
@@ -21,6 +51,21 @@ export class ColonyGroup extends Group {
   }
 
   addLOD(lod: LOD): void {
+    // The first level remains the authored model, including its collision shape.
+    lod.levels.slice(1).forEach(({object}, level) => {
+      object.traverse(node => {
+        if (!(node instanceof Mesh) || node.material.transparent || !node.geometry.index) return;
+        const cache = this.simplified[level];
+        if (!cache) return;
+        const source = node.geometry;
+        let compact = cache.get(source);
+        if (!compact) {
+          compact = distantCopy(source, level === 0 ? 0.045 : 0.13);
+          cache.set(source, compact);
+        }
+        node.geometry = compact;
+      });
+    });
     this.lods.push(lod);
     this.add(lod);
   }

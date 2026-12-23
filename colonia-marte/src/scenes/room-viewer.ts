@@ -1,9 +1,10 @@
-import { Color, DirectionalLight, HemisphereLight, Mesh, SphereGeometry, type Material, type PerspectiveCamera } from "three";
+import { Color, DirectionalLight, Group, HemisphereLight, Mesh, SphereGeometry, type Material, type PerspectiveCamera } from "three";
 import { buildRoomFromLayout, parseRoomLayout, type RoomCameraView } from "../catalog/layout";
 import { startLoop } from "../core/loop";
+import { deslizar, limitesDePaseo } from "../game/paseo";
 import { createRendering } from "../core/rendering";
 import { createShell } from "../core/shell";
-import { applyEnvironment } from "../environment/apply";
+import { applyEnvironment, disposeEnvironmentCache } from "../environment/apply";
 import { presets } from "../environment/presets";
 import { createProductionRegistry } from "../kit/pieces";
 import { getScreens } from "../materials/screens";
@@ -60,45 +61,52 @@ export function applyInteriorCalibration(
     const sun = rendering.scene.children.find(n => n instanceof DirectionalLight) as DirectionalLight | undefined;
     const hemi = rendering.scene.children.find(n => n instanceof HemisphereLight) as HemisphereLight | undefined;
     if (hemi) {
-      hemi.color.set("#ecefff");
-      hemi.groundColor.set("#ccd3e3");
-      hemi.intensity = 2.34;
+      hemi.color.set("#dbe2ec");
+      hemi.groundColor.set("#363a42");
+      hemi.intensity = 0.72;
     }
     if (sun) {
-      sun.color.set("#eff2ff");
-      sun.intensity = 1.90;
+      sun.color.set("#ffe6c8");
+      sun.intensity = 0.94;
+      sun.position.set(5, 6, -4);
     }
-    rendering.renderer.toneMappingExposure = 0.92;
-    rendering.bloom.intensity = 0.26;
-    rendering.bloom.mipmapBlurPass.radius = 0.36;
-    rendering.ao.configuration.intensity = 1.65;
-    rendering.ao.configuration.aoRadius = 0.45;
+    rendering.renderer.toneMappingExposure = 0.96;
+    rendering.bloom.intensity = 0.22;
+    rendering.bloom.mipmapBlurPass.radius = 0.34;
+    rendering.ao.configuration.intensity = 2.40;
+    rendering.ao.configuration.aoRadius = 0.56;
   } else if (environmentId === "AMB-03") {
-    // Shelter alert: keep fill lighting neutral so white/gray walls read crisp (|R-B| < 8);
-    // amber lives exclusively in emergency LED strips and localized bunk point lights.
+    // Shelter alert: balanced neutral-warm fill so white/gray walls show crisp form without harsh corner darkening;
+    // amber lives in emergency LED strips and localized shelter sconces.
     const sun = rendering.scene.children.find(n => n instanceof DirectionalLight) as DirectionalLight | undefined;
     const hemi = rendering.scene.children.find(n => n instanceof HemisphereLight) as HemisphereLight | undefined;
     if (hemi) {
-      hemi.color.set("#f3f1ff");
-      hemi.groundColor.set("#d4d2e4");
-      hemi.intensity = 3.04;
+      hemi.color.set("#f6f4fa");
+      hemi.groundColor.set("#ccd0dc");
+      hemi.intensity = 1.96;
     }
     if (sun) {
-      sun.color.set("#f6f4ff");
-      sun.intensity = 2.42;
+      sun.color.set("#fff6eb");
+      sun.intensity = 1.44;
     }
-    rendering.renderer.toneMappingExposure = 1.18;
-    rendering.bloom.intensity = 0.28;
-    rendering.bloom.mipmapBlurPass.radius = 0.35;
-    rendering.ao.configuration.intensity = 1.65;
-    rendering.ao.configuration.aoRadius = 0.45;
+    rendering.renderer.toneMappingExposure = 0.95;
+    rendering.bloom.intensity = 0.16;
+    rendering.bloom.mipmapBlurPass.radius = 0.30;
+    rendering.ao.configuration.intensity = 0.85;
+    rendering.ao.configuration.aoRadius = 0.34;
   }
 }
 
-/** Optional hooks so overlays (the game HUD preview) can follow the camera without owning the scene. */
+/** Optional hooks so overlays (the game HUD preview) or bespoke PBR rooms can plug in cleanly. */
 export interface InteriorRoomHooks {
-  onReady?: (context: { camera: PerspectiveCamera; viewport: HTMLElement }) => void;
+  onReady?: (context: { camera: PerspectiveCamera; viewport: HTMLElement; isWalking:()=>boolean }) => void;
   onFrame?: (dt: number) => void;
+  customScene?: () => {
+    group: Group;
+    colliders?: Group["children"];
+    dispose: () => void;
+    calibrate: (rendering: ReturnType<typeof createRendering>) => void;
+  };
 }
 
 export function mountInteriorRoom(
@@ -111,7 +119,11 @@ export function mountInteriorRoom(
   const exposureOverride = typeof hooksOrExposure === "number" ? hooksOrExposure : undefined;
   const shell = createShell(false);
   const query = new URLSearchParams(location.search);
-  const rendering = createRendering(shell.viewport);
+  const full = query.get("full") === "1";
+  if (full) {
+    Object.assign(shell.viewport.style, { position: "fixed", inset: "0", width: "100%", height: "100%", zIndex: "20" });
+  }
+  const rendering = createRendering(shell.viewport, { showStats: full ? false : undefined });
   getScreens();
   const { renderer, scene, camera, composer, stats } = rendering;
   if (query.get("clean") === "1") stats.dom.style.display = "none";
@@ -125,22 +137,43 @@ export function mountInteriorRoom(
     renderer.toneMappingExposure = exposureOverride;
   }
 
-  const built = buildRoomFromLayout(layout, registry);
-  const versionedKey = `${cacheKey}-clean2`;
-  const aoCache = loadCachedAO(versionedKey);
-  const baked = bakeRoomAO(built.staticGroup, { samples: 48, radius: 0.90, strength: 0.70 }, aoCache);
-  try {
-    localStorage.setItem(versionedKey, serializeAOCache(aoCache));
-  } catch {
-    // Ignore storage quota errors
+  let sceneRoot: Group;
+  let aoBakeMs = 0;
+  let pieceCount = 0;
+  let customDispose: (() => void) | undefined;
+  let skyDome: Mesh | undefined;
+  let walkBounds: ReturnType<typeof limitesDePaseo> | undefined;
+  const previous = camera.position.clone();
+
+  if (hooks.customScene) {
+    const custom = hooks.customScene();
+    if (custom.colliders) walkBounds = limitesDePaseo(layout, custom.colliders);
+    sceneRoot = custom.group;
+    customDispose = custom.dispose;
+    scene.add(sceneRoot);
+    custom.calibrate(rendering);
+    pieceCount = sceneRoot.children.length;
+  } else {
+    const built = buildRoomFromLayout(layout, registry);
+    const versionedKey = `${cacheKey}-clean4`;
+    const aoCache = loadCachedAO(versionedKey);
+    const baked = bakeRoomAO(built.staticGroup, { samples: 48, radius: 0.85, strength: 0.62 }, aoCache);
+    try {
+      localStorage.setItem(versionedKey, serializeAOCache(aoCache));
+    } catch {
+      // Ignore storage quota errors
+    }
+    built.staticGroup.traverse(node => {
+      if (node instanceof Mesh) node.geometry.dispose();
+    });
+    skyDome = new Mesh(new SphereGeometry(90, 24, 16), sharedMats.M_sky);
+    skyDome.position.y = -16;
+    skyDome.name = "interior_sky_dome";
+    scene.add(skyDome, baked.group, built.lightsGroup);
+    sceneRoot = baked.group;
+    aoBakeMs = Number(baked.milliseconds.toFixed(1));
+    pieceCount = built.pieceCount;
   }
-  built.staticGroup.traverse(node => {
-    if (node instanceof Mesh) node.geometry.dispose();
-  });
-  const skyDome = new Mesh(new SphereGeometry(90, 24, 16), sharedMats.M_sky);
-  skyDome.position.y = -16;
-  skyDome.name = "interior_sky_dome";
-  scene.add(skyDome, baked.group, built.lightsGroup);
 
   const joystick = createJoystick(shell.joystick);
   const navigation = createNavigation(camera, renderer.domElement, joystick.state, layout);
@@ -184,7 +217,9 @@ export function mountInteriorRoom(
   if (sideHeading) sideHeading.textContent = layout.name;
   const scopeNote = document.querySelector(".scope-note");
   if (scopeNote) {
-    scopeNote.textContent = `JSON layout (${built.pieceCount} pieces) + raytraced vertex AO + ${layout.environment}.`;
+    scopeNote.textContent = hooks.customScene
+      ? `Bespoke PBR spacecraft interior + baked PCFSoftShadowMap + ${layout.environment}.`
+      : `JSON layout (${pieceCount} pieces) + raytraced vertex AO + ${layout.environment}.`;
   }
 
   const defaultWalk: [number, number, number] = walkStart ?? [
@@ -203,16 +238,18 @@ export function mountInteriorRoom(
     shell.status.textContent = "WALK";
     renderer.domElement.focus({ preventScroll: true });
   };
+  if (walkBounds && query.get("walk") === "1") shell.walk.click();
 
   const profile = deviceProfile(matchMedia("(pointer: coarse)").matches, innerWidth, innerHeight, devicePixelRatio);
-  const applyRatio = (ratio: number) => { renderer.setPixelRatio(ratio); rendering.resize(); };
-  const governor = createResolutionGovernor(profile.maxPixelRatio, applyRatio);
-  shell.balanced.checked = profile.mode === "balanced";
-  applyRatio(profile.maxPixelRatio);
+  const effectiveMaxDpr = Math.min(profile.maxPixelRatio, rendering.quality.maxPixelRatio);
+  const applyRatio = (ratio: number) => rendering.applyPixelRatio(ratio);
+  const governor = createResolutionGovernor(effectiveMaxDpr, applyRatio, rendering.quality.minPixelRatio);
+  shell.balanced.checked = query.get("quality") !== "high" && (profile.mode === "balanced" || rendering.quality.tier !== "high");
+  applyRatio(effectiveMaxDpr);
   shell.balanced.onchange = () => governor.reset();
 
   const usedMaterials = new Set<Material>();
-  baked.group.traverse(node => {
+  sceneRoot.traverse(node => {
     if (node instanceof Mesh) {
       const list = Array.isArray(node.material) ? node.material : [node.material];
       list.forEach(mat => usedMaterials.add(mat));
@@ -222,13 +259,13 @@ export function mountInteriorRoom(
   const metrics: RoomViewerMetrics = {
     calls: 0,
     triangles: 0,
-    sceneTriangles: triangleCount(baked.group),
+    sceneTriangles: triangleCount(sceneRoot),
     materials: usedMaterials.size,
     fps: 0,
     frames: 0,
     pixelRatio: renderer.getPixelRatio(),
-    aoBakeMs: Number(baked.milliseconds.toFixed(1)),
-    pieceCount: built.pieceCount,
+    aoBakeMs,
+    pieceCount,
     visibility: document.visibilityState,
   };
 
@@ -237,7 +274,9 @@ export function mountInteriorRoom(
   const stop = startLoop(shell.viewport, dt => {
     renderer.info.reset();
     stats.begin();
+    previous.copy(camera.position);
     navigation.update(dt);
+    if (walkBounds && navigation.mode === "walk") deslizar(camera.position,previous,walkBounds.libre);
     composer.render(dt);
     hooks.onFrame?.(dt);
     stats.end();
@@ -260,6 +299,7 @@ export function mountInteriorRoom(
         `materials ${metrics.materials}`,
         `fps ${metrics.fps}`,
         `AO ${metrics.aoBakeMs} ms`,
+        `tier ${rendering.quality.tier}`,
       ].join(" | ");
     }
     if (shell.balanced.checked) governor.update(dt);
@@ -267,9 +307,11 @@ export function mountInteriorRoom(
 
   window.addEventListener("pagehide", () => {
     stop();
-    skyDome.geometry.dispose();
+    skyDome?.geometry.dispose();
+    customDispose?.();
     navigation.dispose();
     joystick.dispose();
+    disposeEnvironmentCache(renderer);
     rendering.dispose();
   }, { once: true });
 
@@ -280,7 +322,7 @@ export function mountInteriorRoom(
       if (targetView) applyView(targetView);
     },
   };
-  hooks.onReady?.({ camera, viewport: shell.viewport });
+  hooks.onReady?.({ camera, viewport: shell.viewport, isWalking:()=>navigation.mode==="walk" });
   window.__room = handle;
   window.__canteen = handle;
 }

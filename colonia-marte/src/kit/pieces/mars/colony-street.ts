@@ -1,15 +1,15 @@
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, Vector2, Vector3 } from "three";
+import { PlaneGeometry, BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, Vector2, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { materials } from "../../../materials/shared";
 import { coloredGeometry } from "../../../materials/uv";
 import type { PieceRegistry } from "../../registry";
-import { alignBaseCenter, boxCenter, parseRecord } from "../station/helpers";
+import { alignBaseCenter, parseRecord } from "../station/helpers";
 import { fusedParts, location, repeatMesh } from "./transit-details";
 import { buildPlaza, plazaContains, plazaOutline, type Plaza } from "./colony-plaza";
 
 type Point = [number, number];
 type Height = (x: number, z: number) => number;
-interface Street { layout: "road"; path: Point[]; access?: Point[] }
+interface Street { layout: "road"; path: Point[]; access?: Point[]; junctions?: Point[] }
 interface Section { center: Vector2; lateral: Vector2 }
 type Band = [offset: number, height: number];
 
@@ -32,10 +32,24 @@ function parsePath(path: unknown): Point[] {
   return path;
 }
 
+function parsePoints(points: unknown): Point[] {
+  if (!Array.isArray(points) || points.length > 16 ||
+    !points.every(point => Array.isArray(point) && point.length === 2 &&
+      point.every(value => typeof value === "number" && Number.isFinite(value)))) {
+    throw new Error("Junction points must be finite local [x, z] pairs");
+  }
+  return points as Point[];
+}
+
 export function parseStreet(input: unknown): Street {
-  const { layout = "road", path = standard, access } = parseRecord(input, ["layout", "path", "access"]);
+  const { layout = "road", path = standard, access, junctions } = parseRecord(input, ["layout", "path", "access", "junctions"]);
   if (layout !== "road") throw new Error("Street layout must be road");
-  return { layout, path: parsePath(path), ...(access === undefined ? {} : { access: parsePath(access) }) };
+  return {
+    layout,
+    path: parsePath(path),
+    ...(access === undefined ? {} : { access: parsePath(access) }),
+    ...(junctions === undefined ? {} : { junctions: parsePoints(junctions) }),
+  };
 }
 
 export function parseColonyPaving(input: unknown): Street | Plaza {
@@ -178,15 +192,51 @@ function ribbon(sections: readonly Section[], bands: readonly Band[], height: He
   return geometry;
 }
 
-function curbShell(sections: Section[], width: number, height: Height) {
-  const body = ribbon(sections, [
+function curbShell(
+  shell: Group,
+  sections: Section[],
+  width: number,
+  edge: number,
+  height: Height,
+  junctions: readonly Point[] = [],
+) {
+  const curbHeight: Height = junctions.length
+    ? (x, z) => {
+      let minDist = Infinity;
+      for (const [jx, jz] of junctions) minDist = Math.min(minDist, Math.hypot(x - jx, z - jz));
+      if (minDist >= 2.25) return height(x, z);
+      const t = minDist <= 1.55 ? 1 : (2.25 - minDist) / 0.70;
+      const dip = -0.022 * t * t * (3 - 2 * t);
+      return height(x, z) + dip;
+    }
+    : height;
+
+  // Separate left/right architectural concrete curb rails so curb geometry never spans underneath slabs or Z-fights curves.
+  const leftCurb = ribbon(sections, [
     [-width - 0.008, -0.14], [-width, deckHeight - 0.027], [-width + 0.055, deckHeight],
+    [-edge - 0.018, deckHeight], [-edge - 0.004, deckHeight - 0.022],
+  ], curbHeight);
+  const rightCurb = ribbon(sections, [
+    [edge + 0.004, deckHeight - 0.022], [edge + 0.018, deckHeight],
     [width - 0.055, deckHeight], [width, deckHeight - 0.027], [width + 0.008, -0.14],
-  ], height);
-  const geometry = coloredGeometry(body, "darkGray");
-  const color = geometry.getAttribute("color");
-  for (let i = 0; i < color.count; i++) color.setXYZ(i, 0.73, 0.73, 0.73);
-  return new Mesh(geometry, materials.M_palette);
+  ], curbHeight);
+  const curbsMerged = mergeGeometries([leftCurb, rightCurb])!;
+  leftCurb.dispose();
+  rightCurb.dispose();
+  const curbGeo = coloredGeometry(curbsMerged, "darkGray");
+  curbsMerged.dispose();
+  const curbColor = curbGeo.getAttribute("color");
+  for (let i = 0; i < curbColor.count; i++) curbColor.setXYZ(i, 0.48, 0.50, 0.54);
+  shell.add(new Mesh(curbGeo, materials.M_palette));
+
+  // The same contour follows the grade through turns. Seams live in the surface shader.
+  const surface = ribbon(sections, [-1, -0.5, 0, 0.5, 1].map(t =>
+    [t * (edge + 0.008), deckHeight + 0.031] as Band), height);
+  const pavement = coloredGeometry(surface, "gray");
+  const tint = pavement.getAttribute("color");
+  for (let i = 0; i < tint.count; i++) tint.setXYZ(i, 0.36, 0.38, 0.42);
+  surface.dispose();
+  shell.add(new Mesh(pavement, materials.M_palette));
 }
 
 function shoulders(sections: Section[], width: number, bank: number, height: Height) {
@@ -199,76 +249,50 @@ function shoulders(sections: Section[], width: number, bank: number, height: Hei
   });
 }
 
-function pave(shell: Group, sections: Section[], edge: number, columns: number, height: Height) {
-  for (let i = 0; i < sections.length - 1;) {
-    const a = sections[i];
-    let j = i + 1;
-    while (j < sections.length - 1 && a.center.distanceTo(sections[j].center) < 0.77) j++;
-    const b = sections[j];
-    const length = a.center.distanceTo(b.center);
-    const pitch = 2 * edge / columns;
-    for (let col = 0; col < columns; col++) {
-      const offset = -edge + (col + 0.5) * pitch;
-      const plate = boxCenter([pitch - 0.038, 0.062, length - 0.047], "gray", [0, 0, 0], 0.018);
-      // Each warped plate needs its own geometry; the palette primitive buffers are shared.
-      plate.geometry = plate.geometry.clone();
-      const plateColor = plate.geometry.getAttribute("color");
-      for (let k = 0; k < plateColor.count; k++) {
-        const isTop = plate.geometry.attributes.position.getY(k) > 0.024;
-        plateColor.setXYZ(k, isTop ? 0.46 : 0.33, isTop ? 0.48 : 0.35, isTop ? 0.52 : 0.38);
-      }
-      const { position } = plate.geometry.attributes;
-      for (let k = 0; k < position.count; k++) {
-        const x = offset + position.getX(k), t = 0.5 + position.getZ(k) / length;
-        const point = a.center.clone().addScaledVector(a.lateral, x)
-          .lerp(b.center.clone().addScaledVector(b.lateral, x), t);
-        position.setXYZ(k, point.x, height(point.x, point.y) + deckHeight + position.getY(k), point.y);
-      }
-      plate.geometry.computeVertexNormals();
-      shell.add(plate);
-    }
-    i = j;
-  }
-}
-
-function edgeDashes(sections: Section[], height: Height) {
+function edgeDashes(sections: Section[], height: Height, junctions: readonly Point[] = []) {
   const dashes = [];
-  for (const side of [-1, 1]) {
-    const edge = sections.map(({ center, lateral }) => center.clone().addScaledVector(lateral, side * edgeLight));
-    let next = 0.62;
-    for (const [i, a] of edge.slice(0, -1).entries()) {
-      const b = edge[i + 1], span = a.distanceTo(b);
-      while (next < span) {
-        const { x, y: z } = a.clone().lerp(b, next / span);
+  // March along centerline at exact 1.18 m plaza lane cadence so left & right dashes stay symmetrically paired across curves.
+  let next = 0.62;
+  for (let i = 0; i < sections.length - 1; i++) {
+    const a = sections[i], b = sections[i + 1];
+    const span = a.center.distanceTo(b.center);
+    if (span < 1e-5) continue;
+    while (next < span) {
+      const t = next / span;
+      const center = a.center.clone().lerp(b.center, t);
+      const lateral = a.lateral.clone().lerp(b.lateral, t).normalize();
+      const dirX = b.center.x - a.center.x, dirZ = b.center.y - a.center.y;
+      for (const side of [-1, 1]) {
+        const x = center.x + lateral.x * side * edgeLight;
+        const z = center.y + lateral.y * side * edgeLight;
+        if (junctions.some(([jx, jz]) => Math.hypot(x - jx, z - jz) < 2.45)) continue;
         const up = new Vector3(height(x - 0.05, z) - height(x + 0.05, z), 0.1,
           height(x, z - 0.05) - height(x, z + 0.05)).normalize();
-        const ahead = new Vector3(b.x - a.x, 0, b.y - a.y).projectOnPlane(up).normalize();
+        const ahead = new Vector3(dirX, 0, dirZ).projectOnPlane(up).normalize();
         const light = location(x, height(x, z) + deckHeight + 0.010, z);
         light.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(up.clone().cross(ahead), up, ahead));
         dashes.push(light);
-        next += 1.22;
       }
-      next -= span;
+      next += 1.18;
     }
+    next -= span;
   }
   return dashes;
 }
 
-export function buildStreet({ path, access }: Omit<Street, "layout">, height: Height = () => 0) {
+export function buildStreet({ path, access, junctions }: Omit<Street, "layout">, height: Height = () => 0) {
   const sections = streetSections(path);
   const shell = new Group();
-  shell.add(curbShell(sections, halfWidth, height));
-  pave(shell, sections, 1.65, 4, height);
+  curbShell(shell, sections, halfWidth, 1.65, height, junctions);
   const banks = shoulders(sections, halfWidth, shoulderWidth, height);
   if (access) {
     const apron = streetSections(access, 0.85);
-    shell.add(curbShell(apron, footwayHalfWidth, height));
-    pave(shell, apron, 0.45, 1, height);
+    curbShell(shell, apron, footwayHalfWidth, 0.45, height);
     banks.push(...shoulders(apron, footwayHalfWidth, 0.12, height));
   }
-  const lens = new Mesh(coloredGeometry(new BoxGeometry(0.063, 0.015, 0.34), "cyan"), materials.M_palette);
+  const lens = new Mesh(coloredGeometry(new PlaneGeometry(0.068, 0.40).rotateX(-Math.PI / 2), "cyan"), materials.M_palette);
   const street = fusedParts("MI-01 Colony street", shell, true,
-    [repeatMesh(lens, "Recessed lane dashes", edgeDashes(sections, height))]);
+    [repeatMesh(lens, "Recessed lane dashes", edgeDashes(sections, height, junctions))]);
   const compactedSoil = new Mesh(mergeGeometries(banks)!, materials.M_terrain);
   compactedSoil.name = "Graded regolith shoulders";
   street.add(compactedSoil);

@@ -22,6 +22,13 @@ export const decalTypes = [
   "sign-bio-water",
   "sign-med-lab",
   "sign-ops-rover",
+  "sign-bridge-comms",
+  "sign-bridge-route",
+  "sign-bridge-stowage",
+  "sign-bridge-airlock",
+  "sign-bridge-ops-board",
+  "sign-bridge-mars-topo",
+  "sign-bridge-hazard-step",
 ] as const;
 
 export type DecalType = typeof decalTypes[number];
@@ -136,6 +143,224 @@ export function drawDecalSticker(
     drawDialBank(ctx, 128, 70, 176, 46);
     drawChargeBarLabel(ctx, 128, 126, 112, 34, 6);
     drawBarcodeLabel(ctx, 246, 126, 58, 34);
+    return;
+  }
+
+  if (type === "sign-bridge-comms" || type === "sign-bridge-stowage") {
+    const stowage = type === "sign-bridge-stowage";
+    drawPanelPlate(ctx, w, h, ART.navy, stowage ? 87 : 85);
+    if (stowage) drawPictogram(ctx, "no-cargo", 67, 81, 97);
+    else drawRadarBadge(ctx, 67, 83, 46);
+    ctx.fillStyle = ART.amber;
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText(stowage ? "CARGA" : "RADIO TIERRA", 129, 61, 164);
+    ctx.fillStyle = ART.white;
+    ctx.font = "bold 19px sans-serif";
+    ctx.fillText(stowage ? "Sujeta el equipo" : "Enlace de misión", 129, 91, 164);
+    ctx.font = "16px sans-serif";
+    ctx.fillText(stowage ? "Secure equipment" : "Earth link", 129, 116, 164);
+    drawHazardStrip(ctx, 18, 149, w - 36, 19);
+    return;
+  }
+
+  if (type === "sign-bridge-route") {
+    drawPanelPlate(ctx, w, h, ART.navy, 86);
+    ctx.fillStyle = ART.white;
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText("RUTA · FLIGHT PLAN", 21, 32, 272);
+    drawPictogram(ctx, "diamond", 53, 86, 54);
+    drawMarsGlobeBadge(ctx, 264, 86, 27);
+    ctx.strokeStyle = ART.amber;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      const omt = 1 - t;
+      const px = omt * omt * 84 + 2 * omt * t * 157 + t * t * 233;
+      const py = omt * omt * 90 + 2 * omt * t * 42 + t * t * 89;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.fillStyle = ART.amber;
+    ctx.beginPath();
+    ctx.arc(168, 68, 5.5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = ART.white;
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillText("TIERRA", 28, 127, 84);
+    ctx.fillText("MARTE", 239, 127, 54);
+    ctx.font = "16px sans-serif";
+    ctx.fillText("La señal tarda en llegar", 21, 151, 272);
+    ctx.fillText("The signal takes time to arrive", 21, 171, 272);
+    return;
+  }
+
+  if (type === "sign-bridge-airlock") {
+    // Sarang/NASA high-contrast bulkhead header + analog pressure gauge + EVA seal checklist (mars-base-three Hangar/Main Hall style)
+    drawPanelPlate(ctx, w, h, "#EAE6DC", 87);
+    ctx.fillStyle = "#1E232A";
+    ctx.fillRect(8, 8, w - 16, 44);
+    ctx.fillStyle = "#E8A828";
+    ctx.fillRect(8, 8, 10, 44);
+    ctx.fillStyle = "#F2EFE6";
+    ctx.font = "bold 21px sans-serif";
+    ctx.fillText("DECK 01 · BRIDGE AIRLOCK", 26, 37, 260);
+
+    // Left: high-contrast analog kPa pressure gauge dial
+    drawPressureGauge(ctx, 64, 108, 42, 0.72);
+    ctx.fillStyle = "#1D242C";
+    ctx.font = "bold 11px monospace";
+    ctx.fillText("101.3 kPa OK", 22, 165, 92);
+
+    // Right: checklist box + keypad indicators + hazard stripe
+    ctx.fillStyle = "#F0B429";
+    ctx.fillRect(124, 62, 172, 26);
+    ctx.fillStyle = "#1B1D20";
+    ctx.font = "bold 14px monospace";
+    ctx.fillText("SEAL CHECKLIST", 134, 80, 156);
+    ctx.fillStyle = "#222A34";
+    ctx.font = "bold 11px monospace";
+    ctx.fillText("1. VERIFY HATCH LOCK", 128, 106, 162);
+    ctx.fillText("2. CABIN O2 > 20.9%", 128, 124, 162);
+    ctx.fillText("3. PRESSURE NOMINAL", 128, 142, 162);
+    drawHazardStrip(ctx, 124, 154, 172, 22);
+    return;
+  }
+
+  if (type === "sign-bridge-ops-board") {
+    // Iconic Sarang / mars-base-three Amber LED Dot-Matrix Colony & Transit Status Board
+    ctx.fillStyle = "#14161A";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#3E444D";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = "#E4DFD2";
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillText("ARES-IV · TRANSIT OPS", 18, 32, 188);
+    ctx.fillStyle = "#FFB838";
+    ctx.font = "bold 22px monospace";
+    ctx.fillText("SOL 01", 214, 34, 80);
+
+    ctx.fillStyle = "#22201C";
+    ctx.fillRect(14, 46, w - 28, 130);
+    const rows: [string, string, string][] = [
+      ["DECK 01 · BRIDGE", "GNC LOCK 99.4%", "#FFB838"],
+      ["DECK 02 · HABITAT", "O2 21.1% · 21 C", "#FFC95C"],
+      ["BAY 03 · AIRLOCK", "SEALED · 101 kPa", "#5EF09A"],
+      ["HALL DRIVE · BUS", "LOAD 64% · OK", "#FFA036"],
+    ];
+    ctx.font = "bold 11px monospace";
+    rows.forEach(([left, right, col], i) => {
+      const y = 72 + i * 28;
+      ctx.fillStyle = col;
+      ctx.fillText(left, 22, y, 132);
+      ctx.fillText(right, 162, y, 128);
+    });
+    return;
+  }
+
+  if (type === "sign-bridge-mars-topo") {
+    // High-craft dark-navy NASA Orbital MOLA Hypsometric & Jezero Landing Corridor Chart (Territory Studio / Hermes aesthetic)
+    drawPanelPlate(ctx, w, h, "#111C2A", 88);
+    ctx.fillStyle = "#1B2C40";
+    ctx.fillRect(8, 8, w - 16, 24);
+    ctx.fillStyle = "#E8EEF5";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("MOLA MARS ORBITAL CHART // JEZERO", 16, 24, 272);
+
+    // Subtle precision orbital lat/lon graticule grid across dark navy map field
+    ctx.strokeStyle = "rgba(130, 178, 224, 0.16)";
+    ctx.lineWidth = 0.8;
+    for (let gx = 16; gx <= 216; gx += 20) {
+      ctx.beginPath(); ctx.moveTo(gx, 38); ctx.lineTo(gx, 152); ctx.stroke();
+    }
+    for (let gy = 40; gy <= 150; gy += 22) {
+      ctx.beginPath(); ctx.moveTo(14, gy); ctx.lineTo(218, gy); ctx.stroke();
+    }
+
+    // Layered scientific hypsometric terrain contours (muted dark slate lowlands -> slate-teal plains -> muted rust/ochre highlands)
+    const tracePoly = (pts: readonly [number, number][], fill: string, stroke?: string) => {
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+    };
+    tracePoly([[20, 96], [42, 64], [92, 50], [156, 52], [198, 68], [212, 96], [196, 128], [148, 144], [84, 142], [36, 124]], "#1C3147", "rgba(140,192,232,0.38)");
+    tracePoly([[34, 102], [60, 78], [108, 72], [164, 78], [196, 98], [176, 126], [122, 134], [64, 126]], "#2D5266");
+    tracePoly([[48, 104], [78, 84], [126, 86], [174, 94], [184, 114], [142, 124], [86, 118]], "#735846");
+    tracePoly([[64, 100], [94, 88], [134, 92], [158, 106], [128, 116], [84, 112]], "#A66341", "rgba(242,196,154,0.35)");
+    tracePoly([[144, 76], [168, 72], [184, 86], [164, 94]], "#8C4C34");
+    tracePoly([[84, 52], [148, 52], [136, 61], [96, 61]], "#C4D4E4");
+
+    // Orbital ground-track transfer curve + Jezero LZ-01 target crosshair
+    ctx.strokeStyle = "#6AD8FF";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14;
+      const tx = 20 + t * 192;
+      const ty = 114 - Math.sin(t * Math.PI * 1.15) * 34;
+      if (i === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+    }
+    ctx.stroke();
+
+    // Precision Jezero Crater target reticle
+    ctx.strokeStyle = "#F0B44A";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(154, 84, 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(140, 84); ctx.lineTo(149, 84);
+    ctx.moveTo(159, 84); ctx.lineTo(168, 84);
+    ctx.moveTo(154, 70); ctx.lineTo(154, 79);
+    ctx.moveTo(154, 89); ctx.lineTo(154, 98);
+    ctx.stroke();
+
+    // Right sidebar: Jezero elevation scale & orbital telemetry data card
+    ctx.fillStyle = "#162436";
+    ctx.fillRect(224, 38, 78, 114);
+    ctx.strokeStyle = "rgba(130, 178, 224, 0.35)";
+    ctx.strokeRect(224, 38, 78, 114);
+    ctx.fillStyle = "#9ED2F5";
+    ctx.font = "bold 9px monospace";
+    ctx.fillText("LZ-01 DATA", 230, 52, 64);
+    ctx.fillStyle = "#DCE8F4";
+    ctx.font = "8.5px monospace";
+    ctx.fillText("18.38 N", 230, 68, 64);
+    ctx.fillText("77.58 E", 230, 80, 64);
+    ctx.fillText("ELV -2.6k", 230, 94, 64);
+    ctx.fillStyle = "#F0B44A";
+    ctx.fillText("INC 24.8", 230, 108, 64);
+    // Clean elevation color legend bar
+    const scaleCols = ["#1C3147", "#2D5266", "#735846", "#A66341", "#C4D4E4"];
+    scaleCols.forEach((c, idx) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(230 + idx * 13, 124, 12, 16);
+    });
+
+    ctx.fillStyle = "#A9C4DC";
+    ctx.font = "bold 9.5px monospace";
+    ctx.fillText("JEZERO DELTA CORRIDOR · CAPTURE ORBIT 412 KM", 16, 172, 276);
+    return;
+  }
+
+  if (type === "sign-bridge-hazard-step") {
+    // Crisp Sarang/Moon "MIND STEP ///////" floor airlock threshold stencil
+    ctx.fillStyle = "#262B33";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#EAE5DA";
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText("MIND STEP · DECK 01", 34, 42, 250);
+    drawHazardStrip(ctx, 18, 62, w - 36, 56);
+    ctx.fillStyle = "#D4CFC4";
+    ctx.font = "bold 16px monospace";
+    ctx.fillText("PRESSURIZED BULKHEAD", 48, 156, 224);
     return;
   }
 

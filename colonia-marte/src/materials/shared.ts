@@ -21,10 +21,16 @@ function atlasTexture(pixels: Uint8Array): DataTexture {
 export const paletteMap = atlasTexture(atlas.pixels);
 export const emissiveMap = atlasTexture(atlas.emission);
 const [solarU, solarV] = paletteUV("blue");
+const [offWhiteU, offWhiteV] = paletteUV("offWhite");
+const [darkGrayU, darkGrayV] = paletteUV("darkGray");
+const [blackU, blackV] = paletteUV("black");
 export const paletteUniforms = {
   exteriorDust: { value: 0 },
   dustTint: { value: new Color("#9E4D31") },
   solarUv: { value: new Vector2(solarU, solarV) },
+  offWhiteUv: { value: new Vector2(offWhiteU, offWhiteV) },
+  darkGrayUv: { value: new Vector2(darkGrayU, darkGrayV) },
+  blackUv: { value: new Vector2(blackU, blackV) },
 };
 
 const M_palette = new MeshStandardMaterial({
@@ -49,6 +55,9 @@ M_palette.onBeforeCompile = shader => {
     uniform float exteriorDust;
     uniform vec3 dustTint;
     uniform vec2 solarUv;
+    uniform vec2 offWhiteUv;
+    uniform vec2 darkGrayUv;
+    uniform vec2 blackUv;
     varying vec3 vPalWorldPos;
     varying vec3 vPalWorldNorm;
 
@@ -56,6 +65,27 @@ M_palette.onBeforeCompile = shader => {
       p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.23));
       p *= 17.0;
       return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+
+    float aeroHash2(vec2 p) {
+      p = fract(p * vec2(0.3183099, 0.3678794) + vec2(0.11, 0.17));
+      p *= 19.0;
+      return fract(p.x * p.y * (p.x + p.y));
+    }
+
+    float aeroNoise2(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      float a = aeroHash2(i);
+      float b = aeroHash2(i + vec2(1.0, 0.0));
+      float c = aeroHash2(i + vec2(0.0, 1.0));
+      float d = aeroHash2(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+    }
+
+    float aeroFbm2(vec2 p) {
+      return aeroNoise2(p) * 0.65 + aeroNoise2(p * 2.13 + vec2(4.7, 1.9)) * 0.35;
     }
 
     // Sleek large-format aerospace composite panel joints (subtle, architectural, never busy/bricky)
@@ -95,6 +125,95 @@ M_palette.onBeforeCompile = shader => {
       float bus = (1.0 - smoothstep(0.008, 0.025 + fw.x, min(fract(p.x * 3.0), 1.0 - fract(p.x * 3.0)))) * fade * 0.32;
       return vec2(grid, bus);
     }
+
+    // Large-format 1.0m modular composite & perforated industrial deck plates (anti-aliased, zero shimmer, real surface texture)
+    vec4 evalIndoorDeck(vec3 wPos, float isDarkMetal) {
+      vec2 scaled = wPos.xz * 1.0;
+      vec2 cell = fract(scaled);
+      vec2 distEdge = min(cell, 1.0 - cell);
+      vec2 fw = max(fwidth(scaled), vec2(0.002));
+      float fade = 1.0 - smoothstep(0.16, 0.36, max(fw.x, fw.y));
+
+      // Clean expansion groove + subtle edge catch
+      float gx = 1.0 - smoothstep(0.004, 0.012 + fw.x * 1.35, distEdge.x);
+      float gy = 1.0 - smoothstep(0.004, 0.012 + fw.y * 1.35, distEdge.y);
+      float groove = max(gx, gy) * fade;
+
+      float lipX = smoothstep(0.012, 0.020, cell.x) * (1.0 - smoothstep(0.020, 0.036 + fw.x, cell.x));
+      float lipY = smoothstep(0.012, 0.020, cell.y) * (1.0 - smoothstep(0.020, 0.036 + fw.y, cell.y));
+      float lip = max(lipX, lipY) * fade;
+
+      // Subtle machined corner fastener sockets
+      vec2 boltUv = min(cell, 1.0 - cell);
+      float boltDist = length(boltUv - vec2(0.055));
+      float bolt = (1.0 - smoothstep(0.008, 0.015 + max(fw.x, fw.y), boltDist)) * fade;
+
+      // Industrial staggered micro-perforation grate pattern strictly on dark charcoal/graphite metal walkways (Refs 4 & 6!)
+      float perf = 0.0;
+      if (isDarkMetal > 0.5) {
+        vec2 pGrid = wPos.xz * 16.0;
+        vec2 pFw = max(fwidth(pGrid), vec2(0.02));
+        float pFade = 1.0 - smoothstep(0.28, 0.62, max(pFw.x, pFw.y));
+        float rowShift = mod(floor(pGrid.y), 2.0) * 0.5;
+        vec2 pCell = fract(vec2(pGrid.x + rowShift, pGrid.y)) - 0.5;
+        float holeDist = length(pCell);
+        float borderKeep = smoothstep(0.06, 0.11, min(distEdge.x, distEdge.y));
+        perf = (1.0 - smoothstep(0.18, 0.28 + max(pFw.x, pFw.y) * 0.5, holeDist)) * pFade * borderKeep;
+      }
+
+      // Organic composite concrete / brushed deck surface mottling & traffic wear breakup
+      float wear = (aeroFbm2(wPos.xz * 1.45) - 0.5) * 0.7 + (aeroNoise2(wPos.xz * 7.5) - 0.5) * 0.3;
+      float plateRand = (aeroHash3(vec3(floor(scaled), 1.0)) - 0.5) * fade;
+      return vec4(groove + perf * 0.42, bolt, plateRand + wear * 0.55, lip + wear * 0.45);
+    }
+
+    // Manufactured aerospace interior bulkhead plates & brushed micro-grain (strictly on full structural walls — NEVER on furniture!)
+    vec4 evalIndoorBulkhead(vec3 wPos, vec3 wNorm) {
+      float u = abs(wNorm.z) > 0.5 ? wPos.x : wPos.z;
+      float v = (wPos.y - 0.14) / 1.25;
+      vec2 scaled = vec2(u * 1.0, v);
+      vec2 cell = fract(scaled);
+      vec2 distEdge = min(cell, 1.0 - cell);
+      vec2 fw = max(fwidth(scaled), vec2(0.002));
+      float fade = 1.0 - smoothstep(0.14, 0.34, max(fw.x, fw.y));
+
+      float gx = 1.0 - smoothstep(0.003, 0.009 + fw.x * 1.3, distEdge.x);
+      float gy = 1.0 - smoothstep(0.003, 0.009 + fw.y * 1.3, distEdge.y);
+      float groove = max(gx, gy) * fade;
+
+      float bevelX = smoothstep(0.009, 0.016, cell.x) * (1.0 - smoothstep(0.016, 0.028 + fw.x, cell.x));
+      float bevelY = smoothstep(0.009, 0.016, cell.y) * (1.0 - smoothstep(0.016, 0.028 + fw.y, cell.y));
+      float bevel = max(bevelX, bevelY) * fade;
+
+      vec2 rivetUv = min(cell, 1.0 - cell);
+      float rivetDist = length(rivetUv - vec2(0.048, 0.042));
+      float rivet = (1.0 - smoothstep(0.006, 0.012 + max(fw.x, fw.y), rivetDist)) * fade;
+
+      float plateRand = (aeroHash3(vec3(floor(scaled), floor(dot(wPos, abs(wNorm)) * 0.5))) - 0.5) * fade;
+      return vec4(groove + rivet * 0.45, bevel, plateRand, 0.0);
+    }
+
+    // Directional brushed-titanium / weathered ceramic micro-grain (eliminates flat plastic toy look everywhere!)
+    float evalSurfaceMicroGrain(vec3 wPos, vec3 wNorm) {
+      vec3 nAbs = abs(normalize(wNorm));
+      vec2 uv = wPos.xy * nAbs.z + wPos.zy * nAbs.x + wPos.xz * nAbs.y;
+      vec2 p = vec2(uv.x * 3.8, uv.y * 18.0);
+      vec2 fw = max(fwidth(p), vec2(0.01));
+      float fade = 1.0 - smoothstep(0.35, 0.85, max(fw.x, fw.y));
+      float brushed = (aeroNoise2(p) - 0.5) * 0.55 + (aeroFbm2(uv * 2.4) - 0.5) * 0.45;
+      return brushed * fade;
+    }
+
+    // Fine anti-aliased woven acoustic fabric texture (smoothly faded to prevent shimmer during motion)
+    float evalFabricWeave(vec3 wPos, vec3 wNorm) {
+      vec3 nAbs = abs(normalize(wNorm));
+      vec2 uv = wPos.xy * nAbs.z + wPos.zy * nAbs.x + wPos.xz * nAbs.y;
+      vec2 p = uv * 28.0;
+      vec2 fw = max(fwidth(p), vec2(0.01));
+      float fade = 1.0 - smoothstep(0.22, 0.60, max(fw.x, fw.y));
+      float weave = (sin(p.x * 6.28318) * cos(p.y * 6.28318)) * 0.5 + 0.5;
+      return (weave - 0.5) * fade;
+    }
     \n${shader.fragmentShader}`
     .replace("#include <color_fragment>", `
       #include <color_fragment>
@@ -104,36 +223,97 @@ M_palette.onBeforeCompile = shader => {
         isEmissiveTile = step(0.12, emSample.r + emSample.g + emSample.b);
       #endif
 
+      float isIndoor = 1.0 - exteriorDust;
       vec3 aeroBase = diffuseColor.rgb;
       float aeroLum = dot(aeroBase, vec3(0.2126, 0.7152, 0.0722));
       float isOrganic = step(aeroBase.r * 1.15, aeroBase.g) * step(aeroBase.b * 1.15, aeroBase.g);
       float isRegolith = step(aeroBase.b * 1.65, aeroBase.r) * step(aeroBase.g * 1.25, aeroBase.r) * step(aeroLum, 0.34);
-      // Exact atlas UV match: PV wafer lines ONLY on exterior solar panels; indoor "blue" reads as soft matte fabric!
+
       float isBlueTile = 0.0;
+      float isOffWhiteTile = 0.0;
+      float isDarkMetalTile = 0.0;
       #ifdef USE_MAP
         isBlueTile = step(distance(vMapUv, solarUv), 0.008) * (1.0 - isEmissiveTile);
+        isOffWhiteTile = step(distance(vMapUv, offWhiteUv), 0.008) * (1.0 - isEmissiveTile);
+        isDarkMetalTile = max(
+          step(distance(vMapUv, darkGrayUv), 0.008),
+          step(distance(vMapUv, blackUv), 0.008)
+        ) * (1.0 - isEmissiveTile);
       #endif
       float isSolarBlue = isBlueTile * exteriorDust;
-      float isInteriorFabric = isBlueTile * (1.0 - exteriorDust);
+      float isInteriorFabric = isBlueTile * isIndoor;
       float aeroTechMask = (1.0 - isEmissiveTile) * (1.0 - isOrganic) * (1.0 - isRegolith) * (1.0 - isSolarBlue) * (1.0 - isInteriorFabric);
 
-      // Sleek material finish differentiation: satin ceramic, brushed titanium/steel alloy, anodized navy
+      // Material finish differentiation: satin bone composite, brushed titanium alloy, matte industrial graphite/charcoal
       float aeroClassWhite = smoothstep(0.45, 0.62, aeroLum) * aeroTechMask;
       float aeroClassAlloy = smoothstep(0.11, 0.18, aeroLum) * (1.0 - smoothstep(0.45, 0.60, aeroLum)) * aeroTechMask;
       float aeroClassNavy = (1.0 - smoothstep(0.11, 0.18, aeroLum)) * aeroTechMask;
-      // Horizontal ground slabs (plazas, roads, pad deck) read matte sintered concrete, not shiny alloy
+      // Horizontal exterior ground slabs (plazas, roads, pad deck) read matte sintered concrete, not shiny alloy
       float isGroundSlab = exteriorDust * smoothstep(0.92, 0.98, vPalWorldNorm.y) * step(vPalWorldPos.y, 0.65) * aeroClassAlloy;
       aeroClassAlloy *= (1.0 - isGroundSlab);
 
+      // Indoor architectural surface masks (clean Crew Dragon + Ref 4 smooth composite panels — ZERO quilted tile leaks!)
+      float isIndoorDeck = isIndoor * smoothstep(0.94, 0.99, vPalWorldNorm.y) * step(vPalWorldPos.y, 0.24) * aeroTechMask;
+      float isVertWall = isIndoor
+        * step(abs(vPalWorldNorm.y), 0.14)
+        * smoothstep(0.96, 0.995, max(abs(vPalWorldNorm.x), abs(vPalWorldNorm.z)))
+        * step(0.18, vPalWorldPos.y)
+        * step(vPalWorldPos.y, 2.66);
+      float isIndoorBulkhead = isVertWall * aeroClassWhite * (1.0 - isOffWhiteTile);
+
       vec3 plating = evalAeroPlating(vPalWorldPos, vPalWorldNorm);
-      // Apply procedural composite panel seams strictly outdoors; interiors rely on real 3D 2m beveled architecture!
-      float aeroGroove = plating.x * exteriorDust * (1.0 - isGroundSlab * 0.75);
-      float aeroPanelRand = plating.y * exteriorDust * (1.0 - isGroundSlab * 0.6);
+      vec4 indoorDeck = evalIndoorDeck(vPalWorldPos, isDarkMetalTile);
+      vec4 indoorWall = evalIndoorBulkhead(vPalWorldPos, vPalWorldNorm);
+      float microGrain = evalSurfaceMicroGrain(vPalWorldPos, vPalWorldNorm) * isIndoor * aeroTechMask;
+      float fabricWeave = evalFabricWeave(vPalWorldPos, vPalWorldNorm) * isInteriorFabric;
+
+      float aeroGroove = plating.x * exteriorDust * (1.0 - isGroundSlab * 0.75)
+        + indoorDeck.x * isIndoorDeck * 0.85
+        + indoorWall.x * isIndoorBulkhead * 0.60;
+      float aeroPanelRand = plating.y * exteriorDust * (1.0 - isGroundSlab * 0.6)
+        + indoorDeck.z * isIndoorDeck
+        + indoorWall.z * isIndoorBulkhead;
+      // Only use derivative normal bump on exterior plating & solar wafers (zero indoor dFdx shimmer during walking!)
       float aeroBumpH = plating.z * exteriorDust * (1.0 - isGroundSlab * 0.75);
 
-      // Subtle architectural seam & per-panel nuance outdoors (zero misaligned phantom grid lines indoors)
-      float panelAlbedoMod = 1.0 + aeroPanelRand * 0.032 - aeroGroove * 0.065;
-      diffuseColor.rgb *= mix(1.0, panelAlbedoMod, aeroTechMask);
+      // Subtle physical grounded patina near floor level on indoor walls/bases
+      float floorContactWear = isIndoor * aeroTechMask * (1.0 - isIndoorDeck) * (1.0 - smoothstep(0.0, 0.30, vPalWorldPos.y)) * 0.055;
+
+      // Exterior composite seams + crisp rock-steady indoor composite/perforated decks, structural bulkheads & brushed alloy grain
+      float extAlbedoMod = 1.0 + (plating.y * 0.032 - plating.x * 0.065) * exteriorDust * (1.0 - isGroundSlab * 0.75);
+      float darkDeckLift = 1.0 + isDarkMetalTile * isIndoorDeck * 0.42;
+      float deckAlbedoMod = (1.0 + (indoorDeck.z * 0.065 - indoorDeck.x * 0.24 - indoorDeck.y * 0.16 + indoorDeck.w * 0.065) * isIndoorDeck) * darkDeckLift;
+      float wallAlbedoMod = 1.0 + (indoorWall.z * 0.025 - indoorWall.x * 0.085 + indoorWall.y * 0.038) * isIndoorBulkhead;
+      float grainAlbedoMod = 1.0 + microGrain * 0.045 - floorContactWear;
+      diffuseColor.rgb *= mix(1.0, extAlbedoMod * deckAlbedoMod * wallAlbedoMod * grainAlbedoMod, aeroTechMask);
+      diffuseColor.rgb *= (1.0 + fabricWeave * 0.045);
+
+      // Broad dusted paving panels. Filter the joint and bevel at a distance.
+      #ifdef USE_COLOR
+        // Access apron axes follow the 32-degree airlock, not the world grid.
+        vec2 delta = vPalWorldPos.xz - vec2(-11.82,26.43);
+        vec2 apron = vec2(dot(delta,vec2(.848048,-.529919)), dot(delta,vec2(.529919,.848048)));
+        float entry = step(-7.0,apron.x)*step(apron.x,8.5)*step(-1.0,apron.y)*step(apron.y,18.0);
+        vec2 deck = mix(vPalWorldPos.xz, apron, entry) / vec2(3.3, 2.2) + 0.5;
+        vec2 footprint = max(fwidth(deck), vec2(0.0001));
+        vec2 seam = abs(fract(deck + 0.5) - 0.5);
+        vec2 line = 1.0 - smoothstep(vec2(0.003), vec2(0.003) + footprint, seam);
+        line *= 1.0 - smoothstep(vec2(0.006), vec2(0.06), footprint);
+        float paving = 1.0 - step(0.002, distance(vColor.rgb, vec3(0.36, 0.38, 0.42)));
+        if (paving * exteriorDust > 0.5) {
+          float lateral = abs(apron.x);
+          float path = entry * (1.0 - smoothstep(1.55, 1.61, lateral));
+          float trim = entry * (1.0 - smoothstep(0.07,0.11,abs(lateral-1.73)));
+          vec2 stall = abs(apron - vec2(5.0,6.18)) - vec2(1.87,3.76);
+          float paint = entry * (1.0 - smoothstep(.035,.07,abs(max(stall.x,stall.y))));
+          diffuseColor.rgb *= mix(vec3(.70,.59,.52),vec3(1.12,1.01,.84),path);
+          diffuseColor.rgb *= 1.0 - .23 * max(line.x,line.y);
+          float traction = abs(fract(apron.y * 7.0) - 0.5);
+          float grooves = (1.0-smoothstep(.025,.11,traction)) * (1.0-smoothstep(3.0,9.0,length(cameraPosition-vPalWorldPos)));
+          diffuseColor.rgb *= 1.0 - .16*path*grooves;
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.65,.26,.045),max(trim,paint));
+        }
+      #endif
 
       // Crisp crystalline silicon lines strictly on real PV solar cells
       vec2 solarGrid = evalSolarWafer(vPalWorldPos, vPalWorldNorm);
@@ -148,27 +328,29 @@ M_palette.onBeforeCompile = shader => {
     `)
     .replace("#include <roughnessmap_fragment>", `
       #include <roughnessmap_fragment>
-      // Outdoors: satin ceramic, brushed alloy, anodized navy; indoors: calm architectural matte-satin (zero plastic ceiling glare)
+      // Realistic aerospace PBR roughness breakup: satin composite bulkheads, brushed titanium, perforated industrial steel deck
       float targetRough = roughnessFactor;
-      targetRough = mix(targetRough, mix(0.66, 0.32 + aeroPanelRand * 0.04, exteriorDust), aeroClassWhite);
-      targetRough = mix(targetRough, mix(0.56, 0.22 + aeroPanelRand * 0.04, exteriorDust), aeroClassAlloy);
-      targetRough = mix(targetRough, mix(0.58, 0.30 + aeroPanelRand * 0.04, exteriorDust), aeroClassNavy);
+      targetRough = mix(targetRough, mix(0.62 + microGrain * 0.10 + indoorWall.z * 0.04, 0.32 + aeroPanelRand * 0.04, exteriorDust), aeroClassWhite);
+      targetRough = mix(targetRough, mix(0.40 + microGrain * 0.12 + aeroPanelRand * 0.04, 0.22 + aeroPanelRand * 0.04, exteriorDust), aeroClassAlloy);
+      targetRough = mix(targetRough, mix(0.42 + microGrain * 0.12 + aeroPanelRand * 0.04, 0.30 + aeroPanelRand * 0.04, exteriorDust), aeroClassNavy);
+      targetRough = mix(targetRough, mix(0.64 - indoorDeck.w * 0.12, 0.44 - indoorDeck.w * 0.12, isDarkMetalTile), isIndoorDeck);
       targetRough = mix(targetRough, 0.78, isGroundSlab);
       targetRough = mix(targetRough, 0.14, isSolarBlue);
-      targetRough = mix(targetRough, 0.86, isInteriorFabric);
-      targetRough = mix(targetRough, 0.80, isOrganic);
+      targetRough = mix(targetRough, 0.88, isInteriorFabric);
+      targetRough = mix(targetRough, 0.78, isOrganic);
       targetRough = mix(targetRough, 0.90, isRegolith);
-      roughnessFactor = clamp(targetRough + aeroGroove * 0.22 * aeroTechMask + aeroDustMask * 2.2, 0.10, 0.94);
+      roughnessFactor = clamp(targetRough + aeroGroove * 0.26 * aeroTechMask + aeroDustMask * 2.2, 0.12, 0.95);
     `)
     .replace("#include <metalnessmap_fragment>", `
       #include <metalnessmap_fragment>
       float targetMetal = 0.0;
-      targetMetal += aeroClassWhite * mix(0.02, 0.08, exteriorDust);
-      targetMetal += aeroClassAlloy * mix(0.10, 0.56, exteriorDust);
-      targetMetal += aeroClassNavy * mix(0.08, 0.36, exteriorDust);
+      targetMetal += aeroClassWhite * mix(0.04, 0.08, exteriorDust);
+      targetMetal += aeroClassAlloy * mix(0.34, 0.56, exteriorDust);
+      targetMetal += aeroClassNavy * mix(0.34, 0.36, exteriorDust);
+      targetMetal += isIndoorDeck * isDarkMetalTile * 0.24;
       targetMetal += isGroundSlab * 0.04;
       targetMetal += isSolarBlue * 0.42;
-      metalnessFactor = clamp(targetMetal * (1.0 - aeroGroove * 0.5) * (1.0 - aeroDustMask * 3.5), 0.0, 0.75);
+      metalnessFactor = clamp(targetMetal * (1.0 - aeroGroove * 0.55) * (1.0 - aeroDustMask * 3.5), 0.0, 0.75);
     `)
     .replace("#include <normal_fragment_maps>", `
       #include <normal_fragment_maps>
@@ -187,7 +369,7 @@ M_palette.onBeforeCompile = shader => {
       }
     `);
 };
-M_palette.customProgramCacheKey = () => "M_palette_aero_pbr_v4";
+M_palette.customProgramCacheKey = () => "M_palette_aero_pbr_v9";
 
 const M_glass = new MeshStandardMaterial({
   color: "#5C84B8", transparent: true, opacity: 0.22, roughness: 0.035,
@@ -363,10 +545,10 @@ const M_roverTracks = new MeshBasicMaterial({
   transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
 });
 M_roverTracks.onBeforeCompile = shader => {
-  shader.vertexShader = `attribute float treadCoverage;\nvarying float vTreadCoverage;\n${shader.vertexShader}`
-    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTreadCoverage = treadCoverage;");
-  shader.fragmentShader = `varying float vTreadCoverage;\n${shader.fragmentShader}`
-    .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.a *= vTreadCoverage;");
+  shader.vertexShader = `attribute float treadCoverage;\nvarying float vTreadCoverage; varying vec2 vTrackUv;\n${shader.vertexShader}`
+    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTreadCoverage = treadCoverage; vTrackUv = uv;");
+  shader.fragmentShader = `varying float vTreadCoverage; varying vec2 vTrackUv;\n${shader.fragmentShader}`
+    .replace("#include <color_fragment>", "#include <color_fragment>\nvec2 rim = abs(vTrackUv - .5); diffuseColor.a *= vTreadCoverage * (1.0 - smoothstep(.34,.5,max(rim.x,rim.y)));");
 };
 
 export const materials = { M_palette, M_glass, M_sky, M_terrain, M_hologram, M_screen, M_hallPlume, M_roverTracks };

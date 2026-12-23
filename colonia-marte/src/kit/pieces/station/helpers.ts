@@ -212,6 +212,25 @@ export function segmentedFloorTop(
   return mesh;
 }
 
+/** Subdivided downward-facing ceiling quad so vertex AO never draws diagonal dark triangles across 2x2m slabs. */
+export function segmentedCeilingBottom(
+  size: [number, number],
+  segments: [number, number],
+  color: PaletteKey,
+  at: [number, number, number],
+): Mesh {
+  const [w, d] = size;
+  const [sx, sz] = segments;
+  const base = cachedGeometry(["ceilingBottom", w, d, sx, sz], () => {
+    const plane = new PlaneGeometry(w, d, sx, sz);
+    plane.rotateX(Math.PI / 2);
+    return plane;
+  });
+  const mesh = new Mesh(coloredGeometry(base, color, { weld: true }), materials.M_palette);
+  mesh.position.set(at[0], at[1], at[2]);
+  return mesh;
+}
+
 /** Create a cached sky/starfield viewport quad facing +Z. */
 export function skyViewportMesh(width: number, height: number): Mesh {
   const key = `${width}:${height}`;

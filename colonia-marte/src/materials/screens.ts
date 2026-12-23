@@ -4,7 +4,7 @@ import { materials } from "./shared";
 import { drawIrisFace, irisExpressions } from "./iris-faces";
 import { drawMealHud, mealScreenTypes, type MealScreenType } from "./meal-screens";
 import { decalTypes, drawDecalSticker, type DecalType } from "./decal-stickers";
-import { drawMarsViewport } from "./mars-viewport";
+import { drawMarsViewport, drawSpaceViewport } from "./mars-viewport";
 import { drawMarsPolarViewport, drawMarsSurfaceViewport } from "./mars-surface-viewport";
 import { drawWallBoard, wallBoardKeys, type WallBoardKey } from "./wall-boards";
 import {
@@ -34,17 +34,23 @@ export const extraScreenKeys = [
   "mars-viewport",
   "mars-surface",
   "mars-polar",
+  "space-viewport",
+  "flight-nav",
+  "flight-telemetry",
+  "flight-orbit",
+  "flight-systems",
 ] as const;
 export type ExtraScreenKey = typeof extraScreenKeys[number];
 export const SCREEN_WIDTH = 320;
 export const SCREEN_HEIGHT = 192;
 export const SCREEN_COLS = 6;
-export const SCREEN_ROWS = 10;
-const ATLAS_SCALE = 2;
 const MEAL_CELL_OFFSET = screenTypes.length + irisExpressions.length;
 const DECAL_CELL_OFFSET = MEAL_CELL_OFFSET + mealScreenTypes.length;
 const EXTRA_CELL_OFFSET = DECAL_CELL_OFFSET + decalTypes.length;
 const BOARD_CELL_OFFSET = EXTRA_CELL_OFFSET + extraScreenKeys.length;
+export const SCREEN_ROWS = Math.max(10, Math.ceil((BOARD_CELL_OFFSET + wallBoardKeys.length) / SCREEN_COLS));
+// Keep the growing atlas within a 4K texture, with integer cell dimensions.
+const ATLAS_SCALE = Math.min(2, Math.floor(4096 * 4 / (SCREEN_HEIGHT * SCREEN_ROWS)) / 4);
 let cached: ReturnType<typeof buildScreens> | undefined;
 
 function circle(context: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
@@ -301,6 +307,132 @@ export function wallBoardGeometry(source: BufferGeometry, key: WallBoardKey): Bu
 }
 
 function drawExtraHud(ctx: CanvasRenderingContext2D, key: ExtraScreenKey): void {
+  if (key === "flight-nav" || key === "flight-telemetry" || key === "flight-orbit" || key === "flight-systems") {
+    // Crisp real-mission Mars Transit glass cockpit displays (Crew Dragon + mars-base-three Tech Lab high-contrast HUD)
+    const titles: Record<typeof key, string> = {
+      "flight-telemetry": "GNC // ATTITUDE & VELOCITY",
+      "flight-orbit": "ARES-IV // MARS ORBITAL APPROACH",
+      "flight-nav": "ECLSS // CABIN & PROPULSION",
+      "flight-systems": "POWER & CORE // 4.8 MW NOMINAL",
+    };
+    ctx.fillStyle = "#081421";
+    ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    ctx.fillStyle = "#10283D";
+    ctx.fillRect(8, 8, SCREEN_WIDTH - 16, 22);
+    ctx.strokeStyle = "rgba(88, 210, 255, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(8, 8, SCREEN_WIDTH - 16, SCREEN_HEIGHT - 16);
+    ctx.fillStyle = "#6BE6FF";
+    ctx.font = "bold 11px monospace";
+    ctx.fillText(titles[key], 16, 23);
+
+    // Compact left softkey rail
+    ctx.fillStyle = "rgba(22, 54, 88, 0.42)";
+    ctx.fillRect(12, 34, 22, 144);
+    for (let i = 0; i < 5; i++) {
+      ctx.strokeStyle = "rgba(110, 206, 255, 0.45)";
+      ctx.strokeRect(14, 38 + i * 27, 18, 20);
+      ctx.fillStyle = i === 1 ? "#FFB84D" : i === 2 ? "#4EF5A2" : "rgba(180, 224, 255, 0.65)";
+      ctx.fillRect(17, 46 + i * 27, 12, 4);
+    }
+
+    if (key === "flight-telemetry") {
+      // Left: Artificial Horizon Attitude Ball (FDAI) with crisp pitch ladder & orange flight director reticle
+      const cx = 104;
+      const cy = 106;
+      const r = 52;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = "#145388";
+      ctx.fillRect(cx - r, cy - r, r * 2, r);
+      ctx.fillStyle = "#2A1F24";
+      ctx.fillRect(cx - r, cy, r * 2, r);
+      ctx.strokeStyle = "#8AF0FF";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.stroke();
+      for (const dy of [-28, -14, 14, 28]) {
+        ctx.strokeStyle = "rgba(210, 240, 255, 0.65)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(cx - 18, cy + dy); ctx.lineTo(cx + 18, cy + dy); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.strokeStyle = "#5CC8FF";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#FFB443";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 18, cy); ctx.lineTo(cx - 5, cy);
+      ctx.moveTo(cx + 5, cy); ctx.lineTo(cx + 18, cy);
+      ctx.moveTo(cx, cy - 13); ctx.lineTo(cx, cy - 4);
+      ctx.stroke();
+
+      // Right: Bold GNC data cards + vertical RCS/GYRO bars
+      ctx.fillStyle = "rgba(12, 30, 52, 0.85)";
+      ctx.fillRect(172, 36, 134, 64);
+      ctx.strokeStyle = "rgba(92, 200, 255, 0.45)";
+      ctx.strokeRect(172, 36, 134, 64);
+      ctx.fillStyle = "#B8E8FF";
+      ctx.font = "bold 10px monospace";
+      ctx.fillText("VEL   4.82 km/s", 180, 54);
+      ctx.fillText("ALT   412.4 km", 180, 72);
+      ctx.fillStyle = "#4EF5A2";
+      ctx.fillText("GNC   AUTO LOCK", 180, 90);
+      drawMonitorBars(ctx, 174, 108, 130, 68, [0.94, 0.86, 0.78], 8, ["RCS", "GYRO", "NAV"]);
+    } else if (key === "flight-orbit") {
+      // Center: Rich Mars globe + glowing orbital capture ellipse + Jezero LZ marker + status ticker
+      const cx = 122;
+      const cy = 96;
+      ctx.strokeStyle = "rgba(92, 215, 255, 0.85)";
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 74, 28, -0.24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const grad = ctx.createRadialGradient(cx - 12, cy - 12, 6, cx, cy, 40);
+      grad.addColorStop(0, "#F5A068");
+      grad.addColorStop(0.55, "#B84C28");
+      grad.addColorStop(1, "#3A1510");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(cx, cy, 38, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255, 204, 160, 0.55)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      drawAmberBeaconDot(ctx, cx + 62, cy - 16, 4.8);
+      drawMonitorBars(ctx, 212, 36, 94, 108, [0.95, 0.88, 0.80], 8, ["O2 98%", "PWR", "TEMP"]);
+      ctx.fillStyle = "rgba(18, 52, 86, 0.9)";
+      ctx.fillRect(42, 152, 264, 24);
+      ctx.strokeStyle = "#FFB84D";
+      ctx.strokeRect(42, 152, 264, 24);
+      ctx.fillStyle = "#FFD180";
+      ctx.font = "bold 10px monospace";
+      ctx.fillText("MARS CAPTURE  T-00:14:22  JEZERO OK", 49, 168);
+    } else if (key === "flight-nav") {
+      // Right: Orbital radar sweep + vertical O2/kPa/H2O gauges + green seal readout
+      drawMonitorRadar(ctx, 102, 102, 54, -0.65, [[0.32, -0.28], [-0.24, 0.34]]);
+      drawMonitorBars(ctx, 174, 36, 132, 96, [0.96, 0.89, 0.84], 8, ["101 kPa", "O2 21%", "H2O"]);
+      ctx.fillStyle = "rgba(14, 46, 36, 0.9)";
+      ctx.fillRect(174, 140, 132, 36);
+      ctx.strokeStyle = "#4EF5A2";
+      ctx.strokeRect(174, 140, 132, 36);
+      ctx.fillStyle = "#4EF5A2";
+      ctx.font = "bold 10px monospace";
+      ctx.fillText("OK · HATCH SEALED", 182, 155);
+      ctx.fillText("OK · SCRUBBER NOM", 182, 170);
+    } else {
+      // Side Systems Console: Reactor & Power Telemetry waveform + live resource bars (mars-base-three Tech Lab)
+      drawMonitorGraph(ctx, 42, 36, 172, 138, [0.24, 0.34, 0.46, 0.58, 0.52, 0.68, 0.76, 0.72, 0.84, 0.88, 0.91], 7, 4, 10);
+      drawMonitorBars(ctx, 224, 36, 82, 138, [0.92, 0.84, 0.76], 9, ["PWR", "O2", "H2O"]);
+    }
+    return;
+  }
+  if (key === "space-viewport") {
+    drawSpaceViewport(ctx);
+    return;
+  }
   if (key === "mars-viewport") {
     drawMarsViewport(ctx);
     return;

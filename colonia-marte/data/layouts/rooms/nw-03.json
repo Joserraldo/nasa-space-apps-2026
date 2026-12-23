@@ -116,9 +116,9 @@
     {
       "id": "overview",
       "label": "Vehicle Garage Overview",
-      "position": [6.25, 2.15, 11.45],
-      "target": [7.45, 1.18, 2.85],
-      "fov": 54
+      "position": [6.97,1.51,10.1],
+      "target": [5.28,1.2,3.9],
+      "fov": 67
     },
     {
       "id": "charge-meter",

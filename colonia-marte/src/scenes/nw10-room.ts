@@ -1,6 +1,21 @@
 import nw10Json from "../../data/layouts/rooms/nw-10.json";
+import type { BespokeRoomResult } from "./bespoke/geometry";
+import { buildBespokeScienceLabRoom } from "./bespoke/nw10-lab";
 import { mountInteriorRoom } from "./room-viewer";
 
 export function mountLabRoom(): void {
-  mountInteriorRoom(nw10Json, "nw10-lab-ao-v5", [6.0, 1.65, 9.85], 0.62);
+  let lab: BespokeRoomResult | undefined;
+  mountInteriorRoom(nw10Json, "nw10-lab-pbr-v1", [6.45, 1.88, 11.1], {
+    customScene: () => {
+      lab = buildBespokeScienceLabRoom();
+      return {
+        group: lab.group,
+        dispose: lab.dispose,
+        calibrate: lab.calibrate,
+      };
+    },
+    onFrame: (dt) => {
+      lab?.update(dt);
+    },
+  });
 }
