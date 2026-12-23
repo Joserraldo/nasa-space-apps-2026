@@ -17,6 +17,8 @@ const CENTRO = new Vector3(0, .62, 0);
 const EMPUJE = 1.25, MAXIMA = 1.15, AIRE = .16;
 
 export interface Cabina { x: number; y: readonly [number, number]; z: readonly [number, number] }
+/** Keeps the body out of what is solid: moves it, stops its speed there, and tells how hard and against what. */
+export type Choque = (f: Flotador) => { golpe: number; n: Vector3 } | null;
 
 export class Flotador {
   readonly pos = new Vector3();
@@ -33,13 +35,18 @@ export class Flotador {
   private giroV = 0;
   /** Heading she is turning to; null once she is there. */
   encara: number | null = null;
+  /** What she carries, in shares of her own mass: with more mass the same push gives less speed. */
+  carga = 0;
+  /** From 0 to 1: her legs run on a belt. */
+  corre = 0;
+  private zancada = 0;
   private pliegue = 0;
   private vuelta = -1;
   private tiempo = 0;
   private apoyo = 0;
   ocurre: (s: "toca" | "vuelta") => void = () => {};
 
-  constructor(readonly c: Caminante, private readonly cabina: Cabina) {}
+  constructor(readonly c: Caminante, private readonly cabina: Cabina | Choque) {}
 
   /** Folds and turns once, head over heels. */
   voltear(): void { if (this.vuelta < 0) { this.vuelta = 0; this.ocurre("vuelta"); } }
@@ -52,8 +59,9 @@ export class Flotador {
     dt = Math.max(0, dt);
     this.tiempo += dt;
     const v = this.vel, antes = _p.copy(v), pide = Math.min(1, Math.hypot(x, y));
-    v.x += x * EMPUJE * dt;
-    v.z -= y * EMPUJE * dt;
+    const empuje = EMPUJE / (1 + this.carga);
+    v.x += x * empuje * dt;
+    v.z -= y * empuje * dt;
     v.y += (tope((altura - this.pos.y) * .9, -.3, .3) - v.y) * Math.min(1, dt * 1.4);
     // Cabin air hardly slows a body; the hands on the rails keep the speed safe.
     v.multiplyScalar(Math.exp(-AIRE * dt));
@@ -75,9 +83,20 @@ export class Flotador {
         this.ocurre("toca");
       }
     };
-    choca("x", -this.cabina.x, this.cabina.x);
-    choca("y", ...this.cabina.y);
-    choca("z", ...this.cabina.z);
+    if (typeof this.cabina === "function") {
+      const t = this.cabina(this);
+      if (t && t.golpe > .12 && this.apoyo === 0) {
+        this.apoyo = .4;
+        _b.copy(t.n).applyAxisAngle(Y, -this.rumbo);
+        this.cabeceo.v -= _b.z * t.golpe * 1.6;
+        this.alabeo.v += _b.x * t.golpe * 1.4;
+        this.ocurre("toca");
+      }
+    } else {
+      choca("x", -this.cabina.x, this.cabina.x);
+      choca("y", ...this.cabina.y);
+      choca("z", ...this.cabina.z);
+    }
 
     const a = _v.copy(v).sub(antes).divideScalar(Math.max(dt, .001)).applyAxisAngle(Y, -this.rumbo);
     // She turns toward where she is pushing, before the body has gathered speed, and ends the turn she began even if the push was short.
@@ -103,6 +122,7 @@ export class Flotador {
 
   private posar(dt: number, s: number, a: Vector3): void {
     const { e } = this.c, k = this.pliegue, t = this.tiempo;
+    this.zancada += dt * 9.5 * this.corre;
     resorte(this.piernas[0], tope(a.z, -3, 3) * .9, 26, 4.4, dt);  // legs trail what the trunk does
     resorte(this.piernas[1], tope(-a.x, -3, 3) * .6, 26, 4.4, dt);
     const giro = (n: string, px: number, py = 0, pz = 0) => e.Q(n).setFromAxisAngle(Y, py).multiply(_q.setFromAxisAngle(X, px)).multiply(_q.setFromAxisAngle(Z, pz));
@@ -126,7 +146,13 @@ export class Flotador {
     e.Q("parpadoD").copy(e.Q("cabeza"));
     for (const lado of ["I", "D"] as const) {
       const l = lado === "D" ? 1 : -1, patea = Math.sin(t * 1.1 + (l > 0 ? 0 : 2.1)) * .07;
-      const muslo = entre(entre(.70 + l * .11, .10 + l * .10, s), 1.95, k) + patea + this.piernas[0].x, rodilla = entre(entre(.92 - l * .10, .30 - l * .16, s), 2.15, k) - patea * .6;
+      let muslo = entre(entre(.70 + l * .11, .10 + l * .10, s), 1.95, k) + patea + this.piernas[0].x;
+      let rodilla = entre(entre(.92 - l * .10, .30 - l * .16, s), 2.15, k) - patea * .6;
+      if (this.corre > 0) {
+        const f = this.zancada + (l > 0 ? 0 : Math.PI), c = this.corre;
+        muslo = entre(muslo, .35 + .62 * Math.sin(f), c);
+        rodilla = entre(rodilla, .55 + .65 * Math.max(0, Math.sin(f - 1.9)) + .25, c);
+      }
       e.Q(`muslo${lado}`).setFromAxisAngle(Z, l * .10 + this.piernas[1].x).multiply(_q.setFromAxisAngle(X, muslo));
       e.Q(`pierna${lado}`).copy(e.Q(`muslo${lado}`)).multiply(_q.setFromAxisAngle(X, -rodilla));
       e.Q(`pie${lado}`).copy(e.Q(`pierna${lado}`)).multiply(_q.setFromAxisAngle(X, -.42 - s * .35));
@@ -138,6 +164,11 @@ export class Flotador {
       const vaiven = Math.sin(t * .9 + l) * .05;
       _u.set(l * .52, -.70 + vaiven, -.50).lerp(l > 0 ? _b.set(.30, .25, -.95) : _b.set(-.42, -.90, .15), s * .85).lerp(_b.set(l * .35, -.70, -.62), k).normalize();
       _f.set(l * .02, .06 + vaiven, -1).lerp(l > 0 ? _b.set(.02, .30, -.96) : _b.set(-.25, -.86, -.30), s * .85).lerp(_b.set(-l * .45, -.75, -.40), k).normalize();
+      if (this.corre > 0) {
+        const f = Math.sin(this.zancada + (l > 0 ? Math.PI : 0));
+        _u.lerp(_b.set(l * .22, -.92, -.40 * f), this.corre).normalize();
+        _f.lerp(_b.set(-l * .12, .10 + .25 * f, -1), this.corre).normalize();
+      }
       const pecho = e.Q("pecho");
       moverBrazo(e, lado, this.c.palmas[lado], _u.applyQuaternion(pecho), _f.applyQuaternion(pecho), _p.set(-1, 0, -l * .30).applyQuaternion(pecho).clone(), _v.set(-l * .75, .60, -.1).applyQuaternion(pecho).clone(), this.manos[lado]);
     }

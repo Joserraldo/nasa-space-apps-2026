@@ -4,6 +4,7 @@ import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
 import { crearLlegada } from "../../src/scenes/llegada/escena";
 import { crearNave } from "../../src/scenes/nave/escena";
+import { nuevoViaje } from "../../src/scenes/nave/viaje";
 import { cargarPersona } from "../../src/scenes/personas/persona";
 import { llegada } from "../../src/ui/organisms/llegada";
 import { seguirMando } from "../../src/ui/organisms/como-jugar";
@@ -26,8 +27,9 @@ if (mundo === "llegada") {
   s.mirar("agua");
   correr(700, (dt) => { s.pasear(0, 1, dt); s.pintar(dt); });
 } else if (mundo === "poster-c1") {
-  const s = await crearNave(caja, false);
-  s.estar("puente");
+  const s = await crearNave(caja, false, nuevoViaje());
+  s.explorar();
+  s.asomar();
   correr(400, (dt) => s.pintar(dt));
 } else {
   const p = await cargarPersona("exploradora"), r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), e = new Scene(), c = new PerspectiveCamera(11.5, 1, .05, 20);

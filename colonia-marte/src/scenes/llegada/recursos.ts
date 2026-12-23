@@ -4,9 +4,13 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 const RAIZ = "/models/llegada/";
-const LAMINAS = { hangar: ["sala", "maquinas", "piezas", "balcon", "nina"], invernadero: ["sala", "plantas", "piezas", "nina"], nave: ["sala", "piezas"] } as const;
+const LAMINAS = { hangar: ["sala", "maquinas", "piezas", "balcon", "nina"], invernadero: ["sala", "plantas", "piezas", "nina"], nave: ["sala", "piezas"], vivienda: ["sala"] } as const;
 /** Atlases with a half-size copy for small screens. */
-const GRANDES = new Set(["hangar-sala", "hangar-maquinas", "invernadero-sala", "nave-sala"]);
+const GRANDES = new Set(["hangar-sala", "hangar-maquinas", "invernadero-sala", "nave-sala", "vivienda-sala"]);
+/** Who wants to know how the download goes: files ready, files asked for. */
+export const alCargar = new Set<(listos: number, pedidos: number) => void>();
+let listos = 0, pedidos = 0;
+const contar = <T>(p: Promise<T>): Promise<T> => { pedidos++; const avisa = () => { for (const f of alCargar) f(listos, pedidos); }; avisa(); return p.finally(() => { listos++; avisa(); }); };
 export type Sitio = keyof typeof LAMINAS;
 export interface Recursos { partes: Map<string, Mesh>; laminas: Map<string, Texture> }
 
@@ -18,10 +22,10 @@ export function cargarSitio(sitio: Sitio): Promise<Recursos> {
   const chica = Math.min(screen.width, screen.height) < 700;
   const texturas = new TextureLoader();
   const p = Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${RAIZ}${sitio}.glb`),
+    contar(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${RAIZ}${sitio}.glb`)),
     ...LAMINAS[sitio].map(async (n) => {
       const archivo = `${sitio}-${n}`;
-      const t = await texturas.loadAsync(`${RAIZ}${archivo}${chica && GRANDES.has(archivo) ? "-2k" : ""}.webp`);
+      const t = await contar(texturas.loadAsync(`${RAIZ}${archivo}${chica && GRANDES.has(archivo) ? "-2k" : ""}.webp`));
       t.colorSpace = SRGBColorSpace;
       t.flipY = false;
       t.anisotropy = 8;

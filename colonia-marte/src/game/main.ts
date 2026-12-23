@@ -14,25 +14,24 @@ import { conectarVoz, leerRespuesta } from "../audio/voz";
 import { createCrewDialogue, createHudReply } from "../ui/organisms/crew-dialogue";
 import { createGameHud } from "../ui/organisms/game-hud";
 import { createLanguageScreen } from "../ui/organisms/language-screen";
-import { createPauseMenu } from "../ui/organisms/pause-menu";
+import { crearEspera } from "../ui/organisms/espera";
 import { createSettingsMenu } from "../ui/organisms/settings-menu";
 import { createProfileStorage } from "../ui/state/profiles";
 import { loadStartupSettings, resetProgress, saveSettings, SETTINGS_KEY, type SettingsState } from "../ui/state/settings";
-import { estadoDialogo, estadoHud, estadoPausa, estadoTarjeta } from "./adaptador";
+import { estadoDialogo, estadoHud, estadoTarjeta } from "./adaptador";
 import { muestraNumeros } from "./dificultad";
 import { crearEscenario3d } from "./escenario3d";
-import { crearFondoNave, lugarDeNave } from "./fondo-nave";
+import { CLAVE_VIAJE, guardarViaje, leerViaje } from "../scenes/nave/viaje";
 import { preloadCanteen } from "../scenes/bespoke/canteen/props-loader";
 import {
-  continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, responder, vistaDe, type Juego, type Plan,
+  continuar, cerrarViaje, empezarCapitulo, enViaje, escenaActual, nuevoJuego, reiniciar, responder, vistaDe, type Juego,
 } from "./flujo";
 import { borrar, cargar, CLAVE_PARTIDA, guardar } from "./guardado";
 import { hablante, type HablanteId } from "./hablantes";
 import { mostrarInicio } from "./inicio";
 import { idiomaDe, textosDeComponentes, traducir } from "./i18n";
-import { cargarIntro, type EscenarioId } from "./intro";
+import type { EscenarioId } from "./intro";
 import { crearMapaJezero } from "./jezero-map";
-import { crearPantallaCarga } from "./carga";
 import { mostrarAlerta, mostrarDato, mostrarSello } from "./avisos";
 import { datoDeEscena, olvidarDatos, registrarDato, urlLugar } from "./datos-aprendidos";
 import { estadoResultado } from "./resultado";
@@ -88,12 +87,9 @@ export function mountJuego(): void {
   raiz.addEventListener("keydown", desbloquear, { capture: true });
   document.addEventListener("visibilitychange", () => mezclador.ocultar(document.hidden));
 
-  const intro = cargarIntro();
   const escenario = crearEscenario3d(lienzo);
-  const fondoNave = crearFondoNave(lienzo, () => sinMovimiento());
   window.addEventListener("pagehide", () => {
     escenario.dispose();
-    fondoNave.quitar();
     mezclador.cerrar();
   }, { once: true });
   let juego: Juego | null = null;
@@ -181,20 +177,23 @@ export function mountJuego(): void {
     capa.append(panelDeAviso(texto));
   }
 
+  /** The wait covers the picture until the place behind is ready, and then fades: nothing blinks in between. */
+  let espera: ReturnType<typeof crearEspera> | null = null;
+  function esperar(clave: string): void {
+    if (espera?.root.isConnected) return;
+    espera = crearEspera(t(clave), sinMovimiento());
+    raiz.append(espera.root);
+  }
+  const yaEsta = () => { const e = espera; espera = null; void e?.irse(); };
+
   async function conCarga(id: EscenarioId, despues: () => void): Promise<void> {
-    if (juego) {
-      const vista = vistaDe(juego);
-      limpiar();
-      capa.append(crearPantallaCarga({
-        capitulo: Math.max(1, vista.capitulo), lugar: t(SALAS[vista.sala].area), idioma: idiomaDe(ajustes),
-        mision: textos()["componente.hud.capitulo"]?.replace("{n}", String(Math.max(1, vista.capitulo))) ?? "", cargando: t("juego.cargando"),
-      }));
-    } else aviso(t("juego.cargando"));
+    esperar("juego.espera.marte");
     try {
-      // Deja pintar el aviso antes de preparar una escena nueva.
-      await new Promise((listo) => setTimeout(listo, 30));
+      // Deja pintar la espera antes de preparar una escena nueva.
+      await new Promise((listo) => setTimeout(listo, 60));
       await escenario.preparar(id);
       despues();
+      requestAnimationFrame(() => requestAnimationFrame(yaEsta));
     } catch (error) { errorDeCarga(error); }
   }
 
@@ -207,9 +206,8 @@ export function mountJuego(): void {
     limpiar();
     mezclador.musica("calma");
     escenario.ocultar();
-    fondoNave.quitar();
     const guardada = cargar(almacen);
-    if (!guardada) void cargarNave().catch(error => console.warn("Ship preload failed", error));
+    if (!guardada || guardada.capitulo === 0) void cargarNave().catch(error => console.warn("Ship preload failed", error));
     if (guardada?.fase==="escena" && escenaActual(guardada).id==="c3-despensa") anticiparComedor();
     // Si se borra el avance o cambia el idioma, la portada se vuelve a pintar.
     const ajustesMenu = crearAjustes((cambioIdioma) => {
@@ -222,6 +220,7 @@ export function mountJuego(): void {
         borrar(almacen);
         olvidarDatos();
         almacen.removeItem(CLAVE_BROTE);
+        almacen.removeItem(CLAVE_VIAJE);
         llegadaVista = false;
         juego = nuevoJuego(ajustes);
         verNave();
@@ -246,7 +245,7 @@ export function mountJuego(): void {
   const decirGrabada = (texto: string, quien = "iris") => { if (grabacionDe(texto, idiomaDe(ajustes))) mezclador.voz.decir(texto, quien as HablanteId); };
 
   /** Shows a living scene (ship or arrival) with its pause: Escape or the button stop the time and open the options. */
-  function verMundo(vista: { root: HTMLElement; abrir: () => Promise<void>; parar: (si: boolean) => void; cerrar: () => void }, gestos: readonly Gesto[], repetir: () => void, sinEscena: () => void): { pausar: () => void } {
+  function verMundo(vista: { root: HTMLElement; dialogos?: readonly HTMLElement[]; abrir: () => Promise<void>; parar: (si: boolean) => void; cerrar: () => void }, gestos: readonly Gesto[], repetir: () => void, sinEscena: () => void, alReiniciar: () => void): { pausar: () => void } {
     let idiomaNuevo = false;
     const ajustesMenu = crearAjustes((cambio) => {
       idiomaNuevo ||= cambio;
@@ -257,11 +256,12 @@ export function mountJuego(): void {
       t, gestos, clic: clicDeDialogo,
       // A new language repaints the scene from its start: its texts are already on the screen.
       alSeguir: () => { mezclador.pausar(false); if (idiomaNuevo) repetir(); else vista.parar(false); },
+      alReiniciar: () => { mezclador.pausar(false); alReiniciar(); },
       alAjustes: () => ajustesMenu.open(),
       alSalir: () => { mezclador.pausar(false); inicio(); },
     });
-    const pausar = () => { if (pausa.dialog.open || !vista.root.isConnected) return; vista.parar(true); mezclador.pausar(true); pausa.abrir(); };
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" && !pausa.dialog.open && !ajustesMenu.dialog.open) { e.preventDefault(); pausar(); } };
+    const pausar = () => { if (pausa.dialog.open || !vista.root.isConnected || vista.dialogos?.some(d => (d as HTMLDialogElement).open)) return; vista.parar(true); mezclador.pausar(true); pausa.abrir(); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" && !pausa.dialog.open && !ajustesMenu.dialog.open && !vista.dialogos?.some(d => (d as HTMLDialogElement).open)) { e.preventDefault(); pausar(); } };
     const oculta = () => { if (document.hidden) pausar(); };
     window.addEventListener("keydown", tecla);
     document.addEventListener("visibilitychange", oculta);
@@ -271,8 +271,9 @@ export function mountJuego(): void {
       vista.cerrar();
       pausa.cerrar();
     };
-    capa.append(vista.root, pausa.dialog, ajustesMenu.dialog);
-    vista.abrir().then(() => capa.querySelector(".juego__panel")?.remove(), error => {
+    capa.append(vista.root, ...vista.dialogos ?? [], pausa.dialog, ajustesMenu.dialog);
+    vista.abrir().then(yaEsta, error => {
+      yaEsta();
       // Without the scene the story still goes on.
       console.warn("Living scene unavailable", error);
       if (vista.root.isConnected) sinEscena();
@@ -280,36 +281,30 @@ export function mountJuego(): void {
     return { pausar };
   }
 
-  /** Day one: the child wakes up floating in the ship. It ends with the first decision, already saved. */
+  /** First chapter: she wakes up floating and the ship is hers. It keeps what she did, and goes on where she left it. */
   function verNave(): void {
-    fondoNave.quitar();
-    aviso(t("juego.cargando"));
-    mezclador.musica("calma");
-    const alarma = intro.tomas.find(toma => toma.id === "alarma"), decision = intro.tomas.find(toma => toma.decision)?.decision ?? [];
-    const linea = (l: { hablante?: HablanteId | null; linea: string }) => ({ quien: l.hablante ?? "iris", nombre: hablante(l.hablante ?? "iris", idiomaDe(ajustes)).name, texto: t(l.linea) });
-    const decidir = (id: string) => {
-      juego = decidirEnIntro(juego!, id as Plan);
-      guardar(almacen, juego);
-      return [...intro.despues[id as Plan], ...intro.despues.cierre].map(linea);
-    };
+    limpiar();
+    escenario.ocultar();
+    esperar("juego.espera.nave");
+    mezclador.musica("curiosa");
     const vista = nave({
-      t, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo,
-      ocurre: s => { if (s === "atrapa") mezclador.efecto("confirmar"); },
-      alarma: () => { mezclador.musica("tension"); mezclador.efecto("alerta"); },
+      t, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo, viaje: leerViaje(almacen),
+      guardar: viaje => { guardarViaje(almacen, viaje); juego = enViaje(juego!); guardar(almacen, juego); },
+      ocurre: s => { if (s === "atrapa" || s === "pone" || s === "rumbo") mezclador.efecto("confirmar"); else if (s === "agarra" || s === "suelta" || s === "gota") mezclador.efecto("clic"); else if (s === "abre") mezclador.efecto("moduloOperativo"); else if (s === "corre") mezclador.efecto("paso"); else if (s === "mensaje") mezclador.efecto("telemetriaEnviada"); },
+      clima: c => { mezclador.musica(c === "aviso" ? "tension" : "curiosa"); if (c === "aviso") mezclador.efecto("alerta"); },
       nombre: quien => hablante(quien as HablanteId, idiomaDe(ajustes)).name,
-      notaAlarma: [alarma?.explicacion && t(alarma.explicacion), alarma?.fuente && t(alarma.fuente.clave)].filter(Boolean).join(" "),
-      planes: decision.map(d => ({ id: d.id, texto: t(d.texto) })),
-      decidir,
       pausar: () => mundo.pausar(),
-      terminar: () => mostrar(),
+      terminar: viaje => { guardarViaje(almacen, viaje); juego = cerrarViaje(juego!, viaje, ajustes); mostrar(); },
     });
-    const mundo = verMundo(vista, ["mover", "girar", "tocar", "pausa"], verNave, () => { decidir(decision[0]?.id ?? "refugio"); mostrar(); });
+    const empezarDeNuevo = () => { almacen.removeItem(CLAVE_VIAJE); juego = nuevoJuego(ajustes); borrar(almacen); verNave(); };
+    const mundo = verMundo(vista, ["mover", "usar", "girar", "cuaderno", "pausa"], verNave, () => { juego = continuar({ ...juego!, fase: "resultado", partida: { ...juego!.partida, resultado: "exito" } }, ajustes); mostrar(); }, empezarDeNuevo);
   }
 
   /** Before the third chapter the colony is awake: the child arrives, sees the hangar and plants the sprout of the trip. */
   let llegadaVista = false;
   function verLlegada(): void {
-    aviso(t("juego.cargando"));
+    limpiar();
+    esperar("juego.espera.marte");
     mezclador.musica("curiosa");
     const seguir = () => { llegadaVista = true; mostrar(); };
     const vista = llegada({
@@ -318,11 +313,12 @@ export function mountJuego(): void {
       pausar: () => mundo.pausar(),
       terminar: seguir,
     });
-    const mundo = verMundo(vista, ["mover", "saltar", "tocar", "pausa"], verLlegada, seguir);
+    const mundo = verMundo(vista, ["mover", "saltar", "tocar", "pausa"], verLlegada, seguir, verLlegada);
   }
 
   function errorDeCarga(error: unknown): void {
     console.error(error);
+    yaEsta();
     aviso(t("juego.error"));
   }
 
@@ -336,10 +332,8 @@ export function mountJuego(): void {
     datoPendiente = null;
     const datos = estadoTarjeta(vistaDe(actual), idiomaDe(ajustes));
     const sala = SALAS[vistaDe(actual).sala];
-    if (!lugarDeNave(vistaDe(actual).sala)) {
-      escenario.mostrar(sala.escenario, sala.ambiente);
-      escenario.vista(sala.escenario);
-    }
+    escenario.mostrar(sala.escenario, sala.ambiente);
+    escenario.vista(sala.escenario);
     mezclador.musica(datos.tipo === "inicio" ? "curiosa" : "final");
     if (datos.tipo === "exito") {
       const resultado = createChapterResult(
@@ -373,9 +367,6 @@ export function mountJuego(): void {
     texto.dataset.voiceLine = datos.voiceLine;
     texto.dataset.leer = "";
     panel.append(texto);
-    if (datos.tipo === "inicio" && actual.capitulo === 0) {
-      panel.append(crear("p", "juego__texto", t("juego.radiacion.explicacion")));
-    }
     if (datos.consejo) panel.append(crear("p", "juego__texto", datos.consejo));
     panel.append(boton(datos.accion.label, datos.tipo === "fallo" ? "back" : "next", () => {
       mezclador.voz.callar();
@@ -392,12 +383,10 @@ export function mountJuego(): void {
     if (datos.id==="c3-cosecha") anticiparComedor();
     const idioma = idiomaDe(ajustes);
     const sala = SALAS[datos.sala];
-    // The first chapter happens inside the illustrated ship; the other rooms still use their own 3D.
-    const enNave = lugarDeNave(datos.sala) !== null;
-    if (!enNave) escenario.mostrar(sala.escenario, sala.ambiente);
-    const explorar = !enNave && (sala.escenario === "canteen" || sala.escenario === "nw-15" || sala.escenario === "nw-13" || sala.escenario === "nw-02");
+    escenario.mostrar(sala.escenario, sala.ambiente);
+    const explorar = (sala.escenario === "canteen" || sala.escenario === "nw-15" || sala.escenario === "nw-13" || sala.escenario === "nw-02");
     let paseo: ReturnType<typeof escenario.explorar> | undefined;
-    if (!conservarPose && !enNave) escenario.vista(sala.escenario);
+    if (!conservarPose) escenario.vista(sala.escenario);
     const estado = vistaDe(actual);
     const { mision } = estado;
     const tormenta = !esMisionCultivo(mision) && actual.partida.tick >= mision.tickTormenta && datos.paso >= 5 && datos.paso <= 6;
@@ -428,40 +417,34 @@ export function mountJuego(): void {
       vista.interaction = { target: persona.name, action: t("juego.hablar"), voiceLine: `${t("juego.hablar")}: ${persona.name}.` };
     }
 
-    /** El aviso de cierre llega después: así sabe a dónde ir. */
-    let irAlMenu = false;
     let cambioIdiomaEnPausa = false;
     let dialogo: ReturnType<typeof createCrewDialogue> | undefined;
-    const menu = createPauseMenu(estadoPausa(vistaDe(actual), idioma), (id) => {
-      // El mapa de la misión (el del HUD) se abre encima de la pausa.
-      if (id === "map") void hud.showMap(vista.missionMap!);
-      if (id === "settings") ajustesMenu.open();
-      if (id === "menu") { irAlMenu = true; menu.close(); }
-    }, textos());
-    // Con idioma nuevo se cierra la pausa para repintar toda la pantalla.
+    // The same pause as in the living scenes: one style, and beginning again is always there.
+    const menu = crearPausa({
+      t, gestos: explorar ? ["mover", "tocar", "pausa"] : ["tocar", "pausa"], clic: clicDeDialogo,
+      alSeguir: volver,
+      alReiniciar: () => { mezclador.pausar(false); juego = reiniciar(actual, ajustes); if (juego.capitulo === 2) { llegadaVista = false; almacen.removeItem(CLAVE_BROTE); } mostrar(); },
+      alAjustes: () => ajustesMenu.open(),
+      alSalir: () => { mezclador.pausar(false); inicio(); },
+    });
     const ajustesMenu = crearAjustes((cambioIdioma) => {
       if (cambioIdioma) cambioIdiomaEnPausa = true;
-      if (cambioIdioma || !juego) menu.close();
+      if (!juego) { inicio(); return; }
+      menu.volverDeAjustes();
     });
-    menu.dialog.addEventListener("close", () => {
+    function volver(): void {
       mezclador.pausar(false);
-      if (juego && !irAlMenu) {
-        if (cambioIdiomaEnPausa) {
-          cambioIdiomaEnPausa = false;
-          limpiar();
-          escena(dialogo?.page, false, explorar);
-        } else {
-          paseo?.activar(!dialogo);
-        }
-      } else inicio();
-    });
+      // Con idioma nuevo se repinta toda la pantalla.
+      if (cambioIdiomaEnPausa) { cambioIdiomaEnPausa = false; limpiar(); escena(dialogo?.page, false, explorar); }
+      else paseo?.activar(!dialogo);
+    }
 
     const usar = () => { if (!explorar || (paseo?.disponible && !paseo.usarObjeto())) hablar(); };
     const hud = createGameHud(vista, usar, () => {
       if (dialogo?.root.classList.contains("is-closing")) return;
       mezclador.pausar(true);
       paseo?.activar(false);
-      menu.open();
+      menu.abrir();
     }, textos(), (linea) => mezclador.voz.decir(linea),
     datos.id === "c2-ruta" || datos.id === "c2-sitio" ? crearMapaJezero(t) : undefined,
     (abierto) => {
@@ -556,7 +539,7 @@ export function mountJuego(): void {
             direction:reply.id==="cosechar"?"gain":"loss",timing:"now"}];
         }
       }
-      const leerBotones = actual.capitulo === 0 && ajustes.readAloud;
+      const leerBotones = false;
       const compactEffects = datos.id === "c1-modulo1" || datos.id === "c1-modulo2";
       let confirmando = false;
       dialogo = createCrewDialogue(estadoDialogoActual, async (id, evento) => {
@@ -628,22 +611,15 @@ export function mountJuego(): void {
   function mostrar(foco = false, desde?: EscenarioId): void {
     const actual = juego!;
     guardar(almacen, actual);
+    if (actual.capitulo === 0 && actual.fase !== "terminado") { if (actual.fase === "resultado") { juego = continuar(actual, ajustes); mostrar(foco); } else verNave(); return; }
     if (actual.fase === "tarjeta" && actual.capitulo === 2 && !llegadaVista && !leerBrote(almacen)) { limpiar(); escenario.ocultar(); verLlegada(); return; }
-    const escenarioId = SALAS[vistaDe(actual).sala].escenario, lugar = lugarDeNave(vistaDe(actual).sala);
+    const escenarioId = SALAS[vistaDe(actual).sala].escenario;
     const pintar = () => {
       limpiar();
       if (actual.fase === "tarjeta" || actual.fase === "resultado") tarjeta(foco);
       else if (actual.fase === "escena") escena(undefined, foco, desde === escenarioId && (escenarioId === "nw-15" || escenarioId === "nw-02" || escenarioId === "nw-13"));
       else terminado();
     };
-    if (lugar) {
-      escenario.ocultar();
-      if (fondoNave.poner(lugar)) { pintar(); return; }
-      aviso(t("juego.cargando"));
-      fondoNave.cargar(lugar).then(pintar, errorDeCarga);
-      return;
-    }
-    fondoNave.quitar();
     if (escenario.estaListo(escenarioId)) pintar();
     else void conCarga(escenarioId, pintar);
   }

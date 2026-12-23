@@ -9,14 +9,16 @@ export interface OpcionesPausa {
   gestos: readonly Gesto[];
   clic: () => void;
   alSeguir: () => void;
+  /** Begins again from the start of what is being played. */
+  alReiniciar: () => void;
   alAjustes: () => void;
   alSalir: () => void;
 }
-type Hoja = "menu" | "como" | "salir";
+type Hoja = "menu" | "como" | "reiniciar" | "salir";
 
 /**
  * Pause of the living scenes: the picture stays, dimmed; big lettering and plain options with one brush mark.
- * Three leaves in one native dialog: options, how to play, and the question before leaving. Escape goes back one leaf, then plays.
+ * One native dialog with its leaves: options, how to play, and a question before beginning again or leaving. Escape goes back one leaf, then plays.
  */
 export function crearPausa(op: OpcionesPausa) {
   const t = (k: string) => op.t(`pausa.${k}`);
@@ -41,14 +43,18 @@ export function crearPausa(op: OpcionesPausa) {
       opcion(t("seguir"), "pause-resume", () => dialog.close()),
       opcion(t("como"), "pause-how", () => pintar("como")),
       opcion(t("ajustes"), "pause-settings", () => { porAjustes = true; op.alAjustes(); }),
+      opcion(t("reiniciar"), "pause-restart", () => pintar("reiniciar")),
       opcion(t("salir"), "pause-leave", () => pintar("salir")),
     );
     else if (nueva === "como") {
       dentro.append(comoJugar(op.gestos, op.t));
       lista.append(opcion(t("volver"), "pause-back", () => pintar("menu", 1)));
+    } else if (nueva === "reiniciar") {
+      dentro.append(crear("p", "pausa__texto", t("reiniciar.texto")));
+      lista.append(opcion(t("volver"), "pause-stay", () => pintar("menu", 3)), opcion(t("reiniciar.si"), "pause-restart-confirm", () => { cerrar(); op.alReiniciar(); }));
     } else {
       dentro.append(crear("p", "pausa__texto", t("salir.texto")));
-      lista.append(opcion(t("quedo"), "pause-stay", () => pintar("menu", 3)), opcion(t("irme"), "pause-confirm", () => { cerrar(); op.alSalir(); }));
+      lista.append(opcion(t("quedo"), "pause-stay", () => pintar("menu", 4)), opcion(t("irme"), "pause-confirm", () => { cerrar(); op.alSalir(); }));
     }
     dentro.append(lista);
     dialog.replaceChildren(dentro);
@@ -60,7 +66,7 @@ export function crearPausa(op: OpcionesPausa) {
     e.preventDefault();
     b[(b.indexOf(document.activeElement as HTMLButtonElement) + d + b.length) % b.length]?.focus();
   });
-  dialog.addEventListener("cancel", (e) => { if (hoja !== "menu") { e.preventDefault(); pintar("menu", hoja === "como" ? 1 : 3); } });
+  dialog.addEventListener("cancel", (e) => { if (hoja !== "menu") { e.preventDefault(); pintar("menu", hoja === "como" ? 1 : hoja === "reiniciar" ? 3 : 4); } });
   let callado = false;
   dialog.addEventListener("close", () => { if (!callado) op.alSeguir(); callado = false; });
   function cerrar() { if (!dialog.open) return; callado = true; dialog.close(); }

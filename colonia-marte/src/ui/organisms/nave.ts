@@ -1,36 +1,159 @@
-import { cargarNave, crearNave, type SucesoNave } from "../../scenes/nave/escena";
+import { cargarNave, crearNave, type EscenaNave, type SucesoNave } from "../../scenes/nave/escena";
 import { avanzarNave, vuelaEn, type AccionNave, type PasoNave } from "../../scenes/nave/recorrido";
+import { abrio, adelantar, descubrir, EN_PUENTE, HALLAZGOS, MARCOS, nuevoViaje, puestas, transcurrir, type Hallazgo, type Viaje } from "../../scenes/nave/viaje";
 import { comoJugar } from "./como-jugar";
+import { crearCuaderno } from "./cuaderno";
 import { crearMando } from "./mando";
 import { crear, crearMundo } from "./mundo-ui";
+import "./explorar.css";
 import "./pausa.css";
 
-export interface LineaNave { quien: string; nombre: string; texto: string }
+const LIBRETA = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h17v24H8zM4 9h7M4 16h7M4 23h7M15 11h6M15 16h6"/></svg>';
+/** Seconds without finding anything before the radio wonders aloud about something. */
+const CURIOSIDAD = 24;
 
-/** First minutes of the game: wake up floating, catch the sprout, look at the Earth, and the Sun asks for the first decision. */
+/**
+ * First chapter: she wakes up floating, catches her sprout, and from then on the ship is open. Nothing stops her to be answered:
+ * the crew speaks on the radio while she flies, and what she does is what counts.
+ */
 export function nave(op: {
-  t: (clave: string) => string;
+  t: (clave: string, vars?: Record<string, string | number>) => string;
   decir: (texto: string, quien?: string) => void;
   clic: () => void;
   ocurre?: (s: SucesoNave) => void;
-  alarma: () => void;
+  /** The mood changes with the Sun: the music, and one soft warning. */
+  clima: (c: "aviso" | "paso") => void;
   /** Speaks for the crew: name shown for each speaker. */
   nombre: (quien: string) => string;
-  /** The decision, and what the crew answers to it. */
-  planes: readonly { id: string; texto: string }[];
-  decidir: (id: string) => readonly LineaNave[];
-  notaAlarma: string;
-  terminar: () => void;
+  /** The trip as it was left, or null to begin. */
+  viaje: Viaje | null;
+  guardar: (v: Viaje) => void;
+  terminar: (v: Viaje) => void;
   pausar: () => void;
   reducir: boolean;
 }) {
-  const t = (k: string) => op.t(`nave.${k}`);
-  const m = crearMundo({ etiqueta: t("titulo"), saltar: op.t("intro.saltar"), pausa: op.t("pausa.titulo"), clic: op.clic, decir: op.decir, reducir: op.reducir, alPausar: op.pausar, alSaltar: () => { if (paso !== "desenlace") { paso = "decidir"; pintarPaso(); } else op.terminar(); } });
-  let paso: PasoNave = "despertar", escena: Awaited<ReturnType<typeof crearNave>> | null = null, cuadro = 0, previo = 0, cerrado = false, quieto = false, sola = false;
-  let lineas: LineaNave[] = [];
+  const t = (k: string, v?: Record<string, string | number>) => op.t(`nave.${k}`, v), viaje = op.viaje ?? nuevoViaje(), sigue = viaje.hallazgos.length > 0;
+  const m = crearMundo({ etiqueta: t("titulo"), saltar: op.t("intro.saltar"), pausa: op.t("pausa.titulo"), clic: op.clic, decir: op.decir, reducir: op.reducir, alPausar: op.pausar, alSaltar: () => { if (paso !== "libre" && paso !== "cierre") { paso = "libre"; pintarPaso(); } } });
+  let paso: PasoNave = sigue ? "libre" : "despertar", escena: EscenaNave | null = null, cuadro = 0, previo = 0, cerrado = false, quieto = false, sola = false;
   const luego = (ms: number, f: () => void) => m.luego(ms, () => { if (!cerrado) f(); });
   const hacer = (a: AccionNave) => { const s = avanzarNave(paso, a); if (s !== paso) { paso = s; pintarPaso(); } };
-  const iris = (k: string, opcion: string, alElegir: () => void) => m.hablar("Iris", t(k), [m.opcion(t(opcion), alElegir)]);
+
+  // --- the radio: lines that come and go over the picture, one at a time ---------------------------------------------
+  const radio = crear("p", "radio"), cola: { texto: string; quien: string }[] = [];
+  radio.setAttribute("aria-live", "polite");
+  let hablando = 0, callada = 0, dicho = "", grave = false;
+  function emitir(texto: string, quien = "iris", urgente = false) {
+    if (texto === dicho || cola.some((l) => l.texto === texto)) return;
+    if (urgente) { cola.length = 0; hablando = Math.min(hablando, .3); grave = quien !== "iris"; }
+    cola.push({ texto, quien });
+  }
+  function oirRadio(dt: number) {
+    hablando = Math.max(0, hablando - dt);
+    if (hablando > 0) return;
+    if (radio.classList.contains("radio--habla")) { radio.classList.remove("radio--habla"); hablando = .4; dicho = ""; return; }
+    const l = cola.shift();
+    if (!l) return;
+    dicho = l.texto;
+    radio.replaceChildren(crear("b", "", op.nombre(l.quien)), l.texto);
+    radio.classList.add("radio--habla");
+    hablando = 1.8 + l.texto.length * .062;
+    callada = 0;
+    op.decir(l.texto, l.quien);
+  }
+
+  // --- the notebook --------------------------------------------------------------------------------------------------
+  const cuaderno = crearCuaderno({ t: op.t, clic: op.clic, decir: op.decir, alCerrar: () => { quieto = false; mando.soltar(); previo = performance.now(); if (paso === "cierre" && !cuaderno.esFinal) { viaje.mensaje = false; paso = "libre"; m.root.dataset.paso = paso; } m.root.focus({ preventScroll: true }); }, alSeguir: () => op.terminar(viaje) });
+  const libreta = crear("button", "llegada__cuaderno"), cuenta = crear("span", "");
+  libreta.type = "button";
+  libreta.dataset.ui = "notebook";
+  libreta.setAttribute("aria-label", op.t("cuaderno.abrir"));
+  libreta.innerHTML = LIBRETA;
+  libreta.append(cuenta);
+  libreta.addEventListener("click", () => { op.clic(); abrirCuaderno(); });
+  function abrirCuaderno(final = false) {
+    if (!escena || cuaderno.dialog.open || (paso !== "libre" && !final)) return;
+    quieto = true;
+    libreta.classList.remove("llegada__cuaderno--nuevo");
+    cuaderno.abrir(viaje, escena.lugar(), final);
+  }
+  const contar = () => { cuenta.textContent = `${viaje.hallazgos.length}/${HALLAZGOS.length}`; };
+  function hallar(h: Hallazgo) {
+    if (!descubrir(viaje, h)) return;
+    contar();
+    libreta.classList.remove("llegada__cuaderno--nuevo");
+    void libreta.offsetWidth;
+    libreta.classList.add("llegada__cuaderno--nuevo");
+    // What she has just found is what matters now; a warning of the crew is never cut.
+    emitir(t(`hecho.${h}`), "iris", !(grave && hablando > 0));
+    op.guardar(viaje);
+  }
+
+  // --- what is at hand -----------------------------------------------------------------------------------------------
+  const alcance = crear("button", "alcance leap"), tecla = crear("span", "alcance__tecla"), que = crear("span", "leap-pista alcance__que"), brillos = crear("div", "brillos");
+  alcance.type = "button";
+  alcance.dataset.ui = "use";
+  alcance.hidden = true;
+  tecla.append(crear("kbd", "", "E"));
+  alcance.append(tecla, que);
+  alcance.addEventListener("pointerdown", (e) => { e.stopPropagation(); alcance.setPointerCapture(e.pointerId); escena?.usar(true); });
+  for (const s of ["pointerup", "pointercancel", "lostpointercapture"] as const) alcance.addEventListener(s, () => escena?.usar(false));
+  let claveVista = "";
+  function pintarAlcance() {
+    const a = escena!.alcance(), w = m.lienzo.clientWidth, h = m.lienzo.clientHeight, s = a.foco ?? (a.suelta ? { clave: "soltar", avance: 0, x: .5, y: .80, id: "" } : null);
+    alcance.hidden = !s || paso !== "libre";
+    if (s) {
+      if (claveVista !== s.clave) { claveVista = s.clave; que.textContent = t(`uso.${s.clave}`); alcance.setAttribute("aria-label", que.textContent); }
+      // Beside her, never over her: she is what the eyes follow.
+      const cerca = s.x - a.ella, x = Math.max(.08, Math.min(.92, Math.abs(cerca) < .11 ? a.ella + (cerca < -.03 ? -.13 : .13) : s.x)) * w;
+      alcance.style.translate = `${x}px ${Math.max(.12, Math.min(.84, s.y)) * h}px`;
+      alcance.classList.toggle("alcance--izquierda", x > w * .74 || x < a.ella * w - w * .1);
+      tecla.style.setProperty("--avance", String(s.avance));
+    }
+    while (brillos.childElementCount < a.brillos.length) brillos.append(crear("i", ""));
+    [...brillos.children].forEach((n, i) => { const b = a.brillos[i], e = n as HTMLElement; e.hidden = !b; if (b) e.style.translate = `${b.x * w}px ${b.y * h}px`; });
+  }
+
+  // --- the storm -----------------------------------------------------------------------------------------------------
+  const medidor = crear("div", "medidor"), reloj = crear("p", "medidor__falta"), rotulo = crear("p", ""), barra = crear("div", "medidor__barra"), bolsas = crear("div", "medidor__bolsas"), lista = crear("button", "leap-pista", t("lista"));
+  lista.type = "button";
+  lista.addEventListener("click", () => { op.clic(); adelantar(viaje); });
+  medidor.hidden = true;
+  barra.append(crear("i", ""));
+  for (let i = 0; i < MARCOS; i++) bolsas.append(crear("i", ""));
+  medidor.append(rotulo, reloj, barra, bolsas, lista);
+  function pintarMedidor() {
+    const { clima, falta } = viaje, activa = clima === "aviso" || clima === "tormenta";
+    medidor.hidden = !activa || paso !== "libre";
+    if (medidor.hidden) return;
+    const texto = t(clima === "aviso" ? "medidor.llega" : "medidor.radiacion");
+    if (rotulo.textContent !== texto) rotulo.textContent = texto;
+    reloj.hidden = clima !== "aviso";
+    reloj.textContent = `${Math.floor(falta / 60)}:${String(Math.floor(falta % 60)).padStart(2, "0")}`;
+    barra.hidden = clima === "aviso";
+    barra.style.setProperty("--dosis", String(viaje.dosis));
+    viaje.bolsas.forEach((si, i) => bolsas.children[i]!.classList.toggle("puesta", si));
+    lista.hidden = clima !== "aviso" || !escena!.enRefugio || falta < 6;
+  }
+  function tiempo(dt: number) {
+    const s = transcurrir(viaje, dt, escena!.enRefugio);
+    if (s === "aviso") { escena!.alarma(true); op.clima("aviso"); emitir(t("tormenta.aviso"), "vera", true); }
+    else if (s === "tormenta") emitir(t(escena!.enRefugio ? "tormenta.dentro" : "tormenta.fuera"), "vera", true);
+    else if (s === "paso") {
+      const n = puestas(viaje);
+      escena!.alarma(false);
+      op.clima("paso");
+      emitir(t(n >= 4 ? "tormenta.paso.mucha" : n > 1 ? "tormenta.paso.poca" : n === 1 ? "tormenta.paso.una" : "tormenta.paso.nada", { n }), "vera", true);
+      emitir(t("tormenta.contar"), "control");
+      op.guardar(viaje);
+    }
+    // Nobody tells her where to go. If she has not found anything for a while, somebody wonders aloud.
+    callada += dt;
+    if (viaje.clima === "calma" && callada > CURIOSIDAD && !cola.length && hablando === 0) {
+      const faltan = HALLAZGOS.filter((h) => h !== "refugio" && !viaje.hallazgos.includes(h) && (abrio(viaje) || EN_PUENTE.includes(h)));
+      const h = faltan[Math.floor(Math.random() * faltan.length)];
+      if (h) emitir(t(`duda.${h}`)); else callada = 0;
+    }
+  }
 
   /** What to do, on a brush mark; touching it lets the child fly there alone. */
   function encargo(clave: string) {
@@ -42,43 +165,38 @@ export function nave(op: {
     sola = false;
     m.root.focus({ preventScroll: true });
   }
-
+  function guiar(gestos: Parameters<typeof comoJugar>[0], ms?: number) {
+    const guia = crear("div", "llegada__guia");
+    guia.append(comoJugar(gestos, op.t));
+    m.capa.append(guia);
+    if (ms) luego(ms, () => guia.remove());
+  }
   function pintarPaso() {
     m.root.dataset.paso = paso;
     m.limpiar();
-    if (paso === "despertar") luego(1600, () => iris("hola", "flotando", () => hacer("seguir")));
+    if (paso === "despertar") luego(1600, () => paso === "despertar" && m.hablar("Iris", t("hola"), [m.opcion(t("flotando"), () => hacer("seguir"))]));
     else if (paso === "atrapar") {
       escena?.buscar();
       encargo("atrapa");
-      const guia = crear("div", "llegada__guia");
-      guia.append(comoJugar(["mover", "girar"], op.t));
-      m.capa.append(guia);
+      guiar(["mover", "girar"]);
       m.aro("brote", t("brote.nombre"));
-    } else if (paso === "brote") luego(700, () => iris("brote", "cuido", () => hacer("seguir")));
-    else if (paso === "ventana") { encargo("ventana"); m.aro("ventana", t("ventana.nombre")); }
-    else if (paso === "mirar") {
-      escena?.asomar();
-      luego(5400, () => { m.aro("marte", t("marte")); iris("tierra", "vamos", () => hacer("seguir")); });
-    } else if (paso === "alarma") {
-      escena?.alarma(true);
-      op.alarma();
-      luego(1500, () => m.hablar(op.nombre("vera"), op.t("intro.alarma"), [m.opcion(t("que"), () => hacer("seguir"))], "vera", op.notaAlarma));
-    } else if (paso === "decidir") {
-      escena?.asomar();
-      escena?.alarma(true);
-      m.hablar(op.nombre("vera"), op.t("mision.viaje.plan.pregunta"), op.planes.map((p) => m.opcion(p.texto, () => { lineas = [...op.decidir(p.id)]; hacer("decide"); })), "vera");
-    } else {
-      escena?.alarma(false);
-      const l = lineas.shift();
-      if (!l) { op.terminar(); return; }
-      m.hablar(l.nombre, l.texto, [m.opcion(op.t(lineas.length ? "intro.continuar" : "intro.empezar"), pintarPaso)], l.quien);
-    }
+    } else if (paso === "libre") {
+      escena?.explorar();
+      m.root.querySelector(".llegada__barra")!.insertBefore(libreta, m.root.querySelector(".llegada__pausa"));
+      m.capa.append(brillos, radio, medidor, alcance);
+      contar();
+      guiar(["usar", "cuaderno"], 15000);
+      if (viaje.clima === "paso") emitir(t("tormenta.contar"), "control"); else emitir(t(sigue ? "sigue" : "tuya"));
+      m.root.focus({ preventScroll: true });
+    } else abrirCuaderno(true);
   }
 
   const mando = crearMando(m.lienzo, {
-    activo: () => !quieto && vuelaEn(paso),
+    activo: () => !quieto && vuelaEn(paso) && paso !== "despertar",
     tocar: (x, y) => { if (escena?.tocar(x, y)) op.clic(); },
     saltar: () => escena?.voltear(),
+    usar: (si) => escena?.usar(si),
+    cuaderno: () => abrirCuaderno(),
   });
   function girar(ahora: number) {
     if (cerrado || !escena) return;
@@ -89,30 +207,37 @@ export function nave(op: {
     const { x, y } = mando.leer();
     // Whoever cannot or does not want to steer flies there alone; touching the controls takes over again.
     if (x || y) sola = false;
-    if (sola && (paso === "atrapar" || paso === "ventana")) escena.ir(paso === "atrapar" ? "brote" : "ventana"); else escena.volar(x, y);
-    if (paso === "atrapar" && escena.buscar()) hacer("atrapa");
-    if (paso === "ventana" && escena.cercaVentana()) hacer("llega");
+    if (sola && paso === "atrapar") escena.ir("brote"); else escena.volar(x, y);
+    if (paso === "atrapar" && escena.buscar()) { op.ocurre?.("atrapa"); hacer("atrapa"); }
     escena.pintar(dt);
+    if (paso === "libre") {
+      tiempo(dt);
+      oirRadio(dt);
+      pintarAlcance();
+      pintarMedidor();
+      if (viaje.mensaje) hacer("cuenta");
+    }
     m.colocar((id) => escena!.enPantalla(id as "brote"));
   }
 
   return {
-    root: m.root,
+    root: m.root, dialogos: [cuaderno.dialog] as const,
     async abrir() {
-      const nueva = await crearNave(m.lienzo, op.reducir, op.ocurre);
+      const nueva = await crearNave(m.lienzo, op.reducir, viaje, (s) => { if (s !== "atrapa") op.ocurre?.(s); if (s === "pone" || s === "suelta" || s === "agarra") op.guardar(viaje); }, hallar);
       if (cerrado) { nueva.dispose(); return; }
       escena = nueva;
       previo = performance.now();
       cuadro = requestAnimationFrame(girar);
       m.root.classList.add("llegada--lista");
       pintarPaso();
-      if (import.meta.env.DEV) Object.assign(m.root, { medidas: nueva.medidas });
+      if (import.meta.env.DEV) Object.assign(m.root, { medidas: nueva.medidas, escena: nueva, viaje });
     },
     /** Pause: time stops, the picture stays. */
-    parar(si: boolean) { quieto = si; mando.soltar(); previo = performance.now(); if (!si) (m.capa.querySelector<HTMLElement>(".llegada__lista button") ?? m.root).focus({ preventScroll: true }); },
+    parar(si: boolean) { quieto = si; mando.soltar(); escena?.usar(false); previo = performance.now(); if (!si) (m.capa.querySelector<HTMLElement>(".llegada__lista button") ?? m.root).focus({ preventScroll: true }); },
     cerrar() {
       cerrado = true;
       cancelAnimationFrame(cuadro);
+      if (cuaderno.dialog.open) cuaderno.dialog.close();
       m.cerrar();
       mando.cerrar();
       escena?.dispose();

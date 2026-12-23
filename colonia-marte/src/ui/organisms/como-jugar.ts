@@ -2,7 +2,7 @@ import "./como-jugar.css";
 import { crear } from "./mundo-ui";
 
 /** One way to do something: what it does, and the keys or the gesture, drawn. */
-export type Gesto = "mover" | "saltar" | "girar" | "tocar" | "pausa";
+export type Gesto = "mover" | "saltar" | "girar" | "tocar" | "usar" | "cuaderno" | "pausa";
 const SVG = (d: string) => `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const DEDO = `<path d="M27 40V19c0-5 7-5 7 0v14l12 3c4 1 5 4 4 8l-2 9c-1 4-4 6-8 6h-7c-3 0-5-1-7-4l-9-13c-2-4 3-7 6-4l4 4z"/>`;
 const DIBUJOS: Record<Gesto, { teclas: readonly string[]; dedo: string }> = {
@@ -10,6 +10,8 @@ const DIBUJOS: Record<Gesto, { teclas: readonly string[]; dedo: string }> = {
   saltar: { teclas: ["␣"], dedo: SVG(`<circle cx="32" cy="14" r="6"/><path d="M32 21v14m0-9-10-6m10 6 10-6M32 35l-8 9m8-9 8 9M16 56h32M10 40V28m0 0-4 4m4-4 4 4"/>`) },
   girar: { teclas: ["␣"], dedo: SVG(`<path d="M50 32a18 18 0 1 1-6-13m0 0v-9m0 9h-9"/><circle cx="32" cy="32" r="5"/>`) },
   tocar: { teclas: [], dedo: SVG(`${DEDO}<path d="M20 14a11 11 0 0 1 21 0M14 12a18 18 0 0 1 33 0"/>`) },
+  usar: { teclas: ["E"], dedo: SVG(`${DEDO}<circle cx="31" cy="14" r="11"/>`) },
+  cuaderno: { teclas: ["M"], dedo: SVG(`<path d="M18 10h32v44H18zM11 20h13M11 32h13M11 44h13M32 24h10M32 34h10"/>`) },
   pausa: { teclas: ["Esc"], dedo: SVG(`<path d="M24 16v32M40 16v32"/>`) },
 };
 const LARGA = "␣";

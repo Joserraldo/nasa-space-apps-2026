@@ -1,16 +1,12 @@
-/** Steps of the opening, apart from the drawing so they can be tested. */
-export type PasoNave = "despertar" | "atrapar" | "brote" | "ventana" | "mirar" | "alarma" | "decidir" | "desenlace";
-export type AccionNave = "seguir" | "atrapa" | "llega" | "decide";
+/** Steps of the first chapter, apart from the drawing so they can be tested. The ship is open from the moment she holds her sprout. */
+export type PasoNave = "despertar" | "atrapar" | "libre" | "cierre";
+export type AccionNave = "seguir" | "atrapa" | "cuenta";
 const PASOS: Record<PasoNave, Partial<Record<AccionNave, PasoNave>>> = {
   despertar: { seguir: "atrapar" },
-  atrapar: { atrapa: "brote" },
-  brote: { seguir: "ventana" },
-  ventana: { llega: "mirar" },
-  mirar: { seguir: "alarma" },
-  alarma: { seguir: "decidir" },
-  decidir: { decide: "desenlace" },
-  desenlace: {},
+  atrapar: { atrapa: "libre" },
+  libre: { cuenta: "cierre" },
+  cierre: {},
 };
 export const avanzarNave = (paso: PasoNave, accion: AccionNave): PasoNave => PASOS[paso][accion] ?? paso;
-/** The child flies in these two; in the rest the body drifts by itself. */
-export const vuelaEn = (paso: PasoNave): boolean => paso === "atrapar" || paso === "ventana" || paso === "brote";
+/** She can always move, except while the last page is on the table. */
+export const vuelaEn = (paso: PasoNave): boolean => paso !== "cierre";

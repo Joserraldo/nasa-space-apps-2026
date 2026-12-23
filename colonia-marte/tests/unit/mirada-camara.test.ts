@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { chocar, type Suelta } from "../../src/scenes/nave/cosas";
+import { chocar, type Suelta } from "../../src/scenes/nave/solido";
 import { Mirada } from "../../src/scenes/personas/mirada";
 import { Seguidora, vuelta } from "../../src/scenes/personas/seguir";
 

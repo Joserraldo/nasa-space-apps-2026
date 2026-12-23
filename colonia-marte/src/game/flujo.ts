@@ -15,6 +15,7 @@ import {
   type GameState, type Mision,
 } from "./motor";
 import type { SalaId } from "./salas";
+import type { Viaje } from "../scenes/nave/viaje";
 
 export type Fase = "intro" | "tarjeta" | "escena" | "resultado" | "terminado";
 export type Plan = "refugio" | "escudo";
@@ -111,6 +112,22 @@ function corresponde(juego: Juego, si: Escena["si"]): boolean {
     case "iris-estable": return colonia?.decisionIris !== "reparar";
     default: return true;
   }
+}
+
+/** The first chapter is played free in the ship (viaje.ts): the saved game only says that it is going on. */
+export function enViaje(juego: Juego): Juego {
+  return juego.capitulo === 0 && juego.fase !== "escena" ? empezarCapitulo({ ...juego, plan: "refugio" }) : juego;
+}
+/** The trip ends when she tells the Earth about it, and it is always a trip well done: what she decided changes how it was, not whether it goes on. */
+export function cerrarViaje(juego: Juego, viaje: Pick<Viaje, "bolsas">, ajustes: SettingsState): Juego {
+  const partida = { ...juego.partida, resultado: "exito" as const };
+  return continuar({ ...juego, capitulo: 0, fase: "resultado", plan: viaje.bolsas.some(Boolean) ? "refugio" : "escudo", partida }, ajustes);
+}
+/** The same chapter from its beginning, with what came from the ones before. */
+export function reiniciar(juego: Juego, ajustes: SettingsState): Juego {
+  if (juego.capitulo === 0) return nuevoJuego(ajustes);
+  const base = nuevoJuego(ajustes);
+  return continuar({ ...base, capitulo: juego.capitulo - 1, fase: "resultado", partida: { ...base.partida, resultado: "exito" }, ...(juego.colonia && { colonia: juego.colonia }) }, ajustes);
 }
 
 export function empezarCapitulo(juego: Juego): Juego {
