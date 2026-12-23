@@ -335,6 +335,7 @@
   "juego.continuar": "Continuar",
   "juego.error": "Algo salió mal. Recarga la página.",
   "juego.hablar": "Toca para hablar",
+  "juego.hablar.con": "Hablar con {quien}",
   "juego.noEnVivo": "Dato real, no en vivo",
   "juego.idioma": "Idioma",
   "juego.voz.prueba": "Esta es mi voz.",

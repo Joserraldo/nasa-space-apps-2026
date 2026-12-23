@@ -414,7 +414,7 @@ export function mountJuego(): void {
     const persona = hablante(datos.hablante, idioma);
     // El niño toca para hablar: antes de hacerlo ve los medidores y el objetivo.
     if (!explorar && !esMisionCultivo(mision) && !estado.lecturaEscudo) {
-      vista.interaction = { target: persona.name, action: t("juego.hablar"), voiceLine: `${t("juego.hablar")}: ${persona.name}.` };
+      vista.interaction = { target: t("juego.hablar.con", { quien: persona.name }), action: "", voiceLine: `${t("juego.hablar")}: ${persona.name}.` };
     }
 
     let cambioIdiomaEnPausa = false;

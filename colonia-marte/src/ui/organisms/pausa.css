@@ -6,7 +6,7 @@
 .pausa__texto { margin:0; max-width:22em; line-height:1.3; }
 .pausa__lista { display:grid; gap:.1em; justify-items:start; }
 .pausa .como { grid-template-columns:repeat(2,minmax(0,15em)); }
-@media (max-aspect-ratio:1/1) { .pausa { background:#1d0f34e6; } .pausa .como { grid-template-columns:1fr; } }
+@media (max-aspect-ratio:1/1) { .pausa { background:#1d0f34e6; } .pausa .como { grid-template-columns:1fr; gap:.1em; font-size:min(1em,2.5vh); } .pausa .como__dibujo { min-height:2.7em; } .pausa__hoja:has(.como) { padding-block:3vh; gap:.4em; } .pausa__hoja:has(.como) .pausa__titulo { font-size:min(2em,9vw); } }
 @media (max-height:500px) { .pausa { font-size:19px; } .pausa__hoja { padding:3vh 5vw; gap:.35em; } .pausa__titulo { font-size:1.8em; } .pausa .como { gap:.1em 1.2em; } .como__dibujo { min-height:2.9em; } }
 @media (prefers-reduced-motion:no-preference) { html:not(.ui-reduced-motion) .pausa[open] { animation:pausa-entra .28s ease-out; } }
 @keyframes pausa-entra { from { opacity:0; } }

@@ -335,6 +335,7 @@
   "juego.continuar": "Continue",
   "juego.error": "Something went wrong. Reload the page.",
   "juego.hablar": "Tap to talk",
+  "juego.hablar.con": "Talk to {quien}",
   "juego.noEnVivo": "Real data, not live",
   "juego.idioma": "Language",
   "juego.voz.prueba": "This is my voice.",

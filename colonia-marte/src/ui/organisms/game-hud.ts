@@ -194,9 +194,10 @@ export function createGameHud(
   const keys = new AbortController();
   globalThis.addEventListener?.("keydown", event => {
     if (!layer.isConnected || event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey
-      || event.key.toLowerCase() !== "m" || document.querySelector("dialog[open]")
+      || !["m", "escape"].includes(event.key.toLowerCase()) || document.querySelector("dialog[open]")
       || (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches("input, textarea, select")))) return;
     event.preventDefault();
+    if (event.key === "Escape") { onPause(); return; }
     map.open(mapButton, true);
   }, { signal: keys.signal });
   return {
