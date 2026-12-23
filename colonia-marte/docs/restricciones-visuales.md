@@ -1,5 +1,6 @@
 # Restricciones visuales
 
+- 2026-12-23 | Personaje v4: "me gusta bastante la nina" (Space Adventure, LowPolyBoy, Sketchfab, CC BY 4.0). Regla: conservar su cara, rulos y proporciones; no rearmarla por partes.
 - 2026-12-23 | Personaje v4: "No busca uno gratuito". Regla: el personaje de base tiene que ser gratis; descartada la suscripcion (Storm, DOGWALK).
 - 2026-12-23 | Personaje v3 (cuerpo MakeHuman): RECHAZADO, "Horrible". Regla: no seguir corrigiendo por partes un personaje armado con scripts; partir de un personaje completo hecho por un artista. No subir.
 - 2026-12-23 | Personaje v3: "Parece que tiene escoleosis". Regla: de frente y de espalda, parado, la linea cadera-pecho-cuello-cabeza es recta; el cierre cae derecho. El descanso no dobla la columna.
