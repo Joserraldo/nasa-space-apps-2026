@@ -4,6 +4,8 @@ Actualizado: 23 dic 2026. Pedido de María Paula: dividir el trabajo para que Sa
 
 **Antes de empezar:** el código de estos cambios está en la rama `feat/little-giant-leap`, que todavía **no está subida**. Este documento va primero para que puedas organizarte. La columna "¿Se puede empezar?" dice qué tareas esperan esa rama.
 
+**Nuevo:** Paula quiere que los escenarios se reformen con el acabado de la nave, el hangar y el invernadero. La guía, con láminas y pasos, está en [`guia-escenarios/GUIA-ESCENARIOS.md`](guia-escenarios/GUIA-ESCENARIOS.md). Los pasos 1 a 5 se pueden empezar ya, con un solo escenario de muestra.
+
 | Tarea | ¿Se puede empezar? |
 |---|---|
 | S0. Unir nuestra rama con `feat/colonia-base-actual` | Espera la rama |
@@ -15,6 +17,7 @@ Actualizado: 23 dic 2026. Pedido de María Paula: dividir el trabajo para que Sa
 | S6. Diálogos y tarjetas con la UI nueva | **En pausa: no empezar** |
 | S7. Unir los capítulos de José | Sí: los PR #482, #483 y #484 salen de `feat/colonia-base-actual` |
 | S8. Teléfono en vertical | Espera la rama |
+| S9. Reformar los escenarios viejos | **Sí**: pasos 1 a 5 de la guía, un escenario de muestra primero |
 
 > **Cambio importante (23 dic 2026).** María Paula descartó avanzar eligiendo tarjetas. Las misiones se van a resolver haciendo: caminar, cargar, armar, plantar. El inicio va a contar que la niña sueña con ser astronauta. Hasta que ese diseño esté aprobado, no trabajes en tarjetas de decisión (S6) ni en llevar las escenas viejas al invernadero (S5).
 
