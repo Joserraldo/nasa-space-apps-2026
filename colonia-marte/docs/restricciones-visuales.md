@@ -1,5 +1,6 @@
 # Restricciones visuales
 
+- 2026-12-23 | Personaje v4: "No busca uno gratuito". Regla: el personaje de base tiene que ser gratis; descartada la suscripcion (Storm, DOGWALK).
 - 2026-12-23 | Personaje v3 (cuerpo MakeHuman): RECHAZADO, "Horrible". Regla: no seguir corrigiendo por partes un personaje armado con scripts; partir de un personaje completo hecho por un artista. No subir.
 - 2026-12-23 | Personaje v3: "Parece que tiene escoleosis". Regla: de frente y de espalda, parado, la linea cadera-pecho-cuello-cabeza es recta; el cierre cae derecho. El descanso no dobla la columna.
 - 2026-12-22 | Personaje v3: en revision, cuerpo de nino de MakeHuman (CC0) con nuestra cara, rulos y campera. Regla: el cuerpo no se arma por piezas ni se fuerza; la ropa se corta sobre el y se mueve con sus pesos.
