@@ -2,14 +2,14 @@
  * Look of the people: clean, detailed 3D. Soft light that wraps, blood under the skin where light ends, shade gathered in the model (`_tono.w`),
  * and the colours of the place on top. Works on a skinned body.
  */
-import { Color, DoubleSide, ShaderMaterial, Vector3 } from "three";
+import { Color, DoubleSide, ShaderMaterial, Vector3, type Texture } from "three";
 
 /** Light of a place as people receive it. */
 export const crearAmbiente = () => ({ uSol: { value: new Vector3(-.55, .62, .55).normalize() }, uTras: { value: new Vector3(.62, .30, -.72).normalize() }, sol: { value: new Color(1.75, 1.32, .98) }, cielo: { value: new Color(.50, .40, .74) }, suelo: { value: new Color(.52, .30, .38) }, contra: { value: new Color(1.25, .78, .52) } });
 export type Ambiente = ReturnType<typeof crearAmbiente>;
-export type Parte = "Piel" | "Pelo" | "Ceja" | "Parpado" | "Ojo" | "Tela" | "Punto" | "Ribete" | "Pantalon" | "Bota" | "Suela" | "Luna";
+export type Parte = "Piel" | "Pelo" | "Ceja" | "Parpado" | "Ojo" | "Tela" | "Punto" | "Ribete" | "Pantalon" | "Bota" | "Suela" | "Luna" | "Mano";
 const TELA: Record<Exclude<Parte, "Ojo">, { color: string; brillo: number; piel?: boolean; grano?: number }> = {
-  Piel: { color: "#c98a62", brillo: .11, piel: true }, Pelo: { color: "#3b2019", brillo: .16 }, Ceja: { color: "#3d231b", brillo: .03 }, Parpado: { color: "#1d0f0f", brillo: 0 },
+  Piel: { color: "#c98a62", brillo: .11, piel: true }, Mano: { color: "#c58a6c", brillo: .10, piel: true }, Pelo: { color: "#3b2019", brillo: .16 }, Ceja: { color: "#3d231b", brillo: .03 }, Parpado: { color: "#1d0f0f", brillo: 0 },
   Tela: { color: "#4a3fa0", brillo: .02, grano: .10 }, Punto: { color: "#3f3590", brillo: .01, grano: .14 }, Ribete: { color: "#e07a45", brillo: .03 }, Pantalon: { color: "#2b2850", brillo: .01, grano: .10 },
   Bota: { color: "#a8562c", brillo: .12 }, Suela: { color: "#2a1c22", brillo: .02 }, Luna: { color: "#ffe2a0", brillo: .03 },
 };
@@ -27,6 +27,37 @@ void main() {
   vW = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
+/** Parts painted by the artist of the model: their colour comes from an image. */
+export type ParteTextura = "NPiel" | "NTela" | "NZapato" | "NOjo" | "NPelo" | "NMedia" | "NCuero";
+const PINTADA: Record<ParteTextura, { brillo: number; piel?: number; pelo?: number; tinte?: string }> = {
+  NPiel: { brillo: .10, piel: 1 }, NTela: { brillo: .015 }, NZapato: { brillo: .07 }, NOjo: { brillo: .9 }, NPelo: { brillo: .07, pelo: 1 }, NMedia: { brillo: .01 }, NCuero: { brillo: .02, tinte: "#3c2114", pelo: 1 },
+};
+export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: Ambiente): ShaderMaterial {
+  const t = PINTADA[parte];
+  return new ShaderMaterial({
+    side: DoubleSide, defines: mapa ? { USA_MAPA: "" } : {},
+    uniforms: { ...luz, mapa: { value: mapa }, tinte: { value: new Color(t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 } },
+    vertexShader: VERTICE.replace("varying vec4 vT;", "varying vec4 vT; varying vec2 vU;").replace("vT = _tono;", "vT = _tono; vU = uv;"),
+    fragmentShader: /* glsl */`
+      uniform sampler2D mapa; uniform vec3 uSol, uTras, sol, cielo, suelo, contra, tinte; uniform float uBr, uPiel, uPelo, uOjo; varying vec4 vT; varying vec2 vU; varying vec3 vN, vW, vP;
+      void main() {
+        vec3 a = tinte;
+        #ifdef USA_MAPA
+          vec4 m = texture2D(mapa, vU);
+          if (uPelo > 0.5 && m.a < 0.42) discard;
+          a *= m.rgb;
+        #endif
+        vec3 N = normalize(gl_FrontFacing || uPelo > 0.5 ? vN : -vN), V = normalize(cameraPosition - vW); float occ = vT.w, d = dot(N, uSol);
+        float e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
+        vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
+        c += a * vec3(0.95, 0.16, 0.10) * uPiel * exp(-pow((d - 0.02) / 0.26, 2.0)) * 0.17 * occ;
+        vec3 H = normalize(uSol + V); c += sol * uBr * pow(max(dot(N, H), 0.0), mix(mix(14.0, 28.0, uPelo), 220.0, uOjo)) * mix(e, 1.0, uOjo);
+        float fr = pow(1.0 - max(dot(N, V), 0.0), 2.8); c += contra * fr * smoothstep(-0.05, 0.6, dot(N, uTras)) * (0.05 + 0.30 * uPiel) * occ * (1.0 - 0.8 * uPelo);
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
 const RUIDO = "float h3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }";
 
 export function materialDe(parte: Parte, luz: Ambiente): ShaderMaterial {

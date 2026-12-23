@@ -57,7 +57,7 @@ export type Marca = CosaId | LugarId | "huerto" | "tierra" | "llave";
 export type Suceso = "paso" | "faros" | "tambores" | "grua" | "compuerta" | "suelta" | "tierra" | "llave" | "gota";
 
 export async function crearLlegada(contenedor: HTMLElement, reducir: boolean, ocurre: (s: Suceso) => void = () => {}) {
-  const [[hangar, piso], persona] = await Promise.all([cargarLlegada(), cargarPersona("nino")]);
+  const [[hangar, piso], persona] = await Promise.all([cargarLlegada(), cargarPersona("exploradora")]);
   const vivero = cargarSitio("invernadero");
   vivero.catch(() => {});
   const renderer = new WebGLRenderer({ antialias: true, stencil: true, powerPreference: "high-performance" });

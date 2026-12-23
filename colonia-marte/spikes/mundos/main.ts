@@ -30,7 +30,7 @@ if (mundo === "llegada") {
   s.estar("puente");
   correr(400, (dt) => s.pintar(dt));
 } else {
-  const p = await cargarPersona("nino"), r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), e = new Scene(), c = new PerspectiveCamera(11.5, 1, .05, 20);
+  const p = await cargarPersona("exploradora"), r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), e = new Scene(), c = new PerspectiveCamera(11.5, 1, .05, 20);
   r.setSize(512, 512);
   r.setClearColor(0, 0);
   caja.append(r.domElement);

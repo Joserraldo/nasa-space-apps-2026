@@ -28,7 +28,7 @@ export type LugarNave = "puente" | keyof typeof LUGARES;
 const AGARRE = .055;
 
 export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoNave) => void = () => {}) {
-  const [nave, persona] = await Promise.all([cargarNave(), cargarPersona("nino")]);
+  const [nave, persona] = await Promise.all([cargarNave(), cargarPersona("exploradora")]);
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = NoToneMapping;
   renderer.domElement.setAttribute("aria-hidden", "true");

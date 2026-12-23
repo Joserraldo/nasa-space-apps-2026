@@ -14,3 +14,8 @@ Toda pieza que no escribimos nosotros va aquí, con su licencia y de dónde sali
 - Cuerpo, esqueleto de referencia y pesos: MakeHuman, datos incluidos en MPFB 2.0.18 (https://extensions.blender.org/add-ons/mpfb/). Datos con licencia CC0. No se distribuye el complemento.
 - Cabeza, cuello y manos: Human Base Meshes de Blender Studio (CC0).
 - Medidas de control: Snyder y otros, 1975, publicado por NIST (https://math.nist.gov/~SRessler/anthrokids/child.html).
+
+## Protagonista: la exploradora (2026-12-23)
+- "Space Adventure", de LowPolyBoy, licencia CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Original: https://sketchfab.com/3d-models/space-adventure-2c1541b4d8084bef95417bca7702eb7b
+- Cambios nuestros: postura neutra, esqueleto, tejido propio de la blusa y la falda, manos y pulseras. No se usan los accesorios de la escena original.
+- Manos: Human Base Meshes de Blender Studio (CC0).

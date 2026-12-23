@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import datos from "../fixtures/nino-esqueleto.json";
+import datos from "../fixtures/exploradora-esqueleto.json";
 import { Caminante } from "../../src/scenes/personas/andar";
 import { Esqueleto } from "../../src/scenes/personas/esqueleto";
 import { Flotador } from "../../src/scenes/personas/flotar";

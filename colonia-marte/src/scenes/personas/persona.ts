@@ -1,13 +1,16 @@
 /** Loads one person and moves the real bones of the model from a pose. */
-import { DetachedBindMode, Group, Mesh, Quaternion, SkinnedMesh, SphereGeometry, Vector3, type Bone, type Material, type ShaderMaterial } from "three";
+import { DetachedBindMode, Euler, Group, Mesh, Quaternion, SkinnedMesh, SphereGeometry, Vector3, type Bone, type Material, type MeshStandardMaterial, type ShaderMaterial } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { Caminante } from "./andar";
 import { Esqueleto } from "./esqueleto";
-import { crearAmbiente, materialDe, type Ambiente, type Parte } from "./piel";
+import { crearAmbiente, materialDe, materialTextura, type Ambiente, type Parte, type ParteTextura } from "./piel";
 
-export type Quien = "nino";
+/** `exploradora`: "Space Adventure" by LowPolyBoy (CC BY 4.0), with a skeleton of our own. */
+export type Quien = "nino" | "exploradora";
 const RAIZ = "/models/personas/";
+/** How far an upper lid turns to close, in radians. */
+const CIERRE = .80;
 
 export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; huesos: Map<string, Bone>; luz: Ambiente; /** Where the eyes look, in fractions of the iris. */ ojos: Vector3; aplicar(dt: number): void; /** The body as one flat colour, to be pressed on the ground; the curls are a ball, which casts the same shape. */ sombra(material: Material): { malla: Mesh; de: Mesh | null }[]; dispose(): void }
 
@@ -18,7 +21,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
   gltf.scene.traverse((o) => { if (o instanceof SkinnedMesh) mallas.push(o); else if (o instanceof Mesh) o.visible = false; });
   if (!mallas.length) throw new Error(`person without skin: ${quien}`);
   for (const p of mallas) {
-    const parte = (p.material as { name: string }).name as Parte, material = materialDe(parte, luz);
+    const original = p.material as MeshStandardMaterial, parte = original.name as Parte, material = /^N[A-Z]/.test(parte) ? materialTextura(original.name as ParteTextura, original.map, luz) : materialDe(parte, luz);
     if (parte === "Ojo") material.uniforms.uMira!.value = ojos;
     p.material = material;
     p.name = parte;
@@ -46,10 +49,19 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
   let parpadeo = 2.4, cerrado = 0, ojeada = 1.5;
   const vista = new Vector3(), ahora = new Vector3(), bola = new SphereGeometry(1, 18, 12);
   const parpados = (["parpadoI", "parpadoD"] as const).map((n) => ({ b: porNombre.get(n)!, y: porNombre.get(n)!.position.clone() }));
+  // Eyes that are balls turn by themselves, and their lids turn over them.
+  const bolas = (["ojoI", "ojoD"] as const).filter((n) => porNombre.has(n)), gira = new Euler(0, 0, 0, "YXZ"), qg = new Quaternion();
   const mundo = orden.map(() => new Quaternion());
   return {
     raiz, mallas, c, huesos: porNombre, luz, ojos,
     aplicar(dt) {
+      if (bolas.length) {
+        const kc = Math.sin(Math.PI * cerrado), cabeza = e.Q("cabeza");
+        qg.setFromEuler(gira.set(ojos.y * .75, -ojos.x * .75, 0));
+        for (const n of bolas) e.Q(n).copy(cabeza).multiply(qg);
+        qg.setFromEuler(gira.set(-kc * CIERRE + ojos.y * .22, 0, 0));
+        for (const n of ["parpadoI", "parpadoD"]) e.Q(n).copy(cabeza).multiply(qg);
+      }
       orden.forEach((b, i) => {
         const k = e.padre[i]!;
         mundo[i]!.copy(e.giro[i]!).multiply(q0.get(b.name)!);
@@ -66,7 +78,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
       ojos.x += (Math.min(.38, Math.max(-.38, ahora.x * 1.3 + vista.x)) - ojos.x) * Math.min(1, dt * 22);
       ojos.y += (Math.min(.22, Math.max(-.22, ahora.y * .8 + vista.y)) - ojos.y) * Math.min(1, dt * 22);
       const k = Math.sin(Math.PI * cerrado);
-      for (const { b, y } of parpados) { b.scale.y = .10 + .90 * k; b.position.copy(y); b.translateY(.036 * (1 - k)); }
+      if (!bolas.length) for (const { b, y } of parpados) { b.scale.y = .10 + .90 * k; b.position.copy(y); b.translateY(.036 * (1 - k)); }
       raiz.position.copy(c.pos);
       raiz.rotation.y = c.rumbo;
     },
@@ -77,7 +89,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
       pelo.visible = false;
       porNombre.get("cabeza")!.add(pelo);
       const s = new Mesh(bola, material);
-      return [{ malla: s, de: pelo }, ...mallas.filter((x) => ["Piel", "Tela", "Pantalon", "Bota"].includes(x.name)).map((x) => {
+      return [{ malla: s, de: pelo }, ...mallas.filter((x) => ["Piel", "Tela", "Pantalon", "Bota", "NPiel", "NTela", "NZapato"].includes(x.name)).map((x) => {
         const k = new SkinnedMesh(x.geometry, material);
         k.bindMode = DetachedBindMode;
         k.bind(x.skeleton, x.bindMatrix);

@@ -1,5 +1,10 @@
 # Restricciones visuales
 
+- 2026-12-23 | Personaje v4: "tampoco lo hagas como tapando lo que ya esta, solo hazlo a partir de la que ya tenemos". Regla: la ropa propia sale de la blusa y la falda que ya tiene (misma forma, nuestro diseno); no se le pone nada encima.
+- 2026-12-23 | Personaje v4: "usa la referencia de manos" y "La ropa hagamos una ropa nosotros". Regla: manos de la malla real de referencia (Blender Studio); ropa propia, no la del modelo descargado. Quedan su cara, rulos, proporciones y zapatos.
+- 2026-12-23 | Personaje v4: "y el brazo igual" (raro). Regla: el brazo parte de la postura original del artista; el giro no se reparte a ojo.
+- 2026-12-23 | Personaje v4: "Las manos estan raras". Regla: la mano conserva la forma y la flexion del artista; en reposo la palma mira al cuerpo, los dedos se doblan solo hacia la palma y el pulgar queda separado.
+- 2026-12-23 | Todo el juego: "hay esteticas mezcladas" (capitulos 2 y 3: exterior viejo, sala blanca del mapa, retratos holograma, tarjeta crema, medidores finos, junto a la letra y botones nuevos). Regla: ninguna pantalla mezcla lo nuevo con lo viejo; escena, dialogo, tarjeta y medidores cambian juntos.
 - 2026-12-23 | Personaje v4: "me gusta bastante la nina" (Space Adventure, LowPolyBoy, Sketchfab, CC BY 4.0). Regla: conservar su cara, rulos y proporciones; no rearmarla por partes.
 - 2026-12-23 | Personaje v4: "No busca uno gratuito". Regla: el personaje de base tiene que ser gratis; descartada la suscripcion (Storm, DOGWALK).
 - 2026-12-23 | Personaje v3 (cuerpo MakeHuman): RECHAZADO, "Horrible". Regla: no seguir corrigiendo por partes un personaje armado con scripts; partir de un personaje completo hecho por un artista. No subir.

@@ -1,8 +1,20 @@
 # Little Giant Leap: reparto para trabajar en paralelo (Santiago)
 
-Actualizado: 22 dic 2026. Pedido de María Paula: dividir el trabajo para que Santiago conecte la UI y el juego mientras seguimos con las escenas.
+Actualizado: 23 dic 2026. Pedido de María Paula: dividir el trabajo para que Santiago conecte la UI y el juego mientras seguimos con las escenas.
 
-**Antes de empezar:** estos cambios están solo en la computadora de María Paula (`feat/integracion-ninos`, sin commit). Santiago los puede usar cuando ella apruebe subir la rama.
+**Antes de empezar:** el código de estos cambios está en la rama `feat/little-giant-leap`, que todavía **no está subida**. Este documento va primero para que puedas organizarte. La columna "¿Se puede empezar?" dice qué tareas esperan esa rama.
+
+| Tarea | ¿Se puede empezar? |
+|---|---|
+| S0. Unir nuestra rama con `feat/colonia-base-actual` | Espera la rama |
+| S1. Iris recuerda dónde se plantó el brote | Espera la rama |
+| S2. Sonido de la nave y de la llegada | Sí: elegir y preparar los efectos. Conectarlos espera la rama |
+| S3. Seguir una partida ya empezada | Espera la rama |
+| S4. Pruebas en aparatos reales | Espera la rama |
+| S5. Invernadero nuevo en el capítulo 3 | Espera la rama |
+| S6. Diálogos y tarjetas con la UI nueva (**prioridad alta**) | Espera la rama |
+| S7. Unir los capítulos de José | Sí: los PR #482, #483 y #484 salen de `feat/colonia-base-actual` |
+| S8. Teléfono en vertical | Espera la rama |
 
 ## 1. Qué cambió
 
@@ -12,7 +24,7 @@ El hangar va antes del capítulo 3 y no antes del 2, porque en el 2 todavía se 
 
 - **Título:** *Little Giant Leap*, con la letra dibujada por María Paula. "Solar Shield" ya no aparece en pantalla. Queda en la clave de guardado `solar-shield.datos.v1`; cambiarla borraría los datos aprendidos de quien ya jugó.
 - **Nave** (`src/scenes/nave/`, `src/ui/organisms/nave.ts`): flotar, voltereta, atrapar el brote, gotas que se juntan, ventana con la Tierra y Marte, alarma y decisión. Es también el fondo de las 12 escenas del capítulo 1 (`src/game/fondo-nave.ts`).
-- **Niño** (`src/scenes/personas/`): un solo personaje con esqueleto. Camina, salta, flota, agarra, mira y parpadea. Reemplaza a la niña por partes de la versión anterior.
+- **Protagonista** (`src/scenes/personas/`): ahora es una niña, `exploradora.glb`. Camina, salta, flota, agarra, mira y parpadea. Reemplaza al niño. Es "Space Adventure", de LowPolyBoy (CC BY 4.0): **el crédito tiene que aparecer en la pantalla de créditos**.
 - **Mando** (`src/ui/organisms/mando.ts`): teclas o arrastrar el dedo. Espacio salta o da la voltereta.
 - **Pausa** (`src/ui/organisms/pausa.ts`): Esc o el botón, en la nave y en la llegada. Incluye cómo se juega, ajustes y salir.
 - **Aspecto de todos los menús:** `src/ui/foundation/piel.css` y los colores de `tokens.css`.
@@ -22,7 +34,7 @@ El hangar va antes del capítulo 3 y no antes del 2, porque en el 2 todavía se 
 
 Sigue valiendo la tabla de `ENTREGA-SANTIAGO.md`, sección 7.
 
-| | Santiago | María Paula y Claude |
+| | Santiago | María Paula |
 |---|---|---|
 | Carpetas | `src/game/`, `src/audio/`, `data/story/`, `public/audio/` | `src/scenes/`, `src/ui/`, `public/models/`, `public/ui/` |
 | Trabajo | Conectar escenas y UI con la historia, el guardado y el sonido | Modelar escenas, personaje y componentes de UI |
@@ -32,7 +44,11 @@ Si a Santiago le falta algo de una escena o de un componente, lo pide con la eti
 
 ## 3. Tareas de Santiago
 
-Están en orden de importancia. Las cuatro primeras no esperan arte nuevo.
+### S0. Unir nuestra rama con la base del equipo
+- **Qué pasa:** `feat/colonia-base-actual` tiene 25 commits que nuestra rama no tiene (costo visible, tormenta por partida, color del traje, tarjetas de ciencia, entre otros).
+- **Conflictos ya vistos:** `src/game/main.ts`, `adaptador.ts`, `escenario3d.ts`, `carga.ts`, `i18n.ts`, `juego.css`, `data/story/i18n/es.json` y `en.json`, seis salas de `data/layouts/rooms/` e imágenes de `public/ui/v2/`.
+- **Criterio:** en imágenes, pantallas y estilos vale nuestra rama; en reglas, textos de historia y datos, la base del equipo.
+- **Listo cuando:** se juegan los capítulos 1, 2 y 3 seguidos y las pruebas dan lo mismo que antes de unir.
 
 ### S1. Capítulo 3: Iris recuerda dónde se plantó el brote
 - **Qué hay:** `guardarBrote` y `leerBrote` en `src/scenes/llegada/recorrido.ts`. Guardan `agua`, `puerta` o `luz` en `colonia.progress.brote`.
@@ -44,7 +60,7 @@ Están en orden de importancia. Las cuatro primeras no esperan arte nuevo.
 - **Llegada:** la escena ya avisa cada evento con `ocurre(suceso)`: `paso`, `faros`, `tambores`, `grua`, `compuerta`, `suelta`, `tierra`, `llave` y `gota`. Nadie lo escucha todavía.
 - **Qué falta:** pasar `ocurre` en `verLlegada` (`src/game/main.ts`) y elegir un efecto para cada evento. Las gotas llegan varias por segundo: conviene limitar cuántas suenan.
 - **Voz:** las frases de Iris suenan solo si existe la grabación; nunca con la voz del navegador.
-- **Bloqueo:** ElevenLabs rechaza la generación de voces con el error 411. María Paula tiene que revisar la cuenta.
+- **Bloqueo:** las voces nuevas no se pueden generar todavía; el estado está en el PR #488.
 
 ### S3. Seguir una partida ya empezada
 - **Qué hay:** la nave se guarda recién con la primera decisión. La llegada se repite desde el balcón si se cierra antes de plantar.
@@ -52,7 +68,7 @@ Están en orden de importancia. Las cuatro primeras no esperan arte nuevo.
 - **Listo cuando:** al recargar en cada punto, el juego sigue desde ese lugar.
 
 ### S4. Pruebas en aparatos reales
-- **Qué falta:** un iPad y un celular. Medir tiempo de carga, fluidez y memoria. Hasta ahora solo se probó en tamaños simulados, en una PC con RTX 5070 Ti.
+- **Qué falta:** un iPad y un celular. Medir tiempo de carga, fluidez y memoria. Hasta ahora solo se probó en tamaños simulados, en una PC.
 - **Atención:** las texturas grandes miden 4096 px. En pantallas de menos de 700 px de lado corto se cargan versiones de 2048 px; un iPad recibe las grandes.
 
 ### S5. Conectar el invernadero nuevo al capítulo 3
@@ -60,9 +76,11 @@ Están en orden de importancia. Las cuatro primeras no esperan arte nuevo.
 - **Qué falta:** un `fondo-invernadero.ts` con la misma forma (`poner`, `cargar`, `quitar`) sobre `crearLlegada`, y mostrar ahí la bandeja del cultivo (semilla, brote, creciendo, madura).
 - **Nosotros damos:** las cuatro etapas de la bandeja modeladas y una vista fija por escena.
 
-### S6. Diálogos y tarjetas de decisión con la UI nueva
+### S6. Diálogos, tarjetas y medidores con la UI nueva (prioridad alta)
 - **Qué hay:** la banda, las opciones y los aros ya son un componente aparte: `src/ui/organisms/mundo-ui.ts`. Los capítulos siguen usando `crew-dialogue.ts` y las tarjetas crema.
-- **Qué falta:** usar la banda en los tres capítulos, sin perder los efectos de cada decisión (qué cuesta y qué se gana).
+- **Qué falta:** usar la banda en los tres capítulos, sin perder los efectos de cada decisión (qué cuesta y qué se gana). También las tarjetas de dato aprendido y los medidores de energía, aire y escudo.
+- **Por qué sube:** María Paula marcó que hay estéticas mezcladas en los capítulos 2 y 3. La escena, el diálogo, la tarjeta y los medidores tienen que cambiar juntos.
+- **Además:** en el capítulo 3, en "Siembra lechuga", hay que caminar por la sala hasta la bandeja y nada en pantalla lo indica. Falta una señal o una flecha.
 
 ### S7. Unir los capítulos de José
 - Los capítulos 4, 5 y Final están en PR abiertos (#482, #483 y #484). Hay que integrarlos sobre esta rama y revisar que sus salas y textos sigan el orden nuevo.
@@ -83,11 +101,23 @@ Están en orden de importancia. Las cuatro primeras no esperan arte nuevo.
 | 7 | Despensa o comedor | Capítulo 3 | Falta |
 | 8 | Tormenta de polvo, comunicaciones y pista final | Capítulos 4, 5 y Final | Falta, después de unir los PR de José |
 
-Además faltan: retratos de la tripulación en el estilo nuevo (hoy son hologramas de un color), ilustraciones de carga, carteles de los capítulos 2, 4, 5 y Final, y nombre para el niño.
+Además faltan: retratos de la tripulación en el estilo nuevo (hoy son hologramas de un color), ilustraciones de carga, carteles de los capítulos 2, 4, 5 y Final, y nombre para la niña.
 
 Las demás salas (enfermería, laboratorio, energía y otras) no aparecen en ningún capítulo. No se rehacen hasta que la historia las necesite.
 
 **Física de la nave:** viaja sin anillo giratorio, así que adentro no hay peso. En las tres salas de la nave se flota. El recorrido a pie de `src/game/paseo.ts` no sirve ahí: Santiago no debería invertir tiempo en ese recorrido.
+
+### Qué se puede jugar hoy (23 dic 2026)
+
+| Parte | Estado | Aspecto |
+|---|---|---|
+| Portada, menú, pausa y ajustes | Funciona | Nuevo |
+| Nave: flotar, atrapar el brote, alarma y decisión | Funciona | Nuevo |
+| Capítulo 1, dentro de la nave | Funciona | Escena nueva, diálogos viejos |
+| Capítulo 2, Jezero | Probado hasta el último paso, "Envía datos a la Tierra" | Viejo |
+| Llegada: hangar e invernadero | Funciona | Nuevo |
+| Capítulo 3 | Probado hasta "Siembra lechuga"; falta comprobar el final | Viejo |
+| Capítulos 4, 5 y Final | En los PR de José | Viejo |
 
 ## 5. Cómo correrlo y comprobarlo
 
