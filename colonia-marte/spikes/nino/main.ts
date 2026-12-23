@@ -1,7 +1,8 @@
 /** The boy standing: ?vistas=frente,tres,lado,atras,cara,mano &w &h */
 import { Color, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { cargarPersona } from "../../src/scenes/personas/persona";
-const q = new URLSearchParams(location.search), W = +(q.get("w") ?? 450), H = +(q.get("h") ?? 800), V = (q.get("vistas") ?? "frente,tres,lado,atras").split(",");
+import { DIBUJO } from "../../src/scenes/personas/piel";
+const q = new URLSearchParams(location.search); DIBUJO.value = +(q.get("dibujo") ?? 1); const W = +(q.get("w") ?? 450), H = +(q.get("h") ?? 800), V = (q.get("vistas") ?? "frente,tres,lado,atras").split(",");
 const p = await cargarPersona((q.get("quien") as "nino" | null) ?? "exploradora"), r = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W * V.length, H); r.setScissorTest(true); document.body.append(r.domElement); const s = new Scene(); s.background = new Color("#6d5580"); s.add(p.raiz); if (q.get("luz") !== "atras") { p.luz.uSol.value.set(-.62, .62, -.48).normalize(); p.luz.sol.value.multiplyScalar(.74); }
 if (q.get("reposo") !== "si") { for (let i = 0; i < 90; i++) { p.c.avanzar(1 / 60, new Vector3()); p.aplicar(1 / 60); } }
 if (q.get("abre")) { p.boca.abre = +q.get("abre")!; p.boca.ancho = +(q.get("ancho") ?? 0); p.boca.ceja = +(q.get("ceja") ?? 0); for (let i = 0; i < 30; i++) p.aplicar(1 / 60); }

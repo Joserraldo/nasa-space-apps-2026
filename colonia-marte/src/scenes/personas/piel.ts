@@ -5,6 +5,43 @@
 import { Color, DoubleSide, ShaderMaterial, Vector3, type Texture } from "three";
 import { DEFORMA, type Cuerpo } from "./cuerpo";
 
+/**
+ * Illustrated finish of the people, the same recipe as the places (llegada/ilustracion.ts) and softer: washes with an uneven edge, violet shade, paper, and a
+ * thin line of the colour itself where the body turns away, cut here and there. Stains belong to the body at rest, so they move with it and never swim.
+ */
+export const DIBUJO = { value: 1 };
+const DIBUJA = /* glsl */`
+  uniform float uDibujo; uniform vec3 uTrazo;
+  float hd(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+  float nube(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hd(i), hd(i + vec3(1,0,0)), f.x), mix(hd(i + vec3(0,1,0)), hd(i + vec3(1,1,0)), f.x), f.y), mix(mix(hd(i + vec3(0,0,1)), hd(i + vec3(1,0,1)), f.x), mix(hd(i + vec3(0,1,1)), hd(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  vec3 dibujar(vec3 c, vec3 forma, vec3 V, vec3 P, float vLuz) {
+    float k = uTrazo.x * uDibujo; if (k <= 0.0) return c;
+    vec3 v = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); float g = dot(v, vec3(0.299, 0.587, 0.114));
+    float agua = nube(P * 13.0) - 0.5, borde = nube(P * 60.0) - 0.5;
+    // Two clean washes, light and shade, that meet in a soft and slightly wavering edge; inside each one the tone hardly changes.
+    // On skin (z) the edge opens until it is only a warm turn of the form: a hard shadow across a child's face reads as a mask or a beard.
+    float cara = uTrazo.z, corte = 0.5 * (vLuz + 1.0) + (agua * 0.10 + borde * 0.035) * (1.0 - cara), luzL = smoothstep(mix(0.40, 0.02, cara), mix(0.50, 0.62, cara), corte), medio = smoothstep(0.66, 0.78, corte) * (1.0 - cara);
+    vec3 lavado = v * mix(mix(vec3(0.86, 0.80, 0.98), vec3(0.95, 0.84, 0.90), cara), vec3(1.0), luzL) * mix(1.0, 1.055, medio);
+    // Pigment gathers where a wash ends: a thin darker rim on the shaded side of the edge.
+    lavado *= 1.0 - 0.10 * (1.0 - cara) * smoothstep(0.31, 0.40, corte) * (1.0 - smoothstep(0.40, 0.46, corte));
+    lavado *= 1.0 + agua * 0.07 * (1.0 - 0.6 * cara);
+    v = mix(v, lavado, k);
+    // The colour of the shade is violet, and light keeps its own.
+    v = mix(v, v * vec3(0.97, 0.95, 1.06), k * (1.0 - smoothstep(0.10, 0.50, g)));
+    // Paper keeps its size on the screen: two grains one octave apart, chosen by how many metres a pixel covers.
+    float px = max(length(fwidth(P)), 1e-6), e = log2(px * 2.0), o = floor(e), f = exp2(-o);
+    float papel = mix(nube(P * f), nube(P * f * 0.5), e - o) - 0.5;
+    v *= 1.0 + papel * mix(0.17, 0.10, cara) * k * (1.15 - g);
+    // The line: the same colour, darker, where the body turns away; as wide as a pencil whatever the distance, and lifted from the paper now and then.
+    // It follows the form without its pores: a fine relief would spread it all over the skin.
+    float canto = 1.0 - max(dot(forma, V), 0.0), fino = clamp(fwidth(canto) * 2.6, 0.02, 0.075), t = smoothstep(0.985 - fino * 2.6, 0.985 - fino, canto) * smoothstep(0.22, 0.46, nube(P * 17.0)) * uTrazo.y * uDibujo;
+    v = mix(v, v * vec3(0.36, 0.26, 0.42), t * 0.85);
+    return pow(max(v, 0.0), vec3(2.2));
+  }`;
+/** How much of it each part takes: x washes and paper, y line, z how open the edge of the shade is. The face stays soft, and the eyes clean. */
+const TRAZO: Partial<Record<Parte | ParteTextura, readonly [number, number, number]>> = { NPiel: [.90, .90, 1], Mano: [.90, .90, 1], Piel: [.90, .90, 1], NPelo: [.70, 0, 0], NCuero: [.85, 0, 0], NOjo: [0, 0, 0], Diente: [.3, 0, 0], Lengua: [.4, 0, 0], Luz: [.2, 0, 0], Aro: [.80, 1, 0] };
+const trazo = (p: Parte | ParteTextura) => ({ uDibujo: DIBUJO, uTrazo: { value: new Vector3(...(TRAZO[p] ?? [1, 1, 0])) } });
+
 /** Light of a place as people receive it. */
 export const crearAmbiente = () => ({ uSol: { value: new Vector3(-.55, .62, .55).normalize() }, uTras: { value: new Vector3(.62, .30, -.72).normalize() }, sol: { value: new Color(1.75, 1.32, .98) }, cielo: { value: new Color(.50, .40, .74) }, suelo: { value: new Color(.52, .30, .38) }, contra: { value: new Color(1.25, .78, .52) } });
 export type Ambiente = ReturnType<typeof crearAmbiente>;
@@ -38,10 +75,10 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
   const t = PINTADA[parte];
   return new ShaderMaterial({
     side: DoubleSide, defines: { ...(mapa ? { USA_MAPA: "" } : {}), ...(relieve ? { RELIEVE: "" } : {}) },
-    uniforms: { ...luz, ...cuerpo, mapa: { value: mapa }, relieve: { value: relieve }, tinte: { value: new Color(t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 } },
+    uniforms: { ...luz, ...cuerpo, mapa: { value: mapa }, relieve: { value: relieve }, tinte: { value: new Color(t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 }, ...trazo(parte) },
     vertexShader: VERTICE.replace("varying vec4 vT;", "varying vec4 vT; varying vec2 vU;").replace("vT = _tono;", "vT = _tono; vU = uv;"),
     fragmentShader: /* glsl */`
-      uniform sampler2D mapa, relieve; uniform vec3 uSol, uTras, sol, cielo, suelo, contra, tinte; uniform float uBr, uPiel, uPelo, uOjo; varying vec4 vT; varying vec2 vU; varying vec3 vN, vW, vP;
+      uniform sampler2D mapa, relieve; uniform vec3 uSol, uTras, sol, cielo, suelo, contra, tinte; uniform float uBr, uPiel, uPelo, uOjo; varying vec4 vT; varying vec2 vU; varying vec3 vN, vW, vP;${DIBUJA}
       void main() {
         vec3 a = tinte;
         #ifdef USA_MAPA
@@ -49,6 +86,8 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
           if (uPelo > 0.5 && m.a < 0.42) discard;
           a *= m.rgb;
         #endif
+        // Cheeks with a touch of colour, as a brush would leave it. Places of her face at rest, in metres.
+        if (uPiel > 0.5 && uDibujo > 0.0) { vec3 k0 = vec3(abs(vP.x) - 0.056, vP.y - 0.944, vP.z + 0.076) / vec3(0.024, 0.015, 0.045); a = mix(a, a * vec3(1.16, 0.60, 0.56), 0.62 * uDibujo * exp(-dot(k0, k0))); }
         vec3 N = normalize(gl_FrontFacing || uPelo > 0.5 ? vN : -vN), V = normalize(cameraPosition - vW);
         #ifdef RELIEVE
           vec3 q0 = dFdx(vW), q1 = dFdy(vW), p1 = cross(q1, N), p0 = cross(N, q0); vec2 s0 = dFdx(vU), s1 = dFdy(vU);
@@ -56,7 +95,8 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
           vec3 n = texture2D(relieve, vU).xyz * 2.0 - 1.0; n.y = -n.y;   // the image counts its rows downwards
           if (l > 0.0) N = normalize((T * n.x + B * n.y) * inversesqrt(l) + N * n.z);
         #endif
-        float occ = vT.w, d = dot(N, uSol);
+        float occ = vT.w, d = dot(N, uSol), lisa = uPiel * uDibujo * 0.65;
+        N = normalize(mix(N, normalize(gl_FrontFacing ? vN : -vN), lisa)); d = dot(N, uSol);
         float e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
         vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
         c += a * vec3(0.95, 0.16, 0.10) * uPiel * exp(-pow((d - 0.02) / 0.26, 2.0)) * 0.07 * occ;
@@ -64,7 +104,7 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
         // A small window of light in each eye: without it a look is dead. The iris is a hollow dish, so its light sits opposite to that of a ball.
         if (uOjo > 0.5) { vec3 L = normalize(cross(vec3(0.0, 1.0, 0.0), V)); c += vec3(1.0, 0.97, 0.92) * smoothstep(0.990, 0.9945, dot(N, normalize(V - vec3(0.0, 0.16, 0.0) + L * 0.15))); }
         float fr = pow(1.0 - max(dot(N, V), 0.0), 2.8) * claro; c += contra * fr * smoothstep(-0.05, 0.6, dot(N, uTras)) * (0.05 + 0.30 * uPiel) * occ * (1.0 - 0.8 * uPelo);
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(dibujar(c, normalize(gl_FrontFacing ? vN : -vN), V, vP, d), 1.0);
         #include <colorspace_fragment>
       }`,
   });
@@ -92,9 +132,9 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
   });
   const t = TELA[parte];
   return new ShaderMaterial({
-    side: DoubleSide, defines: pliegues ? { PLIEGUES: "" } : {}, uniforms: { ...luz, ...cuerpo, alb: { value: new Color(t.color) }, uBr: { value: t.brillo }, uPiel: { value: t.piel ? 1 : 0 }, uGr: { value: t.grano ?? 0 }, uCorte: { value: t.corte ? (parte === "Campera" ? 2 : 1) : 0 }, alb3: { value: new Color(TELA.Cano.color) }, alb2: { value: new Color(t.corte ?? "#ffffff") }, uPelo: { value: parte === "Pelo" ? 1 : 0 } }, vertexShader: VERTICE,
+    side: DoubleSide, defines: pliegues ? { PLIEGUES: "" } : {}, uniforms: { ...luz, ...cuerpo, alb: { value: new Color(t.color) }, uBr: { value: t.brillo }, uPiel: { value: t.piel ? 1 : 0 }, uGr: { value: t.grano ?? 0 }, uCorte: { value: t.corte ? (parte === "Campera" ? 2 : 1) : 0 }, alb3: { value: new Color(TELA.Cano.color) }, alb2: { value: new Color(t.corte ?? "#ffffff") }, uPelo: { value: parte === "Pelo" ? 1 : 0 }, ...trazo(parte) }, vertexShader: VERTICE,
     fragmentShader: /* glsl */`
-      uniform vec3 uSol, uTras, sol, cielo, suelo, contra, alb, alb2, alb3; uniform float uBr, uPiel, uGr, uPelo, uCorte; varying vec4 vT; varying vec3 vN, vW, vP; ${RUIDO}
+      uniform vec3 uSol, uTras, sol, cielo, suelo, contra, alb, alb2, alb3; uniform float uBr, uPiel, uGr, uPelo, uCorte; varying vec4 vT; varying vec3 vN, vW, vP; ${RUIDO}${DIBUJA}
       void main() {
         vec3 N = normalize(gl_FrontFacing ? vN : -vN), V = normalize(cameraPosition - vW); float occ = vT.w, d = dot(N, uSol);
         float e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
@@ -111,7 +151,7 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
         c += a * vec3(0.95, 0.16, 0.10) * uPiel * exp(-pow((d - 0.02) / 0.26, 2.0)) * 0.17 * occ;
         vec3 H = normalize(uSol + V); c += sol * uBr * pow(max(dot(N, H), 0.0), mix(14.0, 28.0, uPelo)) * e;
         float fr = pow(1.0 - max(dot(N, V), 0.0), 2.8); c += contra * fr * smoothstep(-0.05, 0.6, dot(N, uTras)) * mix(0.55, 0.20, step(0.05, uGr)) * occ;
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(dibujar(c, normalize(gl_FrontFacing ? vN : -vN), V, vP, d), 1.0);
         #include <colorspace_fragment>
       }`,
   });
