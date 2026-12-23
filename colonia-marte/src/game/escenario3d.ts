@@ -1,4 +1,6 @@
 import { caminar, prepararPaseo } from "./paseo";
+import { CLIMAS_SOBRE, TintaSobre } from "../scenes/llegada/ilustracion";
+import { grano } from "../scenes/llegada/recursos";
 /**
  * Contenedor 3D del juego (pedido B7): arma las salas y la escena del espacio con las piezas de la
  * vista, sin editarlas, y permite cambiar de escenario y liberar todo.
@@ -167,6 +169,9 @@ function esZona(id: EscenarioId): id is ZonaId {
 }
 
 export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
+  // The older places share the illustrated finish of the new ones; `?acabado=3d` shows them without it.
+  const conTinta = new URLSearchParams(location.search).get("acabado") !== "3d";
+  let tinta: TintaSobre | undefined;
   let rendering: ReturnType<typeof createRendering> | undefined;
   let governor: ReturnType<typeof createResolutionGovernor> | undefined;
   let comedorDirecto = false;
@@ -549,7 +554,9 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
     // En integradas usamos MSAA nativo en el comedor sin el paso HDR de bloom.
     const { tier, preset, rendererInfo } = rendering.quality;
     comedorDirecto = id === "canteen" && (tier === "medium" || (preset === "auto" && /intel/i.test(rendererInfo)));
-    renderer.toneMapping = !rendering.quality.useComposer || comedorDirecto
+    tinta ??= conTinta ? new TintaSobre(grano()) : undefined;
+    tinta?.clima(nuevo.exterior || nuevo.espacio ? CLIMAS_SOBRE.exterior : CLIMAS_SOBRE.sala);
+    renderer.toneMapping = tinta || !rendering.quality.useComposer || comedorDirecto
       ? ACESFilmicToneMapping : NoToneMapping;
     touchCache(id, nuevo);
     evictUnusedScenes(id);
@@ -641,7 +648,8 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
       espacio.pose(segundosEnEspacio);
     }
     renderer.info.reset();
-    if (comedorDirecto) renderer.render(rendering.scene, camera);
+    if (tinta) tinta.pintar(renderer, rendering.scene, camera);
+    else if (comedorDirecto) renderer.render(rendering.scene, camera);
     else composer.render(dt);
     governor.update(dt);
     const callback = primerCuadro;
@@ -753,6 +761,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
       listos.clear();
       if (rendering) {
         disposeEnvironmentCache(rendering.renderer);
+        tinta?.dispose();
         rendering.dispose();
         rendering.renderer.domElement.remove();
       }

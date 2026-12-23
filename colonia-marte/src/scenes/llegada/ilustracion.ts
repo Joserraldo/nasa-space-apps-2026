@@ -4,7 +4,7 @@
  * the paper keeps its size on screen however far a wall is (the idea behind Disney's dynamic screen space texture).
  * Thin ink comes from depth in one extra pass, fades with distance, and the characters are drawn afterwards, untouched.
  */
-import { AlwaysDepth, Camera, Color, DepthTexture, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, type Matrix4, type Object3D, type PerspectiveCamera, type Texture, type WebGLRenderer } from "three";
+import { AlwaysDepth, Camera, Color, DepthTexture, HalfFloatType, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, type Matrix4, type Object3D, type PerspectiveCamera, type Texture, type WebGLRenderer } from "three";
 
 /** Scenery is drawn in its own layer. */
 export const CAPA_LUGAR = 1;
@@ -103,6 +103,80 @@ export class Tinta {
     r.autoClear = solo;
   }
   dispose(): void { this.destino.depthTexture?.dispose(); this.destino.dispose(); this.material.dispose(); this.cuadro.dispose(); }
+}
+
+/** Look of a place that was not painted for this finish. `pared` is the colour its plain white walls take. */
+export interface ClimaSobre extends Clima { pared: readonly [number, number, number] }
+export const CLIMAS_SOBRE = {
+  exterior: { tinte: [1.02, .98, 1.18], saturacion: 1.04, luz: .92, lejos: [40, 420], pared: [1, .95, .92] },
+  sala: { tinte: [1.0, .94, 1.26], saturacion: 1.0, luz: .92, lejos: [6, 26], pared: [.84, .67, .72] },
+} as const satisfies Record<string, ClimaSobre>;
+
+/**
+ * The same washes, paper and ink laid over any scene, without touching its materials: the place of each pixel in the world comes from depth.
+ * It lets the older rooms share the look of the new ones until each is rebuilt.
+ */
+export class TintaSobre {
+  private destino = new WebGLRenderTarget(1, 1, { samples: 4, type: HalfFloatType, depthTexture: new DepthTexture(1, 1, UnsignedIntType) });
+  private hoja = new Scene();
+  private plana: Camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private cuadro = new PlaneGeometry(2, 2);
+  private material: ShaderMaterial;
+  private tamano = new Vector2();
+  constructor(private readonly grano: Texture) {
+    this.material = new ShaderMaterial({
+      depthTest: false, depthWrite: false,
+      uniforms: {
+        ...crearUniformes(), uGrano: { value: grano }, tColor: { value: this.destino.texture }, tFondo: { value: this.destino.depthTexture }, uPaso: { value: new Vector2() }, uAire: { value: new Vector2(10, 70) },
+        uCerca: { value: .05 }, uLejos: { value: 900 }, uInversa: { value: null }, uMundo: { value: null }, uOjo: { value: new Vector3() }, uTinta: { value: new Color("#2a1c3a") }, uPared: { value: new Vector3(1, 1, 1) },
+      },
+      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      fragmentShader: /* glsl */`
+        varying vec2 vUv; uniform sampler2D tColor, tFondo, uGrano; uniform vec2 uPaso, uAire; uniform float uCerca, uLejos; uniform mat4 uInversa, uMundo; uniform vec3 uOjo, uTinta, uPared;${DECLARA}
+        float inv(vec2 p) { float z = texture2D(tFondo, p).x; return (uLejos - z * (uLejos - uCerca)) / (uCerca * uLejos); }
+        float salto(vec2 d, float c) { return max(abs(inv(vUv + vec2(d.x, 0.0)) + inv(vUv - vec2(d.x, 0.0)) - 2.0 * c), abs(inv(vUv + vec2(0.0, d.y)) + inv(vUv - vec2(0.0, d.y)) - 2.0 * c)) / c; }
+        vec3 lugar(vec2 q) { vec4 p = uMundo * (uInversa * vec4(vec3(q, texture2D(tFondo, q).x) * 2.0 - 1.0, 1.0)); return p.xyz / p.w; }
+        void main() {
+          float c = inv(vUv), lejos = 1.0 / c, cielo = smoothstep(600.0, 900.0, lejos);
+          vec3 p = lugar(vUv), hasta = p - uOjo;
+          vec3 cara = abs(cross(lugar(vUv + vec2(uPaso.x, 0.0)) - p, lugar(vUv + vec2(0.0, uPaso.y)) - p));
+          vec2 plano = cara.y > max(cara.x, cara.z) ? p.xz : cara.x > cara.z ? p.zy : p.xy;
+          if (cielo > 0.5) { hasta = vec3(0.0, 0.0, 1.0); plano = vUv * vec2(uPaso.y / uPaso.x, 1.0); }
+          vec3 v = pow(clamp(toneMapping(texture2D(tColor, vUv).rgb), 0.0, 1.0), vec3(1.0 / 2.2));
+          float alto = max(v.r, max(v.g, v.b)), bajo = min(v.r, min(v.g, v.b)), brillo = dot(v, vec3(0.299, 0.587, 0.114));
+          v *= mix(vec3(1.0), uPared, (1.0 - smoothstep(0.06, 0.24, alto - bajo)) * smoothstep(0.12, 0.45, brillo) * (1.0 - smoothstep(0.93, 1.0, bajo)) * (1.0 - cielo));
+          ${PINTA}
+          float pulso = texture2D(uGrano, (p.xz + p.y * vec2(0.61, 0.79)) * 0.13).r, aire = smoothstep(uAire.x, uAire.y, lejos);
+          float fino = smoothstep(0.006, 0.030, salto(uPaso * 0.9, c)), ancho = smoothstep(0.03, 0.22, salto(uPaso * 4.0, c));
+          vec3 color = pow(clamp(v, 0.0, 1.0), vec3(2.2));
+          color *= 1.0 - ancho * 0.16 * (1.0 - aire) * (1.0 - cielo) * vec3(0.62, 0.86, 0.50);
+          color = mix(color, color * 0.18 + uTinta * 0.55, fino * smoothstep(0.10, 0.52, pulso) * mix(0.70, 0.10, aire) * (1.0 - smoothstep(300.0, 500.0, lejos)));
+          gl_FragColor = vec4(color, 1.0);
+          #include <colorspace_fragment>
+        }`,
+    });
+    const m = new Mesh(this.cuadro, this.material);
+    m.frustumCulled = false;
+    this.hoja.add(m);
+  }
+  clima(c: ClimaSobre): void {
+    ponerClima(this.material.uniforms as unknown as Uniformes, c);
+    (this.material.uniforms.uAire!.value as Vector2).fromArray(c.lejos);
+    (this.material.uniforms.uPared!.value as Vector3).fromArray(c.pared);
+  }
+  pintar(r: WebGLRenderer, escena: Scene, camara: PerspectiveCamera): void {
+    const u = this.material.uniforms, t = r.getDrawingBufferSize(this.tamano), px = Math.max(1, t.y / 1080);
+    if (this.destino.width !== t.x || this.destino.height !== t.y) this.destino.setSize(t.x, t.y);
+    (u.uPaso!.value as Vector2).set(px / t.x, px / t.y);
+    u.uCerca!.value = camara.near; u.uLejos!.value = camara.far; u.uInversa!.value = camara.projectionMatrixInverse; u.uMundo!.value = camara.matrixWorld;
+    (u.uOjo!.value as Vector3).setFromMatrixPosition(camara.matrixWorld);
+    r.setRenderTarget(this.destino);
+    r.clear();
+    r.render(escena, camara);
+    r.setRenderTarget(null);
+    r.render(this.hoja, this.plana);
+  }
+  dispose(): void { this.destino.depthTexture?.dispose(); this.destino.dispose(); this.material.dispose(); this.cuadro.dispose(); this.grano.dispose(); }
 }
 
 /** Steps down, and never back up, when the device cannot keep the pace: first resolution, then ink. */

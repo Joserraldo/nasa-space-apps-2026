@@ -1,5 +1,7 @@
 # Restricciones visuales
 
+- 2026-12-23 | Personaje v4: "Quiero que disenemos realmente una prenda que ella pueda aprovechar en el espacio, que tenga sentido con el contexto de Marte". Regla: cada parte de la ropa cumple una funcion real en la nave o en Marte; nada que flote (sin falda); con fuentes.
+- 2026-12-23 | Personaje v4: "La ropa esta rara jaja". Causas: falda larga y dura como campana, cuello y punos despegados del cuerpo, demasiado dibujo. Regla: falda a la rodilla con pliegues y caida, cuello y punos apoyados, un solo motivo por prenda.
 - 2026-12-23 | Personaje v4: "tampoco lo hagas como tapando lo que ya esta, solo hazlo a partir de la que ya tenemos". Regla: la ropa propia sale de la blusa y la falda que ya tiene (misma forma, nuestro diseno); no se le pone nada encima.
 - 2026-12-23 | Personaje v4: "usa la referencia de manos" y "La ropa hagamos una ropa nosotros". Regla: manos de la malla real de referencia (Blender Studio); ropa propia, no la del modelo descargado. Quedan su cara, rulos, proporciones y zapatos.
 - 2026-12-23 | Personaje v4: "y el brazo igual" (raro). Regla: el brazo parte de la postura original del artista; el giro no se reparte a ojo.

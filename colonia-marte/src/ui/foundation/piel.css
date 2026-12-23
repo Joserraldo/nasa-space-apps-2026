@@ -90,3 +90,24 @@
 :root .ui-round-hud :is([class*=title],[class*=objective],[class*=name],[class*=label],[class*=deck],[class*=over],[class*=line],[class*=question],[class*=reply]) { font-family:var(--leap); font-weight:400; letter-spacing:0; text-transform:none; }
 :root .ui-inicio :is(h1,h2) > b[aria-hidden], :root .ui-inicio h1 b { display:none; }
 :root .juego__capa :is(b,strong,h2,h3,em,small,[class*=title],[class*=name],[class*=label],[class*=chapter],[class*=over]):not(svg *) { font-family:var(--leap); font-weight:400; font-style:normal; letter-spacing:0; text-transform:none; }
+
+/* ---------- choices during a chapter: cut paper and her hand, no printed cards ---------- */
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply {
+  min-height:104px; padding:18px 20px 18px 16px; border-radius:18px 10px 22px 12px / 12px 20px 10px 18px; overflow:visible; background:#fff3df; background-image:none; box-shadow:0 10px 26px #1d0f3480; color:var(--c1);
+  font:400 clamp(20px,3.1vh,30px)/1.1 var(--leap); text-transform:none; letter-spacing:0;
+}
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply:nth-child(odd) { rotate:-.6deg; } :root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply:nth-child(even) { rotate:.5deg; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply::before { display:none; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply__glyph { background:none; border:2.5px dashed #583a78; border-radius:50% 46% 52% 48%; color:#583a78; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) :is(.ui-hud-reply:hover,.ui-hud-reply:focus-visible) { background:#ffe2ae; box-shadow:0 14px 30px #1d0f3499; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply:focus-visible { outline:3px solid #f3b04a; outline-offset:4px; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply:is(:hover,:focus-visible) .ui-hud-reply__glyph { background:none; border-color:#d2603a; color:#d2603a; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply :is(*) { font-family:var(--leap); font-weight:400; text-transform:none; letter-spacing:0; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply :is([class*=chips],[class*=comparison],[class*=effect],[class*=later]) { font-size:clamp(17px,2.4vh,22px); color:#6a4a86; }
+/* who speaks, the stamp and the fact card */
+:root .ui-round-hud .ui-crew-dialogue :is(.ui-crew-dialogue__name,.ui-crew-dialogue__role,.ui-crew-dialogue__head *) { font-family:var(--leap) !important; font-weight:400; letter-spacing:0; text-transform:none; font-size:clamp(19px,2.9vh,28px); }
+:root .ui-notice--stamp, :root .ui-notice--stamp * { font-family:var(--leap) !important; font-weight:400 !important; letter-spacing:0 !important; text-transform:none !important; }
+:root .ui-notice--stamp :is(small,[class*=over],[class*=chip],[class*=body],[class*=label]) { font-size:clamp(20px,3vh,28px); }
+:root .ui-fact__card { background:#fff3df; border-radius:18px 10px 22px 12px / 12px 20px 10px 18px; }
+:root .ui-fact__card :is(.ui-fact__over,.ui-fact__title,.ui-fact__body,.ui-fact__count,.ui-fact__keep) { font-family:var(--leap); font-weight:400; letter-spacing:0; text-transform:none; font-size:clamp(19px,2.8vh,26px); }
+:root .ui-fact__card .ui-fact__title { font-size:clamp(23px,3.5vh,34px); line-height:1.1; }
