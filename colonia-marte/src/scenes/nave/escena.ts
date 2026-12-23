@@ -81,7 +81,13 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
   };
   poner("Lapiz", suelta(.42, 1.42, 2.1, .085, .07, 1.6));
   alLugar(poner("Bolsa", suelta(-.62, .62, 2.3, .19, .04, .35)));
-  const brote: Suelta = suelta(.34, 1.26, 1.75, .085, .05, .5), hojas: Suelta = suelta(0, 0, 0, .085, 0, 0), gBrote = poner("Brote", brote, new Vector3(0, -AGARRE, 0));
+  const brote: Suelta = suelta(.34, 1.26, 1.75, .085, .05, .5), hojas: Suelta = suelta(0, 0, 0, .085, 0, 0), gBrote = poner("Brote", brote);
+  {
+    // The model is stored about its middle; the palm goes round the tin, a little above its base.
+    const m = gBrote.children[0] as Mesh;
+    m.geometry.computeBoundingBox();
+    m.position.y = -AGARRE - m.geometry.boundingBox!.min.y * m.scale.y;
+  }
   brote.vel.set(-.018, .012, .010);
   const agua = guardar(new ShaderMaterial({
     transparent: true, uniforms: { uCielo: { value: new Color(.62, .80, 1) }, uCalido: { value: new Color(1, .72, .48) } },
