@@ -106,14 +106,15 @@ export function nave(op: {
   for (const s of ["pointerup", "pointercancel", "lostpointercapture"] as const) alcance.addEventListener(s, () => escena?.usar(false));
   let claveVista = "";
   function pintarAlcance() {
-    const a = escena!.alcance(), w = m.lienzo.clientWidth, h = m.lienzo.clientHeight, s = a.foco ?? (a.suelta ? { clave: "soltar", avance: 0, x: .5, y: .80, id: "" } : null);
+    const a = escena!.alcance(), w = m.lienzo.clientWidth, h = m.lienzo.clientHeight, s = a.foco ?? (a.suelta ? { clave: "soltar", avance: 0, activo: false, x: .5, y: .80, id: "" } : null);
     alcance.hidden = !s || paso !== "libre";
     if (s) {
       if (claveVista !== s.clave) { claveVista = s.clave; que.textContent = t(`uso.${s.clave}`); alcance.setAttribute("aria-label", que.textContent); }
-      // Beside her, never over her: she is what the eyes follow.
-      const cerca = s.x - a.ella, x = Math.max(.08, Math.min(.92, Math.abs(cerca) < .11 ? a.ella + (cerca < -.03 ? -.13 : .13) : s.x)) * w;
+      // Beside her, never over her: she is what the eyes follow. Once her hands are at work it moves further away, so they can be seen.
+      const cerca = s.x - a.ella, x = s.activo && w > h ? Math.min(.86, Math.max(a.ella, s.x) + .15) * w : Math.max(.08, Math.min(.92, Math.abs(cerca) < .11 ? a.ella + (cerca < -.03 ? -.13 : .13) : s.x)) * w;
       alcance.style.translate = `${x}px ${Math.max(.12, Math.min(.84, s.y)) * h}px`;
-      alcance.classList.toggle("alcance--izquierda", x > w * .74 || x < a.ella * w - w * .1);
+      alcance.classList.toggle("alcance--izquierda", !s.activo && (x > w * .74 || x < a.ella * w - w * .1));
+      alcance.classList.toggle("alcance--manos", s.activo);
       tecla.style.setProperty("--avance", String(s.avance));
     }
     while (brillos.childElementCount < a.brillos.length) brillos.append(crear("i", ""));

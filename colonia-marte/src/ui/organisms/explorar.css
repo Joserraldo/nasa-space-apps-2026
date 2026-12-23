@@ -31,3 +31,5 @@
 .llegada[data-paso=libre] .llegada__guia { top:2vh; bottom:auto; }
 @media (max-aspect-ratio:1/1) { .llegada[data-paso=libre] .llegada__guia { top:max(84px,11vh); font-size:.7em; } }
 .radio--ella b { color:#ff9d6b; }
+/* While she is doing it, the words have been read already: only the ring stays. */
+.alcance__que { transition:opacity .18s; } .alcance--manos .alcance__que { opacity:0; }

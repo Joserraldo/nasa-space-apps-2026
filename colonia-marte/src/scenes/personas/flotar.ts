@@ -45,6 +45,8 @@ export class Flotador {
   prisa = 0;
   /** From 0 to 1: her legs run on a belt. */
   corre = 0;
+  /** Lean of the shoulders to one side while her arms work, from -1 to 1. */
+  balance = 0;
   /** What the head does while she talks: a nod and a lean, from -1 to 1. */
   readonly charla = { asiente: 0, ladea: 0 };
   private readonly gesto = { asiente: 0, ladea: 0 };
@@ -151,8 +153,8 @@ export class Flotador {
     giro("cadera", 0);
     // A turn starts at the eyes, goes on in the shoulders and ends in the hips and legs.
     const tuerce = tope(this.giroV * .085, -.20, .20);
-    giro("cintura", -.10 - k * .35 + s * .06, tuerce * .5);
-    giro("pecho", -.16 - k * .75 + s * .16 + Math.sin(t * 1.5) * .012, tuerce);
+    giro("cintura", -.04 - k * .35 + s * .06, tuerce * .5);
+    giro("pecho", -.05 - k * .75 + s * .05 + Math.sin(t * 1.5) * .012, tuerce + this.balance * .10, -this.balance * .16);
     // Eyes lead, neck follows; lying ahead, the head bends up to keep seeing the way.
     if (this.mira) _u.copy(this.mira).sub(this.pos).applyQuaternion(_inv.copy(this.giro).invert()).normalize();
     else _u.set(0, .15, -1).applyAxisAngle(Y, this.rumbo + (this.encara === null ? 0 : tope(Math.atan2(Math.sin(this.encara - this.rumbo), Math.cos(this.encara - this.rumbo)) * .55, -.7, .7))).applyQuaternion(_inv.copy(this.giro).invert()).normalize();
