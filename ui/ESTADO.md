@@ -45,8 +45,8 @@ Una sección por persona, máximo 5 líneas, y nadie edita la de otro (FLUJO §8
 
 ## Pulido infantil de Colonia Marte (sesión de UI)
 **Rama:** `feat/integracion-ninos` · **PR:** ninguno · **Tokens:** 🟡
-- Ronda 1: María Paula aprobó PC e iPad. [Ronda 2](../colonia-marte/docs/capturas/ui-pulido/ronda-2/README.md): fichas, HUD vertical, fuente NASA, intro, idioma y Jezero.
-- Sigue: revisión visual de la ronda 2.
+- Pulido anterior: María Paula aprobó la ronda 1 en PC e iPad y devolvió la ronda 2 del HUD vertical.
+- Rediseño actual: [ronda 1, segunda pasada](../colonia-marte/docs/capturas/ui-rediseno/informe.md), pendiente de revisión de María Paula y validación en un iPad y un teléfono físicos.
 
 ## Fidelidad
 Una línea por pieza (FLUJO §4 y §8). Estados: `sin empezar`, `en PR #n`, `aprobada`. Solo María Paula marca `aprobada`, después de comparar la captura con la lámina.

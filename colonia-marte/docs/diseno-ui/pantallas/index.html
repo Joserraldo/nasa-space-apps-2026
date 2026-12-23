@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pantallas - Colonia Marte (segun la guia de diseno)</title>
+<style>
+/* ===== Tokens: identicos a la guia ===== */
+:root {
+  --c1: #141c33; --c2: #2f456f; --c3: #5474ac; --c4: #8db0d0; --c5: #eef4fa;
+  --alert: #f2b544; --tess: #f2b544;
+  --cut: 12px;
+  --fill-quiet: color-mix(in srgb, var(--c1) 90%, transparent);
+  --edge-quiet: color-mix(in srgb, var(--c3) 70%, transparent);
+  --fill-loud: color-mix(in srgb, var(--c1) 96%, transparent);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+  --pad: clamp(16px, 2.2vw, 28px);
+  --top-h: 64px; --ring: 40px; --target: 44px;
+  --t-label: 14px; --t-meta: 15px; --t-ui: 20px; --t-body: 22px; --t-title: 24px; --t-sheet: 28px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (max-height: 480px) {
+  :root { --pad: 14px; --top-h: 52px; --ring: 30px; --cut: 10px; --t-ui: 20px; --t-body: 20px; --t-title: 20px; --t-sheet: 22px; --s3: 10px; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; }
+body { font-family: var(--font); color: var(--c5); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+button, input { font: inherit; color: inherit; }
+h1, h2, p { margin: 0; }
+
+.stage { position: relative; width: 100vw; height: 100dvh; overflow: hidden; background: #6d3d44 url("../pieza-1/assets/escena.jpg") center / cover no-repeat; }
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--c1) 40%, transparent), transparent 24%), linear-gradient(to top, color-mix(in srgb, var(--c1) 48%, transparent), transparent 32%); }
+.screen { display: none; position: absolute; inset: 0; z-index: 1; }
+body[data-s="dialogo"] [data-n="dialogo"], body[data-s="pausa"] [data-n="pausa"], body[data-s="ajustes"] [data-n="ajustes"],
+body[data-s="tarjetas"] [data-n="tarjetas"], body[data-s="carga"] [data-n="carga"], body[data-s="confirmar"] [data-n="confirmar"] { display: block; }
+
+/* ===== Card: chaflan simple (.cut) o doble (.cut.b), oscura o clara (.light) ===== */
+.cut { --edge: var(--edge-quiet); --fill: var(--fill-quiet); position: relative; isolation: isolate; background: var(--edge);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+.cut::before { content: ""; position: absolute; inset: 1.5px; z-index: -1; background: linear-gradient(to bottom, color-mix(in srgb, var(--c4) 8%, transparent), transparent 45%), var(--fill);
+  clip-path: polygon(0 0, calc(100% - var(--cut) + 1px) 0, 100% calc(var(--cut) - 1px), 100% 100%, 0 100%); }
+.cut.b { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.cut.b::before { clip-path: polygon(0 0, calc(100% - var(--cut) + 1px) 0, 100% calc(var(--cut) - 1px), 100% 100%, calc(var(--cut) - 1px) 100%, 0 calc(100% - var(--cut) + 1px)); }
+.cut.light { --edge: color-mix(in srgb, var(--c3) 80%, transparent); --fill: var(--c5); color: var(--c1); }
+.cut.loud { --edge: var(--c4); --fill: var(--fill-loud); --cut: 16px; }
+.lift { filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.32)); }
+
+.tag { display: flex; align-items: center; gap: var(--s2); font-family: var(--mono); font-size: var(--t-label); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c4); }
+.tag::before { content: "/"; color: var(--accent, var(--c3)); font-weight: 800; letter-spacing: 0; }
+.light .tag, .on-light .tag { color: var(--c2); }
+
+.ring { position: relative; display: grid; place-items: center; flex: none; width: var(--ring); height: var(--ring); border-radius: 50%; border: 1.5px solid var(--c4); background: color-mix(in srgb, var(--c1) 70%, transparent); color: var(--c5); }
+.ring svg { width: 55%; height: 55%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.light .ring, .on-light .ring { border-color: var(--c1); background: transparent; color: var(--c1); }
+
+.round { display: grid; place-items: center; flex: none; width: var(--top-h); height: var(--top-h); border-radius: 50%; cursor: pointer; border: 1.5px solid var(--edge-quiet); background: var(--fill-quiet);
+  transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+.round svg { width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 56px; padding: 6px 26px; border-radius: 999px; border: 2px solid var(--c5); background: var(--c5); color: var(--c1); font-weight: 700; font-size: var(--t-ui); cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+.btn:active, .round:active, .choice:active, .tab:active { transform: scale(0.97); }
+.btn.dark { background: var(--c1); border-color: var(--c1); color: var(--c5); }
+.btn.ghost { background: transparent; border-color: var(--c1); color: var(--c1); }
+@media (hover: hover) and (pointer: fine) { .btn:hover { background: #fff; } .btn.dark:hover { background: var(--c2); border-color: var(--c2); } .btn.ghost:hover { background: color-mix(in srgb, var(--c4) 30%, transparent); } .round:hover { background: var(--c2); } }
+:is(.btn, .round, .choice, .tab, .opt, input):focus-visible { outline: 3px solid var(--c5); outline-offset: 3px; }
+.on-light :is(.btn, .tab, .opt, input):focus-visible, .light :is(.btn, .tab, .opt, input):focus-visible { outline-color: var(--c1); }
+
+.pips { display: flex; gap: 5px; } .pips i { width: 16px; height: 12px; border-radius: 3px; border: 1.5px solid var(--c3); } .pips i.on { background: var(--c4); border-color: var(--c4); }
+.steps { display: flex; gap: 6px; } .steps i { width: 28px; height: 8px; border-radius: 4px; border: 1.5px solid var(--c3); } .steps i.on { background: var(--c4); border-color: var(--c4); }
+.seg { display: flex; gap: 6px; width: 100%; } .seg i { flex: 1; height: 16px; transform: skewX(-24deg); border: 1.5px solid var(--c3); } .seg i.on { background: var(--c4); border-color: var(--c4); }
+
+.top { position: absolute; inset: var(--pad) var(--pad) auto var(--pad); display: flex; justify-content: space-between; align-items: flex-start; }
+.mission { display: flex; align-items: center; gap: var(--s3); height: var(--top-h); padding: 0 var(--s5) 0 var(--s3); }
+.mission h1 { font-size: var(--t-title); line-height: 1.1; font-weight: 700; white-space: nowrap; margin-bottom: var(--s2); }
+.tools { display: flex; gap: var(--s3); }
+
+/* ===== 1. Dialogo con respuestas ===== */
+.decide { position: absolute; left: 50%; bottom: var(--pad); translate: -50% 0; width: min(920px, calc(100vw - 2 * var(--pad))); }
+.decide .box { --accent: var(--tess); display: grid; gap: var(--s4); padding: var(--s4) var(--s5) var(--s5) var(--s4); }
+.decide .box::after { content: ""; position: absolute; left: 0; top: 0; width: 72px; height: 3px; background: var(--tess); z-index: 1; }
+.speak { display: grid; grid-template-columns: auto 1fr; gap: var(--s4); align-items: center; }
+.portrait { width: 80px; height: 80px; border-radius: 14px; overflow: hidden; border: 2px solid var(--tess); background: var(--c2); } .portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.who { display: flex; align-items: baseline; gap: var(--s3); margin-bottom: var(--s1); } .who b { font-size: var(--t-title); color: var(--tess); letter-spacing: 0.03em; } .who span { font-size: var(--t-meta); color: var(--c4); }
+.speak p.msg { font-size: var(--t-body); line-height: 1.3; }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
+.choice { display: flex; align-items: center; gap: var(--s3); min-height: 80px; padding: var(--s2) var(--s4) var(--s2) var(--s3); text-align: left; cursor: pointer;
+  border-radius: 14px; border: 1.5px solid var(--edge-quiet); background: color-mix(in srgb, var(--c2) 45%, transparent);
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease; }
+.choice .ring { --ring: 52px; }
+.choice b { display: block; font-size: var(--t-ui); line-height: 1.15; }
+.choice span.d { display: block; font-size: 17px; color: var(--c4); margin-top: 2px; line-height: 1.2; }
+.choice.sel { background: var(--c5); border-color: var(--c5); color: var(--c1); }
+.choice.sel .ring { border-color: var(--c1); background: transparent; color: var(--c1); } .choice.sel span.d { color: var(--c2); }
+@media (hover: hover) and (pointer: fine) { .choice:not(.sel):hover { background: var(--c2); border-color: var(--c4); } }
+
+/* ===== 2. Pausa ===== */
+.pausa { background: color-mix(in srgb, var(--c5) 90%, transparent); color: var(--c1); backdrop-filter: blur(12px); }
+.pausa .col { position: absolute; left: clamp(32px, 7vw, 110px); top: 50%; translate: 0 -50%; display: grid; gap: var(--s4); }
+.pausa h1 { font-size: clamp(56px, 10vw, 112px); line-height: 0.95; font-weight: 800; letter-spacing: 0.01em; }
+.pausa h1::before { content: "/"; color: var(--c3); margin-right: 0.1em; }
+.pausa nav { display: grid; gap: var(--s2); margin-top: var(--s2); justify-items: start; }
+.opt { display: inline-flex; align-items: center; gap: var(--s3); min-height: 64px; padding: 4px var(--s5) 4px var(--s4); border-radius: 999px; border: 0; background: transparent; color: var(--c1); font-size: clamp(26px, 3.4vw, 40px); font-weight: 800; cursor: pointer; transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+.opt:active { transform: scale(0.97); }
+.opt.act { background: var(--c1); color: var(--c5); }
+.opt .ar { width: 0; height: 0; border: 10px solid transparent; border-left: 16px solid currentColor; border-right: 0; opacity: 0; }
+.opt.act .ar { opacity: 1; }
+.opt .ring { --ring: 40px; }
+@media (hover: hover) and (pointer: fine) { .opt:not(.act):hover { background: color-mix(in srgb, var(--c4) 35%, transparent); } }
+.pausa .misc { position: absolute; right: var(--pad); bottom: var(--pad); width: min(360px, 40vw); padding: var(--s4) var(--s5) var(--s4) var(--s4); display: grid; gap: var(--s2); }
+.pausa .misc { color: var(--c5); } .pausa .misc h2 { font-size: var(--t-title); font-weight: 700; } .pausa .col .tag { color: var(--c2); }
+.pausa .line { position: absolute; left: 0; bottom: var(--pad); width: 52%; height: 3px; background: var(--c3); clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 100%, 0 100%); }
+.pausa .keys { position: absolute; left: clamp(32px, 7vw, 110px); bottom: calc(var(--pad) + 20px); display: flex; gap: var(--s4); font-size: var(--t-meta); color: var(--c2); }
+.pausa .keys b { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border: 1.5px solid var(--c1); border-radius: 6px; margin-right: 6px; color: var(--c1); font-size: 14px; }
+
+/* ===== 3. Ajustes ===== */
+.sheetwrap { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(20 28 51 / 0.55); padding: var(--pad); }
+.sheet { width: min(940px, 100%); padding: var(--s4) var(--s5) var(--s5); display: grid; gap: var(--s3); max-height: 100%; }
+.sheet .head { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+.sheet h2 { font-size: var(--t-sheet); font-weight: 800; line-height: 1; }
+.close { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--c3); background: transparent; color: var(--c1); cursor: pointer; }
+.close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tabs { display: flex; gap: var(--s2); border-bottom: 1.5px solid color-mix(in srgb, var(--c3) 60%, transparent); }
+.tab { display: inline-flex; align-items: center; gap: var(--s2); min-height: 48px; padding: 0 var(--s4); border: 0; border-radius: 12px 12px 0 0; background: transparent; color: var(--c2); font-size: 18px; font-weight: 700; cursor: pointer; }
+.tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tab.act { background: var(--c3); color: var(--c5); }
+.panes { display: grid; grid-template-columns: 1fr 300px; gap: var(--s4); }
+.rows { display: grid; }
+.row { display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: var(--s4); min-height: 60px; border-bottom: 1px solid color-mix(in srgb, var(--c3) 30%, transparent); font-size: var(--t-ui); font-weight: 700; }
+.row small { display: block; font-size: var(--t-meta); font-weight: 400; color: var(--c2); }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: linear-gradient(to right, var(--c3) var(--p), color-mix(in srgb, var(--c3) 28%, var(--c5)) var(--p)); }
+input[type=range]::-moz-range-track { height: 12px; border-radius: 6px; background: linear-gradient(to right, var(--c3) var(--p), color-mix(in srgb, var(--c3) 28%, var(--c5)) var(--p)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -9px; border-radius: 50%; background: var(--c1); border: 4px solid var(--c5); box-shadow: 0 0 0 1.5px var(--c1); }
+input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--c1); border: 4px solid var(--c5); box-shadow: 0 0 0 1.5px var(--c1); }
+.tg { position: relative; width: 72px; height: 44px; border-radius: 999px; border: 2px solid var(--c3); background: transparent; justify-self: start; }
+.tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 34px; height: 34px; border-radius: 50%; background: var(--c3); }
+.tg.on { background: var(--c3); } .tg.on::after { left: 31px; background: var(--c5); }
+.info { --fill: var(--c1); --edge: var(--c2); color: var(--c5); padding: var(--s5); display: grid; gap: var(--s3); align-content: start; }
+.info .box { width: 72px; height: 72px; display: grid; place-items: center; border: 1.5px solid var(--c4); }
+.info .box svg { width: 40px; height: 40px; fill: none; stroke: var(--c5); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.info .tag { color: var(--c4); } .info h3 { margin: 0; font-size: var(--t-sheet); font-weight: 800; } .info p.t { font-size: 18px; line-height: 1.35; color: var(--c4); }
+.foot { display: flex; align-items: center; justify-content: space-between; padding-top: var(--s2); }
+.foot .r { display: flex; gap: var(--s3); }
+
+/* ===== 4. Tarjetas ===== */
+.cards-wrap { position: absolute; inset: 0; background: color-mix(in srgb, var(--c1) 70%, transparent); display: grid; align-content: center; gap: var(--s4); padding: var(--pad); }
+.cards { display: flex; gap: var(--s4); overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 4px 12px; }
+.card { flex: 0 0 min(282px, 78vw); scroll-snap-align: start; padding: var(--s5); display: grid; gap: var(--s3); align-content: start; min-height: 330px; }
+.card h2 { font-size: var(--t-title); font-weight: 800; line-height: 1.1; }
+.card p.t { font-size: 18px; line-height: 1.3; color: var(--c4); } .card.light p.t { color: var(--c2); }
+.card .big { font-size: 80px; font-weight: 800; line-height: 0.9; font-family: var(--mono); }
+.card.lock { --fill: color-mix(in srgb, var(--c1) 80%, transparent); }
+.card.lock .ring { border-style: dashed; color: var(--c4); }
+.cells { display: grid; border: 1.5px solid var(--c4); } .cells div { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 18px; font-weight: 700; } .cells div + div { border-top: 1.5px solid var(--c4); } .cells span { color: var(--c4); font-weight: 600; font-size: 15px; }
+.dots { display: flex; gap: 6px; } .dots i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--c3); } .dots i.on { background: var(--c4); border-color: var(--c4); }
+.row2 { display: flex; gap: var(--s2); align-items: center; }
+
+/* ===== 5. Carga ===== */
+.carga { background: radial-gradient(120% 90% at 50% 20%, var(--c2), var(--c1) 62%); }
+body[data-s="carga"] .carga { display: grid; place-items: center; }
+.carga .col { width: min(560px, calc(100vw - 2 * var(--pad))); display: grid; gap: var(--s5); justify-items: center; text-align: center; }
+.carga .big { width: 132px; height: 132px; border-radius: 50%; border: 2px solid var(--c4); overflow: hidden; background: var(--c1); } .carga .big img { width: 100%; height: 100%; object-fit: cover; }
+.carga h1 { font-size: var(--t-sheet); font-weight: 800; }
+.fact { --cut: 12px; width: 100%; padding: var(--s4) var(--s5); display: grid; grid-template-columns: auto 1fr; gap: var(--s4); align-items: center; text-align: left; }
+.fact p { font-size: var(--t-body); line-height: 1.3; }
+
+/* ===== 6. Confirmar ===== */
+.confirm { width: min(520px, 100%); padding: var(--s5); display: grid; gap: var(--s4); }
+.confirm h2 { font-size: var(--t-sheet); font-weight: 800; line-height: 1.05; } .confirm p.t { font-size: var(--t-body); color: var(--c2); line-height: 1.3; }
+.confirm .acts { display: grid; gap: var(--s3); }
+
+/* ===== Celular horizontal ===== */
+@media (max-height: 480px) {
+  .mission { padding: 0 var(--s4) 0 var(--s2); gap: var(--s2); } .mission h1 { margin-bottom: 5px; } .steps i { width: 20px; height: 6px; }
+  .decide .box { gap: 6px; padding: var(--s2) var(--s3) var(--s3) var(--s2); } .portrait { width: 48px; height: 48px; border-radius: 10px; } .who { margin-bottom: 0; }
+  .speak { gap: var(--s3); } .choice { min-height: 52px; padding: 2px var(--s3) 2px var(--s2); gap: var(--s2); } .choice .ring { --ring: 36px; } .choice span.d { display: none; }
+  .pausa .col { gap: var(--s2); } .opt { min-height: 48px; padding: 2px var(--s4) 2px var(--s3); } .pausa .misc { display: none; } .pausa .keys { display: none; } .pausa .line { bottom: 10px; }
+  .sheet { padding: var(--s2) var(--s4) var(--s3); gap: var(--s2); } .sheet .head { min-height: 40px; } .close { width: 44px; height: 44px; }
+  .tab { min-height: 44px; padding: 0 var(--s3); font-size: 0; gap: 0; } .tab svg { width: 24px; height: 24px; } .tab.act { font-size: 16px; gap: var(--s2); }
+  .panes { grid-template-columns: 1fr; } .info { display: none; } .rows { grid-template-columns: 1fr 1fr; column-gap: var(--s4); } .row { min-height: 48px; grid-template-columns: 168px 1fr; gap: var(--s2); font-size: 20px; } .row small { display: none; }
+  .foot .r .btn, .foot > .btn { min-height: 44px; padding: 4px 20px; }
+  .cards-wrap { gap: var(--s2); align-content: start; padding-top: var(--s3); } .card { min-height: 0; padding: var(--s4); gap: var(--s2); flex-basis: 240px; } .card .big { font-size: 48px; } .card h2 { font-size: 20px; } .card p.t { font-size: 15px; }
+  .carga .col { gap: var(--s3); } .carga .big { width: 84px; height: 84px; } .fact { padding: var(--s3) var(--s4); }
+  .confirm { padding: var(--s4); gap: var(--s3); } .confirm .acts { grid-auto-flow: column; }
+}
+@media (prefers-reduced-motion: reduce) { .btn, .round, .choice, .opt, .tab { transition: none; } }
+</style>
+</head>
+<body data-s="dialogo">
+<div class="stage">
+
+<!-- ===== 1. DIALOGO CON RESPUESTAS ===== -->
+<section class="screen" data-n="dialogo">
+  <header class="top lift">
+    <section class="mission cut"><span class="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+      <div><h1>Construye dos módulos</h1><div class="steps"><i class="on"></i><i></i><i></i></div></div></section>
+    <nav class="tools"><button class="round" aria-label="Abrir mapa"><svg viewBox="0 0 24 24"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button><button class="round" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></nav>
+  </header>
+  <div class="decide lift">
+    <article class="box cut loud b">
+      <div class="speak"><div class="portrait"><img src="../pieza-1/assets/tess.png" alt=""></div>
+        <div><div class="who"><b>TESS</b><span>Ingeniera</span></div><p class="msg">Podemos construir dos cosas. Elige la primera.</p></div></div>
+      <div class="choices" role="group" aria-label="Elige una respuesta">
+        <button class="choice sel" type="button"><span class="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></span><span><b>Panel solar</b><span class="d">Hace luz para la base</span></span></button>
+        <button class="choice" type="button"><span class="ring"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3M7 11v3M10 11v3"/></svg></span><span><b>Batería</b><span class="d">Guarda energía</span></span></button>
+        <button class="choice" type="button"><span class="ring"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg></span><span><b>Reciclar agua</b><span class="d">Limpia el agua y el aire</span></span></button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== 2. PAUSA ===== -->
+<section class="screen pausa" data-n="pausa">
+  <div class="col">
+    <p class="tag">Juego en pausa</p>
+    <h1>Pausa</h1>
+    <nav aria-label="Pausa">
+      <button class="opt act" type="button"><span class="ar"></span>Seguir jugando</button>
+      <button class="opt" type="button"><span class="ar"></span>Bitácora</button>
+      <button class="opt" type="button"><span class="ar"></span>Ajustes</button>
+      <button class="opt" type="button"><span class="ar"></span>Salir al menú</button>
+    </nav>
+  </div>
+  <aside class="misc cut lift"><p class="tag">Tu misión</p><h2>Prepara el refugio</h2><div class="steps"><i class="on"></i><i></i><i></i></div></aside>
+  <div class="line"></div>
+  <p class="keys"><span><b>Toca</b>elegir</span><span><b>Esc</b>seguir</span><span><b>M</b>mapa</span></p>
+</section>
+
+<!-- ===== 3. AJUSTES ===== -->
+<section class="screen" data-n="ajustes"><div class="sheetwrap">
+  <article class="sheet cut b light lift" aria-labelledby="aj-t">
+    <div class="head"><div><p class="tag">Colonia</p><h2 id="aj-t">Ajustes</h2></div><button class="close" aria-label="Cerrar ajustes"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Juego</button>
+      <button class="tab act" role="tab" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6"/></svg>Sonido</button>
+      <button class="tab" role="tab"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>Pantalla</button>
+      <button class="tab" role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg>Controles</button>
+      <button class="tab" role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M5 9l7 2 7-2M12 11v5M9 21l3-5 3 5"/></svg>Accesibilidad</button>
+    </div>
+    <div class="panes">
+      <div class="rows">
+        <label class="row">Volumen general<input type="range" min="0" max="5" step="1" value="4" style="--p:80%"></label>
+        <label class="row">Música<input type="range" min="0" max="5" step="1" value="3" style="--p:60%"></label>
+        <label class="row">Voces<input type="range" min="0" max="5" step="1" value="5" style="--p:100%"></label>
+        <label class="row">Efectos<input type="range" min="0" max="5" step="1" value="4" style="--p:80%"></label>
+        <div class="row"><span>Subtítulos<small>Ver lo que dicen los personajes</small></span><button class="tg on" role="switch" aria-checked="true" aria-label="Subtítulos"></button></div>
+      </div>
+      <aside class="info cut"><div class="box"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6"/></svg></div><p class="tag">Información</p><h3>Voces</h3><p class="t">Escucha a tu equipo hablar. Sube las voces si cuesta oírlas.</p><button class="btn" style="margin-top:8px">Probar sonido</button></aside>
+    </div>
+    <div class="foot"><button class="btn ghost" type="button">Restablecer</button><div class="r"><button class="btn ghost" type="button">Volver</button><button class="btn dark" type="button">Guardar</button></div></div>
+  </article>
+</div></section>
+
+<!-- ===== 4. TARJETAS ===== -->
+<section class="screen" data-n="tarjetas"><div class="cards-wrap">
+  <p class="tag">Tarjetas</p>
+  <div class="cards" tabindex="0" role="region" aria-label="Tarjetas">
+    <article class="card cut b light on-light">
+      <p class="tag">Capítulo</p><p class="big">02</p><h2>Llegada a Jezero</h2><p class="t">Mantén la energía y el aire de la colonia.</p>
+      <div class="row2"><span class="ring"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3M7 11v3M10 11v3"/></svg></span><span class="ring"><svg viewBox="0 0 24 24"><circle cx="9" cy="14" r="5"/><circle cx="16.5" cy="7.5" r="3"/></svg></span></div>
+      <button class="btn dark" type="button">Empezar</button>
+    </article>
+    <article class="card cut loud">
+      <p class="tag">Misión</p><div class="row2"><span class="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><h2>Prepara el refugio</h2></div>
+      <div class="steps"><i class="on"></i><i></i><i></i></div><p class="t">Paso 1: revisar la base.</p><button class="btn" type="button">Ver en el mapa</button>
+    </article>
+    <article class="card cut">
+      <p class="tag">Muestra</p><span class="ring" style="--ring:64px"><svg viewBox="0 0 24 24"><path d="M4 16l4-9 6 3 6-2-2 9-8 3z"/></svg></span><h2>Roca de Jezero</h2>
+      <div class="dots" role="img" aria-label="3 de 10"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="cells"><div>Recogidas <span>3</span></div><div>Faltan <span>7</span></div></div>
+    </article>
+    <article class="card cut lock">
+      <p class="tag">Bloqueado</p><span class="ring" style="--ring:64px"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><h2>Cultivos</h2><p class="t">Termina la misión 2 para abrir el invernadero.</p>
+    </article>
+  </div>
+</div></section>
+
+<!-- ===== 5. CARGA ===== -->
+<section class="screen carga" data-n="carga">
+  <div class="col">
+    <div class="big"><img src="../pieza-1/assets/iris.png" alt=""></div>
+    <div><p class="tag" style="justify-content:center">Cargando</p><h1>Llegada a Jezero</h1></div>
+    <div class="seg" role="progressbar" aria-label="Cargando" aria-valuenow="5" aria-valuemin="0" aria-valuemax="8"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+    <div class="fact cut"><span class="ring"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg></span><div><p class="tag" style="margin-bottom:4px">Dato de Marte</p><p>El cráter Jezero tuvo un lago.</p></div></div>
+  </div>
+</section>
+
+<!-- ===== 6. CONFIRMAR ===== -->
+<section class="screen" data-n="confirmar"><div class="sheetwrap">
+  <article class="confirm cut b light lift" role="alertdialog" aria-labelledby="cf-t">
+    <p class="tag">Pausa</p><h2 id="cf-t">¿Salir al menú?</h2><p class="t">Tu avance se guarda solo.</p>
+    <div class="acts"><button class="btn dark" type="button" autofocus>Seguir jugando</button><button class="btn ghost" type="button">Salir</button></div>
+  </article>
+</div></section>
+
+</div>
+<script>
+  const s = new URLSearchParams(location.search).get("s"); if (s) document.body.dataset.s = s;
+</script>
+</body>
+</html>
