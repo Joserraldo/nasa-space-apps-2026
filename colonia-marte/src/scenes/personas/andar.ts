@@ -69,6 +69,8 @@ export class Caminante {
   private readonly torso: Resorte = { x: 0, v: 0 };
   private readonly lateral: Resorte = { x: 0, v: 0 };
   private readonly brazos: Resorte = { x: 0, v: 0 };
+  /** Which leg carries the body at rest: -1 left, 1 right. */
+  private readonly apoyo: Resorte = { x: 0, v: 0 };
   private readonly carga: [Resorte, Resorte, Resorte] = [{ x: 0, v: 0 }, { x: 0, v: 0 }, { x: 0, v: 0 }];
   private readonly melena: [Resorte, Resorte] = [{ x: 0, v: 0 }, { x: 0, v: 0 }];
   private readonly previa = new Vector3();
@@ -233,7 +235,10 @@ export class Caminante {
     const li = this.alCuerpo(_h.copy(izq.tobillo)).clone(), ld = this.alCuerpo(_h.copy(der.tobillo)).clone();
     const abre = tope((li.z - ld.z) / .42, -1, 1);                                         // +1: right foot fully ahead
     const cargaD = der.vuela && !izq.vuela ? 0 : izq.vuela && !der.vuela ? 1 : .5;
-    resorte(this.lateral, (cargaD - .5) * .046 * 60 * (this.aire ? 0 : 1), 60, 12, dt);
+    // Standing, nobody shares the weight evenly for long: it goes to one leg, the hip rises on that side, and after a while it changes.
+    const quieta = !this.marcha && !this.aire && v < .06, descansa = quieta ? Math.max(-1, Math.min(1, Math.sin(this.tiempo * .42 + .9) * 2.2)) : 0;
+    resorte(this.apoyo, descansa * 9, 9, 6, dt);
+    resorte(this.lateral, ((cargaD - .5) * .046 + this.apoyo.x * .021) * 60 * (this.aire ? 0 : 1), 60, 12, dt);
     resorte(this.brazos, abre * 75, 75, 9, dt);
     const agachada = this.agacha >= 0 ? .105 * suave(this.agacha / .17) : 0;
 
@@ -243,7 +248,7 @@ export class Caminante {
       const m = e.R(`muslo${p.lado}`), dx = l.x - (m.x + e.base.x), dz = l.z - (m.z + e.base.z), sobra = l.y + Math.sqrt(Math.max(.01, (this.pierna * .992) ** 2 - dx * dx - dz * dz)) - m.y;
       e.base.y = Math.min(e.base.y, sobra);
     }
-    const yaw = abre * .17, caida = (cargaD - .5) * .11 * Math.min(1, v * 1.6);
+    const yaw = abre * .17, caida = (cargaD - .5) * .11 * Math.min(1, v * 1.6) + this.apoyo.x * .060;
     const eu = (nombre: string, px: number, py: number, pz: number) => e.Q(nombre).setFromAxisAngle(Y, py).multiply(_q.setFromAxisAngle(X, px)).multiply(_q.setFromAxisAngle(Z, pz));
     const t = this.torso.x, respira = Math.sin(this.tiempo * 1.7) * .012;
     eu("cadera", -t * .45, yaw, caida);
@@ -281,7 +286,7 @@ export class Caminante {
       e.colocar(e.i(`brazo${lado}`));
       // Free arm: a pendulum driven by the shoulders, against the legs; the elbow folds as it comes ahead.
       const o = -s * this.brazos.x * tope(.14 + v * .36, 0, .62) - t * .5, vuela = this.aire ? .55 : 0, codo = .24 + Math.max(0, o) * .55 + Math.min(.45, v * .16) + vuela * .5;
-      const u = _k.set(s * (.20 + vuela * .9), -1, 0).normalize().applyAxisAngle(X, o * .95), f = _j.copy(u).applyAxisAngle(X, codo);
+      const u = _k.set(s * (.115 + vuela * .9), -1, .02).normalize().applyAxisAngle(X, o * .95), f = _j.copy(u).applyAxisAngle(X, codo);
       u.applyQuaternion(e.Q("pecho"));
       f.applyQuaternion(e.Q("pecho"));
       moverBrazo(e, lado, r, u, f, _p.set(-1, 0, -s * .15).applyQuaternion(e.Q("pecho")), _a.set(-s * .35, .1, -1).applyQuaternion(e.Q("pecho")), quiereMano);
