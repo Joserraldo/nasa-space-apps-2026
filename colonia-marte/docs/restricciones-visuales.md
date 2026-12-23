@@ -1,5 +1,6 @@
 # Restricciones visuales
 
+- 2026-12-22 | Personaje v3: en revision, cuerpo de nino de MakeHuman (CC0) con nuestra cara, rulos y campera. Regla: el cuerpo no se arma por piezas ni se fuerza; la ropa se corta sobre el y se mueve con sus pesos.
 - 2026-12-22 | Personaje v3: "Sigue quedando raro... Revisa modelos de blender". Varias rondas por el mismo motivo: se para el metodo de armar el cuerpo por piezas desde un adulto. Regla: partir de un cuerpo de nino hecho por profesionales (candidato: Storm, Blender Studio, CC-BY) y conservar solo lo nuestro: cara aprobada, rulos, campera con luna.
 - 2026-12-22 | Personaje v3: "el nino sigue sin tener una forma anatomica, recuerda guiarte de modelos reales en blender". Regla: nunca forzar brazos, torso ni piernas a tubos; el cuerpo es la malla real completa, ajustada a medidas de ninos de 7 anos (Snyder 1975, NIST), y la ropa la sigue.
 - 2026-12-22 | Interfaz: "cambia eso" (tarjeta crema del capitulo 1 sobre la sala blanca vieja). Regla: ninguna pantalla nueva desemboca en la estetica vieja; la tarjeta de capitulo va sobre la escena ilustrada, con su letra y pincel, sin hoja crema.
