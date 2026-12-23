@@ -7,10 +7,10 @@ import { TESS_DISPENSER_DIALOGUE } from "./crew-dialogue";
  * too dark to read as text on the dark panel (WCAG AA 4.5:1 is checked in tests/unit/ui-hud.test.ts).
  */
 export const CREW_SPEAKERS: Record<"tess" | "nia" | "vera" | "teo", CrewSpeaker> = {
-  tess: { id: "tess", name: "Tess", role: "Engineer", portrait: "/ui/portraits/tess.png", accent: "#D9A04E" },
-  nia: { id: "nia", name: "Nia", role: "Doctor", portrait: "/ui/portraits/nia.png", accent: "#75CEBA" },
-  vera: { id: "vera", name: "Vera", role: "Solar expert", portrait: "/ui/portraits/vera.png", accent: "#CC5E58" },
-  teo: { id: "teo", name: "Teo", role: "Mathematician", portrait: "/ui/portraits/teo.png", accent: "#6F8BC7" },
+  tess: { id: "tess", name: "Tess", role: "Engineer", portrait: "/ui/portraits/tess.webp", accent: "#D9A04E" },
+  nia: { id: "nia", name: "Nia", role: "Doctor", portrait: "/ui/portraits/nia.webp", accent: "#75CEBA" },
+  vera: { id: "vera", name: "Vera", role: "Solar expert", portrait: "/ui/portraits/vera.webp", accent: "#CC5E58" },
+  teo: { id: "teo", name: "Teo", role: "Mathematician", portrait: "/ui/portraits/teo.webp", accent: "#6F8BC7" },
 };
 
 /**

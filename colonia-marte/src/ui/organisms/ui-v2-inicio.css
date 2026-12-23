@@ -1,0 +1,7 @@
+/*
+ * UI v2 start screens (title, chapters, explorer profile): one entry point, in cascade order.
+ * Base: shell, pills, title. Capitulos: chapters menu. Perfil: explorer badges and credential form.
+ */
+@import "./ui-v2-inicio-base.css";
+@import "./ui-v2-inicio-capitulos.css";
+@import "./ui-v2-inicio-perfil.css";

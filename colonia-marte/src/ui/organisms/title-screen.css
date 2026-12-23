@@ -1,0 +1,17 @@
+/* Title over the arrival picture: her lettering, then plain options with one brush mark. */
+.ui-inicio.ui-inicio--title { background:#2a1535 url(/ui/letra/portada.webp) 88% 70%/cover no-repeat; }
+.ui-inicio.ui-inicio--title::before, .ui-inicio.ui-inicio--title::after, .ui-inicio.ui-inicio--title .ui-inicio__stage::before, .ui-inicio.ui-inicio--title .ui-inicio__stage::after { content:none; }
+.ui-inicio.ui-inicio--title .ui-inicio__stage { position:absolute; inset:0; width:auto; height:auto; max-width:none; max-height:none; margin:0; transform:none; background:linear-gradient(90deg,#3a1a3e80,transparent 48%); }
+.leap-titulo { position:absolute; left:6vw; top:6vh; width:min(35vw,64vh); margin:0; line-height:0; color:#fff; filter:drop-shadow(0 0 14px #ffffff80) drop-shadow(0 4px 22px #3a133088); }
+.leap-titulo svg { width:100%; height:auto; overflow:visible; }
+.leap-menu { position:absolute; left:6.4vw; bottom:7vh; display:grid; gap:.12em; font-size:clamp(25px,4.6vh,48px); }
+.leap-menu small { font-size:.62em; opacity:.8; margin-left:.7em; }
+.ui-inicio.ui-inicio--title .ui-chip { position:absolute; right:3vw; top:4vh; left:auto; bottom:auto; }   /* above her, never over the sprout */
+@media (max-aspect-ratio:1/1) { .leap-titulo { width:72vw; top:13vh; } .ui-inicio.ui-inicio--title { background-position:94% 70%; } }
+@media (max-height:480px) { .leap-titulo { width:52vh; top:3vh; } .leap-menu { bottom:3vh; font-size:22px; gap:0; } .leap-menu .leap-opcion { min-height:44px; } }
+@media (prefers-reduced-motion:no-preference) { html:not(.ui-reduced-motion) .leap-titulo .estrella { transform-box:fill-box; transform-origin:center; animation:leap-brillo 3.2s ease-in-out infinite; } }
+@keyframes leap-brillo { 50% { transform:scale(1.16) rotate(8deg); } }
+/* who is playing: same plain lettering */
+.ui-inicio.ui-inicio--title .ui-chip { background:none; border:0; box-shadow:none; backdrop-filter:none; clip-path:none; font-family:"Little Leap",system-ui; color:#fffaf0; text-shadow:0 1px 12px #2a1030; }
+.ui-inicio.ui-inicio--title .ui-chip b { font:inherit; font-size:clamp(20px,3.1vh,32px); letter-spacing:0; text-transform:none; } .ui-inicio.ui-inicio--title .ui-chip small { font:inherit; font-size:clamp(16px,2.3vh,24px); letter-spacing:0; text-transform:none; color:#ffd27a; }
+.ui-inicio.ui-inicio--title .ui-chip__swap { display:none; } .ui-inicio.ui-inicio--title .ui-chip__photo--new { background:none; border:2.5px dashed #fffaf0cc; border-radius:50%; }

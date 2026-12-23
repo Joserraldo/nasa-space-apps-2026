@@ -1,0 +1,63 @@
+.jezero {
+  position:absolute; inset:0; pointer-events:auto; display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto; gap:1.5vh; padding:3vh 4vw;
+  background:radial-gradient(ellipse at top,#183c4e,#071725 75%);
+  color:#f9f6ec; font-size:clamp(16px,1.4vw,24px);
+}
+.senal { position:absolute; inset:0; pointer-events:auto; background:#141c33; }
+.senal__plano { position:absolute; inset:0; background:url(/ui/illustrations/senal-v4.webp) center / contain no-repeat; }
+.senal__plano video { width:100%; height:100%; object-fit:contain; }
+.senal__saltar { position:absolute; right:3vw; top:3vh; color:white; background:#141c33dd; padding:.6em 1em; border:1px solid #8db0d0; font:600 18px system-ui; cursor:pointer; }
+.senal .ui-crew-dialogue { bottom:2vh; left:3vw; right:3vw; max-width:min(94vw,960px); }
+.senal .ui-crew-dialogue__controls { display:flex; align-items:center; }
+.senal .ui-crew-dialogue__continue { width:auto; height:auto; color:#141c33; background:#eef4fa; border-radius:12px; padding:.6em; }
+.senal .ui-crew-dialogue__continue::before { background:#eef4fa; }
+.senal .ui-crew-dialogue__message { display:none; }
+.senal .ui-crew-dialogue__panel .ui-hud-frame__content { grid-template-columns:auto 1fr auto; gap:12px; }
+.senal .ui-crew-dialogue__replies[data-count="1"] { grid-template-columns:auto; }
+@media (max-height:500px) {
+  .senal .ui-crew-dialogue__image { width:54px; height:54px; }
+  .senal .ui-crew-dialogue__portrait { margin:0; }
+  .senal .ui-crew-dialogue__line { margin:0; font-size:20px; }
+  .senal .ui-crew-dialogue__panel .ui-hud-frame__content { padding:6px 14px; }
+}
+.jezero:is([data-paso=puente],[data-paso=pista],[data-paso=alerta]) { background:linear-gradient(#061827ad,transparent 40%,#06182766); }
+.jezero header,.jezero footer { display:flex; align-items:center; gap:1em; justify-content:space-between; }
+.jezero header { font-weight:700; text-shadow:0 2px 5px #071526; }
+.jezero h1 { margin:0 auto 0 0; max-width:15ch; font-size:clamp(26px,min(5vw,8vh),86px); line-height:1.08; text-wrap:balance; }
+.jezero footer { background:#0a2134f5; border:1px solid #65979e; border-radius:20px; padding:.7em 1em; width:min(100%,1100px); justify-self:center; box-sizing:border-box; }
+.jezero footer img { width:clamp(50px,6vw,84px); }
+.jezero p { flex:1; margin:0; line-height:1.35; }
+.jezero button { border:2px solid transparent; border-radius:14px; background:#ffca78; color:#142337; font:inherit; font-weight:750; min-height:46px; cursor:pointer; padding:.48em .9em; }
+.jezero button:focus-visible { outline:3px solid white; outline-offset:3px; }
+.jezero header button { background:#163249; color:white; border-color:#64989d; }
+.jezero__centro { min-height:0; display:grid; place-items:center; container-type:size; }
+.jezero__plano {
+  position:relative; width:min(95cqw,123cqh); aspect-ratio:1865/1495;
+  background:url(/nasa/jezero.jpg) center/cover; border:3px solid #8fc8c3;
+  border-radius:16px; box-shadow:0 0 0 7px #102535,0 10px 36px #0006;
+}
+.jezero__plano button { position:absolute; transform:translate(-50%,-50%); color:white; background:#10283b; font-size:clamp(14px,1.2vw,20px); border-color:#fff; white-space:nowrap; }
+.jezero__rim { left:17%; top:31%; }
+.jezero__fan { left:60%; top:40%; }
+.jezero [aria-pressed=true], .jezero[data-paso=pista] .jezero__fan { background:#9bf5d9; color:#071725; box-shadow:0 0 0 8px #9bf5d977; }
+.jezero__plano svg { position:absolute; inset:0; width:100%; height:100%; stroke:#ffed9f; stroke-width:1.1; fill:none; filter:drop-shadow(0 1px 2px black); }
+.jezero[data-paso=ruta] path { stroke-dasharray:.04 .025; }
+.jezero__astro::before { content:""; width:min(80cqw,90cqh); aspect-ratio:1; border-radius:50%; background:url(/nasa/mars.jpg) center/cover; box-shadow:inset -5vw -2vw 6vw #03070bef,0 0 65px #ec91674d; }
+.jezero[data-paso=luna] .jezero__astro::before { background:radial-gradient(circle at 37% 32%,#939ba4 0 6%,transparent 7%),radial-gradient(circle at 64% 60%,#949ca7 0 13%,transparent 14%),radial-gradient(circle at 34% 27%,#f9f6ee,#868c99 57%,#252940 75%); }
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.ui-reduced-motion) .jezero[data-paso=viaje] path { stroke-dasharray:1; animation:jezero-ruta 4s ease-out; }
+  html:not(.ui-reduced-motion) .jezero__astro::before { animation:jezero-viaje 10s ease-out both; }
+}
+@keyframes jezero-ruta { from { stroke-dashoffset:1; } }
+@keyframes jezero-viaje { from { transform:scale(.65); opacity:0; } to { transform:scale(1); opacity:1; } }
+@media (max-width:600px) {
+  .jezero footer { flex-wrap:wrap; }
+  .jezero footer button { width:100%; }
+}
+@media (max-height:480px) {
+  .jezero { padding:2vh 5vw; gap:2vh; }
+  .jezero footer { padding:.35em .6em; gap:.6em; }
+  .jezero__rim { top:21%; }
+  .jezero__fan { top:54%; }
+}

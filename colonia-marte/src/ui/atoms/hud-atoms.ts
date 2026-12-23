@@ -1,12 +1,6 @@
 import type { UIRegistry } from "../registry";
 import { asRecord, pickBoolean, pickEnum, pickNumber, pickString } from "../types";
 
-/**
- * HUD atoms (UI v3). Language from the Polar Sci-Fi Facility HUD (thin double lines, corner
- * anchoring, one accent) and the Sci-Fi UI Kit (chamfers, crosshairs, ruler ticks).
- * Every atom is presentational: no game state, all data through params.
- */
-
 const svg = (body: string, viewBox = "0 0 24 24") =>
   `<svg viewBox="${viewBox}" aria-hidden="true" focusable="false">${body}</svg>`;
 
@@ -26,6 +20,12 @@ export const HUD_GLYPHS = {
   map: svg('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>'),
   play: svg('<path d="M7 4.5v15l12-7.5z"/>'),
   pause: svg('<path d="M8 5v14M16 5v14"/>'),
+  chevron: svg('<path d="m9 5 7 7-7 7"/>'),
+  close: svg('<path d="m6 6 12 12M18 6 6 18"/>'),
+  backpack: svg('<path d="M6 8h12l1 12H5zM9 8V6a3 3 0 0 1 6 0v2"/>'),
+  team: svg('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20a6 6 0 0 1 12 0m1-6a5 5 0 0 1 5 5"/>'),
+  plant: svg('<path d="M12 21V11m0 2c-6 0-7-5-7-8 5 0 7 3 7 8Zm0 2c0-3 2-6 7-6 0 3-1 6-7 6Z"/>'),
+  radio: svg('<path d="M5 9a10 10 0 0 1 14 0M8 12.5a6 6 0 0 1 8 0M11 16a2 2 0 0 1 2 0"/><circle cx="12" cy="19" r="1"/>'),
   gear: svg('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
   next: svg('<path d="M5 12h13M13 6l6 6-6 6"/>'),
   wrench: svg('<path d="M14.5 6.5a4.5 4.5 0 0 0 5.6 5.6l-2.4-2.4.5-2.6 2.6-.5-2.4-2.4a4.5 4.5 0 0 0-5.6 5.6L4.6 17.9a1.9 1.9 0 0 0 2.7 2.7l8.1-8.1"/>'),

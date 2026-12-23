@@ -274,3 +274,23 @@
 }
 
 :root.ui-big-text { --ui-hud-type-scale: 1.25; }
+:root {
+  --c1: #2b1743;
+  --c2: #583a78;
+  --c3: #7d5a9c;
+  --c4: #c9a9c8;
+  --c5: #fffaf0;
+  --alert: #ffc45c;
+  --round-space-1: 4px;
+  --round-space-2: 8px;
+  --round-space-3: 12px;
+  --round-space-4: 16px;
+  --round-space-5: 24px;
+  --round-cut: 12px;
+  --round-cut-sheet: 16px;
+  --round-enter: 240ms;
+  --round-exit: 160ms;
+  --round-stagger: 60ms;
+  --round-press: 0.97;
+  --round-font: "Exo 2", system-ui, sans-serif;
+}
