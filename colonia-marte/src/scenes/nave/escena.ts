@@ -297,15 +297,17 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     const p = fuera.clone().sub(CENTRO).applyAxisAngle(X, -inclina).applyAxisAngle(Y, rumbo).negate().add(punto);
     return { p, rumbo, inclina };
   }
-  const MANO_D = V(.10, .72, -.28);
+  const MANO_D = V(.10, .72, -.28), MANO_I = V(-.10, .72, -.28);
   /** To do something she goes where her hands reach it. */
+  /** With the sprout in her right hand, the left one does the work. */
+  const zurda = (u: Uso) => carga === "brote" && !u.id.startsWith("casa-") && u.id !== "brote";
   function donde(u: Uso): ReturnType<typeof puesto> {
     if (u.id.startsWith("agua")) return puesto(agua[Number(u.id.slice(4))]!.s.pos, ABRAZO, true);
     if (u.id === "escotilla") return puesto(u.pos, V(0, .735, -.275), false);
     if (u.id.startsWith("marco")) return puesto(u.pos, ABRAZO, true);
     if (u.id === "cinta") return { p: CINTA.clone().setY(1.45), rumbo: 0, inclina: 0 };
     // Over the console, as anybody would: the edge is in the way of the legs, not of the arm.
-    return puesto(u.pos, MANO_D, true, u.id === "rumbo" ? .85 : 0);
+    return puesto(u.pos, zurda(u) ? MANO_I : MANO_D, true, u.id === "rumbo" ? .85 : 0);
   }
   const nudos = { D: V(0, 0, 0), I: V(0, 0, 0) };
   /** The hands are where they have to be: only then does the thing obey. */
@@ -315,7 +317,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     if (mano.va > 2.4) { if (mano.avance === 0) forzadas++; return true; }         // something is in the way: a child is never left waiting
     if (u.id.startsWith("marco") && typeof carga === "number") return agua[carga]!.s.pos.distanceTo(u.pos) < .34;
     if (u.id.startsWith("agua") || u.id === "escotilla") return pesoB > .85 && (["I", "D"] as const).every((l) => nino.alMundo(persona.c.palma(l, palma)).distanceTo(nudos[l]) < .08);
-    return peso > .8 && nino.alMundo(persona.c.palma("D", palma)).distanceTo(u.pos) < (u.id.startsWith("casa-") ? .22 : u.id === "rumbo" ? .20 : .12);
+    const l = zurda(u) ? "I" : "D", sitio = u.id === "rumbo" ? palanca.localToWorld(aux2.set(0, .16, 0)) : u.pos;
+    return (l === "I" ? pesoI : peso) > .8 && nino.alMundo(persona.c.palma(l, palma)).distanceTo(sitio) < (u.id.startsWith("casa-") ? .22 : .10);
   }
   function soltarCarga(empuje = .22) {
     if (carga === null) return;
@@ -424,9 +427,17 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       if (casa && nino.pos.distanceTo(casa.base) < .62) { estira = Math.min(1, estira + dt * 2.2); al.lerp(nino.alCuerpo(aux2.copy(casa.base)), estira); } else { estira = Math.max(0, estira - dt * 2.2); }
       nino.manos.D = persona.c.empunar("D", al, dedos.set(-.45, .05, -.89).normalize(), pulgar.set(0, 1, .05), LATA, peso);
       nino.manos.D.polo = POLO_COSTILLA;
+      // What takes one hand is done with the other.
+      const obra = haz !== null && !casa && foco && foco.clave !== "mirar" && foco.id !== "cinta" && zurda(foco) ? foco : null;
+      pesoI = Math.max(0, Math.min(1, pesoI + dt * (obra && nino.pos.distanceTo(obra.pos) < .66 ? 3.4 : -3)));
+      if (obra && pesoI > .02) {
+        const lever = obra.id === "rumbo";
+        nino.manos.I = persona.c.agarrar("I", nino.alCuerpo(lever ? palanca.localToWorld(aux.set(0, .16, 0)) : aux.copy(obra.pos)), dedos.set(.1, lever ? -.25 : .05, -.96).normalize(), lever ? pulgar.set(1, .1, 0).normalize() : pulgar.set(.2, 1, 0).normalize(), lever ? .8 : .2, pesoI);
+        ultimaI = nino.manos.I;
+      } else if (pesoI > .02 && ultimaI) nino.manos.I = { ...ultimaI, peso: pesoI };
       return;
     }
-    estira = 0;
+    estira = pesoI = 0;
     const toca = haz !== null && foco!.clave !== "mirar" && foco!.id !== "cinta" ? foco! : null;
     if (toca) {
       peso = Math.max(0, Math.min(1, peso + dt * (nino.pos.distanceTo(toca.pos) < .62 ? 3.4 : -3)));
@@ -446,12 +457,17 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     }
     if (peso <= .02) { nino.manos.D = null; return; }
     nino.manos.D = persona.c.empunar("D", nino.alCuerpo(aux.copy(meta.pos)), dedos.set(-.45, .05, -.89).normalize(), pulgar.set(0, 1, .05), LATA, peso);
-    // Open on the way, closed at the end.
+    // Open on the way; near the hollow of the hand the tin glides in, and only then the fingers close.
     const falta = nino.alMundo(persona.c.empunado("D", LATA, palma)).distanceTo(meta.pos);
-    if (falta > .10) nino.manos.D.cenido = undefined;
-    if (peso > .8 && falta < .065) { carga = "brote"; viaje.brote = "mano"; meta = null; ocurre("atrapa"); golpe.v += .5; }
+    if (peso > .6 && falta < .17) {
+      const h = Math.min(dt, .033);
+      meta.vel.addScaledVector(aux.copy(palma).sub(meta.pos), 70 * h).addScaledVector(aux2.copy(meta.vel).sub(nino.vel), -Math.min(1, 13 * h));
+      meta.giro.slerp(q.copy(nino.giro), Math.min(1, dt * 4));
+    }
+    if (falta > .045) nino.manos.D.cenido = undefined;
+    if (peso > .8 && falta < .028) { carga = "brote"; viaje.brote = "mano"; meta = null; ocurre("atrapa"); golpe.v += .5; }
   }
-  let estira = 0, charlando = 0;
+  let estira = 0, charlando = 0, pesoI = 0, ultimaI: typeof nino.manos.I = null;
   const girandoRapido = () => nino.girando || nino.vel.length() > .75;
   /** The elbow of a hand that carries something small stays low, near the ribs but not on them. */
   const POLO_COSTILLA = V(.62, -.66, .42);
@@ -740,13 +756,15 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       g.visible = m.opacity > .03;
     }
   }
-  let rodea = 0, fija: { ojo: Vector3; hacia: Vector3; angulo: number } | null = null;
+  let rodea = 0, adelanta = .62, fija: { ojo: Vector3; hacia: Vector3; angulo: number } | null = null;
   const orbita = new Orbita((a, b, r) => solido.camino(a, b, r), (p) => solido.distancia(p)), pecho = new Vector3(), sitio = new Vector3();
   const detras = (r: number): number => orbita.hay(pecho, r, 1.95);
   function filmar(dt: number, anda: boolean) {
     mirando += (metaMira - mirando) * Math.min(1, dt * (metaMira ? 1.4 : 2.6));
     const m = mirando < .002 ? 0 : mirando;
-    pecho.copy(nino.pos).setY(nino.pos.y + .20);
+    // The middle of the turn is between her chest and her head, wherever she carries it: flying, it goes almost half a metre ahead of her body.
+    adelanta += ((nino.girando ? 0 : .62) - adelanta) * Math.min(1, dt * 3);
+    pecho.copy(nino.pos).setY(nino.pos.y + .20).lerp(nino.alMundo(aux.copy(persona.c.e.P("cabeza"))), adelanta);
     if (corte) orbita.cortar();
     if (metaMira) vista.volver(dt); else vista.seguir(dt, nino.rumbo, anda, true, detras);
     // While she works with both hands the camera goes to one side: what matters is what they do.
@@ -854,7 +872,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     poner(x: number, y: number, z: number, rumbo = 0) { nino.pos.set(x, y, z); nino.vel.set(0, 0, 0); nino.rumbo = rumbo; nino.encara = null; vista.poner(rumbo); corte = true; conocidas = false; nuevoAgarre = true; },
     /** For pictures: holds the camera at a place told in the frame of her body; null lets it go. */
     retratar(ojo: readonly number[] | null, hacia: readonly number[] = [0, .6, 0], angulo = 30) { fija = ojo ? { ojo: V(ojo[0]!, ojo[1]!, ojo[2]!), hacia: V(hacia[0]!, hacia[1]!, hacia[2]!), angulo } : null; },
-    medidas: () => ({ triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, palma: nino.alMundo(persona.c.palma("D")).distanceTo(foco.pos), activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position), cabeza: nino.alMundo(aux.copy(persona.c.e.P("cabeza")).add(aux2.set(0, .08, 0))).distanceTo(camara.position),
+    medidas: () => ({ triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, palma: nino.alMundo(persona.c.palma(zurda(foco) ? "I" : "D")).distanceTo(foco.id === "rumbo" ? palanca.localToWorld(V(0, .16, 0)) : foco.pos), activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position), cabeza: nino.alMundo(aux.copy(persona.c.e.P("cabeza")).add(aux2.set(0, .08, 0))).distanceTo(camara.position),
       hundidas: cosas.filter((o) => !(o.id === "brote" && viaje.brote !== "suelto") && !(o.id.startsWith("agua") && agua[Number(o.id.slice(4))]!.marco >= 0)).map((o) => Math.max(...o.s.puntos!.map((c) => (o.s.grosor ?? 0) - solido.distancia(aux.copy(c).applyQuaternion(o.s.giro).add(o.s.pos))))) }),
     /** For tests: how deep the drawn body gets into each thing (its real box), how far each palm is from the bag it carries, and the boxes themselves. */
     cruces() {

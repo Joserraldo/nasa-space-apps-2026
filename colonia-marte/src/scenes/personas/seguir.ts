@@ -7,7 +7,7 @@ const TAU = Math.PI * 2;
 export const vuelta = (a: number, b: number): number => { const d = (a - b) % TAU; return d > Math.PI ? d - TAU : d <= -Math.PI ? d + TAU : d; };
 
 /** Metres behind her that make a calm picture. */
-const AMPLIO = 1.45;
+const AMPLIO = 1.45, ESTRECHO = 1.0;
 /** How much the view must rise and look at the person herself, when walls leave it only `hay` metres of the `quiere` it wants. */
 export const encima = (hay: number, quiere: number): number => { const t = Math.min(1, Math.max(0, (quiere - hay) / (quiere - .7))); return t * t * (3 - 2 * t); };
 
@@ -47,19 +47,23 @@ export class Seguidora {
     }
     if (hay) meta = this.despejar(meta, hay);
     let d = vuelta(meta, this.rumbo);
-    // A long way round goes by the side of the room that is open, and does not change its mind half way.
-    if (hay && Math.abs(d) > 1.1) {
-      if (!this.rodeo) {
-        // The least room met on the way, by one side and by the other.
-        const paso = (giro: number) => { let m = Infinity; for (let k = 1; k <= 6; k++) m = Math.min(m, hay(this.rumbo + giro * k / 6)); return m; }, corto = Math.sign(d), a = paso(d), b = a < .95 ? paso(d - corto * TAU) : 0;
-        this.rodeo = b > a + .22 ? -corto : corto;
-      }
-      if (this.rodeo * d < 0) d += this.rodeo * TAU;
-    } else this.rodeo = 0;
+    let empuje = 0;
+    if (hay) {
+      // Of the two ways round, the one that is open. It does not change its mind for a small difference.
+      if (Math.abs(d) > .5) {
+        const paso = (giro: number) => { let m = Infinity; for (let k = 1; k <= 7; k++) m = Math.min(m, hay(this.rumbo + giro * k / 7)); return Math.min(m, ESTRECHO); };
+        const corto = Math.sign(d), a = paso(d), b = a < ESTRECHO ? paso(d - corto * TAU) : 0, sigue = this.rodeo || corto;
+        this.rodeo = (sigue === corto ? b > a + .25 : a < b + .15) ? -corto : corto;
+        if (this.rodeo * d < 0) d += this.rodeo * TAU;
+      } else this.rodeo = 0;
+      // Walls push the view away, the more the nearer they are.
+      const falta = Math.max(0, ESTRECHO - hay(this.rumbo));
+      if (falta > 0) empuje = 26 * falta * Math.max(-1, Math.min(1, (hay(this.rumbo + .4) - hay(this.rumbo - .4)) / .5));
+    }
     if (!hay && Math.abs(d) > 2.7 && this.vel * d < 0) d -= Math.sign(d) * TAU;       // half a turn: keep going the way it began
     const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
     for (let i = 0; i < n; i++) {
-      this.vel += (7.5 * Math.max(-1.6, Math.min(1.6, d)) - 5.2 * this.vel) * h;
+      this.vel += (7.5 * Math.max(-1.6, Math.min(1.6, d)) + empuje - 5.2 * this.vel) * h;
       this.rumbo += this.vel * h;
       d -= this.vel * h;
     }
