@@ -1,13 +1,14 @@
 /* waiting: her drawing of the trip, over the night of the menu */
 .espera { position:absolute; inset:0; z-index:6; display:grid; place-content:center; justify-items:center; gap:2vh; pointer-events:auto; background:radial-gradient(120% 90% at 50% 108%,#5a2f5c 0,#2d1846 46%,#160d2c 100%); font-size:clamp(22px,3.8vh,38px); transition:opacity .75s ease-in-out; }
-.espera::before { content:""; position:absolute; inset:0; opacity:.8; background:radial-gradient(1.5px 1.5px at 12% 22%,#fff,transparent),radial-gradient(2px 2px at 31% 12%,#ffe3ae,transparent),radial-gradient(1.5px 1.5px at 48% 28%,#fff,transparent),radial-gradient(2px 2px at 67% 9%,#fff,transparent),radial-gradient(1.5px 1.5px at 83% 24%,#cfe0ff,transparent),radial-gradient(1.5px 1.5px at 91% 58%,#fff,transparent),radial-gradient(2px 2px at 7% 63%,#fff,transparent),radial-gradient(1.5px 1.5px at 22% 82%,#ffe3ae,transparent),radial-gradient(1.5px 1.5px at 74% 84%,#fff,transparent); }
 .espera--fuera { opacity:0; pointer-events:none; }
-.espera svg { position:relative; width:min(84vw,120vh); overflow:visible; fill:none; stroke:#fffaf0; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
-.espera__via { stroke-dasharray:3 17; opacity:.6; }
-.espera__tierra circle { fill:#3f7cb8; } .espera__tierra path { stroke:#cfe6b4; }
-.espera__marte circle { fill:#c8552f; } .espera__marte path { stroke:#f3b487; stroke-width:3; }
-.espera__carton { fill:#d9a066; stroke:#2b1743; } .espera__ojo { fill:#bfe3ff; stroke:#2b1743; } .espera__fuego { fill:#ffb04a; stroke:none; transform-box:fill-box; transform-origin:right center; }
 .espera__texto { position:relative; margin:0; text-align:center; }
 @media (prefers-reduced-motion:no-preference) { html:not(.ui-reduced-motion) .espera__fuego { animation:espera-fuego .32s ease-in-out infinite alternate; } }
 @keyframes espera-fuego { to { scale:.6 .8; } }
 @media (prefers-reduced-motion:reduce) { .espera { transition:none; } }
+.espera svg { position:relative; width:min(88vw,135vh); overflow:visible; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.espera::before { content:""; position:absolute; inset:0; opacity:.30; mix-blend-mode:soft-light; background:url(/ui/v2/papel.webp) center/680px; }
+.espera__color { filter:url(#espera-agua); }
+.espera__trazo { stroke:#fff4dc; stroke-width:3.2; } .espera__trazo path, .espera__trazo circle { vector-effect:none; }
+.espera__cohete .espera__trazo { stroke:#2b1743; stroke-width:3; }
+.espera__estrellas { fill:#ffd98a; stroke:#ffd98a; stroke-width:1.5; }
+.espera__via { stroke:#ffe6bd; stroke-width:4; stroke-dasharray:14 17; opacity:.75; filter:url(#espera-l1); }
