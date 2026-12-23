@@ -12,13 +12,14 @@ import juegoEn from "../../data/story/i18n/en.json";
 import juegoEs from "../../data/story/i18n/es.json";
 import { TEXTOS_JEZERO, TEXTOS_VIAJE_MARTE } from "../../../missions/src/textos";
 import { getUiStrings } from "../ui/i18n";
+import { SALAS_EXTRA_I18N } from "./salas-i18n";
 
 export type Idioma = "en" | "es";
 export type Vars = Record<string, string | number>;
 
 const DICCIONARIOS: Record<Idioma, Record<string, string>> = {
-  en: { ...agentesEn, ...datosEn, ...disenoEn, ...TEXTOS_JEZERO.en, ...TEXTOS_VIAJE_MARTE.en, ...juegoEn },
-  es: { ...agentesEs, ...datosEs, ...disenoEs, ...TEXTOS_JEZERO.es, ...TEXTOS_VIAJE_MARTE.es, ...juegoEs },
+  en: { ...agentesEn, ...datosEn, ...disenoEn, ...TEXTOS_JEZERO.en, ...TEXTOS_VIAJE_MARTE.en, ...SALAS_EXTRA_I18N.en, ...juegoEn },
+  es: { ...agentesEs, ...datosEs, ...disenoEs, ...TEXTOS_JEZERO.es, ...TEXTOS_VIAJE_MARTE.es, ...SALAS_EXTRA_I18N.es, ...juegoEs },
 };
 
 export function existe(clave: string, idioma: Idioma = "en"): boolean {

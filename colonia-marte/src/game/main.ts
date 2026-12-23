@@ -3,33 +3,44 @@
  * Usa los componentes de la vista sin editarlos.
  */
 import "./juego.css";
+import { comoJugar, seguirMando, type Gesto } from "../ui/organisms/como-jugar";
+import { llegada } from "../ui/organisms/llegada";
+import { cargarNave, nave } from "../ui/organisms/nave";
+import { crearPausa } from "../ui/organisms/pausa";
+import { CLAVE_BROTE, guardarBrote, leerBrote } from "../scenes/llegada/recorrido";
+import { grabacionDe } from "../audio/grabados";
 import { crearMezclador } from "../audio/mezclador";
 import { conectarVoz, leerRespuesta } from "../audio/voz";
-import { isChapterId, type ChapterId } from "../ui/content/chapters";
-import type { UILanguage } from "../ui/i18n";
-import { createHudMinimap } from "../ui/molecules/hud-molecules";
 import { createCrewDialogue, createHudReply } from "../ui/organisms/crew-dialogue";
 import { createGameHud } from "../ui/organisms/game-hud";
-import { createIllustratedIntro } from "../ui/organisms/illustrated-intro";
 import { createLanguageScreen } from "../ui/organisms/language-screen";
-import { createMainMenu } from "../ui/organisms/main-menu";
 import { createPauseMenu } from "../ui/organisms/pause-menu";
 import { createSettingsMenu } from "../ui/organisms/settings-menu";
+import { createProfileStorage } from "../ui/state/profiles";
 import { loadStartupSettings, resetProgress, saveSettings, SETTINGS_KEY, type SettingsState } from "../ui/state/settings";
 import { estadoDialogo, estadoHud, estadoPausa, estadoTarjeta } from "./adaptador";
 import { muestraNumeros } from "./dificultad";
 import { crearEscenario3d } from "./escenario3d";
+import { crearFondoNave, lugarDeNave } from "./fondo-nave";
+import { preloadCanteen } from "../scenes/bespoke/canteen/props-loader";
 import {
   continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, responder, vistaDe, type Juego, type Plan,
 } from "./flujo";
-import { borrar, cargar, guardar } from "./guardado";
-import { hablante } from "./hablantes";
+import { borrar, cargar, CLAVE_PARTIDA, guardar } from "./guardado";
+import { hablante, type HablanteId } from "./hablantes";
+import { mostrarInicio } from "./inicio";
 import { idiomaDe, textosDeComponentes, traducir } from "./i18n";
-import { cargarIntro, type EscenarioId, type LineaIntro } from "./intro";
-import { crearAvanceIntro, crearSecuenciaIlustrada, siguienteLinea } from "./intro-ilustrada";
+import { cargarIntro, type EscenarioId } from "./intro";
 import { crearMapaJezero } from "./jezero-map";
+import { crearPantallaCarga } from "./carga";
+import { mostrarAlerta, mostrarDato, mostrarSello } from "./avisos";
+import { datoDeEscena, olvidarDatos, registrarDato, urlLugar } from "./datos-aprendidos";
+import { estadoResultado } from "./resultado";
+import { createChapterResult } from "../ui/organisms/chapter-result";
+import { uiText } from "../ui/i18n";
 import { esMisionCultivo } from "./motor";
 import { SALAS } from "./salas";
+import "../ui/foundation/piel.css";
 
 function almacenSeguro(): Storage {
   try { localStorage.getItem(SETTINGS_KEY); return localStorage; } catch {
@@ -51,16 +62,20 @@ function crear<K extends keyof HTMLElementTagNameMap>(tag: K, clase: string, tex
 }
 
 export function mountJuego(): void {
-  const almacen = almacenSeguro();
+  const almacenBase = almacenSeguro();
+  // Each explorer has their own save slot; without an explorer the legacy key is untouched.
+  const almacen = createProfileStorage(almacenBase, CLAVE_PARTIDA);
   const arranque = loadStartupSettings(almacen, location.search, navigator.languages);
   let ajustes = arranque.settings;
   let idiomaElegido = !arranque.chooseLanguage;
-  const t = (clave: string) => traducir(idiomaDe(ajustes), clave);
+  const t = (clave: string, vars?: Parameters<typeof traducir>[2]) => traducir(idiomaDe(ajustes), clave, vars);
   /** Textos fijos de los componentes de la vista, en el idioma elegido. */
   const textos = () => textosDeComponentes(idiomaDe(ajustes));
+  const textoUi = (clave: string, vars?: Record<string, string | number>) => uiText(textos())(clave, vars);
 
   const raiz = crear("div", "juego");
   const lienzo = crear("div", "juego__3d");
+  lienzo.dataset.ui = "scene-3d";
   const velo = crear("div", "juego__velo");
   const capa = crear("div", "juego__capa");
   raiz.append(lienzo, velo, capa);
@@ -75,13 +90,25 @@ export function mountJuego(): void {
 
   const intro = cargarIntro();
   const escenario = crearEscenario3d(lienzo);
+  const fondoNave = crearFondoNave(lienzo, () => sinMovimiento());
+  window.addEventListener("pagehide", () => {
+    escenario.dispose();
+    fondoNave.quitar();
+    mezclador.cerrar();
+  }, { once: true });
   let juego: Juego | null = null;
   /** Detiene lo que esté corriendo en la pantalla actual. */
   let salir = () => {};
+  let recursosBajos = new Set<string>();
+  let tormentaAvisada = false;
+  /** Real-data fact met in the scene just answered; its card shows once the next scene is painted. */
+  let datoPendiente: ReturnType<typeof datoDeEscena> = null;
 
   function aplicarAjustes(): void {
     document.documentElement.classList.toggle("ui-big-text", ajustes.bigText);
+    document.documentElement.classList.toggle("ui-reduced-motion", ajustes.reducedMotion);
     document.documentElement.lang = ajustes.language;
+    raiz.dataset.joystickSide = ajustes.joystickSide;
     document.title = t("juego.titulo");
     mezclador.ajustar(ajustes);
   }
@@ -106,10 +133,11 @@ export function mountJuego(): void {
             const anterior = menu.dialog;
             menu = construirMenu();
             anterior.replaceWith(menu.dialog);
-            menu.open("play");
+            menu.open("language");
           }
         },
         onPreview: (canal) => mezclador.probar(canal),
+        controles: () => comoJugar(["mover", "saltar", "tocar", "pausa"], t),
         onResetProgress: () => { resetProgress(almacen); juego = null; },
         onBack: () => {
           mezclador.detenerPrueba();
@@ -154,7 +182,14 @@ export function mountJuego(): void {
   }
 
   async function conCarga(id: EscenarioId, despues: () => void): Promise<void> {
-    aviso(t("juego.cargando"));
+    if (juego) {
+      const vista = vistaDe(juego);
+      limpiar();
+      capa.append(crearPantallaCarga({
+        capitulo: Math.max(1, vista.capitulo), lugar: t(SALAS[vista.sala].area), idioma: idiomaDe(ajustes),
+        mision: textos()["componente.hud.capitulo"]?.replace("{n}", String(Math.max(1, vista.capitulo))) ?? "", cargando: t("juego.cargando"),
+      }));
+    } else aviso(t("juego.cargando"));
     try {
       // Deja pintar el aviso antes de preparar una escena nueva.
       await new Promise((listo) => setTimeout(listo, 30));
@@ -163,32 +198,37 @@ export function mountJuego(): void {
     } catch (error) { errorDeCarga(error); }
   }
 
-  function inicio(enfocarIdioma?: UILanguage): void {
+  function anticiparComedor() {
+    // Si falla la precarga, la entrada normal vuelve a pedir el recurso.
+    void preloadCanteen().catch(error=>console.warn("Canteen preload failed",error));
+  }
+
+  function inicio(abrirCapitulos = false): void {
     limpiar();
     mezclador.musica("calma");
     escenario.ocultar();
+    fondoNave.quitar();
     const guardada = cargar(almacen);
+    if (!guardada) void cargarNave().catch(error => console.warn("Ship preload failed", error));
+    if (guardada?.fase==="escena" && escenaActual(guardada).id==="c3-despensa") anticiparComedor();
     // Si se borra el avance o cambia el idioma, la portada se vuelve a pintar.
     const ajustesMenu = crearAjustes((cambioIdioma) => {
       if (cambioIdioma || Boolean(cargar(almacen)) !== Boolean(guardada)) inicio();
     });
-    const portada = createMainMenu(guardada ? capituloDe(guardada) : undefined, {
-      onContinue: () => void salirDeMenu(portada.dialog, () => { juego = guardada; mostrar(); }),
-      onNewGame: () => void salirDeMenu(portada.dialog, () => {
+    mostrarInicio({
+      capa, almacen, base: almacenBase, ajustes: () => ajustes, textos, ajustesMenu, salirDeMenu,
+      reanudar: (partida) => { juego = partida; mostrar(); },
+      nuevaPartida: () => {
         borrar(almacen);
+        olvidarDatos();
+        almacen.removeItem(CLAVE_BROTE);
+        llegadaVista = false;
         juego = nuevoJuego(ajustes);
-        verIntro();
-      }),
-      onSettings: () => ajustesMenu.open(),
-      language: { current: ajustes.language, onChange: language => {
-        cambiarAjustes({ ...ajustes, language });
-        inicio(language);
-      } },
-    }, textos());
-    if (enfocarIdioma) portada.dialog.classList.add("ui-menu-screen--locale-change");
-    capa.append(portada.dialog, ajustesMenu.dialog);
-    portada.dialog.showModal();
-    if (enfocarIdioma) portada.dialog.querySelector<HTMLElement>(`.ui-main-menu__language-option[lang="${enfocarIdioma}"]`)?.focus();
+        verNave();
+      },
+      repintar: inicio,
+      abrirCapitulos,
+    });
   }
 
   async function salirDeMenu(dialog: HTMLDialogElement, siguiente: () => void): Promise<void> {
@@ -201,105 +241,84 @@ export function mountJuego(): void {
     if (dialog.isConnected) siguiente();
   }
 
-  function capituloDe(partida: Juego): ChapterId {
-    const id = `C${vistaDe(partida).capitulo}`;
-    return isChapterId(id) ? id : "C1";
+  const sinMovimiento = () => ajustes.reducedMotion || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Only recorded voices speak here; without a recording the line is read on screen.
+  const decirGrabada = (texto: string, quien = "iris") => { if (grabacionDe(texto, idiomaDe(ajustes))) mezclador.voz.decir(texto, quien as HablanteId); };
+
+  /** Shows a living scene (ship or arrival) with its pause: Escape or the button stop the time and open the options. */
+  function verMundo(vista: { root: HTMLElement; abrir: () => Promise<void>; parar: (si: boolean) => void; cerrar: () => void }, gestos: readonly Gesto[], repetir: () => void, sinEscena: () => void): { pausar: () => void } {
+    let idiomaNuevo = false;
+    const ajustesMenu = crearAjustes((cambio) => {
+      idiomaNuevo ||= cambio;
+      if (!juego) { inicio(); return; }
+      pausa.volverDeAjustes();
+    });
+    const pausa = crearPausa({
+      t, gestos, clic: clicDeDialogo,
+      // A new language repaints the scene from its start: its texts are already on the screen.
+      alSeguir: () => { mezclador.pausar(false); if (idiomaNuevo) repetir(); else vista.parar(false); },
+      alAjustes: () => ajustesMenu.open(),
+      alSalir: () => { mezclador.pausar(false); inicio(); },
+    });
+    const pausar = () => { if (pausa.dialog.open || !vista.root.isConnected) return; vista.parar(true); mezclador.pausar(true); pausa.abrir(); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" && !pausa.dialog.open && !ajustesMenu.dialog.open) { e.preventDefault(); pausar(); } };
+    const oculta = () => { if (document.hidden) pausar(); };
+    window.addEventListener("keydown", tecla);
+    document.addEventListener("visibilitychange", oculta);
+    salir = () => {
+      window.removeEventListener("keydown", tecla);
+      document.removeEventListener("visibilitychange", oculta);
+      vista.cerrar();
+      pausa.cerrar();
+    };
+    capa.append(vista.root, pausa.dialog, ajustesMenu.dialog);
+    vista.abrir().then(() => capa.querySelector(".juego__panel")?.remove(), error => {
+      // Without the scene the story still goes on.
+      console.warn("Living scene unavailable", error);
+      if (vista.root.isConnected) sinEscena();
+    });
+    return { pausar };
   }
 
-  function verIntro(): void {
-    limpiar();
-    const secuencia = crearSecuenciaIlustrada(intro);
-    const decision = secuencia.findIndex(cue => cue.toma.decision && cue.linea);
-    let indice = 0;
-    let toma = "";
-    const avance = crearAvanceIntro(mezclador.voz);
-    let leerLineaActual = () => {};
-    let desenlace: IntroDesenlace | undefined;
-    const vista = createIllustratedIntro({
-      title: t("intro.titulo"),
-      panels: [...new Set(secuencia.map(cue => cue.panel))],
-      skip: t("intro.saltar"),
-      next: t("intro.continuar"),
-      onSkip: () => {
-        mezclador.efecto("clic");
-        ver(decision);
-      },
-      onNext: () => {
-        if (desenlace) {
-          mezclador.efecto("clic");
-          verDesenlace();
-        } else if (indice < decision) {
-          mezclador.efecto("clic");
-          ver(siguienteLinea(secuencia, indice));
-        }
-      },
-    });
-    type IntroDesenlace = (typeof intro.despues.cierre)[number][];
-    capa.append(vista.root);
-    mezclador.abrirIntro();
-    document.addEventListener("visibilitychange", pausarSiOculta);
-    salir = () => {
-      avance.detener();
-      document.removeEventListener("visibilitychange", pausarSiOculta);
-    };
-    ver(secuencia.findIndex(cue => cue.linea));
-    const primeraSala = SALAS[vistaDe(juego!).sala].escenario;
-    window.setTimeout(() => {
-      for (const id of new Set([primeraSala, SALAS["nave-comun"].escenario, SALAS["nave-refugio"].escenario])) {
-        void escenario.preparar(id).catch(error => console.warn(`No se pudo precargar ${id}`, error));
-      }
-    }, 30);
-
-    function pausarSiOculta(): void {
-      if (document.hidden) avance.detener();
-      else leerLineaActual();
-    }
-
-    function mostrarLinea(linea: Pick<LineaIntro, "linea" | "hablante">, avanzar?: () => void): void {
-      const texto = t(linea.linea);
-      vista.showLine(texto, linea.hablante ? hablante(linea.hablante, idiomaDe(ajustes)) : undefined);
-      leerLineaActual = () => avance.leer(texto, linea.hablante ?? null, avanzar);
-      if (!document.hidden) leerLineaActual();
-    }
-
-    function ver(i: number): void {
-      indice = i;
-      const cue = secuencia[i]!;
-      if (cue.toma.id !== toma) {
-        toma = cue.toma.id;
-        vista.showPanel(cue.panel);
-        mezclador.musica(cue.toma.musica);
-        if (cue.toma.efecto === "alerta") mezclador.efecto("alerta");
-        const fuente = cue.toma.fuente;
-        const textoFuente = [fuente && `${t(fuente.aviso)} ${t(fuente.clave)}`, cue.toma.explicacion && t(cue.toma.explicacion)]
-          .filter(Boolean).join(" ");
-        vista.showSource(textoFuente || undefined);
-      }
-      mostrarLinea(cue.linea!, i === decision ? undefined : () => ver(siguienteLinea(secuencia, i)));
-      if (i === decision) {
-        vista.showDecision(cue.toma.decision!.map(r => boton(t(r.texto), r.icono, () => elegir(r.id as Plan))));
-      }
-    }
-
-    function elegir(plan: Plan): void {
-      mezclador.efecto("clic");
-      juego = decidirEnIntro(juego!, plan);
+  /** Day one: the child wakes up floating in the ship. It ends with the first decision, already saved. */
+  function verNave(): void {
+    fondoNave.quitar();
+    aviso(t("juego.cargando"));
+    mezclador.musica("calma");
+    const alarma = intro.tomas.find(toma => toma.id === "alarma"), decision = intro.tomas.find(toma => toma.decision)?.decision ?? [];
+    const linea = (l: { hablante?: HablanteId | null; linea: string }) => ({ quien: l.hablante ?? "iris", nombre: hablante(l.hablante ?? "iris", idiomaDe(ajustes)).name, texto: t(l.linea) });
+    const decidir = (id: string) => {
+      juego = decidirEnIntro(juego!, id as Plan);
       guardar(almacen, juego);
-      desenlace = [...intro.despues[plan], ...intro.despues.cierre];
-      vista.showContinue();
-      verDesenlace();
-    }
+      return [...intro.despues[id as Plan], ...intro.despues.cierre].map(linea);
+    };
+    const vista = nave({
+      t, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo,
+      ocurre: s => { if (s === "atrapa") mezclador.efecto("confirmar"); },
+      alarma: () => { mezclador.musica("tension"); mezclador.efecto("alerta"); },
+      nombre: quien => hablante(quien as HablanteId, idiomaDe(ajustes)).name,
+      notaAlarma: [alarma?.explicacion && t(alarma.explicacion), alarma?.fuente && t(alarma.fuente.clave)].filter(Boolean).join(" "),
+      planes: decision.map(d => ({ id: d.id, texto: t(d.texto) })),
+      decidir,
+      pausar: () => mundo.pausar(),
+      terminar: () => mostrar(),
+    });
+    const mundo = verMundo(vista, ["mover", "girar", "tocar", "pausa"], verNave, () => { decidir(decision[0]?.id ?? "refugio"); mostrar(); });
+  }
 
-    function verDesenlace(): void {
-      const linea = desenlace?.shift();
-      if (linea) {
-        mostrarLinea(linea, verDesenlace);
-        return;
-      }
-      const cierre = performance.now();
-      escenario.alPrimerCuadro(() => performance.measure("intro:cierre-a-c1", { start: cierre }));
-      mostrar();
-    }
+  /** Before the third chapter the colony is awake: the child arrives, sees the hangar and plants the sprout of the trip. */
+  let llegadaVista = false;
+  function verLlegada(): void {
+    aviso(t("juego.cargando"));
+    mezclador.musica("curiosa");
+    const seguir = () => { llegadaVista = true; mostrar(); };
+    const vista = llegada({
+      t, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo,
+      elegir: lugar => guardarBrote(almacen, lugar),
+      pausar: () => mundo.pausar(),
+      terminar: seguir,
+    });
+    const mundo = verMundo(vista, ["mover", "saltar", "tocar", "pausa"], verLlegada, seguir);
   }
 
   function errorDeCarga(error: unknown): void {
@@ -314,12 +333,40 @@ export function mountJuego(): void {
 
   function tarjeta(foco = false): void {
     const actual = juego!;
+    datoPendiente = null;
     const datos = estadoTarjeta(vistaDe(actual), idiomaDe(ajustes));
     const sala = SALAS[vistaDe(actual).sala];
-    escenario.mostrar(sala.escenario, sala.ambiente);
-    escenario.vista(sala.escenario);
+    if (!lugarDeNave(vistaDe(actual).sala)) {
+      escenario.mostrar(sala.escenario, sala.ambiente);
+      escenario.vista(sala.escenario);
+    }
     mezclador.musica(datos.tipo === "inicio" ? "curiosa" : "final");
-    const panel = crear("div", "juego__panel");
+    if (datos.tipo === "exito") {
+      const resultado = createChapterResult(
+        estadoResultado(vistaDe(actual), idiomaDe(ajustes), ajustes, datos, uiText(textos())),
+        {
+          onNext: () => { mezclador.voz.callar(); juego = continuar(actual, ajustes); mostrar(); },
+          // "Chapters": keep the won chapter's progress and open the chapters menu (result mockup, left button).
+          onChapters: () => {
+            mezclador.voz.callar();
+            juego = continuar(actual, ajustes);
+            guardar(almacen, juego);
+            inicio(true);
+          },
+        }, textos());
+      capa.append(resultado.root);
+      if (foco) resultado.heading.focus();
+      return;
+    }
+    const panel = crear("div", `juego__panel juego__panel--tarjeta juego__panel--${datos.tipo}`);
+    const n = Math.max(1, vistaDe(actual).capitulo);
+    if (datos.tipo === "inicio") {
+      const poster = crear("img", "juego__poster") as HTMLImageElement;
+      poster.src = `/ui/v2/poster-${n >= 6 ? "final" : `c${n}`}.webp`;
+      poster.alt = "";
+      poster.decoding = "async";
+      panel.append(poster);
+    }
     const titulo = crear("h1", "juego__titulo", datos.capitulo);
     panel.append(titulo);
     const texto = crear("p", "juego__texto", datos.texto);
@@ -339,13 +386,18 @@ export function mountJuego(): void {
     if (foco) { titulo.tabIndex = -1; titulo.focus(); }
   }
 
-  function escena(paginaDialogo?: number, foco = false): void {
+  function escena(paginaDialogo?: number, foco = false, conservarPose = false): void {
     const actual = juego!;
     const datos = escenaActual(actual);
+    if (datos.id==="c3-cosecha") anticiparComedor();
     const idioma = idiomaDe(ajustes);
     const sala = SALAS[datos.sala];
-    escenario.mostrar(sala.escenario, sala.ambiente);
-    escenario.vista(sala.escenario);
+    // The first chapter happens inside the illustrated ship; the other rooms still use their own 3D.
+    const enNave = lugarDeNave(datos.sala) !== null;
+    if (!enNave) escenario.mostrar(sala.escenario, sala.ambiente);
+    const explorar = !enNave && (sala.escenario === "canteen" || sala.escenario === "nw-15" || sala.escenario === "nw-13" || sala.escenario === "nw-02");
+    let paseo: ReturnType<typeof escenario.explorar> | undefined;
+    if (!conservarPose && !enNave) escenario.vista(sala.escenario);
     const estado = vistaDe(actual);
     const { mision } = estado;
     const tormenta = !esMisionCultivo(mision) && actual.partida.tick >= mision.tickTormenta && datos.paso >= 5 && datos.paso <= 6;
@@ -353,58 +405,157 @@ export function mountJuego(): void {
     if (tormenta) velo.className = "juego__velo juego__velo--alerta";
 
     if (actual.colonia?.cultivo) escenario.mostrarCultivo(actual.colonia.cultivo);
+    const actualizarDespensa = (estadoJuego: Juego, stored: boolean) => {
+      escenario.mostrarDespensa({
+        energy: estadoJuego.partida.recursos.energia,
+        reserves: estadoJuego.partida.recursos.soporte_vital,
+        stored, powerLabel: t("c3.panel.energia"), reserveLabel: t("c3.panel.reservas"),
+        action: t(stored ? "c3.panel.guardada" : "c3.accion.guardar"),
+      });
+    };
+    if (sala.escenario === "canteen") actualizarDespensa(actual, false);
     const vista = estadoHud(estado, idioma, ajustes);
+    const bajos = (vista.status.resources ?? []).filter(r => r.tone === "Warning" && r.glyph !== "radiation").map(r => r.glyph);
+    const nuevoBajo = bajos.find(g => !recursosBajos.has(g));
+    recursosBajos = new Set(bajos);
     if (datos.sala === "colonia-mapa" && actual.colonia?.sitio) {
       vista.zone.deck = t(`historia.sitio.${actual.colonia.sitio}`);
       vista.minimap.label = vista.zone.deck;
     }
     const persona = hablante(datos.hablante, idioma);
     // El niño toca para hablar: antes de hacerlo ve los medidores y el objetivo.
-    if (!esMisionCultivo(mision) && !estado.lecturaEscudo) {
+    if (!explorar && !esMisionCultivo(mision) && !estado.lecturaEscudo) {
       vista.interaction = { target: persona.name, action: t("juego.hablar"), voiceLine: `${t("juego.hablar")}: ${persona.name}.` };
     }
 
     /** El aviso de cierre llega después: así sabe a dónde ir. */
     let irAlMenu = false;
+    let cambioIdiomaEnPausa = false;
     let dialogo: ReturnType<typeof createCrewDialogue> | undefined;
-    const mapaDePausa = crear("dialog", "juego__mapa-pausa");
-    mapaDePausa.setAttribute("aria-label", t("juego.pausa.map"));
-    mapaDePausa.append(createHudMinimap(vista.minimap, textos()),
-      boton(t("juego.pausa.map.volver"), "back", () => mapaDePausa.close()));
     const menu = createPauseMenu(estadoPausa(vistaDe(actual), idioma), (id) => {
-      if (id === "map") mapaDePausa.showModal();
+      // El mapa de la misión (el del HUD) se abre encima de la pausa.
+      if (id === "map") void hud.showMap(vista.missionMap!);
       if (id === "settings") ajustesMenu.open();
       if (id === "menu") { irAlMenu = true; menu.close(); }
     }, textos());
     // Con idioma nuevo se cierra la pausa para repintar toda la pantalla.
-    const ajustesMenu = crearAjustes((cambioIdioma) => { if (cambioIdioma || !juego) menu.close(); });
+    const ajustesMenu = crearAjustes((cambioIdioma) => {
+      if (cambioIdioma) cambioIdiomaEnPausa = true;
+      if (cambioIdioma || !juego) menu.close();
+    });
     menu.dialog.addEventListener("close", () => {
       mezclador.pausar(false);
       if (juego && !irAlMenu) {
-        limpiar();
-        escena(dialogo?.page);
+        if (cambioIdiomaEnPausa) {
+          cambioIdiomaEnPausa = false;
+          limpiar();
+          escena(dialogo?.page, false, explorar);
+        } else {
+          paseo?.activar(!dialogo);
+        }
       } else inicio();
     });
 
-    const hud = createGameHud(vista, () => hablar(), () => {
+    const usar = () => { if (!explorar || (paseo?.disponible && !paseo.usarObjeto())) hablar(); };
+    const hud = createGameHud(vista, usar, () => {
       if (dialogo?.root.classList.contains("is-closing")) return;
       mezclador.pausar(true);
+      paseo?.activar(false);
       menu.open();
-    }, textos(),
-      (linea) => mezclador.voz.decir(linea));
-    if (datos.id === "c2-ruta" || datos.id === "c2-sitio") hud.layer.append(crearMapaJezero(t));
-    capa.append(hud.layer, menu.dialog, ajustesMenu.dialog, mapaDePausa);
+    }, textos(), (linea) => mezclador.voz.decir(linea),
+    datos.id === "c2-ruta" || datos.id === "c2-sitio" ? crearMapaJezero(t) : undefined,
+    (abierto) => {
+      lienzo.classList.toggle("juego__3d--mapa", abierto);
+      paseo?.activar(!abierto && !dialogo && !menu.dialog.open);
+    });
+    capa.append(hud.layer, menu.dialog, ajustesMenu.dialog);
+    const transporte=datos.id==="c3-despensa" && actual.entregaEnMesa!==true;
+    function indicar(title:string){
+      hud.update({objective:{...vista.objective,title,voiceLine:title}});
+    }
+    if(transporte)indicar(t("c3.empujar"));
+    if (explorar) {
+      paseo = escenario.explorar(
+        sala.escenario,
+        hud.layer,
+        punto => {
+          if((sala.escenario==="canteen"||datos.id==="c3-cosecha") && punto){
+            const target=punto.label;
+            hud.update({interaction:target?{target,action:"E",voiceLine:target}:vista.interaction});
+          }
+          hud.placeInteraction(punto);
+        },
+        usar,
+        conservarPose,
+        sala.escenario === "nw-15"
+          ? { sceneId: datos.id, stormActive: tormenta, advanceScene: () => hablar() }
+          : undefined,
+        datos.id==="c3-cosecha"||datos.id==="c3-despensa" ? {
+          empujar:transporte?t("c3.empujar"):undefined,
+          volver:t(datos.id==="c3-cosecha"?"c3.volver.planta":"c3.volver.caja"),
+          reducir:ajustes.reducedMotion||matchMedia("(prefers-reduced-motion: reduce)").matches,
+          avanzar:()=>indicar(t("c3.camino")),
+          llegar:()=>{
+            actual.entregaEnMesa=true;
+            guardar(almacen,actual);
+            hud.update({objective:vista.objective});
+          },
+        }:undefined,
+      );
+    }
     // Los diálogos nativos van junto al HUD y se quitan al cambiar de pantalla.
-    salir = () => { menu.dialog.remove(); ajustesMenu.dialog.remove(); mapaDePausa.remove(); };
+    salir = () => {
+      lienzo.classList.remove("juego__3d--mapa");
+      paseo?.dispose();
+      hud.dispose();
+      menu.dialog.remove(); ajustesMenu.dialog.remove();
+    };
     requestAnimationFrame(() => {
-      hud.placeInteraction({ x: hud.layer.clientWidth / 2, y: hud.layer.clientHeight / 2 });
-      if (foco && hud.layer.isConnected) hud.focusInteraction();
+      if (!explorar && foco && hud.layer.isConnected) hud.focusInteraction();
     });
     if (paginaDialogo !== undefined) hablar(paginaDialogo);
+    if (nuevoBajo && datos.id !== "c3-despensa") {
+      const recurso = vista.status.resources?.find(r => r.glyph === nuevoBajo);
+      if (recurso) {
+        const fila = [...capa.querySelectorAll('[data-ui="vital"].is-alert')]
+          .find(nodo => nodo.querySelector(".ui-round-hud__vital-name")?.textContent === recurso.label);
+        mostrarAlerta(capa, t("juego.aviso.bajo", { recurso: recurso.label.replace(/\s\d+$/, "") }),
+          textoUi(`componente.aviso.accion.${recurso.glyph}`),
+          { glyph: recurso.glyph, medidor: { fila: fila ?? null, palabra: textoUi("componente.aviso.aqui") } });
+      }
+    } else if (tormenta && !tormentaAvisada) {
+      tormentaAvisada = true;
+      mostrarAlerta(capa, textoUi("componente.aviso.tormenta"), textoUi("componente.aviso.tormenta.accion"), { glyph: "radiation" });
+    }
+    if (!tormenta) tormentaAvisada = false;
+    const dato = datoPendiente;
+    datoPendiente = null;
+    if (dato) {
+      window.setTimeout(function pintarDato() {
+        if (!hud.layer.isConnected) return;
+        // The "well done" stamp goes first; the fact card waits until it has left.
+        if (capa.querySelector(".ui-notice--stamp")) { window.setTimeout(pintarDato, 400); return; }
+        mostrarDato(capa, {
+          over: textoUi("componente.aviso.dato.sobre"), title: dato.titulo, body: dato.fuente,
+          picture: urlLugar(dato.imagen), patch: vista.chapter?.patch,
+          count: textoUi("componente.aviso.dato.cuenta", { n: dato.n, total: dato.total }),
+          keep: textoUi("componente.aviso.dato.guardar"),
+        });
+      }, 700);
+    }
 
     function hablar(initialPage = 0): void {
       if (dialogo) return;
+      paseo?.activar(false);
       const estadoDialogoActual = estadoDialogo(datos, idioma, undefined, muestraNumeros(ajustes));
+      if(datos.id==="c3-cosecha"||datos.id==="c3-controles"){
+        for(const reply of estadoDialogoActual.replies){
+          if(!["cosechar","regar-otra-vez","otro-ciclo"].includes(reply.id))continue;
+          const label=t(`c3.efecto.${reply.id}`);
+          reply.comparison=[{glyph:reply.id==="otro-ciclo"?"battery":"air",label,shortLabel:label,
+            direction:reply.id==="cosechar"?"gain":"loss",timing:"now"}];
+        }
+      }
       const leerBotones = actual.capitulo === 0 && ajustes.readAloud;
       const compactEffects = datos.id === "c1-modulo1" || datos.id === "c1-modulo2";
       let confirmando = false;
@@ -420,15 +571,35 @@ export function mountJuego(): void {
         paso.sonidos.forEach((s) => mezclador.efecto(s));
         if (compactEffects) await dialogo.close();
         if (!dialogo.root.isConnected || juego !== actual) return;
+        const objetivoCumplido = paso.sonidos.includes("confirmar") && paso.juego.partida.resultado === "en_curso";
+        const tituloCumplido = vista.objective.title ?? "";
         juego = paso.juego;
-        mostrar(evento.detail === 0);
+        if (datos.id === "c3-despensa" && id === "guardar" && juego.partida.resultado === "exito") {
+          guardar(almacen,juego);
+          await dialogo.close();
+          if (juego !== paso.juego) return;
+          dialogo.root.remove();
+          hud.setMode("explore");
+          actualizarDespensa(juego, true);
+          indicar(t("c3.entregada"));
+          await new Promise(resolve => setTimeout(resolve, ajustes.reducedMotion?850:2350));
+          if (juego !== paso.juego) return;
+        }
+        const datoVisto = datoDeEscena(datos, estado.capitulo, idioma);
+        if (datoVisto) registrarDato(estado.capitulo, datoVisto.id);
+        datoPendiente = datoVisto;
+        // Mission won: the map opens with every place done before the result card (María Paula, 2026-11-29).
+        if (paso.juego.partida.resultado === "exito") {
+          await hud.showMap(estadoHud(vistaDe(paso.juego), idioma, ajustes).missionMap!);
+        }
+        if (juego !== paso.juego) return;
+        mostrar(evento.detail === 0, explorar ? sala.escenario : undefined);
+        if (objetivoCumplido) mostrarSello(capa, t("juego.aviso.bien"), tituloCumplido);
       }, textos(), { initialPage, managesReplyAudio: leerBotones, compactEffects, onNextPage: clicDeDialogo,
         laterLabel: compactEffects ? t("juego.compara.despues") : undefined,
         source: datos.id.startsWith("c2-") && datos.fuente ? t("c2.nasa.tarjeta") : undefined,
         onReplay: (linea) => { if (!confirmando) mezclador.voz.decir(linea, datos.hablante); } });
       dialogo.root.dataset.hablante = datos.hablante;
-      if (!esMisionCultivo(mision)) hud.layer.classList.add("juego__hud-con-medidores");
-      if (compactEffects) hud.layer.classList.add("juego__hud-decision");
       hud.setMode("dialogue");
       hud.layer.append(dialogo.root);
       if (estado.lecturaEscudo) hud.layer.append(crear("p", "juego__fuente", `◈ ${vista.interaction.target}`));
@@ -454,20 +625,30 @@ export function mountJuego(): void {
   }
 
   /** Pinta la pantalla que corresponde al estado actual, preparando antes su escenario. */
-  function mostrar(foco = false): void {
+  function mostrar(foco = false, desde?: EscenarioId): void {
     const actual = juego!;
     guardar(almacen, actual);
-    const escenarioId = SALAS[vistaDe(actual).sala].escenario;
+    if (actual.fase === "tarjeta" && actual.capitulo === 2 && !llegadaVista && !leerBrote(almacen)) { limpiar(); escenario.ocultar(); verLlegada(); return; }
+    const escenarioId = SALAS[vistaDe(actual).sala].escenario, lugar = lugarDeNave(vistaDe(actual).sala);
     const pintar = () => {
       limpiar();
       if (actual.fase === "tarjeta" || actual.fase === "resultado") tarjeta(foco);
-      else if (actual.fase === "escena") escena(undefined, foco);
+      else if (actual.fase === "escena") escena(undefined, foco, desde === escenarioId && (escenarioId === "nw-15" || escenarioId === "nw-02" || escenarioId === "nw-13"));
       else terminado();
     };
+    if (lugar) {
+      escenario.ocultar();
+      if (fondoNave.poner(lugar)) { pintar(); return; }
+      aviso(t("juego.cargando"));
+      fondoNave.cargar(lugar).then(pintar, errorDeCarga);
+      return;
+    }
+    fondoNave.quitar();
     if (escenario.estaListo(escenarioId)) pintar();
     else void conCarga(escenarioId, pintar);
   }
 
+  seguirMando();
   aplicarAjustes();
   if (idiomaElegido) inicio();
   else {

@@ -17,7 +17,10 @@ describe("audios grabados", () => {
     expect(previstos.length).toBeGreaterThan(0);
     expect(new Set(previstos).size).toBe(previstos.length);
     const publicados = todos.filter(ruta => !previstos.includes(ruta));
-    expect(publicados.length).toBe(199);
+    expect(publicados.length).toBe(201);
+    for (const idioma of IDIOMAS) {
+      expect(grabacionDe(traducir(idioma, "jezero.call"), idioma)).toBe(`voz/${idioma}/jezero-call.mp3`);
+    }
     for (const archivo of publicados) {
       const ruta = `public/audio/${archivo}`;
       expect(existsSync(ruta), ruta).toBe(true);

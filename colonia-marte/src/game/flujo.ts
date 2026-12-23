@@ -33,6 +33,7 @@ export interface Juego {
   colonia?: Colonia;
   confirmacion?: string;
   lecturaEscudo?: true;
+  entregaEnMesa?: true;
 }
 
 export interface Paso {

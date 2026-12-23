@@ -93,8 +93,9 @@ describe("Main entrance and paved core", () => {
     const meshes: Mesh[] = [];
     colony.traverse(node => { if (node instanceof Mesh) meshes.push(node); });
     const batches = meshes.filter(node => node instanceof InstancedMesh);
-    expect(batches).toHaveLength(2);
-    expect(batches.some(batch => batch.count > 100)).toBe(true);
+    // Only the guidance lights need instances. The graded deck is one continuous surface.
+    expect(batches).toHaveLength(1);
+    expect(meshes.some(mesh => mesh.name === "Beveled plaza slab grid")).toBe(false);
     expect(meshes.length).toBeLessThanOrEqual(5);
     const probe = new Raycaster(new Vector3(-6.8, 12, 34), new Vector3(0, -1, 0));
     const [paving] = probe.intersectObjects(meshes);
@@ -107,6 +108,33 @@ describe("Main entrance and paved core", () => {
     expect(view.eyeHeight).toBeLessThan(1.5);
     expect(Math.hypot(x - view.target[0], z - view.target[2])).toBeGreaterThan(14);
     expect(layout.placements.filter(part => part.id === "NX-04" && part.params?.principal)).toHaveLength(1);
+  });
+
+  it("keeps the approach, lamp bases and parked six-wheel rover apart", () => {
+    const { placements } = parseColonyLayout(pilot, registry);
+    const door = placements.find(p => p.params?.principal)!;
+    const truck = placements.find(p => p.id === "MV-01")!;
+    const angle = (door.rot ?? 0) * Math.PI / 180;
+    const local = ([x,z]: number[]) => {
+      const dx=x-door.at[0], dz=z-door.at[1];
+      return [dx*Math.cos(angle)-dz*Math.sin(angle),dx*Math.sin(angle)+dz*Math.cos(angle)];
+    };
+    const [tx,tz] = local(truck.at);
+    const size = new Box3().setFromObject(registry.build("MV-01")).getSize(new Vector3());
+    expect(truck.rot).toBe(door.rot);
+    expect(tx-size.x/2).toBeGreaterThan(2.2);
+    const lamps = placements.filter(p=>p.id==="MI-02" && p.rot===door.rot);
+    expect(lamps).toHaveLength(4);
+    for(const lamp of lamps) {
+      const [x,z]=local(lamp.at);
+      expect(Math.abs(x)-.16).toBeGreaterThan(1.75);
+      expect(Math.max(Math.abs(tx-x)-size.x/2,Math.abs(tz-z)-size.z/2)).toBeGreaterThan(.5);
+    }
+    const plaza = placements.find(p=>p.id==="MI-01" && p.at[1]===34)!;
+    const lanes=plaza.params!.lanes as number[][][];
+    for (const line of lanes) for(const [x,z] of line) {
+      expect(Math.abs(local([x+plaza.at[0],z+plaza.at[1]])[0])).toBeCloseTo(1.45,2);
+    }
   });
 
   it("keeps the real Carbon entrance pieces and declares the western sublayout", () => {

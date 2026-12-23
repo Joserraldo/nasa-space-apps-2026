@@ -9,12 +9,12 @@ import { MARS_FACTS } from "../../src/ui/content/mars-facts";
 beforeEach(() => { installDomShim(); });
 
 describe("Phase 1 screens", () => {
-  it.each(["en", "es"] as const)("brands the %s language screen with the Spanish name on the phase 1 slab", language => {
+  it.each(["en", "es"] as const)("brands the %s language screen with the hand-drawn title of the game", language => {
     const { dialog } = createLanguageScreen(language, vi.fn());
-    const title = dialog.querySelector(".ui-pause__slab")?.querySelector("h1");
-    expect(title?.textContent).toBe("COLONIA MARTE");
-    expect(title?.getAttribute("lang")).toBe("es");
-    expect(dialog.querySelector(".ui-pause__hex")?.getAttribute("aria-hidden")).toBe("true");
+    const title = dialog.querySelector("h1");
+    expect(title?.innerHTML).toContain("<svg");
+    expect(title?.getAttribute("lang")).toBe("en");
+    expect(dialog.textContent).not.toMatch(/solar shield/i);
     expect(dialog.querySelector("picture")).toBeNull();
   });
 
@@ -37,7 +37,7 @@ describe("Phase 1 screens", () => {
     expect(languages().map(button => button.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
     (languages()[1] as HTMLButtonElement).click();
     expect(languages().map(button => button.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
-    expect(menu.dialog.querySelector(".ui-main-menu__title")?.textContent).toBe("COLONIA MARTE");
+    expect(menu.dialog.querySelector(".ui-main-menu__title")?.textContent).toBe("Little Giant Leap");
   });
 
   it("accepts only a known saved chapter and exposes Continue only for valid progress", () => {
