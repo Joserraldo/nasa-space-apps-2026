@@ -4,6 +4,7 @@ import datos from "../fixtures/exploradora-esqueleto.json";
 import { Caminante } from "../../src/scenes/personas/andar";
 import { Esqueleto } from "../../src/scenes/personas/esqueleto";
 import { Flotador } from "../../src/scenes/personas/flotar";
+import { bocaEn, dureDe, gestoEn } from "../../src/scenes/personas/habla";
 
 function nino() {
   const padres = datos.padres as Record<string, string | null>, juntas = datos.juntas as unknown as Record<string, [number, number, number]>, orden: string[] = [];
@@ -86,5 +87,31 @@ describe("the child's body", () => {
       expect(Math.abs(f.pos.x)).toBeLessThanOrEqual(.66);
     }
     expect(f.girando).toBe(false);
+  });
+  it("does not drop her head when what she was looking at falls behind", () => {
+    const f = new Flotador(nino(), { x: .66, y: [.72, 1.42], z: [-9, 9] }), v = new Vector3();
+    f.pos.set(0, 1, 5);
+    f.mira = new Vector3(.25, 1, 2);
+    let baja = 0;
+    for (let i = 0; i < 480; i++) { f.avanzar(1 / 60, 0, 1, 1); v.set(0, 0, -1).applyQuaternion(f.c.e.Q("cabeza")).applyQuaternion(f.giro); if (i > 30) baja = Math.min(baja, v.y); }
+    expect(f.pos.z).toBeLessThan(0);
+    expect(baja).toBeGreaterThan(-.35);
+  });
+  it("opens her mouth with each vowel, closes it on m, b and p, and ends with it shut", () => {
+    const forma = (x: string, i: number) => bocaEn(x, .062 * (i + .5));
+    expect(forma("mapa", 0).abre).toBe(0);
+    expect(forma("mapa", 1).abre).toBeGreaterThan(.7);
+    expect(forma("mapa", 2).abre).toBe(0);
+    expect(forma("ó", 0).ancho).toBeLessThan(0);
+    expect(forma("í", 0).ancho).toBeGreaterThan(.5);
+    expect(bocaEn("¡Te tengo!", dureDe("¡Te tengo!") + .1).abre).toBe(0);
+  });
+  it("raises her brows on the strong word, opens a hand while she talks and ends every line with a smile", () => {
+    const x = "¡Mis dibujos! ¡Vinieron conmigo!", fin = dureDe(x);
+    expect(gestoEn(x, .3).ceja).toBeGreaterThan(.8);
+    expect(gestoEn(x, .9).ceja).toBeLessThan(.4);
+    expect(gestoEn(x, fin / 2).mano).toBeGreaterThan(.9);
+    expect(gestoEn(x, fin + .3).ancho).toBeGreaterThan(.9);
+    for (const v of Object.values(gestoEn(x, fin + 1.4))) expect(Math.abs(v)).toBeLessThan(.2);
   });
 });

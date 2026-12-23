@@ -31,14 +31,23 @@ export class Flotador {
   private readonly cabeceo: Resorte = { x: 0, v: 0 };
   private readonly alabeo: Resorte = { x: 0, v: 0 };
   private readonly piernas: [Resorte, Resorte] = [{ x: 0, v: 0 }, { x: 0, v: 0 }];
+  /** Loose arms: swing ahead and back, and open sideways, always later than the trunk. */
+  private readonly brazos: [Resorte, Resorte] = [{ x: 0, v: 0 }, { x: 0, v: 0 }];
   private readonly cabeza = new Mirada();
   private giroV = 0;
   /** Heading she is turning to; null once she is there. */
   encara: number | null = null;
-  /** What she carries, in shares of her own mass: with more mass the same push gives less speed. */
-  carga = 0;
+  /** From 0 to 1: something big in both arms. She flies more upright, to keep it ahead and out of the way of her knees. */
+  abraza = 0;
+  /** Extra lean of the whole body, in radians: ahead to reach the floor, back to reach the ceiling. */
+  inclina = 0;
+  /** From 0 to 1: how much of her arms she uses to go up or down to a place. */
+  prisa = 0;
   /** From 0 to 1: her legs run on a belt. */
   corre = 0;
+  /** What the head does while she talks: a nod and a lean, from -1 to 1. */
+  readonly charla = { asiente: 0, ladea: 0 };
+  private readonly gesto = { asiente: 0, ladea: 0 };
   private zancada = 0;
   private pliegue = 0;
   private vuelta = -1;
@@ -50,6 +59,16 @@ export class Flotador {
 
   /** Folds and turns once, head over heels. */
   voltear(): void { if (this.vuelta < 0) { this.vuelta = 0; this.ocurre("vuelta"); } }
+  /** Something hit the body from `n` (it points away from the body): trunk and hips give. */
+  golpear(n: Vector3, fuerza: number): void {
+    if (this.apoyo > 0) return;
+    this.apoyo = .25;
+    _b.copy(n).applyAxisAngle(Y, -this.rumbo);
+    this.cabeceo.v += _b.z * fuerza * 1.6;
+    this.alabeo.v -= _b.x * fuerza * 1.4;
+  }
+  /** How fast she is turning round, in radians for each second. */
+  get gira(): number { return this.giroV; }
   get girando(): boolean { return this.vuelta >= 0; }
   alCuerpo(v: Vector3): Vector3 { return v.sub(this.pos).applyQuaternion(_inv.copy(this.giro).invert()).add(CENTRO); }
   alMundo(v: Vector3): Vector3 { return v.sub(CENTRO).applyQuaternion(this.giro).add(this.pos); }
@@ -59,10 +78,10 @@ export class Flotador {
     dt = Math.max(0, dt);
     this.tiempo += dt;
     const v = this.vel, antes = _p.copy(v), pide = Math.min(1, Math.hypot(x, y));
-    const empuje = EMPUJE / (1 + this.carga);
-    v.x += x * empuje * dt;
-    v.z -= y * empuje * dt;
-    v.y += (tope((altura - this.pos.y) * .9, -.3, .3) - v.y) * Math.min(1, dt * 1.4);
+    v.x += x * EMPUJE * dt;
+    v.z -= y * EMPUJE * dt;
+    const sube = .3 + .4 * this.prisa;
+    v.y += (tope((altura - this.pos.y) * (.9 + 1.6 * this.prisa), -sube, sube) - v.y) * Math.min(1, dt * (1.4 + 3 * this.prisa));
     // Cabin air hardly slows a body; the hands on the rails keep the speed safe.
     v.multiplyScalar(Math.exp(-AIRE * dt));
     const rapida = Math.hypot(v.x, v.z);
@@ -108,7 +127,7 @@ export class Flotador {
     } else this.giroV *= Math.exp(-dt * 4);
     this.rumbo += this.giroV * dt;
     const adelante = -(v.x * -Math.sin(this.rumbo) * -1 + v.z * Math.cos(this.rumbo)), s = tope(adelante / .9, -.4, 1);
-    resorte(this.cabeceo, 9 * (s * .80 + Math.sin(this.tiempo * .47) * .05), 9, 4.6, dt);
+    resorte(this.cabeceo, 9 * (s * (.80 - .42 * this.abraza) + this.inclina + Math.sin(this.tiempo * .47) * .05), 9, 4.6, dt);
     resorte(this.alabeo, 9 * (tope(-a.x * .22, -.4, .4) + Math.sin(this.tiempo * .61 + 1) * .06), 9, 4.2, dt);
     if (this.vuelta >= 0) {
       this.pliegue += (Math.sin(Math.PI * tope(this.vuelta * 1.1, 0, 1)) - this.pliegue) * Math.min(1, dt * 9);
@@ -125,20 +144,27 @@ export class Flotador {
     this.zancada += dt * 9.5 * this.corre;
     resorte(this.piernas[0], tope(a.z, -3, 3) * .9, 26, 4.4, dt);  // legs trail what the trunk does
     resorte(this.piernas[1], tope(-a.x, -3, 3) * .6, 26, 4.4, dt);
+    resorte(this.brazos[0], 22 * tope(-a.z * .13, -.35, .35), 22, 4.0, dt);
+    resorte(this.brazos[1], 22 * tope(Math.abs(this.giroV) * .11 + Math.abs(a.x) * .05, 0, .34), 22, 4.6, dt);
     const giro = (n: string, px: number, py = 0, pz = 0) => e.Q(n).setFromAxisAngle(Y, py).multiply(_q.setFromAxisAngle(X, px)).multiply(_q.setFromAxisAngle(Z, pz));
     e.base.set(0, 0, 0);
     giro("cadera", 0);
-    giro("cintura", -.10 - k * .35 + s * .06);
-    giro("pecho", -.16 - k * .75 + s * .16 + Math.sin(t * 1.5) * .012);
+    // A turn starts at the eyes, goes on in the shoulders and ends in the hips and legs.
+    const tuerce = tope(this.giroV * .085, -.20, .20);
+    giro("cintura", -.10 - k * .35 + s * .06, tuerce * .5);
+    giro("pecho", -.16 - k * .75 + s * .16 + Math.sin(t * 1.5) * .012, tuerce);
     // Eyes lead, neck follows; lying ahead, the head bends up to keep seeing the way.
     if (this.mira) _u.copy(this.mira).sub(this.pos).applyQuaternion(_inv.copy(this.giro).invert()).normalize();
-    else _u.set(0, .15, -1).applyAxisAngle(Y, this.rumbo).applyQuaternion(_inv.copy(this.giro).invert()).normalize();
+    else _u.set(0, .15, -1).applyAxisAngle(Y, this.rumbo + (this.encara === null ? 0 : tope(Math.atan2(Math.sin(this.encara - this.rumbo), Math.cos(this.encara - this.rumbo)) * .55, -.7, .7))).applyQuaternion(_inv.copy(this.giro).invert()).normalize();
     if (k > .15) _u.set(0, -.5, -1).normalize();
     // Lying ahead, the way is above the brow: the head goes back to see it.
-    const ve = this.cabeza.seguir(dt, _u, tope(-this.cabeceo.x, -.5, .5)), { x: gx, y: gy } = this.cabeza;
+    const ve = this.cabeza.seguir(dt, _u, tope(this.cabeceo.x, -.2, .5)), { x: gx, y: gy } = this.cabeza;
     if (ve) this.c.mira.copy(_u); else this.c.mira.set(-Math.sin(gy), Math.sin(gx), -Math.cos(gy)).normalize();
     giro("cuello", -.05 + gx * .45, gy * .45);
-    giro("cabeza", gx, gy);
+    const kg = 1 - Math.exp(-dt * 7);
+    this.gesto.asiente += (this.charla.asiente - this.gesto.asiente) * kg;
+    this.gesto.ladea += (this.charla.ladea - this.gesto.ladea) * kg * .5;
+    giro("cabeza", gx - this.gesto.asiente * .13, gy, this.gesto.ladea * .13);
     for (const n of ["cadera", "cintura", "pecho", "cuello", "cabeza", "pelo", "parpadoI", "parpadoD"]) e.colocar(e.i(n));
     // With no weight curls stand out and sway late.
     e.Q("pelo").copy(e.Q("cabeza")).multiply(_q.setFromAxisAngle(X, this.piernas[0].x * .5)).multiply(_q.setFromAxisAngle(Z, this.piernas[1].x * .5));
@@ -146,7 +172,7 @@ export class Flotador {
     e.Q("parpadoD").copy(e.Q("cabeza"));
     for (const lado of ["I", "D"] as const) {
       const l = lado === "D" ? 1 : -1, patea = Math.sin(t * 1.1 + (l > 0 ? 0 : 2.1)) * .07;
-      let muslo = entre(entre(.70 + l * .11, .10 + l * .10, s), 1.95, k) + patea + this.piernas[0].x;
+      let muslo = entre(entre(.70 - .35 * this.abraza + l * .11, .10 + l * .10, s), 1.95, k) + patea + this.piernas[0].x;
       let rodilla = entre(entre(.92 - l * .10, .30 - l * .16, s), 2.15, k) - patea * .6;
       if (this.corre > 0) {
         const f = this.zancada + (l > 0 ? 0 : Math.PI), c = this.corre;
@@ -160,17 +186,19 @@ export class Flotador {
       e.Q(`hombro${lado}`).copy(e.Q("pecho"));
       e.colocar(e.i(`hombro${lado}`));
       e.colocar(e.i(`brazo${lado}`));
-      // Neutral: elbows out and hands ahead. Going ahead, one arm leads and the other trails. Folded, both hold the shins.
+      // Taken from a person filmed while carrying, reaching and turning: a free arm hangs loose beside the ribs with the elbow soft and air under the armpit (the elbow opens about thirty degrees: her shoulders are no wider than her jacket), and in flight it trails.
+      // Folded, both hold the shins.
       const vaiven = Math.sin(t * .9 + l) * .05;
-      _u.set(l * .52, -.70 + vaiven, -.50).lerp(l > 0 ? _b.set(.30, .25, -.95) : _b.set(-.42, -.90, .15), s * .85).lerp(_b.set(l * .35, -.70, -.62), k).normalize();
-      _f.set(l * .02, .06 + vaiven, -1).lerp(l > 0 ? _b.set(.02, .30, -.96) : _b.set(-.25, -.86, -.30), s * .85).lerp(_b.set(-l * .45, -.75, -.40), k).normalize();
+      _u.set(l * .50, -.85, -.16 + vaiven).lerp(_b.set(l * .56, -.86, .10 + vaiven), s * .9).lerp(_b.set(l * .35, -.70, -.62), k).normalize();
+      _f.set(l * .16, -.74, -.60 + vaiven).lerp(_b.set(l * .26, -.88, -.34 + vaiven), s * .9).lerp(_b.set(-l * .45, -.75, -.40), k).normalize();
       if (this.corre > 0) {
         const f = Math.sin(this.zancada + (l > 0 ? Math.PI : 0));
         _u.lerp(_b.set(l * .22, -.92, -.40 * f), this.corre).normalize();
         _f.lerp(_b.set(-l * .12, .10 + .25 * f, -1), this.corre).normalize();
       }
+      if (this.corre === 0 && k < .5) for (const [d, f] of [[_u, 1], [_f, 1.5]] as const) d.applyAxisAngle(Z, l * this.brazos[1].x * f).applyAxisAngle(X, this.brazos[0].x * f);
       const pecho = e.Q("pecho");
-      moverBrazo(e, lado, this.c.palmas[lado], _u.applyQuaternion(pecho), _f.applyQuaternion(pecho), _p.set(-1, 0, -l * .30).applyQuaternion(pecho).clone(), _v.set(-l * .75, .60, -.1).applyQuaternion(pecho).clone(), this.manos[lado]);
+      moverBrazo(e, lado, this.c.palmas[lado], _u.applyQuaternion(pecho), _f.applyQuaternion(pecho), _p.set(-1, 0, -l * .30).applyQuaternion(pecho).clone(), _v.set(-l * (.42 + .33 * k), .30, -.85 + .75 * k).applyQuaternion(pecho).clone(), this.manos[lado]);
     }
     e.todo();
   }

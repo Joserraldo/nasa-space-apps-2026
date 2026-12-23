@@ -6,6 +6,8 @@ import type { Vector3 } from "three";
 
 /** Field in which something can call the eyes: it enters at 60 degrees and is let go at 75. */
 const ENTRA = 60 * Math.PI / 180, SALE = 75 * Math.PI / 180, MAX_Y = 52 * Math.PI / 180, MAX_X = 30 * Math.PI / 180, RAPIDEZ = 3.4;
+/** Down, the eyes do most of it: a head that drops hides the face. */
+const MAX_ABAJO = 18 * Math.PI / 180;
 const tope = (v: number, m: number) => Math.min(m, Math.max(-m, v));
 
 export class Mirada {
@@ -21,7 +23,7 @@ export class Mirada {
     if (d) {
       const a = Math.atan2(-d.x, -d.z);
       this.ve = Math.abs(a) < (this.ve ? SALE : ENTRA);
-      if (this.ve) { y = tope(a, MAX_Y); x = tope(Math.atan2(d.y, Math.hypot(d.x, d.z)), MAX_X); }
+      if (this.ve) { y = tope(a, MAX_Y); x = Math.max(-MAX_ABAJO, tope(Math.atan2(d.y, Math.hypot(d.x, d.z)), MAX_X)); }
     } else this.ve = false;
     const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
     for (let i = 0; i < n; i++) {

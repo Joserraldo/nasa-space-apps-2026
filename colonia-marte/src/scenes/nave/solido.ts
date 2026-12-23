@@ -9,7 +9,7 @@ export interface Volumen { dato: Uint8Array; paso: number; origen: readonly [num
 export interface Suelta { pos: Vector3; vel: Vector3; giro: Quaternion; spin: Vector3; radio: number; puntos?: readonly Vector3[]; grosor?: number; masa?: number }
 export interface Gota extends Suelta { /** Wobble of the drop: how flat it is and how fast that changes. */ onda: { x: number; v: number } }
 /** A round opening that can be shut. */
-export interface Paso { z: number; radio: number; cerrado: boolean }
+export interface Paso { z: number; radio: number; cerrado: boolean; /** Where the door rests once open, in boxes: middle and half sizes. */ abierta?: readonly (readonly [Vector3, Vector3])[] }
 
 const _p = new Vector3(), _n = new Vector3(), _r = new Vector3(), _v = new Vector3(), _c = new Vector3(), _q = new Quaternion();
 
@@ -32,6 +32,10 @@ export class Solido {
     let d = ((plano(k) * (1 - c) + plano(k + 1) * c) / 255) * 2 * tope - tope;
     const q = this.puerta;
     if (q?.cerrado) d = Math.min(d, Math.max(Math.abs(p.z - q.z) - .06, Math.hypot(p.x, p.y - 1.12) - q.radio));
+    else if (q?.abierta && Math.abs(p.z - q.z) < 2.4) for (const [c, h] of q.abierta) {
+      const a = Math.abs(p.x - c.x) - h.x, b = Math.abs(p.y - c.y) - h.y, e = Math.abs(p.z - c.z) - h.z;
+      d = Math.min(d, Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(e, 0)) + Math.min(0, Math.max(a, b, e)));
+    }
     return d;
   }
   /** Way out of the nearest surface. */
@@ -116,25 +120,82 @@ export function chocar(a: Suelta, b: Suelta, rebote = .4): number {
   }
   return golpe;
 }
-/** A part of the body (a ball that moves at `vel`) pushes a thing away. Returns the push. */
-export function empujar(s: Suelta, centro: Vector3, radio: number, vel: Vector3): number {
-  const g = s.puntos ? s.grosor ?? .06 : s.radio, inercia = .4 * s.radio * s.radio;
+/** A part of the body: a capsule between two joints, each with its own speed, so a leg that kicks pushes more than one that rests. */
+export interface Parte { a: Vector3; b: Vector3; radio: number; va: Vector3; vb: Vector3 }
+const _t = new Vector3(), _w = new Vector3(), _k = new Vector3(), _g = new Quaternion();
+
+/**
+ * A part of the body and a thing push each other, the same on both sides: the thing leaves, and `ella` (the speed of the body, of mass `masa`) loses
+ * what the thing took. Returns how hard; `n` tells from where to where.
+ */
+export function tropezar(s: Suelta, parte: Parte, masa: number, ella: Vector3, n = new Vector3()): number {
+  const g = s.puntos ? s.grosor ?? .06 : s.radio, m = s.masa ?? s.radio ** 3, inercia = .4 * s.radio * s.radio;
+  _t.copy(parte.b).sub(parte.a);
+  const largo = _t.lengthSq();
+  // Far away in one look: most things are.
+  if (_w.copy(s.pos).sub(parte.a).lengthSq() > (Math.sqrt(largo) + parte.radio + s.radio + g + .1) ** 2) return 0;
   let golpe = 0;
-  for (const p of s.puntos ?? [new Vector3()]) {
+  for (const p of s.puntos ?? [_k.set(0, 0, 0)]) {
     _r.copy(p).applyQuaternion(s.giro);
-    _n.copy(s.pos).add(_r).sub(centro);
-    const d = _n.length(), falta = g + radio - d;
+    _c.copy(s.pos).add(_r).sub(parte.a);
+    const t = largo < 1e-9 ? 0 : Math.min(1, Math.max(0, _c.dot(_t) / largo));
+    _n.copy(_c).addScaledVector(_t, -t);
+    const d = _n.length(), falta = g + parte.radio - d;
     if (falta <= 0 || d < 1e-6) continue;
     _n.divideScalar(d);
-    s.pos.addScaledVector(_n, Math.min(falta, .08));
-    const v = vel.dot(_n) - s.vel.dot(_n);
+    s.pos.addScaledVector(_n, Math.min(falta, .06));
+    _r.addScaledVector(_n, -g);
+    const v = _w.copy(parte.va).lerp(parte.vb, t).dot(_n) - _v.crossVectors(s.spin, _r).add(s.vel).dot(_n);
     if (v <= 0) continue;
-    const brazo = _p.crossVectors(_r, _n), j = v * 1.25 / (1 + brazo.lengthSq() / inercia);
-    s.vel.addScaledVector(_n, j);
-    s.spin.addScaledVector(brazo, j / inercia);
-    golpe = Math.max(golpe, v);
+    _p.crossVectors(_r, _n);
+    const j = 1.2 * v / (1 / m + 1 / masa + _p.lengthSq() / (m * inercia));
+    s.vel.addScaledVector(_n, j / m);
+    s.spin.addScaledVector(_p, j / (m * inercia));
+    ella.addScaledVector(_n, -j / masa);
+    if (v > golpe) { golpe = v; n.copy(_n); }
   }
   return golpe;
+}
+/**
+ * Arms that hold: a spring takes the thing to `meta`, and what it costs is taken from `ella`. A heavy thing starts late and keeps going when she stops.
+ * `w` is how firm the arms are, `alcance` how far they give before they are fully stretched.
+ */
+export function sostener(s: Suelta, meta: Vector3, vMeta: Vector3, giro: Quaternion, giroV: number, dt: number, masa = Infinity, ella: Vector3 | null = null, w = 11, alcance = Infinity): void {
+  const pasos = Math.max(1, Math.ceil(dt / .008)), h = dt / pasos, m = s.masa ?? s.radio ** 3, wg = Math.min(9, w);
+  for (let i = 0; i < pasos; i++) {
+    _t.copy(meta).addScaledVector(vMeta, -h * (pasos - 1 - i)).sub(s.pos).multiplyScalar(w * w).addScaledVector(_w.copy(vMeta).sub(s.vel), 1.7 * w).multiplyScalar(h);
+    s.vel.add(_t);
+    ella?.addScaledVector(_t, -m / masa);
+    s.pos.addScaledVector(s.vel, h);
+    _g.copy(s.giro).invert().premultiply(giro);
+    if (_g.w < 0) _g.set(-_g.x, -_g.y, -_g.z, -_g.w);
+    s.spin.addScaledVector(_k.set(_g.x, _g.y, _g.z), 2 * wg * wg * h).addScaledVector(_w.set(0, giroV, 0).sub(s.spin), Math.min(1, 1.9 * wg * h));
+    const v = s.spin.length();
+    if (v > 1e-5) s.giro.premultiply(_q.setFromAxisAngle(_n.copy(s.spin).divideScalar(v), v * h)).normalize();
+  }
+  _t.copy(s.pos).sub(meta);
+  const lejos = _t.length();
+  if (lejos <= alcance) return;
+  _t.divideScalar(lejos);
+  s.pos.addScaledVector(_t, alcance - lejos);
+  const huye = _w.copy(s.vel).sub(vMeta).dot(_t);
+  if (huye > 0) { const j = huye / (1 / m + 1 / masa); s.vel.addScaledVector(_t, -j / m); ella?.addScaledVector(_t, j / masa); }
+}
+/** A cord from `ancla` to a point of the thing (`nudo`, in its own frame): it does nothing until it is tight. */
+export function atar(s: Suelta, nudo: Vector3, ancla: Vector3, vAncla: Vector3, largo: number): boolean {
+  _r.copy(nudo).applyQuaternion(s.giro);
+  _n.copy(s.pos).add(_r).sub(ancla);
+  const d = _n.length();
+  if (d <= largo) return false;
+  _n.divideScalar(d);
+  s.pos.addScaledVector(_n, largo - d);
+  const v = _v.crossVectors(s.spin, _r).add(s.vel).sub(vAncla).dot(_n);
+  if (v > 0) {
+    const inercia = .4 * s.radio * s.radio, brazo = _p.crossVectors(_r, _n), j = -v / (1 + brazo.lengthSq() / inercia);
+    s.vel.addScaledVector(_n, j);
+    s.spin.addScaledVector(brazo, j / inercia);
+  }
+  return true;
 }
 /** With nothing pushing, speed and spin stay as they are: only the cabin air takes a little. */
 export function derivar(s: Suelta, dt: number, aire = .05): void {

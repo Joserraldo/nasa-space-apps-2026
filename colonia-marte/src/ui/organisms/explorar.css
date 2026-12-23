@@ -30,3 +30,4 @@
 }
 .llegada[data-paso=libre] .llegada__guia { top:2vh; bottom:auto; }
 @media (max-aspect-ratio:1/1) { .llegada[data-paso=libre] .llegada__guia { top:max(84px,11vh); font-size:.7em; } }
+.radio--ella b { color:#ff9d6b; }

@@ -37,14 +37,19 @@ export function moverBrazo(e: Esqueleto, lado: Lado, r: Palma, u: Vector3, f: Ve
   e.colocar(e.i(`mano${lado}`));
   orientar(r.dedos, r.pulgar, _h.copy(f).addScaledVector(u, .25), pulgar, e.Q(`mano${lado}`));
   cerrarDedos(e, lado, r, [.20, .25, .29, .33], .25);
-  const w = quiereMano ? tope(quiereMano.peso ?? 1, 0, 1) : 0;
+  // An arm leaves and arrives softly: nobody starts or stops a hand at once.
+  const w0 = quiereMano ? tope(quiereMano.peso ?? 1, 0, 1) : 0, w = w0 * w0 * (3 - 2 * w0);
   if (!quiereMano || w === 0) return;
   const cadena = [`hombro${lado}`, `brazo${lado}`, `ante${lado}`, `mano${lado}`], antes = cadena.map((n) => e.Q(n).clone());
   // The shoulder helps a far reach before the arm runs out.
   const S = e.P(`brazo${lado}`), lejos = tope((_h.copy(quiereMano.meta).sub(S).length() - .82 * (e.largo(`brazo${lado}`, `ante${lado}`) + e.largo(`ante${lado}`, `mano${lado}`))) / .10, 0, 1);
   e.Q(`hombro${lado}`).multiply(_q.setFromAxisAngle(Y, s * .42 * lejos)).multiply(_q.setFromAxisAngle(Z, s * .12 * lejos));
   e.colocar(e.i(`brazo${lado}`));
-  e.alcanzar(`brazo${lado}`, `ante${lado}`, `mano${lado}`, quiereMano.meta, quiereMano.polo ?? _k.set(s * .55, -.45, .70), ATRAS);
+  // Reaching far, the elbow never locks: the last bit is left to the body.
+  _j.copy(quiereMano.meta).sub(S);
+  const entero = .965 * (e.largo(`brazo${lado}`, `ante${lado}`) + e.largo(`ante${lado}`, `mano${lado}`));
+  if (_j.length() > entero) _j.setLength(entero);
+  e.alcanzar(`brazo${lado}`, `ante${lado}`, `mano${lado}`, _j.add(S), quiereMano.polo ?? _k.set(s * .55, -.45, .70), ATRAS);
   orientar(r.dedos, r.pulgar, quiereMano.dedos, quiereMano.pulgar, e.Q(`mano${lado}`));
   cadena.forEach((n, k) => e.Q(n).slerp(_q.copy(antes[k]!), 1 - w));
   const c = (suelto: number) => entre(suelto, quiereMano.cierre, w);
@@ -290,7 +295,7 @@ export class Caminante {
       e.colocar(e.i(`brazo${lado}`));
       // Free arm: a pendulum driven by the shoulders, against the legs; the elbow folds as it comes ahead.
       const o = -s * this.brazos.x * tope(.14 + v * .36, 0, .62) - t * .5, vuela = this.aire ? .55 : 0, codo = .24 + Math.max(0, o) * .55 + Math.min(.45, v * .16) + vuela * .5;
-      const u = _k.set(s * (.115 + vuela * .9), -1, .02).normalize().applyAxisAngle(X, o * .95), f = _j.copy(u).applyAxisAngle(X, codo);
+      const u = _k.set(s * (.36 + vuela * .7), -1, .02).normalize().applyAxisAngle(X, o * .95), f = _j.copy(u).setX(u.x * .35).normalize().applyAxisAngle(X, codo);
       u.applyQuaternion(e.Q("pecho"));
       f.applyQuaternion(e.Q("pecho"));
       moverBrazo(e, lado, r, u, f, _p.set(-1, 0, -s * .15).applyQuaternion(e.Q("pecho")), _a.set(-s * .35, .1, -1).applyQuaternion(e.Q("pecho")), quiereMano);

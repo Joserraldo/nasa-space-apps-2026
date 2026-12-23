@@ -14,7 +14,7 @@ const PLIEGAN = new Set(["Campera", "Cargo", "Correa", "Cano", "Refuerzo", "Luna
 /** How far an upper lid turns to close, in radians. */
 const CIERRE = 62 * Math.PI / 180;
 
-export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; huesos: Map<string, Bone>; luz: Ambiente; /** Where the eyes look, in fractions of the iris. */ ojos: Vector3; aplicar(dt: number): void; /** Holds the lids at a share of the blink, 0 open and 1 closed; for pictures. */ parpadear(k: number): void; /** The body as one flat colour, to be pressed on the ground; the curls are a ball, which casts the same shape. */ sombra(material: Material): { malla: Mesh; de: Mesh | null }[]; dispose(): void }
+export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; huesos: Map<string, Bone>; luz: Ambiente; /** Where the eyes look, in fractions of the iris. */ ojos: Vector3; aplicar(dt: number): void; /** Holds the lids at a share of the blink, 0 open and 1 closed; for pictures. */ parpadear(k: number): void; /** What the mouth does: `abre` from 0 to 1, `ancho` from -1 (an O) to 1 (a smile). It goes there by itself, as lips do. */ boca: { abre: number; ancho: number; ceja: number }; /** The body as one flat colour, to be pressed on the ground; the curls are a ball, which casts the same shape. */ sombra(material: Material): { malla: Mesh; de: Mesh | null }[]; dispose(): void }
 
 export async function cargarPersona(quien: Quien): Promise<Persona> {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${RAIZ}${quien}.glb`);
@@ -57,9 +57,27 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
   // Eyes that are balls turn by themselves, and their lids turn over them.
   const bolas = (["ojoI", "ojoD"] as const).filter((n) => porNombre.has(n)), gira = new Euler(0, 0, 0, "YXZ"), qg = new Quaternion();
   const mundo = orden.map(() => new Quaternion());
+  // The jaw turns on its hinge, in front of the ear; the corners of the mouth slide with what is being said.
+  const boca = { abre: 0, ancho: 0, ceja: 0 }, labio = { abre: 0, ancho: 0, ceja: 0 }, habla = porNombre.has("mandibula"), comisuras = (["comiI", "comiD"] as const).filter((n) => porNombre.has(n)).map((n) => ({ b: porNombre.get(n)!, s: n.endsWith("D") ? 1 : -1, p0: porNombre.get(n)!.position.clone(), q: q0.get("cabeza")!.clone().invert() }));
+  const cejas = (["cejaI", "cejaD"] as const).filter((n) => porNombre.has(n)).map((n) => ({ b: porNombre.get(n)!, s: n.endsWith("D") ? 1 : -1, p0: porNombre.get(n)!.position.clone(), q: q0.get("cabeza")!.clone().invert() }));
   const persona: Persona = {
-    raiz, mallas, c, huesos: porNombre, luz, ojos,
+    raiz, mallas, c, huesos: porNombre, luz, ojos, boca,
     aplicar(dt) {
+      if (habla) {
+        const k = 1 - Math.exp(-dt * 22), cabeza = e.Q("cabeza");
+        labio.abre += (boca.abre - labio.abre) * k;
+        labio.ancho += (boca.ancho - labio.ancho) * k;
+        labio.ceja += (boca.ceja - labio.ceja) * k * .6;
+        for (const { b, s, p0, q: inv } of cejas) {
+          e.Q(b.name).copy(cabeza).multiply(qg.setFromEuler(gira.set(0, 0, -s * labio.ceja * .10)));
+          b.position.copy(v.set(0, labio.ceja * .0085, 0).applyQuaternion(inv)).add(p0);
+        }
+        e.Q("mandibula").copy(cabeza).multiply(qg.setFromEuler(gira.set(-labio.abre * .20, 0, 0)));
+        for (const { b, s, p0, q: inv } of comisuras) {
+          e.Q(b.name).copy(cabeza);
+          b.position.copy(v.set(s * labio.ancho * .0045, labio.ancho > 0 ? labio.ancho * .0022 : 0, labio.ancho < 0 ? labio.ancho * .0035 : 0).applyQuaternion(inv)).add(p0);
+        }
+      }
       if (bolas.length) {
         const kc = Math.sin(Math.PI * cerrado), cabeza = e.Q("cabeza");
         qg.setFromEuler(gira.set(ojos.y * .75, -ojos.x * .75, 0));
@@ -91,7 +109,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
     parpadear(k) { cerrado = Math.asin(Math.min(1, k)) / Math.PI; parpadeo = 9; persona.aplicar(0); },
     sombra(material) {
       const pelo = new Mesh(bola, material);
-      pelo.scale.setScalar(.150);
+      pelo.scale.setScalar(quien === "exploradora" ? .122 : .150);
       pelo.position.copy(p0.get("pelo")!).sub(p0.get("cabeza")!).applyQuaternion(padreInv.copy(q0.get("cabeza")!).invert());
       pelo.visible = false;
       porNombre.get("cabeza")!.add(pelo);

@@ -54,9 +54,12 @@ export function nave(op: {
     const l = cola.shift();
     if (!l) return;
     dicho = l.texto;
-    radio.replaceChildren(crear("b", "", op.nombre(l.quien)), l.texto);
+    const ella = l.quien === "yo";
+    radio.replaceChildren(crear("b", "", ella ? t("yo") : op.nombre(l.quien)), l.texto);
+    radio.classList.toggle("radio--ella", ella);
+    if (ella) escena?.decir(l.texto);
     radio.classList.add("radio--habla");
-    hablando = 1.8 + l.texto.length * .062;
+    hablando = (ella ? 1.0 : 1.8) + l.texto.length * .062;
     callada = 0;
     op.decir(l.texto, l.quien);
   }
@@ -84,7 +87,11 @@ export function nave(op: {
     void libreta.offsetWidth;
     libreta.classList.add("llegada__cuaderno--nuevo");
     // What she has just found is what matters now; a warning of the crew is never cut.
-    emitir(t(`hecho.${h}`), "iris", !(grave && hablando > 0));
+    // First she says what she feels; then somebody who knows says why.
+    const corta = !(grave && hablando > 0);
+    emitir(t(`dice.${h}`), "yo", corta);
+    grave = false;
+    emitir(t(`hecho.${h}`));
     op.guardar(viaje);
   }
 
@@ -186,7 +193,7 @@ export function nave(op: {
       m.capa.append(brillos, radio, medidor, alcance);
       contar();
       guiar(["usar", "cuaderno"], 15000);
-      if (viaje.clima === "paso") emitir(t("tormenta.contar"), "control"); else emitir(t(sigue ? "sigue" : "tuya"));
+      if (viaje.clima === "paso") emitir(t("tormenta.contar"), "control"); else { if (!sigue) emitir(t("dice.brote"), "yo"); emitir(t(sigue ? "sigue" : "tuya")); }
       m.root.focus({ preventScroll: true });
     } else abrirCuaderno(true);
   }

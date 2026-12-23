@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
 import { juntar, temblar } from "../../src/scenes/nave/cosas";
-import { cajaDe, chocar, derivar, empujar, Solido, type Gota, type Suelta, type Volumen } from "../../src/scenes/nave/solido";
+import { cajaDe, chocar, atar, derivar, sostener, Solido, tropezar, type Gota, type Parte, type Suelta, type Volumen } from "../../src/scenes/nave/solido";
 import { elegir, Mano, type Uso } from "../../src/scenes/nave/usos";
 import { AVISO, descubrir, guardarViaje, HALLAZGOS, leerViaje, nuevoViaje, pasa, TORMENTA, transcurrir } from "../../src/scenes/nave/viaje";
 import { avanzarNave, vuelaEn, type PasoNave } from "../../src/scenes/nave/recorrido";
@@ -99,11 +99,51 @@ describe("the opening in the ship", () => {
     datos.set([...datos.keys()][0]!, "{no");
     expect(leerViaje(a)).toBeNull();
   });
-  it("a body gives its push to what it touches, away from it", () => {
-    const s = cosa(.2);
-    expect(empujar(s, new Vector3(0, 1.12, 2), .17, new Vector3(.8, 0, 0))).toBeGreaterThan(0);
-    expect(s.vel.x).toBeGreaterThan(.8);
-    expect(empujar(cosa(2), new Vector3(0, 1.12, 2), .17, new Vector3(.8, 0, 0))).toBe(0);
+  const pierna = (x: number, v: number): Parte => ({ a: new Vector3(x, 1.0, 2), b: new Vector3(x, 1.3, 2), radio: .05, va: new Vector3(v, 0, 0), vb: new Vector3(v, 0, 0) });
+  it("body and thing push each other: what one takes the other loses", () => {
+    const s = { ...cosa(.12), masa: .016 }, ella = new Vector3(.8, 0, 0);
+    expect(tropezar(s, pierna(0, .8), .029, ella)).toBeCloseTo(.8);
+    expect(s.vel.x).toBeGreaterThan(.3);
+    expect(ella.x).toBeLessThan(.6);
+    expect(s.vel.x * .016 + ella.x * .029).toBeCloseTo(.8 * .029, 6);
+    expect(tropezar({ ...cosa(2), masa: .016 }, pierna(0, .8), .029, ella)).toBe(0);
+  });
+  it("a held bag starts late, keeps going when she stops, and never leaves her hands", () => {
+    const s = { ...cosa(), masa: .016 }, ella = new Vector3(), yo = new Vector3(0, 1.12, 2), giro = new Quaternion();
+    let atras = 0, adelante = 0;
+    for (let i = 0; i < 240; i++) {
+      ella.x += (i < 80 ? 1.25 : i < 120 ? 0 : i < 170 ? -1.25 : 0) / 60;
+      yo.addScaledVector(ella, 1 / 60);
+      sostener(s, yo, ella, giro, 0, 1 / 60, .029, ella, 12, .07);
+      const d = s.pos.x - yo.x;
+      if (i < 80) atras = Math.min(atras, d);
+      if (i > 120 && i < 175) adelante = Math.max(adelante, d);
+      expect(Math.abs(d)).toBeLessThan(.08);
+    }
+    expect(atras).toBeLessThan(-.004);
+    expect(adelante).toBeGreaterThan(.002);
+  });
+  it("the cord lets the sprout float, and pulls it only when it is tight", () => {
+    const s = { ...cosa(.05), masa: .0016 }, ancla = new Vector3(0, 1.12, 2), nudo = new Vector3(), quieta = new Vector3();
+    expect(atar(s, nudo, ancla, quieta, .13)).toBe(false);
+    s.vel.set(.6, 0, 0);
+    for (let i = 0; i < 120; i++) { derivar(s, 1 / 60); atar(s, nudo, ancla, quieta, .13); expect(s.pos.distanceTo(ancla)).toBeLessThan(.1301); }
+    expect(s.vel.length()).toBeLessThan(.05);
+  });
+  it("nothing obeys from afar: the action waits until the hands arrive, one tap is enough, and moving away calls it off", () => {
+    const m = new Mano(), a: Uso = { id: "a", clave: "a", pos: new Vector3(), radio: 1, dura: .3 };
+    m.paso(1 / 60, a, true, false);
+    for (let i = 0; i < 90; i++) expect(m.paso(1 / 60, a, false, false)).toBeNull();
+    expect(m.activo).toBe(true);
+    let hecho = false;
+    for (let i = 0; i < 30; i++) hecho ||= m.paso(1 / 60, a, false, true) !== null;
+    expect(hecho).toBe(true);
+    m.paso(1 / 60, a, true, false, true);
+    m.paso(1 / 60, a, false, false, true);
+    expect(m.activo).toBe(true);
+    m.paso(1 / 60, a, false, false, false);
+    m.paso(1 / 60, a, false, false, true);
+    expect(m.activo).toBe(false);
   });
   it("joins two drops keeping water and movement", () => {
     const g = [gota(0, .03, .1), gota(.04, .02, -.1)], agua = .03 ** 3 + .02 ** 3, impulso = .1 * .03 ** 3 - .1 * .02 ** 3;

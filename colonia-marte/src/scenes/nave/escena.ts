@@ -3,17 +3,18 @@
  * Light and materials are baked in Blender (docs/capturas/puente-v1 and vivienda-v1 in the visual repo). What can be touched, and what it does, is here;
  * what it means for the trip is in viaje.ts.
  */
-import { AdditiveBlending, BackSide, BoxGeometry, Color, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, NoToneMapping, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, Sprite, SpriteMaterial, Vector3, WebGLRenderer } from "three";
+import { AdditiveBlending, BackSide, BoxGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NoToneMapping, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, Sprite, SpriteMaterial, Vector3, WebGLRenderer } from "three";
 import { resorte, type Resorte } from "../llegada/fisica";
 import { alLugar, CLIMAS, crearUniformes, ponerClima, Ritmo, Tinta } from "../llegada/ilustracion";
 import { cargarSitio, grano, lienzoRadial, soltarSitios, type Recursos } from "../llegada/recursos";
 import { mezcla } from "../llegada/recorrido";
 import { crearSuperficie } from "../llegada/superficie";
 import { Flotador } from "../personas/flotar";
+import { dureDe, gestoEn } from "../personas/habla";
 import { cargarPersona } from "../personas/persona";
 import { encima, Seguidora, vuelta } from "../personas/seguir";
 import { juntar, temblar } from "./cosas";
-import { cajaDe, cargarVolumen, chocar, derivar, empujar, Solido, type Gota, type Suelta } from "./solido";
+import { atar, cajaDe, cargarVolumen, chocar, derivar, Solido, sostener, tropezar, type Gota, type Parte, type Suelta } from "./solido";
 import { crearCielo } from "./tierra";
 import { elegir, Mano, type Uso } from "./usos";
 import { abrio, type Hallazgo, type LugarBrote, type Viaje } from "./viaje";
@@ -28,6 +29,8 @@ const V = (x: number, y: number, z: number) => new Vector3(x, y, z), X = V(1, 0,
 /** Where the child stops to look out, and the red dot ahead. */
 const MIRADOR = V(-.30, 1.02, .78), MARTE = V(-13.5, 9.5, -70);
 /** Places of the model, in metres: x to the right, y up, z toward the stern (volumen.py uses the same). */
+/** From 0 to 1 while `x` goes from `a` to `b`. */
+const sube = (a: number, b: number, x: number) => mezcla(0, 1, (x - a) / (b - a));
 const PALANCA = V(0, .50, -.64), PUERTA = V(0, EJE, 7.22), VOLANTE = V(0, EJE, 7.09), GOZNE = V(0, EJE + .70, 7.22), CANILLA = V(.13, .64, 10.91), CINTA = V(0, 1.60, 10.95);
 /** The six frames of the shelter: place of the bag, and which way is up for it. */
 const MARCOS: readonly { pos: Vector3; giro: Quaternion }[] = [
@@ -92,7 +95,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   let rumboNave = viaje.hallazgos.includes("rumbo") ? 1 : 0, metaRumbo = rumboNave;
 
   // --- the hatch -----------------------------------------------------------------------------------------------
-  const paso = { z: PUERTA.z, radio: .72, cerrado: !abrio(viaje) }, solido = new Solido(dato, paso);
+  const paso = { z: PUERTA.z, radio: .72, cerrado: !abrio(viaje), abierta: [[V(0, 1.98, 7.92), V(.62, .13, .70)], [V(0, 1.78, 7.90), V(.19, .10, .19)]] as const }, solido = new Solido(dato, paso);
   const puerta = new Group(), volante = new Group();
   puerta.position.copy(GOZNE);
   for (const [g, nombre, eje] of [[puerta, "Puerta", GOZNE], [volante, "Volante", VOLANTE]] as const) { const { m, lugar } = parte(nave, nombre, mPieza); m.position.copy(lugar).sub(eje); g.add(m); }
@@ -122,7 +125,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   const suelta = (x: number, y: number, z: number, radio: number, vel: number, spin: number, extra: Partial<Suelta> = {}): Suelta => ({ pos: V(x, y, z), vel: v3(vel), giro: new Quaternion(), spin: v3(spin), radio, ...extra });
   const cosas: { s: Suelta; g: Group; id: string }[] = [];
   const poner = (id: string, nombre: string, s: Suelta) => {
-    const g = new Group(), { m } = parte(nave, nombre, mPieza);
+    const velo = nombre === "Agua" || nombre === "Bolsa" ? superficie(lam(nave, "piezas"), false) : null, g = new Group(), { m } = parte(nave, nombre, velo ?? mPieza);
+    if (velo) velo.transparent = true;
     g.add(m);
     escena.add(g);
     cosas.push({ s, g, id });
@@ -137,7 +141,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   // The model is stored about its middle; the palm goes round the tin, a little above its base.
   mBrote.position.y = -AGARRE - mBrote.geometry.boundingBox!.min.y * mBrote.scale.y;
   brote.vel.set(-.018, .012, .010);
-  const FORMA_AGUA = cajaDe(.22, .12, .17, .08);
+  const MEDIA = V(.22, .175, .105), FORMA_AGUA = cajaDe(MEDIA.x, MEDIA.y, MEDIA.z, .08);
   const agua = BOLSAS.map(([x, y, z], i) => {
     const s = suelta(x, y, z, .26, .05, .4, { puntos: FORMA_AGUA, grosor: .08, masa: .016 });
     alLugar(poner(`agua${i}`, "Agua", s));
@@ -161,7 +165,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   // --- the child ------------------------------------------------------------------------------------------------
   const aux = new Vector3(), aux2 = new Vector3(), palma = new Vector3(), dedos = new Vector3(), pulgar = new Vector3(), q = new Quaternion(), toque = { golpe: 0, n: new Vector3() };
   /** Balls of the body, in its own frame: head, chest, hips; and the feet, that only give way. */
-  const CUERPO = [[V(0, 1.03, 0), .17], [V(0, .73, 0), .165], [V(0, .52, 0), .14]] as const;
+  const CUERPO = [[V(0, 1.00, 0), .145], [V(0, .73, 0), .165], [V(0, .52, 0), .14]] as const;
+  const PUNTAS = [["puntaI", .075], ["puntaD", .075], ["pieI", .075], ["pieD", .075], ["piernaI", .07], ["piernaD", .07], ["manoI", .07], ["manoD", .07], ["anteI", .05], ["anteD", .05]] as const;
   const nino: Flotador = new Flotador(persona.c, (f) => {
     toque.golpe = 0;
     for (const [p, r] of CUERPO) {
@@ -171,15 +176,42 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       f.pos.addScaledVector(n, Math.min(falta, .2));
       if (v > 0) { f.vel.addScaledVector(n, 1.28 * v); if (v > toque.golpe) { toque.golpe = v; toque.n.copy(n); } }
     }
-    for (const pie of ["punta" + "I", "puntaD", "pieI", "pieD"]) {
-      const c = f.alMundo(aux.copy(persona.c.e.P(pie))), falta = .075 - solido.distancia(c);
-      if (falta > 0) f.pos.addScaledVector(solido.normal(c, aux2), Math.min(.02, falta * .35));
+    for (const [punta, r] of PUNTAS) {
+      if (punta.startsWith("mano") && (mano.activo || typeof carga === "number")) continue;      // a hand that is using something is meant to touch
+      const c = f.alMundo(aux.copy(persona.c.e.P(punta))), falta = (punta === "manoD" && carga === "brote" ? .12 : r) - solido.distancia(c);
+      if (falta <= 0) continue;
+      const n = solido.normal(c, aux2), v = f.vel.dot(n);
+      f.pos.addScaledVector(n, Math.min(.03, falta * .5));
+      if (v < 0) f.vel.addScaledVector(n, -v * .35);              // elbows, hands and knees brake her against the wall
     }
     return toque.golpe > 0 ? toque : null;
   });
   nino.pos.set(-.30, .98, 4.3);
   nino.vel.set(.02, .01, -.10);
   nino.ocurre = ocurre;
+  /** Her mass, in the units of the loose things: a bag of water weighs a bit more than half of her. */
+  const MASA = .029;
+  /** The body as it is drawn, in capsules: this is what bags, drops and the sprout meet. */
+  const e = persona.c.e, HUESOS: readonly { de: string; a: string; radio: number }[] = (["I", "D"] as const).flatMap((l) => [
+    { de: `brazo${l}`, a: `ante${l}`, radio: .036 }, { de: `ante${l}`, a: `mano${l}`, radio: .030 }, { de: `mano${l}`, a: `palma${l}`, radio: .030 },
+    { de: `muslo${l}`, a: `pierna${l}`, radio: .056 }, { de: `pierna${l}`, a: `pie${l}`, radio: .044 }, { de: `pie${l}`, a: `punta${l}`, radio: .040 },
+  ]).concat([{ de: "tronco0", a: "tronco1", radio: .090 }, { de: "mochila0", a: "mochila1", radio: .056 }, { de: "cabeza0", a: "cabeza0", radio: .136 }]);
+  const TRONCO: Record<string, Vector3> = { tronco0: V(0, .55, 0), tronco1: V(0, .75, .01), mochila0: V(0, .66, .10), mochila1: V(0, .74, .10), cabeza0: V(0, .990, 0) };
+  const partes: (Parte & { de: string })[] = HUESOS.map(({ de, radio }) => ({ de, a: V(0, 0, 0), b: V(0, 0, 0), radio, va: V(0, 0, 0), vb: V(0, 0, 0) }));
+  let conocidas = false;
+  /** Where each part of the body is now, and how fast it got there. */
+  function sentir(dt: number) {
+    HUESOS.forEach((h, i) => {
+      const q = partes[i]!;
+      for (const [nombre, sitio, vel] of [[h.de, q.a, q.va], [h.a, q.b, q.vb]] as const) {
+        const t = TRONCO[nombre];
+        nino.alMundo(t ? aux.copy(t) : nombre.startsWith("palma") ? persona.c.palma(nombre.slice(5) as "I" | "D", aux) : aux.copy(e.P(nombre)));
+        if (conocidas && dt > 1e-4) { vel.copy(aux).sub(sitio).divideScalar(dt); if (vel.lengthSq() > 9) vel.setLength(3); } else vel.copy(nino.vel);
+        sitio.copy(aux);
+      }
+    });
+    conocidas = true;
+  }
   escena.add(persona.raiz);
   const p = persona.luz;
   p.uSol.value.set(-.35, .80, .45).normalize();
@@ -190,11 +222,11 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   p.contra.value.setRGB(.46, .70, 1.10);
 
   let ancho = 50, tiempo = 0, alarma = 0, metaAlarma = 0, mirando = 0, metaMira = 0, hastaMira = Infinity, peso = 0, quiere = { x: 0, y: 0 }, solo: MarcaNave | null = null, quieta = 0, corte = true;
-  let libre = false, meta: Suelta | null = null, corriendo = 0, llenando = -1, ayuda = false;
+  let libre = false, meta: Suelta | null = null, corriendo = 0, llenando = -1, ayuda = false, forzadas = 0;
   /** What the hands hold: nothing, the sprout, or one of the bags of water. */
   let carga: "brote" | number | null = viaje.brote === "mano" && viaje.hallazgos.length ? "brote" : null;
   const vista = new Seguidora(), atras = new Vector3(), lado = new Vector3(), mano = new Mano();
-  let foco: Uso | null = null, apretada = false;
+  let foco: Uso | null = null, apretada = false, /** A tap shorter than a frame still counts. */ pulso = false;
   const ojo = new Vector3(), ojoMeta = new Vector3(), mira = new Vector3(0, 0, -1);
   const golpe: Resorte = { x: 0, v: 0 }, tinteBase = luz.uTinte.value.clone(), soles = { sol: p.sol.value.clone(), cielo: p.cielo.value.clone() }, AMBAR = V(1.55, .72, .62);
   /** Radius of the tin, so that the palm goes round it and not through it. */
@@ -216,7 +248,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   // --- what can be done here ---------------------------------------------------------------------------------------
   const uso = (id: string, clave: string, pos: Vector3, radio: number, dura: number): Uso => ({ id, clave, pos, radio, dura });
   const FIJOS = {
-    rumbo: uso("rumbo", "rumbo", PALANCA.clone().add(V(0, .16, 0)), 1.7, 2.6), escotilla: uso("escotilla", "escotilla", VOLANTE, 1.0, 2.4),
+    rumbo: uso("rumbo", "rumbo", PALANCA.clone().add(V(0, .16, 0)), 1.7, 1.6), escotilla: uso("escotilla", "escotilla", VOLANTE, 1.0, 1.8),
     dibujos: uso("dibujos", "mirar", V(-1.2, 1.12, 1.67), 1.0, .5), camas: uso("camas", "mirar", V(-1.0, 1.12, 9.0), 1.0, .5), rejilla: uso("rejilla", "buscar", V(1.12, 1.12, 12.1), .95, .8),
     canilla: uso("canilla", "canilla", CANILLA, .95, 1.1), cinta: uso("cinta", "cinta", V(0, 2.05, 10.9), 1.15, .5), huerta: uso("huerta", "mirar", V(1.05, .95, 9.05), 1.0, .5), mensaje: uso("mensaje", "mensaje", V(.60, .66, -.42), 1.7, 1.6),
   };
@@ -245,18 +277,66 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     }
     return l;
   }
-  function soltarCarga(empuje = .16) {
+  /** Where a bag is held, in the frame of her body: in front of the chest, with the elbows bent. */
+  const ABRAZO = V(0, .73, -.335), CENTRO = V(0, .62, 0), NUDO = V(0, -.05, 0);
+  /** The bag may be taken by either face and either way up: the one that asks for less turning. */
+  const SIMETRIAS = [new Quaternion(), new Quaternion(1, 0, 0, 0), new Quaternion(0, 1, 0, 0), new Quaternion(0, 0, 1, 0)];
+  let simetria = SIMETRIAS[0]!;
+  const agarreV = V(0, 0, 0), agarreP = V(0, 0, 0), giroMeta = new Quaternion(), nadie = V(0, 0, 0);
+  let nuevoAgarre = true, cordon = .13;
+  const comoLaTiene = (s: Suelta) => {
+    let mejor = -1, k = SIMETRIAS[0]!;
+    for (const x of SIMETRIAS) { const c = Math.abs(q.copy(nino.giro).multiply(x).dot(s.giro)); if (c > mejor) { mejor = c; k = x; } }
+    return k;
+  };
+  /** The body must be at `p`, turned to `rumbo` and leaning `inclina`, to have `punto` in front of the hands. */
+  function puesto(punto: Vector3, fuera: Vector3, libreDeAltura: boolean): { p: Vector3; rumbo: number; inclina: number } {
+    const dx = punto.x - nino.pos.x, dz = punto.z - nino.pos.z, rumbo = Math.hypot(dx, dz) > .10 ? Math.atan2(-dx, -dz) : nino.rumbo;
+    const y = punto.y, inclina = libreDeAltura ? 1.3 * sube(.70, .05, y) - 1.3 * sube(1.70, 2.25, y) : 0;
+    const p = fuera.clone().sub(CENTRO).applyAxisAngle(X, -inclina).applyAxisAngle(Y, rumbo).negate().add(punto);
+    return { p, rumbo, inclina };
+  }
+  const MANO_D = V(.10, .72, -.28);
+  /** To do something she goes where her hands reach it. */
+  function donde(u: Uso): ReturnType<typeof puesto> {
+    if (u.id.startsWith("agua")) return puesto(agua[Number(u.id.slice(4))]!.s.pos, ABRAZO, true);
+    if (u.id === "escotilla") return puesto(u.pos, V(0, .735, -.275), false);
+    if (u.id.startsWith("marco")) return puesto(u.pos, ABRAZO, true);
+    if (u.id === "cinta") return { p: CINTA.clone().setY(1.45), rumbo: 0, inclina: 0 };
+    return puesto(u.pos, MANO_D, true);
+  }
+  const nudos = { D: V(0, 0, 0), I: V(0, 0, 0) };
+  /** The hands are where they have to be: only then does the thing obey. */
+  function llega(u: Uso | null): boolean {
+    if (!u) return false;
+    if (u.clave === "mirar" || u.id === "cinta" || u.id === "mensaje") return true;
+    if (mano.va > 2.4) { if (mano.avance === 0) forzadas++; return true; }         // something is in the way: a child is never left waiting
+    if (u.id.startsWith("marco") && typeof carga === "number") return agua[carga]!.s.pos.distanceTo(u.pos) < .34;
+    if (u.id.startsWith("agua") || u.id === "escotilla") return pesoB > .85 && (["I", "D"] as const).every((l) => nino.alMundo(persona.c.palma(l, palma)).distanceTo(nudos[l]) < .08);
+    return peso > .8 && nino.alMundo(persona.c.palma("D", palma)).distanceTo(u.pos) < (u.id.startsWith("casa-") ? .22 : .12);
+  }
+  function soltarCarga(empuje = .22) {
     if (carga === null) return;
-    const s = carga === "brote" ? brote : agua[carga]!.s;
-    s.vel.copy(nino.vel).add(aux.set(0, 0, -empuje).applyAxisAngle(Y, nino.rumbo));
-    s.spin.copy(v3(.4));
+    // It leaves with the speed it already had, plus the push of her hands; the push sends her back.
+    const s = carga === "brote" ? brote : agua[carga]!.s, m = s.masa ?? .01;
+    aux.set(0, 0, -empuje).applyQuaternion(nino.giro);
+    s.vel.addScaledVector(aux, MASA / (MASA + m));
+    nino.vel.addScaledVector(aux, -m / (MASA + m));
     if (carga === "brote") viaje.brote = "suelto";
     carga = null;
-    recuperar();
     ocurre("suelta");
   }
-  /** Hands free again: the sprout comes back from the pack. */
-  function recuperar() { if (viaje.brote === "mochila") { viaje.brote = "mano"; carga = "brote"; peso = .1; } }
+  /** Both hands are needed: the sprout stays tied to the pack by its cord. */
+  function amarrar() {
+    if (carga !== "brote") return;
+    carga = null;
+    viaje.brote = "mochila";
+    brote.vel.copy(nino.vel);
+    cordon = ancla(aux).distanceTo(aux2.copy(NUDO).applyQuaternion(brote.giro).add(brote.pos)) + .01;
+  }
+  /** Ring of the pack where the cord is tied. */
+  const ancla = (v: Vector3) => nino.alMundo(v.set(.045, .635, .125).sub(e.R("mochila")).applyQuaternion(e.Q("mochila")).add(e.P("mochila")));
+  const recoge = () => libre && viaje.brote === "mochila" && carga === null && !(mano.activo && (foco?.id === "escotilla" || foco?.id.startsWith("agua")));
   function hacer(u: Uso) {
     const { id } = u;
     if (id === "rumbo") { metaRumbo = 1; metaMira = 1; hastaMira = tiempo + 6.5; ocurre("rumbo"); hallar("rumbo"); }
@@ -264,45 +344,90 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     else if (id === "mensaje") { viaje.mensaje = true; ocurre("mensaje"); }
     else if (id === "canilla") { llenando = -1; ocurre("gota"); hallar("canilla"); }
     else if (id === "cinta") { corriendo = 6.5; ocurre("corre"); hallar("cinta"); }
-    else if (id === "brote") { carga = "brote"; viaje.brote = "mano"; peso = .3; golpe.v += .4; ocurre("agarra"); }
-    else if (id.startsWith("agua")) { if (carga === "brote") viaje.brote = "mochila"; carga = Number(id.slice(4)); peso = .2; ocurre("agarra"); }
+    else if (id === "brote") { carga = "brote"; viaje.brote = "mano"; golpe.v += .4; ocurre("agarra"); }
+    else if (id.startsWith("agua")) { amarrar(); carga = Number(id.slice(4)); nuevoAgarre = true; ocurre("agarra"); }
     else if (id.startsWith("casa-")) { viaje.brote = id.slice(5) as LugarBrote; carga = null; ocurre("pone"); if (viaje.brote === "huerta") hallar("huerta"); }
-    else if (id.startsWith("marco") && typeof carga === "number") { const k = Number(id.slice(5)); viaje.bolsas[k] = true; agua[carga]!.marco = k; agua[carga]!.entra = 0; carga = null; recuperar(); ocurre("pone"); hallar("refugio"); }
+    else if (id.startsWith("marco") && typeof carga === "number") { const k = Number(id.slice(5)); viaje.bolsas[k] = true; agua[carga]!.marco = k; agua[carga]!.entra = 0; carga = null; ocurre("pone"); hallar("refugio"); }
     else hallar(id as Hallazgo);
   }
-  /** Both hands go to two points of the world. */
-  function dosManos(a: Vector3, b: Vector3, cierre: number, peso: number) {
-    nino.manos.D = persona.c.agarrar("D", nino.alCuerpo(aux.copy(a)), dedos.set(-.25, .15, -.95).normalize(), pulgar.set(-.3, 1, 0).normalize(), cierre, peso);
-    nino.manos.I = persona.c.agarrar("I", nino.alCuerpo(aux.copy(b)), dedos.set(.25, .15, -.95).normalize(), pulgar.set(.3, 1, 0).normalize(), cierre, peso);
+  /** Both hands close on two upright bars of the world. */
+  function dosManos(a: Vector3, b: Vector3, arriba: Vector3, cierre: number, peso: number) {
+    nudos.D.copy(a); nudos.I.copy(b);
+    q.copy(nino.giro).invert();
+    for (const [l, k, punto] of [["D", 1, a], ["I", -1, b]] as const) {
+      pulgar.copy(arriba).applyQuaternion(q).normalize();
+      dedos.set(-k * .22, .02, -1).addScaledVector(pulgar, -dedos.dot(pulgar)).normalize();
+      // The bar lies across the root of the fingers, not in the hollow of the palm.
+      aux.copy(punto); nino.alCuerpo(aux).addScaledVector(dedos, .010 * cierre).add(aux2.set(k * .020 * cierre, 0, 0));
+      nino.manos[l] = persona.c.agarrar(l, aux, dedos, pulgar, cierre, peso);
+    }
   }
-  let pesoI = 0;
+  /** Weight of the wish of both hands. */
+  let pesoB = 0;
+
+  /** Two hands for a bag: first flat on the near face, then, as it turns to her, closed on its handles. */
+  function manijas(n: number) {
+    const s = agua[n]!.s;
+    if (carga !== n) simetria = comoLaTiene(s);
+    const derecho = q.copy(nino.giro).multiply(simetria), torcida = 2 * Math.acos(Math.min(1, Math.abs(derecho.dot(s.giro)))), firme = 1 - sube(.30, .85, torcida);
+    const al = s.giro.clone().multiply(simetria.clone().invert()), arriba = V(0, 1, 0).applyQuaternion(al), inv = s.giro.clone().invert();
+    const [d, i] = [1, -1].map((k) => {
+      const barra = V(k * .12, 0, .138).applyQuaternion(al);
+      if (firme < 1) {
+        // The point of the bag her palm would meet coming straight from her side.
+        const o = V(k * .12, 0, 0).applyQuaternion(nino.giro).applyQuaternion(inv), dir = V(0, 0, 1).applyQuaternion(nino.giro).applyQuaternion(inv);
+        let t = Infinity;
+        for (const eje of ["x", "y", "z"] as const) if (Math.abs(dir[eje]) > 1e-3) t = Math.min(t, (MEDIA[eje] * Math.sign(dir[eje]) - o[eje]) / dir[eje]);
+        barra.lerp(o.addScaledVector(dir, Math.max(0, t) + .02).applyQuaternion(s.giro), 1 - firme);
+      }
+      return barra.add(s.pos);
+    });
+    dosManos(d!, i!, arriba.lerp(aux.copy(Y).applyQuaternion(nino.giro), 1 - firme), .12 + .73 * firme * (carga === n ? 1 : .4), pesoB);
+  }
 
   /** The hands: what they hold, what they are using, or the sprout she still has to catch. */
   function manos(dt: number) {
-    const usa = foco && mano.avance > 0 ? foco.id : null;
-    const dos = typeof carga === "number" || usa === "escotilla" || corriendo > 0;
-    pesoI += ((dos && corriendo <= 0 ? 1 : 0) - pesoI) * Math.min(1, dt * 6);
-    if (corriendo > 0) { nino.manos.D = nino.manos.I = null; return; }
-    if (typeof carga === "number") {
-      peso = Math.min(1, peso + dt * 3);
-      const s = agua[carga]!.s, l = lado.set(1, 0, 0).applyQuaternion(s.giro), a = aux2.copy(s.pos).addScaledVector(l, .235).clone(), b = s.pos.clone().addScaledVector(l, -.235);
-      dosManos(a, b, .15, peso);
+    const haz = mano.activo && foco ? foco.id : null;
+    if (corriendo > 0) { nino.manos.D = nino.manos.I = null; peso = pesoB = 0; return; }
+    const bolsa = typeof carga === "number" ? carga : haz?.startsWith("agua") ? Number(haz.slice(4)) : -1;
+    if (bolsa >= 0 || haz === "escotilla") {
+      amarrar();
+      const cerca = typeof carga === "number" || nino.pos.distanceTo(bolsa >= 0 ? agua[bolsa]!.s.pos : VOLANTE) < .62;
+      pesoB = Math.max(0, Math.min(1, pesoB + dt * (cerca ? 3.4 : -3)));
+      peso = pesoB;
+      if (bolsa >= 0) manijas(bolsa);
+      else {
+        // Hand over hand: when the wheel has taken the hands a quarter of a turn, they go back for more.
+        const a = ((giroVolante + .6) % 1.2) - .6, c = Math.cos(a), n = Math.sin(a), arriba = V(-n, c, 0);
+        dosManos(V(VOLANTE.x - .135 * c, VOLANTE.y - .135 * n, VOLANTE.z - .02), V(VOLANTE.x + .135 * c, VOLANTE.y + .135 * n, VOLANTE.z - .02), arriba, .75, pesoB);
+      }
       return;
     }
-    if (usa === "escotilla") {
-      const c = Math.cos(giroVolante), n = Math.sin(giroVolante);
-      dosManos(V(VOLANTE.x - .15 * c, VOLANTE.y - .15 * n, VOLANTE.z), V(VOLANTE.x + .15 * c, VOLANTE.y + .15 * n, VOLANTE.z), .7, Math.min(1, mano.avance * 7));
-      return;
-    }
-    nino.manos.I = pesoI > .02 && nino.manos.I ? { ...nino.manos.I, peso: pesoI } : null;
-    if (carga === "brote") {
+    pesoB = Math.max(0, pesoB - dt * 3);
+    // The free hand opens beside the chest while she talks, and beats with the strong words.
+    charlando += ((habla > .05 && !girandoRapido() ? 1 : 0) - charlando) * Math.min(1, dt * 4);
+    if (charlando > .03 && pesoB <= .02) {
+      nino.manos.I = persona.c.agarrar("I", aux.set(-.205, .705 + late * .035, -.165), dedos.set(-.30, .52, -.80).normalize(), pulgar.set(-.90, .15, .43).normalize(), .10, charlando);
+      nino.manos.I.polo = V(-.62, -.70, .35);
+    } else nino.manos.I = pesoB > .02 && nino.manos.I ? { ...nino.manos.I, peso: pesoB } : null;
+    if (carga === "brote" || recoge()) {
       resorte(golpe, 0, 60, 7, dt);
-      peso = Math.min(1, peso + dt * 2);
-      nino.manos.D = persona.c.agarrar("D", aux.set(.15, .66 + golpe.x * .1, -.25), dedos.set(-.45, .05, -.89).normalize(), pulgar.set(0, 1, .05), .5, peso);
+      peso = Math.min(1, peso + dt * 2.4);
+      const casa = haz?.startsWith("casa-") ? CASAS[haz.slice(5) as keyof typeof CASAS] : null, al = aux.set(.112, .715 + golpe.x * .1, -.190).clone();
+      // To leave it, the arm takes it to its place.
+      if (casa && nino.pos.distanceTo(casa.base) < .62) { estira = Math.min(1, estira + dt * 2.2); al.lerp(nino.alCuerpo(aux2.copy(casa.base)), estira); } else { estira = Math.max(0, estira - dt * 2.2); }
+      nino.manos.D = persona.c.agarrar("D", al, dedos.set(-.45, .05, -.89).normalize(), pulgar.set(0, 1, .05), .5, peso);
+      nino.manos.D.polo = POLO_COSTILLA;
       return;
     }
-    if (usa === "rumbo") { nino.manos.D = persona.c.agarrar("D", nino.alCuerpo(palanca.localToWorld(aux.set(0, .16, 0))), dedos.set(-.1, -.25, -.96).normalize(), pulgar.set(-1, .1, 0).normalize(), .8, Math.min(1, mano.avance * 6)); return; }
-    if (usa && foco) { nino.manos.D = persona.c.agarrar("D", nino.alCuerpo(aux.copy(foco.pos)), dedos.set(-.1, .05, -1).normalize(), pulgar.set(-.2, 1, 0).normalize(), .2, Math.min(.9, mano.avance * 5)); return; }
+    estira = 0;
+    const toca = haz !== null && foco!.clave !== "mirar" && foco!.id !== "cinta" ? foco! : null;
+    if (toca) {
+      peso = Math.max(0, Math.min(1, peso + dt * (nino.pos.distanceTo(toca.pos) < .62 ? 3.4 : -3)));
+      const palancaya = toca.id === "rumbo", al = nino.alCuerpo(palancaya ? palanca.localToWorld(aux.set(0, .16, 0)) : aux.copy(toca.pos));
+      nino.manos.D = persona.c.agarrar("D", al, dedos.set(-.1, palancaya ? -.25 : .05, -.96).normalize(), palancaya ? pulgar.set(-1, .1, 0).normalize() : pulgar.set(-.2, 1, 0).normalize(), palancaya ? .8 : toca.id === "brote" ? .3 : .2, peso);
+      return;
+    }
     if (!meta || libre) { peso = Math.max(0, peso - dt * 3); nino.manos.D = peso > .02 && nino.manos.D ? { ...nino.manos.D, peso } : null; return; }
     // Catching the sprout for the first time. A hand only goes for what is ahead and within its reach: never behind the back.
     const cerca = nino.pos.distanceTo(meta.pos), d = nino.alCuerpo(aux.copy(meta.pos)), delante = d.z < -.12 && Math.abs(d.x) < .75 * -d.z + .12 && !nino.girando, alcanza = cerca < .78 && delante;
@@ -318,10 +443,14 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     nino.alMundo(persona.c.palma("D", palma));
     if (peso > .8 && palma.distanceTo(meta.pos) < .065) { carga = "brote"; viaje.brote = "mano"; meta = null; ocurre("atrapa"); golpe.v += .5; }
   }
+  let estira = 0, charlando = 0;
+  const girandoRapido = () => nino.girando || nino.vel.length() > .75;
+  /** The elbow of a hand that carries something small stays low, near the ribs but not on them. */
+  const POLO_COSTILLA = V(.62, -.66, .42);
 
   /** The hatch, the lever and the turn of the ship. */
   function maquinas(dt: number) {
-    const usa = foco && mano.avance > 0 ? foco.id : null;
+    const usa = foco && mano.activo && mano.avance > 0 ? foco.id : null;
     if (usa === "escotilla") giroVolante += dt * 4.2;
     volante.rotation.z = -giroVolante;
     // The door only gives way once the other room is there.
@@ -348,7 +477,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       const k = Math.min(1, dt * 3.5);
       nino.corre += ((corriendo > .7 ? 1 : 0) - nino.corre) * Math.min(1, dt * 4);
       nino.vel.multiplyScalar(Math.exp(-dt * 6));
-      if (corriendo > .7) { nino.pos.lerp(aux.copy(CINTA), k); nino.encara = 0; }
+      if (corriendo > .7) { aux.copy(CINTA).sub(nino.pos); nino.pos.addScaledVector(aux, Math.min(k, .9 * dt / Math.max(.001, aux.length()))); nino.encara = 0; }
       cabeza += ((corriendo > .7 ? 1 : 0) - cabeza) * Math.min(1, dt * 3);
     } else { nino.corre *= Math.exp(-dt * 6); if (nino.corre < .01) nino.corre = 0; cabeza *= Math.exp(-dt * 3); if (cabeza < .004) cabeza = 0; }
     let { x, y } = vista.leer(quiere.x, quiere.y);
@@ -363,93 +492,170 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     const anda = Math.hypot(x, y) > .12, pecho = nino.pos;
     if (anda || tiempo > hastaMira) { metaMira = 0; hastaMira = Infinity; }
     quieta = anda ? 0 : quieta + dt;
-    // Height: toward what she looks for; free, she keeps the middle of the room and goes to the height of what is at hand.
-    let altura = foco && libre && !corriendo ? Math.min(1.62, Math.max(.66, foco.pos.y + (foco.pos.y > 1.8 ? -.62 : -.06))) : meta ? meta.pos.y - .10 : 1.05;
-    if (!anda && !corriendo) {
-      const a = meta && pecho.distanceTo(meta.pos) < 1.3 ? meta.pos : foco && (mano.avance > 0 || quieta > .25) ? foco.pos : null;
-      if (a && (quieta > .5 || mano.avance > 0)) {
-        // Stopped beside something, she turns to it by herself and drifts until her hand reaches.
-        aux.copy(a).sub(pecho).setY(0);
-        const l = aux.length();
-        if (l > .06) nino.encara = Math.atan2(-aux.x, -aux.z);
-        const falta = l - (meta ? .42 : .52);
-        aux.normalize().multiplyScalar(Math.max(-.3, Math.min(.42, falta * 1.1)));
-        x = aux.x - nino.vel.x * .9;
-        y = -aux.z + nino.vel.z * .9;
-        ayuda = true;
-      }
+    // Height: toward what she looks for; free, she keeps the middle of the room.
+    let altura = meta ? meta.pos.y - .10 : 1.05;
+    nino.prisa = nino.inclina = 0;
+    if (mano.activo && foco && corriendo <= 0) {
+      // Asked to do something, she flies to where her hands reach it, turns to it and brakes there.
+      const a = donde(foco);
+      aux.copy(a.p).sub(nino.pos);
+      x = Math.max(-1, Math.min(1, aux.x * 3.2 - nino.vel.x * 2.6));
+      y = Math.max(-1, Math.min(1, -aux.z * 3.2 + nino.vel.z * 2.6));
+      altura = a.p.y;
+      nino.encara = a.rumbo; nino.inclina = a.inclina; nino.prisa = 1;
+      ayuda = true;
+    } else if (!anda && !corriendo && meta && quieta > .5 && pecho.distanceTo(meta.pos) < 1.3) {
+      // The first time, stopped beside the sprout, she turns to it by herself and drifts until her hand reaches.
+      aux.copy(meta.pos).sub(pecho).setY(0);
+      const l = aux.length();
+      if (l > .06) nino.encara = Math.atan2(-aux.x, -aux.z);
+      aux.normalize().multiplyScalar(Math.max(-.3, Math.min(.42, (l - .42) * 1.1)));
+      x = aux.x - nino.vel.x * .9;
+      y = -aux.z + nino.vel.z * .9;
+      ayuda = true;
     }
     if (metaMira > 0) { aux.copy(MIRADOR).sub(pecho); x = Math.max(-1, Math.min(1, aux.x * 1.6 - nino.vel.x * 1.5)); y = Math.max(-1, Math.min(1, -aux.z * 1.6 + nino.vel.z * 1.5)); altura = MIRADOR.y; nino.encara = 0; ayuda = true; }
     if (corriendo > 0) altura = nino.pos.y;
-    nino.carga = typeof carga === "number" ? .55 : 0;
+    nino.abraza += ((typeof carga === "number" ? 1 : 0) - nino.abraza) * Math.min(1, dt * 4);
     const atiende = metaMira > 0 ? aux2.set(6, -6, -78) : meta && pecho.distanceTo(meta.pos) < 1.7 ? meta.pos : foco && quieta > .2 ? foco.pos : null;
     nino.mira = atiende;
+    if (frase) {
+      frase.t += dt;
+      const g = gestoEn(frase.texto, frase.t);
+      Object.assign(persona.boca, { abre: g.abre, ancho: g.ancho, ceja: g.ceja });
+      Object.assign(nino.charla, { asiente: g.asiente, ladea: g.ladea });
+      habla = g.mano;
+      late = g.asiente;
+      if (frase.t > dureDe(frase.texto) + 1.4) { frase = null; habla = late = 0; }
+      // With nothing else to do she says it to whoever is with her, not to the wall.
+      else if (!anda && !mano.activo && metaMira === 0 && corriendo <= 0 && typeof carga !== "number" && quieta > .15) { nino.encara = vista.rumbo + Math.PI * .78; nino.mira = ojo; }
+    }
     nino.avanzar(dt, x, y, altura, !ayuda);
     if (cabeza > 0) nino.giro.multiply(q.setFromAxisAngle(Z, Math.PI * mezcla(0, 1, cabeza)));
     return anda;
   }
-  let cabeza = 0;
+  let cabeza = 0, frase: { texto: string; t: number } | null = null, habla = 0, late = 0;
+
+  /** The body meets a thing: both take their share. `sin` leaves out the parts that are holding it. */
+  function cuerpoContra(s: Suelta, sin: (de: string) => boolean = () => false): number {
+    let golpe = 0;
+    for (const q of partes) {
+      if (sin(q.de)) continue;
+      const v = tropezar(s, q, MASA, nino.vel, toqueN);
+      if (v <= .12) continue;
+      golpe = Math.max(golpe, v);
+      nino.golpear(aux.copy(toqueN).negate(), v * Math.min(1, (s.masa ?? s.radio ** 3) / MASA));
+    }
+    return golpe;
+  }
+  /** A bag already in its frame does not move: it is she who gives way. */
+  function apartar(s: Suelta) {
+    const m = s.masa;
+    s.masa = 50;
+    for (const q of partes) {
+      aux2.copy(s.pos);
+      if (tropezar(s, q, MASA, nino.vel, toqueN) > .12) nino.golpear(aux.copy(toqueN).negate(), .3);
+      aux2.sub(s.pos);
+      s.pos.add(aux2);
+      nino.pos.addScaledVector(aux2, /^(tronco|cabeza|mochila)/.test(q.de) ? 1 : .4);
+    }
+    s.masa = m;
+    s.vel.set(0, 0, 0);
+    s.spin.set(0, 0, 0);
+  }
+  const toqueN = new Vector3(), esMano = (de: string) => /^(mano|ante)/.test(de);
 
   function sueltas(dt: number) {
+    sentir(dt);
+    const alcanza = mano.activo && foco ? foco.id : "";
     for (const o of cosas) {
-      const { s, g, id } = o, bolsa = id.startsWith("agua") ? agua[Number(id.slice(4))]! : null, enMano = (id === "brote" && carga === "brote") || (bolsa !== null && carga === Number(id.slice(4)));
-      const casa = id === "brote" && viaje.brote !== "mano" && viaje.brote !== "suelto" && viaje.brote !== "mochila" ? CASAS[viaje.brote] : null, enMochila = id === "brote" && viaje.brote === "mochila", marco = bolsa && bolsa.marco >= 0 ? MARCOS[bolsa.marco]! : null;
-      if (enMochila) { nino.alMundo(s.pos.set(.03, .60, .205)); s.giro.slerp(nino.giro, Math.min(1, dt * 9)); s.vel.copy(nino.vel); }
-      else if (casa || marco) {
-        // Velcro: it goes to its place by itself and stays.
-        const pos = marco ? marco.pos : aux.copy(casa!.base).add(aux2.set(0, AGARRE, 0).applyQuaternion(casa!.giro)), k = Math.min(1, dt * 5);
-        s.pos.lerp(pos, bolsa?.entra === 1 ? 1 : k);
-        s.giro.slerp(marco ? marco.giro : casa!.giro, bolsa?.entra === 1 ? 1 : k);
-        s.vel.set(0, 0, 0);
-        s.spin.set(0, 0, 0);
-      } else if (enMano && bolsa) {
-        nino.alMundo(aux.set(0, .70, -.37));
-        s.vel.copy(aux).sub(s.pos).multiplyScalar(Math.min(12, .5 / Math.max(dt, .001))).add(nino.vel);
-        s.pos.addScaledVector(s.vel, dt);
-        s.giro.slerp(nino.giro, Math.min(1, dt * 7));
-        s.spin.set(0, 0, 0);
-        aux2.copy(s.pos);
-        solido.cuerpo(s, 0);
-        // What stops the bag stops her too.
-        nino.pos.add(aux2.subVectors(s.pos, aux2).multiplyScalar(.9));
-      } else if (!enMano) {
+      const { s, id } = o, n = id.startsWith("agua") ? Number(id.slice(4)) : -1, bolsa = n >= 0 ? agua[n]! : null, enMano = carga === (n >= 0 ? n : id);
+      const casa = id === "brote" && viaje.brote !== "mano" && viaje.brote !== "suelto" && viaje.brote !== "mochila" ? CASAS[viaje.brote] : null, marco = bolsa && bolsa.marco >= 0 ? MARCOS[bolsa.marco]! : null;
+      if (id === "brote" && enMano) continue;
+      if (casa || marco) {
+        // Velcro: it glides the last hand's width and stays.
+        const pos = marco ? marco.pos : aux.copy(casa!.base).add(aux2.set(0, AGARRE, 0).applyQuaternion(casa!.giro)).clone(), giro = marco ? marco.giro : casa!.giro;
+        if (bolsa ? bolsa.entra === 1 : casaLista) { s.pos.copy(pos); s.giro.copy(giro); s.vel.set(0, 0, 0); s.spin.set(0, 0, 0); if (bolsa && s.pos.distanceTo(nino.pos) < 1.2) { apartar(s); s.pos.copy(pos); } continue; }
+        sostener(s, pos, nadie, marco ? cercana(giro, s.giro) : giro, 0, dt, Infinity, null, 5.5);
+        if (s.vel.length() > .8) s.vel.setLength(.8);
+        if (s.pos.distanceTo(pos) < .004 && s.vel.length() < .03 && s.spin.length() < .1) { if (bolsa) bolsa.entra = 1; else casaLista = true; }
+        continue;
+      }
+      if (enMano && bolsa) {
+        // The bag hangs from her arms like any mass: it starts late, goes on when she brakes, and pulls her.
+        nino.alMundo(aux.copy(ABRAZO));
+        if (nuevoAgarre) { nuevoAgarre = false; agarreP.copy(aux); agarreFirme = 0; }
+        agarreV.copy(aux).sub(agarreP).divideScalar(Math.max(dt, 1e-3));
+        if (agarreV.length() > 2.5) agarreV.setLength(2.5);
+        agarreP.copy(aux);
+        agarreFirme = Math.min(1, agarreFirme + dt * 1.6);
+        sostener(s, aux, agarreV, giroMeta.copy(nino.giro).multiply(simetria), nino.gira, dt, MASA, nino.vel, 5 + 7 * agarreFirme, .07 + .25 * (1 - agarreFirme));
+      } else {
         derivar(s, dt);
+        if (id === "brote" && viaje.brote === "mochila") {
+          s.spin.multiplyScalar(Math.exp(-dt * 1.6));
+          if (recoge()) {
+            // She pulls the cord in and the sprout comes round her side to the hand.
+            nino.alMundo(persona.c.palma("D", palma)).addScaledVector(aux.copy(persona.c.palmas.D.palma).applyQuaternion(e.Q("manoD")).applyQuaternion(nino.giro), LATA - .012);
+            const atrasado = nino.alCuerpo(aux2.copy(s.pos)), falta = s.pos.distanceTo(palma);
+            aux.copy(palma);
+            if (atrasado.z > -.02) nino.alMundo(aux.set(.34, .70, -.10));
+            sostener(s, aux, nino.vel, nino.giro, nino.gira, dt, MASA, nino.vel, 5.5);
+            if (peso > .85 && falta < .045) { carga = "brote"; viaje.brote = "mano"; ocurre("agarra"); continue; }
+          } else {
+            cordon = Math.max(.13, cordon - dt * .55);
+            atar(s, NUDO, ancla(aux), nino.vel, cordon);
+          }
+        }
         // Fans draw the cabin air to the grille of the second room, and loose things go with it: that is where the crew looks for what it lost.
         if (id === "lapiz" || id === "bolso") { aux.set(s.pos.x, s.pos.y - EJE, 0); const r = aux.length(); if (r > 1e-3) s.vel.addScaledVector(aux, dt * .02 * Math.min(1, r / .3 + .3) / r); }
-        for (const [c, r] of CUERPO) empujar(s, nino.alMundo(aux.copy(c)), r - .03, nino.vel);
+        const golpe = cuerpoContra(s, alcanza === id || id === "brote" ? esMano : undefined);
+        if (golpe > .16 && id !== "brote") ocurre("toca");
+        // While both hands are closing on it, it stops tumbling between them.
+        if (alcanza === id && pesoB > .3) { s.vel.lerp(nino.vel, Math.min(1, dt * 2.5 * pesoB)); s.spin.multiplyScalar(Math.exp(-dt * 3 * pesoB)); }
       }
-      if (!casa && !marco && !enMochila) for (const b of cosas) {
-        if (b === o || (b.id === "brote" && (carga === "brote" || viaje.brote === "mochila")) || (b.id < id && !enMano)) continue;
-        const fija = b.id.startsWith("agua") && agua[Number(b.id.slice(4))]!.marco >= 0;
-        if (!fija) chocar(s, b.s);
+      for (const b of cosas) {
+        if (b === o || (b.id === "brote" && viaje.brote !== "suelto") || (b.id < id && !enMano)) continue;
+        const fija = b.id.startsWith("agua") ? agua[Number(b.id.slice(4))]! : null, m = b.s.masa;
+        if (fija && fija.marco >= 0 && fija.entra !== 1) continue;
+        if (fija && fija.marco >= 0) { b.s.masa = 50; aux2.copy(b.s.pos); }
+        chocar(s, b.s);
+        if (fija && fija.marco >= 0) { b.s.masa = m; b.s.pos.copy(aux2); b.s.vel.set(0, 0, 0); b.s.spin.set(0, 0, 0); }
       }
-      // What is solid has the last word: squeezed between her and a wall, a bag gives way along the wall and never into it.
-      if (!casa && !marco && !enMochila && !enMano) { let t = 0; for (let k = 0; k < 3; k++) t = Math.max(t, solido.cuerpo(s, k ? 0 : .45)); if (t > .10 && id !== "brote") ocurre("toca"); }
+    }
+    // What is solid has the last word: squeezed between her and a wall, a bag gives way along the wall and never into it.
+    for (const { s, g, id } of cosas) {
+      const n = id.startsWith("agua") ? Number(id.slice(4)) : -1, quieto = n >= 0 ? agua[n]!.marco >= 0 : id === "brote" && viaje.brote !== "suelto" && viaje.brote !== "mochila", llevada = n >= 0 && carga === n;
+      if (!quieto) {
+        let t = 0;
+        for (let k = 0; k < 3; k++) t = Math.max(t, solido.cuerpo(s, k ? 0 : llevada ? .1 : .45));
+        if (t > .10 && id !== "brote") ocurre("toca");
+        // What stops the bag stops her too: her arms are not longer than they are.
+        if (llevada) { aux.copy(s.pos).sub(agarreP); const l = aux.length(); if (l > .075) { aux.multiplyScalar((l - .075) / l); nino.pos.add(aux); agarreP.add(aux); aux.normalize(); const v = nino.vel.dot(aux); if (v < 0) nino.vel.addScaledVector(aux, -v); } }
+      }
       g.position.copy(s.pos);
       g.quaternion.copy(s.giro);
-    }
-    for (const { s, g, id } of cosas) {
-      const n = id.startsWith("agua") ? Number(id.slice(4)) : -1;
-      if ((id === "brote" && viaje.brote !== "suelto") || (n >= 0 && (agua[n]!.marco >= 0 || carga === n))) continue;
-      solido.cuerpo(s, 0);
-      g.position.copy(s.pos);
     }
     if (carga === "brote") {
       // The palm stays outside the tin: its axis is one radius away.
       nino.alMundo(persona.c.palma("D", palma));
-      aux.copy(persona.c.palmas.D.palma).applyQuaternion(persona.c.e.Q("manoD")).applyQuaternion(nino.giro);
+      aux.copy(persona.c.palmas.D.palma).applyQuaternion(e.Q("manoD")).applyQuaternion(nino.giro);
       palma.addScaledVector(aux, LATA - .012);
+      brote.vel.copy(nino.vel);
       brote.pos.lerp(palma, golpe.x === 0 ? 1 : Math.max(Math.min(1, dt * 14), .5));
       brote.giro.slerp(q.copy(nino.giro), Math.min(1, dt * 6));
       gBrote.position.copy(palma);
       gBrote.quaternion.copy(brote.giro);
+      casaLista = false;
     }
+    hilo();
     gotas.forEach((g, i) => {
       if (i === llenando) { temblar(g, dt); return; }
       derivar(g, dt, .02);
       if (solido.bola(g.pos, g.vel, g.radio, .7) > .03) g.onda.v += 2;
-      for (const [c, r] of CUERPO) { const f = empujar(g, nino.alMundo(aux.copy(c)), r, nino.vel); if (f > .03) { g.onda.v += 9 * f; ocurre("gota"); } }
-      for (const o of cosas) if (o.id !== "lapiz") for (const c of o.s.puntos!) { const f = empujar(g, aux.copy(c).applyQuaternion(o.s.giro).add(o.s.pos), o.s.grosor!, o.s.vel); if (f > .03) g.onda.v += 5 * f; }
+      { const f = cuerpoContra(g); if (f > .03) { g.onda.v += 9 * f; ocurre("gota"); } }
+      for (const o of cosas) if (o.id !== "lapiz") { const f = chocar(o.s, g); if (f > .03) g.onda.v += 5 * f; }
+      solido.bola(g.pos, g.vel, g.radio, 0);
       temblar(g, dt);
     });
     if (llenando < 0 && juntar(gotas)) ocurre("junta");
@@ -463,21 +669,54 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     });
   }
 
-  /** Loose bags make way for the look: a soft breath takes them out from between the camera and her. */
-  function despejar(dt: number) {
+  let casaLista = true, agarreFirme = 0;
+  /** A frame takes the bag by any of its faces. */
+  const cercana = (g: Quaternion, de: Quaternion) => { let m = -1, k = g; for (const x of SIMETRIAS) { const c = g.clone().multiply(x), d = Math.abs(c.dot(de)); if (d > m) { m = d; k = c; } } return k; };
+
+  // The cord: short pieces along a curve that is loose while the sprout is near and straight when it pulls.
+  const TROZOS = 10, cuerda = new InstancedMesh(guardar(new CylinderGeometry(.0042, .0042, 1, 6)), guardar(new MeshBasicMaterial({ color: "#f0a640", toneMapped: false })), TROZOS), matriz = new Matrix4();
+  cuerda.frustumCulled = false;
+  cuerda.visible = false;
+  escena.add(cuerda);
+  function hilo() {
+    cuerda.visible = viaje.brote === "mochila";
+    if (!cuerda.visible) return;
+    const a = ancla(new Vector3()), b = NUDO.clone().applyQuaternion(brote.giro).add(brote.pos), flojo = Math.max(0, Math.max(cordon, .13) - a.distanceTo(b)), medio = a.clone().add(b).multiplyScalar(.5).add(V(.5, -.8, .3).applyQuaternion(nino.giro).multiplyScalar(flojo * .9));
+    const en = (t: number, v: Vector3) => v.copy(a).multiplyScalar((1 - t) ** 2).addScaledVector(medio, 2 * t * (1 - t)).addScaledVector(b, t * t), u = new Vector3(), w = new Vector3();
+    for (let i = 0; i < TROZOS; i++) {
+      en(i / TROZOS, u); en((i + 1) / TROZOS, w);
+      const l = Math.max(1e-4, u.distanceTo(w));
+      q.setFromUnitVectors(Y, aux.copy(w).sub(u).divideScalar(l));
+      cuerda.setMatrixAt(i, matriz.compose(u.add(w).multiplyScalar(.5), q, aux.set(1, l * 1.08, 1)));
+    }
+    cuerda.instanceMatrix.needsUpdate = true;
+  }
+
+  /** How far the camera can go back before a loose bag gets in between, from 0 to 1. The bag stays where it is: it is the camera that passes in front of it. */
+  function sinBolsas(a: Vector3, b: Vector3, t: number): number {
+    const dir = b.clone().sub(a), largo = dir.length();
+    dir.divideScalar(largo);
+    for (const { s, id } of cosas) {
+      if (id === "brote" || id === "lapiz" || id === `agua${carga}`) continue;
+      const c = aux2.copy(s.pos).sub(a), l = c.dot(dir), lejos = c.addScaledVector(dir, -l).length(), radio = .40;
+      if (l < .30 || lejos > radio) continue;
+      const corta = (l - Math.sqrt(radio * radio - lejos * lejos)) / largo;
+      if (corta < t) t = Math.max(corta, .98 / largo);
+    }
+    return t;
+  }
+  /** Only what would fill the picture, nearer than the camera can go, is left out of it. */
+  function velar(dt: number) {
     aux.copy(nino.pos).setY(nino.pos.y + .15).sub(ojo);
     const largo = Math.max(.2, aux.length()), dir = aux.divideScalar(largo).clone();
-    for (const { s, id } of cosas) {
-      const n = id.startsWith("agua") ? Number(id.slice(4)) : -1;
-      if (id === "brote" || id === "lapiz" || carga === n || (n >= 0 && agua[n]!.marco >= 0)) continue;
-      const t = Math.max(-.1, Math.min(largo - .32, aux2.copy(s.pos).sub(ojo).dot(dir)));
-      aux2.addScaledVector(dir, -t);
-      const d = aux2.length(), libre = t < .7 ? .52 : .40;
-      if (d > libre) continue;
-      if (d < .02) aux2.set(dir.z, .4, -dir.x);
-      aux2.normalize();
-      const v = s.vel.dot(aux2), quiere = 1.5 * (1 - d / libre) + .25;
-      if (v < quiere) s.vel.addScaledVector(aux2, (quiere - v) * Math.min(1, dt * 7));
+    for (const { s, g, id } of cosas) {
+      const m = (g.children[0] as Mesh).material as MeshBasicMaterial;
+      if (m === mPieza) continue;
+      const l = aux2.copy(s.pos).sub(ojo).dot(dir), tapa = id !== `agua${carga}` && l > -.25 && l < Math.min(.75, largo - .45) && aux2.addScaledVector(dir, -l).length() < .34;
+      m.opacity += ((tapa ? 0 : 1) - m.opacity) * Math.min(1, dt * 14);
+      if (m.opacity > .985) m.opacity = 1;
+      m.depthWrite = m.opacity === 1;
+      g.visible = m.opacity > .03;
     }
   }
   function filmar(dt: number, anda: boolean) {
@@ -490,16 +729,20 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     const lejos = camara.aspect < 1 ? 2.35 : 2.05;
     aux.copy(nino.pos).setY(nino.pos.y + .20);
     ojoMeta.copy(nino.pos).addScaledVector(atras, lejos).addScaledVector(lado, .10).setY(Math.min(1.98, nino.pos.y + .36));
-    const t = Math.max(.24, solido.camino(aux, ojoMeta, .13));
+    const t = sinBolsas(aux, ojoMeta, Math.max(.24, solido.camino(aux, ojoMeta, .13)));
     ojoMeta.lerpVectors(aux, ojoMeta, t);
-    const sube = encima(Math.hypot(ojoMeta.x - nino.pos.x, ojoMeta.z - nino.pos.z), 1.55) * (1 - m);
-    if (sube > .01) { aux2.copy(ojoMeta).setY(Math.min(1.98, ojoMeta.y + .5 * sube)); ojoMeta.y += (aux2.y - ojoMeta.y) * solido.camino(ojoMeta.clone(), aux2, .10); }
+    const alza = encima(Math.hypot(ojoMeta.x - nino.pos.x, ojoMeta.z - nino.pos.z), 1.55) * (1 - m);
+    if (alza > .01) { aux2.copy(ojoMeta).setY(Math.min(1.98, ojoMeta.y + .5 * alza)); ojoMeta.y += (aux2.y - ojoMeta.y) * solido.camino(ojoMeta.clone(), aux2, .10); }
     ojoMeta.lerp(aux.set(camara.aspect < 1 ? -.02 : .34, 1.28, camara.aspect < 1 ? 2.9 : 2.25), m);
-    aux.copy(nino.pos).setY(nino.pos.y + .06).addScaledVector(atras, -1.6).addScaledVector(lado, .06).lerp(nino.pos, sube).lerp(aux2.set(camara.aspect < 1 ? .10 : .34, hastaMira < Infinity ? .98 : .52, -4.2), m).sub(ojoMeta).normalize();
+    aux.copy(nino.pos).setY(nino.pos.y + .06).addScaledVector(atras, -1.6).addScaledVector(lado, .06).lerp(nino.pos, alza).lerp(aux2.set(camara.aspect < 1 ? .10 : .34, hastaMira < Infinity ? .98 : .52, -4.2), m).sub(ojoMeta).normalize();
     const k = corte || reducir ? 1 : 1 - Math.exp(-dt * (4.5 + 5 * Math.min(1, Math.abs(vista.velocidad))));
     corte = false;
     ojo.lerp(ojoMeta, k);
     solido.bola(ojo, aux2.set(0, 0, 0), .12, 0);
+    // Never on the other side of a wall: from where it is, it must see her.
+    aux2.copy(nino.pos).setY(nino.pos.y + .20);
+    const ve = m > .5 ? 1 : solido.camino(aux2.clone(), ojo, .07);
+    if (ve < 1) ojo.lerpVectors(aux2.copy(nino.pos).setY(nino.pos.y + .20), ojo.clone(), ve);
     mira.lerp(aux, k).normalize();
     camara.position.copy(ojo);
     camara.fov = ancho * (1 - m * .06);
@@ -511,8 +754,12 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   function pintar(dt: number) {
     tiempo += dt;
     if (libre) {
-      foco = metaMira > 0 ? null : elegir(disponibles(), nino.pos, aux.set(-Math.sin(nino.rumbo), 0, -Math.cos(nino.rumbo)).clone(), foco?.id ?? null);
-      const hecho = mano.paso(dt, foco, apretada);
+      const hay = metaMira > 0 ? [] : disponibles(), sigue = mano.activo ? hay.find((u) => u.id === foco?.id) : undefined;
+      // Once she has set out for something, that is what she is doing. When she turns to whoever plays to say something, ahead is still what the player sees.
+      const hacia = frase && quieta > .1 ? vista.rumbo : nino.rumbo;
+      foco = sigue ?? elegir(hay, nino.pos, aux.set(-Math.sin(hacia), 0, -Math.cos(hacia)).clone(), foco?.id ?? null);
+      const hecho = mano.paso(dt, foco, apretada || pulso, llega(foco), Math.hypot(quiere.x, quiere.y) > .12);
+      pulso = false;
       if (hecho) { hacer(hecho); foco = null; }
       if (metaMira === 0 && nino.pos.z < 1.05 && Math.abs(vuelta(nino.rumbo, 0)) < .7 && quieta > .8 && !foco) hallar("ventana");
     }
@@ -532,7 +779,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     p.sol.value.copy(soles.sol).lerp(new Color(1.5, .62, .30), late * .7);
     p.cielo.value.copy(soles.cielo).lerp(new Color(.60, .28, .26), late * .6);
     filmar(dt, anda);
-    despejar(dt);
+    velar(dt);
     if (ritmo.paso(dt)) encuadrar();
     if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara);
   }
@@ -555,8 +802,10 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     /** The ship is hers. */
     explorar() { libre = true; meta = null; if (carga === null && viaje.brote === "mano") carga = "brote"; },
     /** The key (or the finger) of doing is down or up. With nothing at hand, the bag she carries is let go. */
-    usar(si: boolean) { if (si && !apretada && libre && !foco && typeof carga === "number") soltarCarga(); apretada = si; },
+    usar(si: boolean) { if (si && !apretada && libre && !foco && typeof carga === "number") soltarCarga(); if (si && !apretada) pulso = true; apretada = si; },
     asomar() { metaMira = 1; },
+    /** She says it: her lips follow the text. */
+    decir(texto: string) { frase = { texto, t: 0 }; },
     alarma(si: boolean) { metaAlarma = si ? 1 : 0; },
     get enRefugio() { return Math.abs(nino.pos.z - 13.35) < .72; },
     /** A touch on the picture (0 to 1): pushes what is there, or makes the child turn over. */
@@ -584,9 +833,34 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     get cargando(): "brote" | "bolsa" | null { return typeof carga === "number" ? "bolsa" : carga; },
     listaVivienda: llegaVivienda,
     /** Puts her somewhere, for tests and pictures. */
-    poner(x: number, y: number, z: number, rumbo = 0) { nino.pos.set(x, y, z); nino.vel.set(0, 0, 0); nino.rumbo = rumbo; nino.encara = null; vista.poner(rumbo); corte = true; },
-    medidas: () => ({ triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position),
+    poner(x: number, y: number, z: number, rumbo = 0) { nino.pos.set(x, y, z); nino.vel.set(0, 0, 0); nino.rumbo = rumbo; nino.encara = null; vista.poner(rumbo); corte = true; conocidas = false; nuevoAgarre = true; },
+    medidas: () => ({ triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position),
       hundidas: cosas.filter((o) => !(o.id === "brote" && viaje.brote !== "suelto") && !(o.id.startsWith("agua") && agua[Number(o.id.slice(4))]!.marco >= 0)).map((o) => Math.max(...o.s.puntos!.map((c) => (o.s.grosor ?? 0) - solido.distancia(aux.copy(c).applyQuaternion(o.s.giro).add(o.s.pos))))) }),
+    /** For tests: how deep the drawn body gets into each thing (its real box), how far each palm is from the bag it carries, and the boxes themselves. */
+    cruces() {
+      const v = new Vector3(), inv = new Quaternion(), cajas = cosas.map(({ s, g, id }) => { const m = g.children[0] as Mesh; m.geometry.computeBoundingBox(); g.updateMatrixWorld(true); const b = m.geometry.boundingBox!.clone().applyMatrix4(m.matrix); return { id, s, b, hondo: 0, donde: "" }; });
+      const pared = { hondo: 0, donde: "" };
+      escena.updateMatrixWorld(true);
+      for (const malla of persona.mallas) {
+        malla.skeleton.update();
+        const n = malla.geometry.getAttribute("position").count;
+        for (let i = 0; i < n; i += 3) {
+          malla.getVertexPosition(i, v).applyMatrix4(malla.matrixWorld);
+          if (i % 5 === 0) { const f = -solido.distancia(v); if (f > pared.hondo) { pared.hondo = +f.toFixed(3); pared.donde = malla.name; } }
+          for (const c of cajas) {
+            const l = aux.copy(v).sub(c.s.pos);
+            if (l.lengthSq() > .16) continue;
+            l.applyQuaternion(inv.copy(c.s.giro).invert());
+            // The sprout is a tin with two leaves, not a box: its tin is what is measured.
+            const d = c.id === "brote" ? Math.min(.050 - Math.hypot(l.x, l.z), l.y + .055, .055 - l.y) : c.id.startsWith("agua") ? Math.min(MEDIA.x - Math.abs(l.x), MEDIA.y - Math.abs(l.y), .10 - Math.abs(l.z)) : Math.min(l.x - c.b.min.x, c.b.max.x - l.x, l.y - c.b.min.y, c.b.max.y - l.y, l.z - c.b.min.z, c.b.max.z - l.z);
+            if (d > c.hondo) { c.hondo = d; c.donde = malla.name; }
+          }
+        }
+      }
+      const c = typeof carga === "number" ? cajas.find((k) => k.id === `agua${carga}`)! : null;
+      const palmas = c && (["I", "D"] as const).map((l) => { const w = nino.alMundo(persona.c.palma(l)).sub(c.s.pos).applyQuaternion(inv.copy(c.s.giro).invert()); return +Math.max(c.b.min.x - w.x, w.x - c.b.max.x, c.b.min.y - w.y, w.y - c.b.max.y, c.b.min.z - w.z, w.z - c.b.max.z).toFixed(3); });
+      return { carga, palmas, pared, cosas: cajas.map((k) => ({ id: k.id, hondo: +k.hondo.toFixed(3), donde: k.donde, vel: +k.s.vel.length().toFixed(2), pos: k.s.pos.toArray().map((x) => +x.toFixed(2)) })), cajas: cajas.map((k) => [k.id, ...k.b.min.toArray(), ...k.b.max.toArray()].map((x) => typeof x === "number" ? +x.toFixed(3) : x)), brazo: persona.c.e.largo("brazoD", "anteD") + persona.c.e.largo("anteD", "manoD"), hombro: persona.c.e.R("brazoD").toArray() };
+    },
     dispose() {
       cerrada = true;
       observador.disconnect();
