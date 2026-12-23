@@ -39,7 +39,7 @@ const DIBUJA = /* glsl */`
     return pow(max(v, 0.0), vec3(2.2));
   }`;
 /** How much of it each part takes: x washes and paper, y line, z how open the edge of the shade is. The face stays soft, and the eyes clean. */
-const TRAZO: Partial<Record<Parte | ParteTextura, readonly [number, number, number]>> = { NPiel: [.90, .90, 1], Mano: [.90, .90, 1], Piel: [.90, .90, 1], NPelo: [.70, 0, 0], NCuero: [.85, 0, 0], NOjo: [0, 0, 0], Diente: [.3, 0, 0], Lengua: [.4, 0, 0], Luz: [.2, 0, 0], Aro: [.80, 1, 0] };
+const TRAZO: Partial<Record<Parte | ParteTextura, readonly [number, number, number]>> = { NPiel: [.90, .40, 1], Mano: [.90, .90, 1], Piel: [.90, .90, 1], NPelo: [.70, 0, 0], NCuero: [.85, 0, 0], NOjo: [0, 0, 0], Diente: [.3, 0, 0], Lengua: [.4, 0, 0], Luz: [.2, 0, 0], Aro: [.80, 1, 0] };
 const trazo = (p: Parte | ParteTextura) => ({ uDibujo: DIBUJO, uTrazo: { value: new Vector3(...(TRAZO[p] ?? [1, 1, 0])) } });
 
 /** Light of a place as people receive it. */
@@ -74,7 +74,7 @@ const PINTADA: Record<ParteTextura, { brillo: number; piel?: number; pelo?: numb
 export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: Ambiente, cuerpo: Cuerpo, relieve: Texture | null = null): ShaderMaterial {
   const t = PINTADA[parte];
   return new ShaderMaterial({
-    side: DoubleSide, defines: { ...(mapa ? { USA_MAPA: "" } : {}), ...(relieve ? { RELIEVE: "" } : {}) },
+    side: DoubleSide, defines: { IRIS: "0.0122", ...(mapa ? { USA_MAPA: "" } : {}), ...(relieve ? { RELIEVE: "" } : {}) },
     uniforms: { ...luz, ...cuerpo, mapa: { value: mapa }, relieve: { value: relieve }, tinte: { value: new Color(t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 }, ...trazo(parte) },
     vertexShader: VERTICE.replace("varying vec4 vT;", "varying vec4 vT; varying vec2 vU;").replace("vT = _tono;", "vT = _tono; vU = uv;"),
     fragmentShader: /* glsl */`
@@ -86,8 +86,19 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
           if (uPelo > 0.5 && m.a < 0.42) discard;
           a *= m.rgb;
         #endif
+        // Eyes painted here and not by a photograph: a big warm iris, a wide pupil, and light above it, never on top of it.
+        if (uOjo > 0.5) {
+          vec2 q = vec2(vP.x - (vP.x > 0.0 ? 0.0402 : -0.0424), vP.y - 0.9822) / IRIS; float r = length(q), f = clamp(fwidth(r) * 1.3, 0.02, 0.25), g = atan(q.y, q.x), hebra = 0.5 + 0.5 * sin(g * 19.0 + sin(g * 5.0) * 2.2);
+          vec3 blanco = vec3(0.86, 0.81, 0.80) * (1.0 - 0.42 * smoothstep(0.55, 1.35, q.y)) * (1.0 - 0.20 * smoothstep(1.2, 2.0, abs(q.x)));
+          vec3 iris = mix(vec3(0.105, 0.042, 0.018), vec3(0.42, 0.185, 0.062), smoothstep(0.55, -0.95, q.y)) * (0.86 + 0.26 * hebra * smoothstep(0.45, 0.85, r));
+          iris = mix(iris, vec3(0.040, 0.016, 0.010), smoothstep(0.70, 1.0, r)); iris *= 1.0 - 0.45 * smoothstep(0.25, 1.0, q.y);
+          a = mix(blanco, iris, 1.0 - smoothstep(1.0 - f, 1.0 + f * 0.4, r)); a = mix(a, vec3(0.010, 0.006, 0.006), 1.0 - smoothstep(0.54 - f, 0.54 + f, r));
+        }
+        if (uPiel > 0.5 && dot(a, vec3(1.0)) > 0.13) a = mix(a, vec3(0.600, 0.285, 0.165), clamp(vT.x, 0.0, 1.0) * 0.92);
+        // Lashes and brows of the model were olive green: they take the brown of her hair.
+        if (uPiel > 0.5) a = mix(vec3(0.034, 0.014, 0.009), a, smoothstep(0.05, 0.13, dot(a, vec3(1.0))));
         // Cheeks with a touch of colour, as a brush would leave it. Places of her face at rest, in metres.
-        if (uPiel > 0.5 && uDibujo > 0.0) { vec3 k0 = vec3(abs(vP.x) - 0.056, vP.y - 0.944, vP.z + 0.076) / vec3(0.024, 0.015, 0.045); a = mix(a, a * vec3(1.16, 0.60, 0.56), 0.62 * uDibujo * exp(-dot(k0, k0))); }
+        if (uPiel > 0.5 && uDibujo > 0.0) { vec3 k0 = vec3(abs(vP.x) - 0.056, vP.y - 0.944, vP.z + 0.076) / vec3(0.024, 0.015, 0.045); a = mix(a, a * vec3(1.12, 0.70, 0.66), 0.42 * uDibujo * exp(-dot(k0, k0))); }
         vec3 N = normalize(gl_FrontFacing || uPelo > 0.5 ? vN : -vN), V = normalize(cameraPosition - vW);
         #ifdef RELIEVE
           vec3 q0 = dFdx(vW), q1 = dFdy(vW), p1 = cross(q1, N), p0 = cross(N, q0); vec2 s0 = dFdx(vU), s1 = dFdy(vU);
@@ -101,8 +112,12 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
         vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
         c += a * vec3(0.95, 0.16, 0.10) * uPiel * exp(-pow((d - 0.02) / 0.26, 2.0)) * 0.07 * occ;
         float claro = clamp(dot(a, vec3(0.5)) * 2.2, 0.0, 1.0); vec3 H = normalize(uSol + V); c += sol * mix(vec3(claro * claro), a * 6.0, uPelo) * uBr * pow(max(dot(N, H), 0.0), mix(14.0, 28.0, uPelo)) * e * (1.0 - uOjo);
-        // A small window of light in each eye: without it a look is dead. The iris is a hollow dish, so its light sits opposite to that of a ball.
-        if (uOjo > 0.5) { vec3 L = normalize(cross(vec3(0.0, 1.0, 0.0), V)); c += vec3(1.0, 0.97, 0.92) * smoothstep(0.990, 0.9945, dot(N, normalize(V - vec3(0.0, 0.16, 0.0) + L * 0.15))); }
+        // A window of light in each eye, and its echo below: without them a look is dead.
+        if (uOjo > 0.5) {
+          vec2 q = vec2(vP.x - (vP.x > 0.0 ? 0.0402 : -0.0424), vP.y - 0.9822) / IRIS; float f = clamp(fwidth(q.x) * 1.2, 0.02, 0.2);
+          c = mix(c, vec3(1.0, 0.98, 0.94), 1.0 - smoothstep(0.23 - f, 0.23 + f, length((q - vec2(0.36, 0.40)) * vec2(1.10, 0.95))));
+          c += vec3(0.55, 0.48, 0.42) * (1.0 - smoothstep(0.02, 0.24, length(q - vec2(-0.40, -0.42))));
+        }
         float fr = pow(1.0 - max(dot(N, V), 0.0), 2.8) * claro; c += contra * fr * smoothstep(-0.05, 0.6, dot(N, uTras)) * (0.05 + 0.30 * uPiel) * occ * (1.0 - 0.8 * uPelo);
         gl_FragColor = vec4(dibujar(c, normalize(gl_FrontFacing ? vN : -vN), V, vP, d), 1.0);
         #include <colorspace_fragment>

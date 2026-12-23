@@ -12,7 +12,8 @@ import { crearSuperficie } from "../llegada/superficie";
 import { Flotador } from "../personas/flotar";
 import { dureDe, gestoEn } from "../personas/habla";
 import { cargarPersona } from "../personas/persona";
-import { encima, Seguidora, vuelta } from "../personas/seguir";
+import { Orbita } from "../personas/orbita";
+import { Seguidora, vuelta } from "../personas/seguir";
 import { juntar, temblar } from "./cosas";
 import { atar, cajaDe, cargarVolumen, chocar, derivar, Solido, sostener, tropezar, type Gota, type Parte, type Suelta } from "./solido";
 import { crearCielo } from "./tierra";
@@ -229,7 +230,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   let carga: "brote" | number | null = viaje.brote === "mano" && viaje.hallazgos.length ? "brote" : null;
   const vista = new Seguidora(), atras = new Vector3(), lado = new Vector3(), mano = new Mano();
   let foco: Uso | null = null, apretada = false, /** A tap shorter than a frame still counts. */ pulso = false;
-  const ojo = new Vector3(), ojoMeta = new Vector3(), mira = new Vector3(0, 0, -1);
+  const ojo = new Vector3(), mira = new Vector3(0, 0, -1);
   const golpe: Resorte = { x: 0, v: 0 }, tinteBase = luz.uTinte.value.clone(), soles = { sol: p.sol.value.clone(), cielo: p.cielo.value.clone() }, AMBAR = V(1.55, .72, .62);
   /** Radius of the tin, so that the palm goes round it and not through it. */
   const LATA = .046;
@@ -742,39 +743,33 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       g.visible = m.opacity > .03;
     }
   }
-  let rodea = 0;
+  let rodea = 0, fija: { ojo: Vector3; hacia: Vector3; angulo: number } | null = null;
+  const orbita = new Orbita((a, b, r) => solido.camino(a, b, r), (p) => solido.distancia(p)), pecho = new Vector3(), sitio = new Vector3();
+  const detras = (r: number): number => orbita.hay(pecho, r, 1.95);
   function filmar(dt: number, anda: boolean) {
     mirando += (metaMira - mirando) * Math.min(1, dt * (metaMira ? 1.4 : 2.6));
     const m = mirando < .002 ? 0 : mirando;
-    if (metaMira) vista.volver(dt); else vista.seguir(dt, nino.rumbo, anda);
+    pecho.copy(nino.pos).setY(nino.pos.y + .20);
+    if (corte) orbita.cortar();
+    if (metaMira) vista.volver(dt); else vista.seguir(dt, nino.rumbo, anda, true, detras);
     // While she works with both hands the camera goes to one side: what matters is what they do.
     rodea += (((mano.activo && foco?.id === "escotilla") || empuja >= 0 ? .78 : 0) - rodea) * Math.min(1, dt * 2.2);
     atras.set(Math.sin(vista.rumbo + rodea), 0, Math.cos(vista.rumbo + rodea));
     lado.set(atras.z, 0, -atras.x);
-    // The camera is a ball too: it comes nearer before touching a crate, a wall or the hatch.
-    const lejos = camara.aspect < 1 ? 2.35 : 2.05;
-    aux.copy(nino.pos).setY(nino.pos.y + .20);
-    ojoMeta.copy(nino.pos).addScaledVector(atras, lejos).addScaledVector(lado, .10).setY(Math.min(1.98, nino.pos.y + .36));
-    const t = sinBolsas(aux, ojoMeta, Math.max(.24, solido.camino(aux, ojoMeta, .13)));
-    ojoMeta.lerpVectors(aux, ojoMeta, t);
-    const alza = encima(Math.hypot(ojoMeta.x - nino.pos.x, ojoMeta.z - nino.pos.z), 1.55) * (1 - m);
-    if (alza > .01) { aux2.copy(ojoMeta).setY(Math.min(1.98, ojoMeta.y + .5 * alza)); ojoMeta.y += (aux2.y - ojoMeta.y) * solido.camino(ojoMeta.clone(), aux2, .10); }
-    ojoMeta.lerp(aux.set(camara.aspect < 1 ? -.02 : .34, 1.28, camara.aspect < 1 ? 2.9 : 2.25), m);
-    aux.copy(nino.pos).setY(nino.pos.y + .06).addScaledVector(atras, -1.6).addScaledVector(lado, .06).lerp(nino.pos, alza).lerp(aux2.set(camara.aspect < 1 ? .10 : .34, hastaMira < Infinity ? .98 : .52, -4.2), m).sub(ojoMeta).normalize();
-    const k = corte || reducir ? 1 : 1 - Math.exp(-dt * (4.5 + 5 * Math.min(1, Math.abs(vista.velocidad))));
+    const largo = camara.aspect < 1 ? 2.35 : 2.05, cerca = orbita.paso(dt, pecho, vista.rumbo + rodea, vista.velocidad, largo, sitio, (a, b) => sinBolsas(a, b, 1));
+    const sale = m * m * (3 - 2 * m);
+    ojo.copy(sitio).addScaledVector(lado, .10 * (1 - cerca)).lerp(aux.set(camara.aspect < 1 ? -.02 : .34, 1.28, camara.aspect < 1 ? 2.9 : 2.25), sale);
+    if (m < .02) solido.bola(ojo, aux2.set(0, 0, 0), .10, 0);
+    // It looks past her, over the shoulder; the nearer it has to come, the more it looks at her.
+    aux.copy(pecho).setY(pecho.y - .14).addScaledVector(atras, -1.6 * (1 - cerca)).addScaledVector(lado, .06).lerp(aux2.set(camara.aspect < 1 ? .10 : .34, hastaMira < Infinity ? .98 : .52, -4.2), sale).sub(ojo).normalize();
+    mira.lerp(aux, corte || reducir ? 1 : 1 - Math.exp(-dt * 10)).normalize();
     corte = false;
-    ojo.lerp(ojoMeta, k);
-    solido.bola(ojo, aux2.set(0, 0, 0), .12, 0);
-    // Never on the other side of a wall: from where it is, it must see her.
-    aux2.copy(nino.pos).setY(nino.pos.y + .20);
-    const ve = m > .5 ? 1 : solido.camino(aux2.clone(), ojo, .07);
-    if (ve < 1) ojo.lerpVectors(aux2.copy(nino.pos).setY(nino.pos.y + .20), ojo.clone(), ve);
-    mira.lerp(aux, k).normalize();
     camara.position.copy(ojo);
     camara.fov = ancho * (1 - m * .06);
     camara.updateProjectionMatrix();
     camara.up.set(reducir ? 0 : Math.sin(tiempo * .23) * .022, 1, 0);
     camara.lookAt(aux2.copy(ojo).add(mira));
+    if (fija) { nino.alMundo(camara.position.copy(fija.ojo)); camara.fov = fija.angulo; camara.up.copy(Y).applyQuaternion(nino.giro); camara.updateProjectionMatrix(); camara.lookAt(nino.alMundo(aux2.copy(fija.hacia))); }
   }
 
   function pintar(dt: number) {
@@ -860,7 +855,9 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     listaVivienda: llegaVivienda,
     /** Puts her somewhere, for tests and pictures. */
     poner(x: number, y: number, z: number, rumbo = 0) { nino.pos.set(x, y, z); nino.vel.set(0, 0, 0); nino.rumbo = rumbo; nino.encara = null; vista.poner(rumbo); corte = true; conocidas = false; nuevoAgarre = true; },
-    medidas: () => ({ triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, palma: nino.alMundo(persona.c.palma("D")).distanceTo(foco.pos), activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position),
+    /** For pictures: holds the camera at a place told in the frame of her body; null lets it go. */
+    retratar(ojo: readonly number[] | null, hacia: readonly number[] = [0, .6, 0], angulo = 30) { fija = ojo ? { ojo: V(ojo[0]!, ojo[1]!, ojo[2]!), hacia: V(hacia[0]!, hacia[1]!, hacia[2]!), angulo } : null; },
+    medidas: () => ({ triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, palma: nino.alMundo(persona.c.palma("D")).distanceTo(foco.pos), activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position), cabeza: nino.alMundo(aux.copy(persona.c.e.P("cabeza")).add(aux2.set(0, .08, 0))).distanceTo(camara.position),
       hundidas: cosas.filter((o) => !(o.id === "brote" && viaje.brote !== "suelto") && !(o.id.startsWith("agua") && agua[Number(o.id.slice(4))]!.marco >= 0)).map((o) => Math.max(...o.s.puntos!.map((c) => (o.s.grosor ?? 0) - solido.distancia(aux.copy(c).applyQuaternion(o.s.giro).add(o.s.pos))))) }),
     /** For tests: how deep the drawn body gets into each thing (its real box), how far each palm is from the bag it carries, and the boxes themselves. */
     cruces() {

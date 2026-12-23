@@ -6,6 +6,8 @@ const TAU = Math.PI * 2;
 /** Shortest turn from b to a. */
 export const vuelta = (a: number, b: number): number => { const d = (a - b) % TAU; return d > Math.PI ? d - TAU : d <= -Math.PI ? d + TAU : d; };
 
+/** Metres behind her that make a calm picture. */
+const AMPLIO = 1.45;
 /** How much the view must rise and look at the person herself, when walls leave it only `hay` metres of the `quiere` it wants. */
 export const encima = (hay: number, quiere: number): number => { const t = Math.min(1, Math.max(0, (quiere - hay) / (quiere - .7))); return t * t * (3 - 2 * t); };
 
@@ -17,6 +19,9 @@ export class Seguidora {
   private angulo: number | null = null;
   private sostenido = 0;
   private extremo = 0;
+  /** Heading with room that is being held, and the side it is reached by. */
+  private busca: number | null = null;
+  private rodeo = 0;
 
   /** What the stick asks for, as a direction of the place: `x` to +x and `y` to -z. */
   leer(x: number, y: number): { x: number; y: number } {
@@ -26,8 +31,11 @@ export class Seguidora {
     const c = Math.cos(this.lectura), s = Math.sin(this.lectura);
     return { x: x * c - y * s, y: x * s + y * c };
   }
-  /** `pasillo` keeps the view near the axis of a corridor, where there is no room to look across. */
-  seguir(dt: number, persona: number, anda: boolean, pasillo = true): void {
+  /**
+   * `pasillo` keeps the view near the axis of a corridor, where there is no room to look across.
+   * `hay` tells how many metres are free behind her for a given heading. With a wall there the view does not shrink onto her: it goes round to where there is room.
+   */
+  seguir(dt: number, persona: number, anda: boolean, pasillo = true, hay?: (rumbo: number) => number): void {
     this.sostenido = anda ? this.sostenido + dt : 0;
     let meta = this.rumbo;
     // A short step toward the camera shows her face; only a walk that goes on brings the camera round.
@@ -37,8 +45,18 @@ export class Seguidora {
         meta = this.extremo + .40 * vuelta(persona, this.extremo);
       } else meta = persona;
     }
+    if (hay) meta = this.despejar(meta, hay);
     let d = vuelta(meta, this.rumbo);
-    if (Math.abs(d) > 2.7 && this.vel * d < 0) d -= Math.sign(d) * TAU;       // half a turn: keep going the way it began
+    // A long way round goes by the side of the room that is open, and does not change its mind half way.
+    if (hay && Math.abs(d) > 1.1) {
+      if (!this.rodeo) {
+        // The least room met on the way, by one side and by the other.
+        const paso = (giro: number) => { let m = Infinity; for (let k = 1; k <= 6; k++) m = Math.min(m, hay(this.rumbo + giro * k / 6)); return m; }, corto = Math.sign(d), a = paso(d), b = a < .95 ? paso(d - corto * TAU) : 0;
+        this.rodeo = b > a + .22 ? -corto : corto;
+      }
+      if (this.rodeo * d < 0) d += this.rodeo * TAU;
+    } else this.rodeo = 0;
+    if (!hay && Math.abs(d) > 2.7 && this.vel * d < 0) d -= Math.sign(d) * TAU;       // half a turn: keep going the way it began
     const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
     for (let i = 0; i < n; i++) {
       this.vel += (7.5 * Math.max(-1.6, Math.min(1.6, d)) - 5.2 * this.vel) * h;
@@ -47,10 +65,18 @@ export class Seguidora {
     }
     this.rumbo = vuelta(this.rumbo, 0);
   }
+  /** The wished heading if there is room for it; if not, the nearest one that has. */
+  private despejar(meta: number, hay: (rumbo: number) => number): number {
+    if (hay(meta) >= AMPLIO) { this.busca = null; return meta; }
+    const nota = (r: number) => 1.5 * Math.min(AMPLIO + .1, hay(r)) - .20 * Math.abs(vuelta(r, meta)) - .16 * Math.abs(vuelta(r, this.rumbo));
+    let mejor = this.busca ?? this.rumbo, n = nota(mejor) + (this.busca === null ? 0 : .30);
+    for (let k = -8; k <= 9; k++) { const r = meta + k * (Math.PI / 9), m = nota(r); if (m > n) { n = m; mejor = r; } }
+    return (this.busca = mejor);
+  }
   /** Comes home to look along the corridor. */
-  volver(dt: number): void { this.extremo = 0; this.sostenido = 0; this.vel = 0; this.rumbo -= this.rumbo * Math.min(1, dt * 2.2); }
+  volver(dt: number): void { this.busca = null; this.rodeo = 0; this.extremo = 0; this.sostenido = 0; this.vel = 0; this.rumbo -= this.rumbo * Math.min(1, dt * 2.2); }
   /** Speed of the turn, radians per second. */
   get velocidad(): number { return this.vel; }
   /** At once, without a turn. */
-  poner(rumbo: number): void { this.rumbo = rumbo; this.vel = 0; this.angulo = null; this.sostenido = 0; this.extremo = Math.abs(vuelta(rumbo, 0)) > Math.PI / 2 ? Math.PI : 0; }
+  poner(rumbo: number): void { this.busca = null; this.rodeo = 0; this.rumbo = rumbo; this.vel = 0; this.angulo = null; this.sostenido = 0; this.extremo = Math.abs(vuelta(rumbo, 0)) > Math.PI / 2 ? Math.PI : 0; }
 }
