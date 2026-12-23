@@ -26,13 +26,36 @@ export function bocaEn(texto: string, t: number): Boca {
   return CERRADA;
 }
 
+/**
+ * The mouth as it really goes: it does not stop at each letter. It is already on its way to the next vowel while it says this one, small sounds between two
+ * vowels hardly close it, and only m, b and p bring the lips together. A quiet voice opens little: a child talks to a friend, she does not shout.
+ */
+export function bocaFluida(texto: string, t: number): Boca {
+  let abre = 0, ancho = 0, suma = 0, sumaA = 0;
+  for (let k = -5; k <= 7; k++) {
+    // The corners are slower than the jaw.
+    const s = k * .026, w = Math.exp(-(((s - .026) / .058) ** 2)), v = Math.exp(-(((s - .026) / .085) ** 2)), b = bocaEn(texto, t + s);
+    abre += b.abre * w; ancho += b.ancho * v; suma += w; sumaA += v;
+  }
+  abre /= suma; ancho /= sumaA;
+  // Lips that meet: a short closing, soft on both sides.
+  let junta = 0, u = 0;
+  for (const c of texto) {
+    const d = PAUSA[c] ?? LETRA;
+    if ("mbp".includes(c.toLowerCase())) junta = Math.max(junta, Math.exp(-(((t - u - d / 2) / .048) ** 2)));
+    u += d;
+    if (u > t + .2) break;
+  }
+  return { abre: abre * .82 * (1 - .92 * junta), ancho: ancho * .75 };
+}
+
 const suave = (a: number, b: number, x: number) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 /**
  * Taken from a person filmed while talking to a child: brows go up on the strong word and stay a moment, the head nods with it and leans a little to one
  * side in each sentence, a hand opens beside the chest, and every line ends in a smile.
  */
 export function gestoEn(texto: string, t: number): Gesto {
-  const boca = bocaEn(texto, t), dura = dureDe(texto), fuertes: number[] = [];
+  const boca = bocaFluida(texto, t), dura = dureDe(texto), fuertes: number[] = [];
   let s = 0, frase = 0, ladoAhora = 1;
   [...texto].forEach((c, i) => {
     // Strong: an accent, an opening mark, or the first letter of a sentence.

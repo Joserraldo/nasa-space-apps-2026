@@ -4,7 +4,7 @@ import datos from "../fixtures/exploradora-esqueleto.json";
 import { Caminante } from "../../src/scenes/personas/andar";
 import { Esqueleto } from "../../src/scenes/personas/esqueleto";
 import { Flotador } from "../../src/scenes/personas/flotar";
-import { bocaEn, dureDe, gestoEn } from "../../src/scenes/personas/habla";
+import { bocaEn, bocaFluida, dureDe, gestoEn } from "../../src/scenes/personas/habla";
 
 function nino() {
   const padres = datos.padres as Record<string, string | null>, juntas = datos.juntas as unknown as Record<string, [number, number, number]>, orden: string[] = [];
@@ -113,5 +113,20 @@ describe("the child's body", () => {
     expect(gestoEn(x, fin / 2).mano).toBeGreaterThan(.9);
     expect(gestoEn(x, fin + .3).ancho).toBeGreaterThan(.9);
     for (const v of Object.values(gestoEn(x, fin + 1.4))) expect(Math.abs(v)).toBeLessThan(.2);
+  });
+});
+
+describe("a mouth that flows", () => {
+  const x = "Mamá, mira: la planta tiene una hoja nueva.";
+  it("never jumps from one shape to the next", () => {
+    let antes = bocaFluida(x, 0), salto = 0;
+    for (let t = 0; t < dureDe(x) + .3; t += 1 / 60) { const b = bocaFluida(x, t); salto = Math.max(salto, Math.abs(b.abre - antes.abre), Math.abs(b.ancho - antes.ancho)); antes = b; }
+    expect(salto).toBeLessThan(.24);
+  });
+  it("still closes the lips for m and p, and opens for a", () => {
+    const en = (i: number) => bocaFluida(x, [...x].slice(0, i).reduce((s, c) => s + dureDe(c), 0) + .031).abre;
+    expect(en(0)).toBeLessThan(.08);
+    expect(en(x.indexOf("planta"))).toBeLessThan(.08);
+    expect(en(1)).toBeGreaterThan(.25);
   });
 });
