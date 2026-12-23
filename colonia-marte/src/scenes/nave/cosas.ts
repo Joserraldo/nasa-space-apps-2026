@@ -44,6 +44,27 @@ export function empujar(s: Suelta, centro: Vector3, radio: number, vel: Vector3)
   s.spin.add(new Vector3().crossVectors(_n, vel).multiplyScalar(1.8));
   return v;
 }
+const _c = new Vector3(), _w = new Vector3();
+/** Two loose things that meet push each other apart: speed is shared by their masses, and the rub sets them spinning. Returns how hard. */
+export function chocar(a: Suelta, b: Suelta, rebote = .5): number {
+  _n.copy(b.pos).sub(a.pos);
+  const d = _n.length(), falta = a.radio + b.radio - d;
+  if (falta <= 0 || d < 1e-6) return 0;
+  _n.divideScalar(d);
+  const ma = a.radio ** 3, mb = b.radio ** 3, m = ma + mb;
+  a.pos.addScaledVector(_n, -falta * mb / m);
+  b.pos.addScaledVector(_n, falta * ma / m);
+  _c.copy(b.vel).sub(a.vel);
+  const v = _c.dot(_n);
+  if (v >= 0) return 0;
+  const j = -(1 + rebote) * v / m;
+  a.vel.addScaledVector(_n, -j * mb);
+  b.vel.addScaledVector(_n, j * ma);
+  _w.crossVectors(_n, _c).multiplyScalar(1.2);
+  a.spin.addScaledVector(_w, mb / m);
+  b.spin.addScaledVector(_w, ma / m);
+  return -v;
+}
 /** Two drops that touch become one: water and movement are kept. */
 export function juntar(gotas: Gota[]): boolean {
   for (let i = 0; i < gotas.length; i++) for (let j = i + 1; j < gotas.length; j++) {

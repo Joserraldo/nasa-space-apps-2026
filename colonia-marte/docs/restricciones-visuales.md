@@ -1,5 +1,6 @@
 # Restricciones visuales
 
+- 2026-12-23 | MOVIMIENTO: la cara no quedaba de frente, giraba de golpe, las cejas bajaban al parpadear, el brazo se retorcia buscando algo a la espalda, la camara no giraba con ella, cabeza y cuello separados. Regla: probar jugando con teclas y video, no con fotos; la mirada solo sigue lo que esta delante; toda union de piezas del cuerpo se modela.
 - 2026-12-23 | Segunda ronda del traje: menton recortado, cuello de 4 cm, tela que atravesaba correas, mangas que se afinaban al doblar. Regla: la ropa se prueba con el banco de movimiento (spikes/nino/mueve.html: correr, saltar, agacharse, brazos arriba y adelante) y no con fotos parada.
 - 2026-12-23 | Cuerpo de la exploradora sin forma humana: muslo mas corto que la canilla, antebrazo mas largo que el brazo, rodillas dobladas estando parada, chaleco como bolsa. Causa: se vistio el cuerpo que el artista habia dejado escondido bajo la pollera. Todo cuerpo visible se mide contra tablas de ninos reales antes de vestirlo.
 - 2026-12-23 | METODO: "solo pusiste la calva de color marron eso no se hace, no debes tapar las cosas de esa manera solo por salir del paso [...] y si lo haces que seas sincero, no lo hiciste". Regla: prohibido pintar o tapar un defecto. El pelo se modela con mechones. Todo lo provisorio se avisa al mostrarlo.

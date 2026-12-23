@@ -12,9 +12,9 @@ export type Quien = "nino" | "exploradora";
 const RAIZ = "/models/personas/";
 const PLIEGAN = new Set(["Campera", "Cargo", "Correa", "Cano", "Refuerzo", "Luna", "Punto"]);
 /** How far an upper lid turns to close, in radians. */
-const CIERRE = .80;
+const CIERRE = 62 * Math.PI / 180;
 
-export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; huesos: Map<string, Bone>; luz: Ambiente; /** Where the eyes look, in fractions of the iris. */ ojos: Vector3; aplicar(dt: number): void; /** The body as one flat colour, to be pressed on the ground; the curls are a ball, which casts the same shape. */ sombra(material: Material): { malla: Mesh; de: Mesh | null }[]; dispose(): void }
+export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; huesos: Map<string, Bone>; luz: Ambiente; /** Where the eyes look, in fractions of the iris. */ ojos: Vector3; aplicar(dt: number): void; /** Holds the lids at a share of the blink, 0 open and 1 closed; for pictures. */ parpadear(k: number): void; /** The body as one flat colour, to be pressed on the ground; the curls are a ball, which casts the same shape. */ sombra(material: Material): { malla: Mesh; de: Mesh | null }[]; dispose(): void }
 
 export async function cargarPersona(quien: Quien): Promise<Persona> {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${RAIZ}${quien}.glb`);
@@ -57,7 +57,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
   // Eyes that are balls turn by themselves, and their lids turn over them.
   const bolas = (["ojoI", "ojoD"] as const).filter((n) => porNombre.has(n)), gira = new Euler(0, 0, 0, "YXZ"), qg = new Quaternion();
   const mundo = orden.map(() => new Quaternion());
-  return {
+  const persona: Persona = {
     raiz, mallas, c, huesos: porNombre, luz, ojos,
     aplicar(dt) {
       if (bolas.length) {
@@ -88,6 +88,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
       raiz.position.copy(c.pos);
       raiz.rotation.y = c.rumbo;
     },
+    parpadear(k) { cerrado = Math.asin(Math.min(1, k)) / Math.PI; parpadeo = 9; persona.aplicar(0); },
     sombra(material) {
       const pelo = new Mesh(bola, material);
       pelo.scale.setScalar(.150);
@@ -104,4 +105,5 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
     },
     dispose() { bola.dispose(); for (const p of mallas) p.geometry.dispose(); for (const x of materiales) x.dispose(); m.skeleton.dispose(); },
   };
+  return persona;
 }

@@ -80,19 +80,16 @@ export function nave(op: {
     tocar: (x, y) => { if (escena?.tocar(x, y)) op.clic(); },
     saltar: () => escena?.voltear(),
   });
-  /** Flies alone toward a ring, for whoever cannot or does not want to steer. */
-  function piloto(id: "brote" | "ventana") {
-    const p = escena!.enPantalla(id), z = escena!.medidas();
-    return { x: p ? Math.max(-1, Math.min(1, (p.x - .5) * 3)) : 0, y: id === "brote" && z.z < 2.25 ? .12 : .75 };
-  }
   function girar(ahora: number) {
     if (cerrado || !escena) return;
     cuadro = requestAnimationFrame(girar);
     const dt = Math.max(0, Math.min(.05, (ahora - previo) / 1000));
     previo = ahora;
     if (quieto) return;
-    const { x, y } = sola && (paso === "atrapar" || paso === "ventana") ? piloto(paso === "atrapar" ? "brote" : "ventana") : mando.leer();
-    escena.volar(x, y);
+    const { x, y } = mando.leer();
+    // Whoever cannot or does not want to steer flies there alone; touching the controls takes over again.
+    if (x || y) sola = false;
+    if (sola && (paso === "atrapar" || paso === "ventana")) escena.ir(paso === "atrapar" ? "brote" : "ventana"); else escena.volar(x, y);
     if (paso === "atrapar" && escena.buscar()) hacer("atrapa");
     if (paso === "ventana" && escena.cercaVentana()) hacer("llega");
     escena.pintar(dt);

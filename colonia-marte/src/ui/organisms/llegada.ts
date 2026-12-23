@@ -123,7 +123,7 @@ export function llegada(op: {
     if (detenido) return;
     const { x, y } = solo ? { x: 0, y: 1 } : mando.leer();
     if (paso === "andar" && !quieto && escena.caminar(x, y)) hacer("llegar");
-    if (paso === "sala" && !quieto && escena.pasear(x, y, dt)) hacer("llegar");
+    if (paso === "sala" && !quieto && escena.pasear(x, y, dt, solo)) hacer("llegar");
     escena.pintar(dt);
     m.colocar((id) => escena!.enPantalla(id as Marca));
   }

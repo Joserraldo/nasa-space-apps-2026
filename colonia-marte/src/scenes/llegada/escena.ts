@@ -8,6 +8,7 @@ import {
   type Material, type Texture,
 } from "three";
 import { cargarPersona } from "../personas/persona";
+import { encima, Seguidora } from "../personas/seguir";
 import { ALTO_AGARRE, anguloLlave, FIN_GIRO, llaveMano, plantarMano, SUELTA, TOCA, type Gesto, type V3 } from "./brazo";
 import { GRAVEDAD, mover, pendulo, resorte, type Grano, type Resorte } from "./fisica";
 import { BARANDA, COMPUERTA, COSA_IDS, COSAS, EJE, ENTRADA, INICIO, ladoDe, LUGARES, mezcla, type CosaId, type Lugar, type LugarId } from "./recorrido";
@@ -48,6 +49,8 @@ const PERSONA = {
 /** Where the child may walk in each place. */
 const PASEO = { hangar: { x: [-2.5, 2.5], z: [BARANDA, 7.3] }, invernadero: { x: [EJE - .42, EJE + .42], z: [-1.9, 5.9] } } as const;
 const VELOCIDAD = .92;
+/** How far the view may go back in the greenhouse, at each end. */
+const FONDO = [-3.1, 8.65] as const;
 const SOL = new Vector3(3.2, 17, -100).normalize(), CENITAL = new Vector3(.14, 1, .22).normalize();
 const SUELO_HANGAR = -6.70;
 type Punto = readonly [number, number, number];
@@ -333,7 +336,8 @@ export async function crearLlegada(contenedor: HTMLElement, reducir: boolean, oc
 
   // --- camera --------------------------------------------------------------------------------------------
   const ojo = new Vector3(), mira = new Vector3(), ojoMeta = new Vector3(), miraMeta = new Vector3();
-  let campo = 44.1;
+  let campo = 44.1, anda = false;
+  const vista = new Seguidora(), atras = new Vector3();
   function encuadrar() {
     const w = contenedor.clientWidth || 1, h = contenedor.clientHeight || 1;
     const densidad = Math.min(devicePixelRatio, ritmo.nivel === 2 ? 2 : 1.25);
@@ -356,8 +360,16 @@ export async function crearLlegada(contenedor: HTMLElement, reducir: boolean, oc
     const p = quien.pos;
     if (abajo) {
       // Behind the child along the aisle; beside her when she turns to the cup.
-      ojoMeta.set(EJE + .32, destino ? 1.52 : 1.80, p.z + 2.75);
-      miraMeta.set(EJE + .14, destino ? 1.0 : .72, p.z - 4.6);
+      if (cabo || !destino) vista.volver(dt); else vista.seguir(dt, quien.rumbo, anda);
+      atras.set(Math.sin(vista.rumbo), 0, Math.cos(vista.rumbo));
+      const lejos = Math.min(2.75, atras.z < -.1 ? (p.z - FONDO[0]) / -atras.z : atras.z > .1 ? (FONDO[1] - p.z) / atras.z : 9);
+      ojoMeta.set(EJE + .32 * atras.z, (destino ? 1.52 : 1.80) + (2.75 - lejos) * .12, p.z).addScaledVector(atras, lejos);
+      ojoMeta.x = Math.min(EJE + .72, Math.max(EJE - .72, ojoMeta.x));
+      miraMeta.set(EJE + .14 * atras.z, destino ? 1.0 : .72, p.z).addScaledVector(atras, -4.6);
+      // Coming round in a narrow aisle: the view goes up and keeps her in the middle.
+      const sube = encima(Math.hypot(ojoMeta.x - p.x, ojoMeta.z - p.z), 2.4);
+      ojoMeta.y += .75 * sube;
+      miraMeta.lerp(aux.set(p.x, .78, p.z), sube);
       if (destino) {
         const u = mezcla(0, 1, giro), l = ladoDe(destino), [x, , z] = destino.cama;
         // On the left her own body would hide the hand, so the camera stands on the hand's side.
@@ -534,6 +546,7 @@ export async function crearLlegada(contenedor: HTMLElement, reducir: boolean, oc
       brote = brotar(v);
       plantado.add(brote.clone());
       quien.plantar(EJE, ENTRADA, 0);
+      vista.poner(0);
       quiere.set(0, 0, 0);
       alumbrar("invernadero");
       pisar(CENITAL);
@@ -565,12 +578,14 @@ export async function crearLlegada(contenedor: HTMLElement, reducir: boolean, oc
       for (const a of anillos) a.position.set(x, y + .03, z);
     },
     /** The child walks freely; near the chosen cup the last steps and the turn come by themselves. True once facing the soil. */
-    pasear(x: number, y: number, dt: number): boolean {
+    pasear(x: number, y: number, dt: number, solo = false): boolean {
       if (!destino) return false;
       const l = ladoDe(destino), fz = destino.cama[2] - l * MANO, fx = destino.cama[0] - l * JUNTO, p = quien.pos;
       if (!cabo && Math.abs(p.z - fz) < .42) cabo = true;
       if (!cabo) {
-        quiere.set(x, 0, -y);
+        const d = solo ? { x, y } : vista.leer(x, y);
+        anda = Math.hypot(d.x, d.y) > .12;
+        quiere.set(d.x, 0, -d.y);
         if (quiere.lengthSq() > 1) quiere.normalize();
         quiere.multiplyScalar(VELOCIDAD);
         return false;

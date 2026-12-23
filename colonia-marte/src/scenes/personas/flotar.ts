@@ -5,6 +5,7 @@
  */
 import { Quaternion, Vector3 } from "three";
 import { resorte, type Resorte } from "../llegada/fisica";
+import { Mirada } from "./mirada";
 import { moverBrazo, type Caminante, type Mano } from "./andar";
 import type { Lado } from "./esqueleto";
 
@@ -28,7 +29,10 @@ export class Flotador {
   private readonly cabeceo: Resorte = { x: 0, v: 0 };
   private readonly alabeo: Resorte = { x: 0, v: 0 };
   private readonly piernas: [Resorte, Resorte] = [{ x: 0, v: 0 }, { x: 0, v: 0 }];
-  private readonly miraSuave = new Vector3(0, 0, -1);
+  private readonly cabeza = new Mirada();
+  private giroV = 0;
+  /** Heading she is turning to; null once she is there. */
+  encara: number | null = null;
   private pliegue = 0;
   private vuelta = -1;
   private tiempo = 0;
@@ -43,8 +47,8 @@ export class Flotador {
   alCuerpo(v: Vector3): Vector3 { return v.sub(this.pos).applyQuaternion(_inv.copy(this.giro).invert()).add(CENTRO); }
   alMundo(v: Vector3): Vector3 { return v.sub(CENTRO).applyQuaternion(this.giro).add(this.pos); }
 
-  /** `x` right and `y` ahead, -1 to 1; `altura` is where the hands are guiding the body to. */
-  avanzar(dt: number, x: number, y: number, altura: number): void {
+  /** `x` right and `y` ahead, -1 to 1; `altura` is where the hands are guiding the body to. `gira`: the push also says where to turn. */
+  avanzar(dt: number, x: number, y: number, altura: number, gira = true): void {
     dt = Math.max(0, dt);
     this.tiempo += dt;
     const v = this.vel, antes = _p.copy(v), pide = Math.min(1, Math.hypot(x, y));
@@ -76,10 +80,14 @@ export class Flotador {
     choca("z", ...this.cabina.z);
 
     const a = _v.copy(v).sub(antes).divideScalar(Math.max(dt, .001)).applyAxisAngle(Y, -this.rumbo);
-    if (pide > .15) {
-      const quiere = Math.atan2(-v.x, -v.z), d = Math.atan2(Math.sin(quiere - this.rumbo), Math.cos(quiere - this.rumbo));
-      this.rumbo += d * Math.min(1, dt * 2.2 * pide);
-    }
+    // She turns toward where she is pushing, before the body has gathered speed, and ends the turn she began even if the push was short.
+    if (gira && pide > .15) this.encara = Math.atan2(-(v.x * .5 + x), -(v.z * .5 - y));
+    if (this.encara !== null) {
+      const d = Math.atan2(Math.sin(this.encara - this.rumbo), Math.cos(this.encara - this.rumbo));
+      this.giroV += (tope(d * 4.2, -2.6, 2.6) - this.giroV) * Math.min(1, dt * 5);
+      if (pide <= .15 && Math.abs(d) < .01 && Math.abs(this.giroV) < .02) this.encara = null;
+    } else this.giroV *= Math.exp(-dt * 4);
+    this.rumbo += this.giroV * dt;
     const adelante = -(v.x * -Math.sin(this.rumbo) * -1 + v.z * Math.cos(this.rumbo)), s = tope(adelante / .9, -.4, 1);
     resorte(this.cabeceo, 9 * (s * .80 + Math.sin(this.tiempo * .47) * .05), 9, 4.6, dt);
     resorte(this.alabeo, 9 * (tope(-a.x * .22, -.4, .4) + Math.sin(this.tiempo * .61 + 1) * .06), 9, 4.2, dt);
@@ -106,9 +114,9 @@ export class Flotador {
     if (this.mira) _u.copy(this.mira).sub(this.pos).applyQuaternion(_inv.copy(this.giro).invert()).normalize();
     else _u.set(0, .15, -1).applyAxisAngle(Y, this.rumbo).applyQuaternion(_inv.copy(this.giro).invert()).normalize();
     if (k > .15) _u.set(0, -.5, -1).normalize();
-    this.c.mira.copy(_u);
-    this.miraSuave.lerp(_u, 1 - Math.exp(-dt * 5)).normalize();
-    const m = this.miraSuave, gy = tope(Math.atan2(-m.x, -m.z), -1.05, 1.05), gx = tope(Math.asin(tope(m.y, -1, 1)), -.6, .85);
+    // Lying ahead, the way is above the brow: the head goes back to see it.
+    const ve = this.cabeza.seguir(dt, _u, tope(-this.cabeceo.x, -.5, .5)), { x: gx, y: gy } = this.cabeza;
+    if (ve) this.c.mira.copy(_u); else this.c.mira.set(-Math.sin(gy), Math.sin(gx), -Math.cos(gy)).normalize();
     giro("cuello", -.05 + gx * .45, gy * .45);
     giro("cabeza", gx, gy);
     for (const n of ["cadera", "cintura", "pecho", "cuello", "cabeza", "pelo", "parpadoI", "parpadoD"]) e.colocar(e.i(n));

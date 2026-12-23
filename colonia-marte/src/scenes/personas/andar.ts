@@ -5,6 +5,7 @@
  */
 import { Quaternion, Vector3 } from "three";
 import { cerrarDedos, Esqueleto, orientar, palmaDe, type Lado, type Palma } from "./esqueleto";
+import { Mirada } from "./mirada";
 import { resorte, type Resorte } from "../llegada/fisica";
 
 export const G_MARTE = 3.71;
@@ -78,7 +79,7 @@ export class Caminante {
   private vyCuerpo = 0;
   private tiempo = 0;
   readonly mira = new Vector3(0, 0, -1);
-  private readonly miraSuave = new Vector3(0, 0, -1);
+  private readonly cabeza = new Mirada();
   /** Where each hand should be, in the frame of the person; null lets the arm swing. */
   readonly manos: Record<Lado, Mano | null> = { I: null, D: null };
   readonly palmas: Record<Lado, Palma>;
@@ -257,9 +258,10 @@ export class Caminante {
     eu("cintura", -t * .75, yaw * .25, -caida * .2);
     eu("pecho", -t + respira - Math.max(0, -this.amortigua.x) * .9, -yaw * .85, -caida * .5);
     // The head stays level and looks where the eyes want.
-    this.miraSuave.lerp(this.mira, 1 - Math.exp(-dt * 5)).normalize();
-    const m = _h.copy(this.miraSuave), gy = tope(Math.atan2(-m.x, -m.z), -1.05, 1.05), gx = tope(Math.asin(tope(m.y, -1, 1)), -.55, .55);
-    eu("cuello", -t * .5 + gx * .35, gy * .45, 0);
+    this.cabeza.seguir(dt, this.mira);
+    const { x: gx, y: gy } = this.cabeza;
+    // Neck and head share the turn; the head keeps level while the trunk leans.
+    eu("cuello", -t * .5 + gx * .40, gy * .45, 0);
     eu("cabeza", gx - t * .12, gy, 0);
     for (const n of ["cadera", "cintura", "pecho", "cuello", "cabeza", "pelo", "parpadoI", "parpadoD"]) e.colocar(e.i(n));
     // Curls keep going when the head stops.

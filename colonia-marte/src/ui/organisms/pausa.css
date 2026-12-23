@@ -23,7 +23,8 @@
 .llegada__nota { margin:.35em 0 0; font-size:.66em; opacity:.82; line-height:1.25; }
 .llegada__aro--guia { pointer-events:none !important; }
 .llegada__aro--guia .llegada__halo { background:none; filter:drop-shadow(0 0 5px #2b1743); }
-.llegada__barra .llegada__saltar { text-shadow:0 0 10px #1a1130,0 0 5px #1a1130,0 1px 3px #1a1130; }
+/* The dark glow helps white letters over the picture; over the brush the letters are dark and need none. */
+.llegada__barra .llegada__saltar:not(:hover,:focus,.leap-opcion--activa) { text-shadow:0 0 10px #1a1130,0 0 5px #1a1130,0 1px 3px #1a1130; }
 .llegada[data-paso=mirar] .llegada__cartel { animation:llegada-cartel 5s ease-in-out .3s both; }
 @media (prefers-reduced-motion:reduce) { .llegada[data-paso=mirar] .llegada__cartel { animation-duration:.01s; } }
 @media (max-aspect-ratio:1/1) { .llegada__guia { bottom:15vh; } }

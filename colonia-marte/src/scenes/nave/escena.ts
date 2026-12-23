@@ -2,7 +2,7 @@
  * Day one of the trip, inside the ship. Nothing here weighs: the child floats, the sprout drifts, water makes spheres.
  * Light and materials are baked in Blender (docs/capturas/puente-v1/puente.py in the visual repo).
  */
-import { AdditiveBlending, Color, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, NoToneMapping, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, Sprite, SpriteMaterial, Vector3, WebGLRenderer } from "three";
+import { AdditiveBlending, BackSide, BoxGeometry, Color, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, NoToneMapping, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, Sprite, SpriteMaterial, Vector3, WebGLRenderer } from "three";
 import { resorte, type Resorte } from "../llegada/fisica";
 import { alLugar, CLIMAS, crearUniformes, ponerClima, Ritmo, Tinta } from "../llegada/ilustracion";
 import { cargarSitio, grano, lienzoRadial, soltarSitios, type Recursos } from "../llegada/recursos";
@@ -10,7 +10,8 @@ import { mezcla } from "../llegada/recorrido";
 import { crearSuperficie } from "../llegada/superficie";
 import { Flotador } from "../personas/flotar";
 import { cargarPersona } from "../personas/persona";
-import { dentroDe, derivar, empujar, juntar, temblar, type Gota, type Suelta, type Tubo } from "./cosas";
+import { encima, Seguidora, vuelta } from "../personas/seguir";
+import { chocar, dentroDe, derivar, empujar, juntar, temblar, type Gota, type Suelta, type Tubo } from "./cosas";
 import { crearCielo } from "./tierra";
 
 export const cargarNave = () => cargarSitio("nave");
@@ -52,6 +53,11 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
   const mPieza = superficie(lam("piezas"), false), sala = parte(nave, "Sala", superficie(lam("sala"), false));
   sala.m.position.copy(sala.lugar);
   escena.add(alLugar(sala.m));
+  // The outer plates of the hull, behind the joints of the panels: open only toward the glass.
+  const chapas = guardar(new BoxGeometry(2.84, 2.84, 8.55)), casco = new Mesh(chapas, [0, 1, 2, 3, 4].map(() => guardar(new MeshBasicMaterial({ color: "#1b1220", side: BackSide }))));
+  chapas.groups = chapas.groups.filter((g) => g.materialIndex !== 5);
+  casco.position.set(0, TUBO.eje, 3.22);
+  escena.add(alLugar(casco));
   const cielo = crearCielo(guardar, new Vector3(-.72, .46, .52).normalize());
   escena.add(alLugar(cielo.grupo));
   const halo = guardar(lienzoRadial([[0, "rgba(255,240,225,1)"], [.10, "rgba(255,150,95,.95)"], [.30, "rgba(240,86,45,.35)"], [1, "rgba(220,60,30,0)"]], 128));
@@ -73,9 +79,9 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
     cosas.push({ s, g });
     return g;
   };
-  poner("Lapiz", suelta(.42, 1.42, 2.1, .06, .07, 1.6));
+  poner("Lapiz", suelta(.42, 1.42, 2.1, .085, .07, 1.6));
   alLugar(poner("Bolsa", suelta(-.62, .62, 2.3, .19, .04, .35)));
-  const brote: Suelta = suelta(.34, 1.26, 1.75, .07, .05, .5), gBrote = poner("Brote", brote, new Vector3(0, -AGARRE, 0));
+  const brote: Suelta = suelta(.34, 1.26, 1.75, .085, .05, .5), hojas: Suelta = suelta(0, 0, 0, .085, 0, 0), gBrote = poner("Brote", brote, new Vector3(0, -AGARRE, 0));
   brote.vel.set(-.018, .012, .010);
   const agua = guardar(new ShaderMaterial({
     transparent: true, uniforms: { uCielo: { value: new Color(.62, .80, 1) }, uCalido: { value: new Color(1, .72, .48) } },
@@ -106,7 +112,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
   p.suelo.value.setRGB(.40, .33, .40);
   p.contra.value.setRGB(.62, .95, 1.55);
 
-  let ancho = 50, tiempo = 0, tomado = false, alarma = 0, metaAlarma = 0, mirando = 0, peso = 0, quiere = { x: 0, y: 0 }, corte = true;
+  let ancho = 50, tiempo = 0, tomado = false, alarma = 0, metaAlarma = 0, mirando = 0, peso = 0, quiere = { x: 0, y: 0 }, solo: MarcaNave | null = null, quieta = 0, corte = true;
+  const vista = new Seguidora(), atras = new Vector3(), lado = new Vector3();
   let meta: Suelta | null = null, estancia: Vector3 | null = null;
   const ojo = new Vector3(), ojoMeta = new Vector3(), mira = new Vector3(0, 0, -1), aux = new Vector3(), aux2 = new Vector3(), palma = new Vector3(), dedos = new Vector3(), pulgar = new Vector3(), q = new Quaternion();
   const golpe: Resorte = { x: 0, v: 0 }, tinteBase = luz.uTinte.value.clone(), soles = { sol: p.sol.value.clone(), cielo: p.cielo.value.clone() }, AMBAR = new Vector3(1.55, .72, .62);
@@ -127,9 +134,11 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
   /** The right hand goes for the tin when it is near; once held, it stays in front of the chest. */
   function mano(dt: number) {
     if (!tomado) {
-      const cerca = meta ? nino.pos.distanceTo(meta.pos) : 9, alcanza = meta && cerca < .78;
+      // A hand only goes for what is ahead and within its reach: never behind the back.
+      const cerca = meta ? nino.pos.distanceTo(meta.pos) : 9, d = meta ? nino.alCuerpo(aux.copy(meta.pos)) : aux.set(0, 0, 1), delante = d.z < -.12 && Math.abs(d.x) < .75 * -d.z + .12 && !nino.girando;
+      const alcanza = meta && cerca < .78 && delante;
       peso += ((alcanza ? 1 : 0) - peso) * Math.min(1, dt * 3.2);
-      if (meta && cerca < .95) {
+      if (meta && cerca < .95 && delante) {
         // Eyes on it, a slow breath of air toward the hand: a child of seven can catch it.
         aux2.copy(nino.pos).add(new Vector3(.10, .06, -.34).applyAxisAngle(new Vector3(0, 1, 0), nino.rumbo)).sub(meta.pos);
         meta.vel.addScaledVector(aux2, dt * 1.6).multiplyScalar(Math.exp(-dt * 1.4));
@@ -150,26 +159,59 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
   function pintar(dt: number) {
     tiempo += dt;
     const altura = mirando > 0 ? MIRADOR.y : estancia ? estancia.y : meta && !tomado ? meta.pos.y - .10 : 1.05;
-    let { x, y } = quiere;
     const parada = mirando > 0 ? MIRADOR : estancia;
+    let { x, y } = vista.leer(quiere.x, quiere.y);
+    if (solo) {
+      // Flying alone: straight to the place, slower as it gets near.
+      aux.copy(solo === "brote" ? brote.pos : MIRADOR).sub(nino.pos).setY(0);
+      const falta = Math.max(0, aux.length() - (solo === "brote" ? .42 : 0));
+      aux.normalize().multiplyScalar(Math.min(.75, falta * .9));
+      x = aux.x; y = -aux.z;
+    }
     if (parada) {
       // The last metre is flown by the hands on the console: it always ends in front of the glass.
       aux.copy(parada).sub(nino.pos);
       x = Math.max(-1, Math.min(1, aux.x * 1.6 - nino.vel.x * 1.5));
       y = Math.max(-1, Math.min(1, -aux.z * 1.6 + nino.vel.z * 1.5));
-      nino.rumbo += (0 - nino.rumbo) * Math.min(1, dt * 1.5);
+      nino.rumbo += vuelta(0, nino.rumbo) * Math.min(1, dt * 1.8);
     }
     mano(dt);
-    nino.mira = mirando > 0 ? aux2.set(6, -6, -78) : meta && !tomado && nino.pos.distanceTo(meta.pos) < 3 ? meta.pos : null;
-    nino.avanzar(dt, x, y, altura);
+    const anda = !parada && Math.hypot(x, y) > .12;
+    let ayuda = false;
+    quieta = anda || parada ? 0 : quieta + dt;
+    if (parada) nino.encara = null;
+    // Stopped beside the sprout, she turns to it by herself.
+    else if (quieta > .5 && meta && !tomado && nino.pos.distanceTo(meta.pos) < 1.3) {
+      aux.copy(meta.pos).sub(nino.pos).setY(0);
+      nino.encara = Math.atan2(-aux.x, -aux.z);
+      // And drifts to it, slowly, until the hand reaches.
+      const falta = aux.length() - .42;
+      aux.normalize().multiplyScalar(Math.max(-.3, Math.min(.3, falta * .8)));
+      x = aux.x - nino.vel.x * .8;
+      y = -aux.z + nino.vel.z * .8;
+      ayuda = true;
+    }
+    nino.mira = mirando > 0 ? aux2.set(6, -6, -78) : meta && !tomado && nino.pos.distanceTo(meta.pos) < 1.7 ? meta.pos : null;
+    nino.avanzar(dt, x, y, altura, !ayuda);
     persona.aplicar(dt);
     nino.colocar(persona.raiz);
     // Chest and head push what they meet.
     for (const { s, g } of cosas) {
       if (s === brote && tomado) continue;
       derivar(s, dt);
+      // Fans draw the cabin air to the grilles on the walls, and loose things go with it: that is where the crew looks for what it lost.
+      if (s !== brote) { aux.set(s.pos.x, s.pos.y - TUBO.eje, 0); const r = aux.length(); if (r > 1e-3) s.vel.addScaledVector(aux, dt * .035 * Math.min(1, r / .3 + .3) / r); }
       if (dentroDe(TUBO, s.pos, s.vel, s.radio) > .10 && s !== brote) ocurre("toca");
-      if (s !== brote) for (const h of [.02, .42]) empujar(s, aux.copy(nino.pos).setY(nino.pos.y + h), .17, nino.vel);
+      for (const h of [.64, 1.03]) empujar(s, nino.alMundo(aux.set(0, h, 0)), s === brote ? .11 : .17, nino.vel);
+      for (const o of cosas) if (o.s !== s && !(o.s === brote && tomado)) {
+        chocar(s, o.s);
+        if (o.s !== brote) continue;
+        // The leaves stand above the tin: what meets them pushes the whole sprout and makes it turn.
+        const alto = aux2.set(0, .15, 0).applyQuaternion(brote.giro);
+        hojas.pos.copy(brote.pos).add(alto);
+        hojas.vel.copy(brote.vel);
+        if (chocar(s, hojas) > 0) { brote.spin.addScaledVector(palma.copy(hojas.vel).sub(brote.vel).applyAxisAngle(alto.normalize(), Math.PI / 2), 3); brote.vel.copy(hojas.vel); }
+      }
       g.position.copy(s.pos);
       g.quaternion.copy(s.giro);
     }
@@ -184,7 +226,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
     for (const g of gotas) {
       derivar(g, dt, .02);
       if (dentroDe(TUBO, g.pos, g.vel, g.radio, .8) > .03) g.onda.v += 2;
-      for (const h of [.04, .40]) { const f = empujar(g, aux.copy(nino.pos).setY(nino.pos.y + h), .15, nino.vel); if (f > .03) { g.onda.v += 9 * f; ocurre("gota"); } }
+      for (const h of [.64, 1.03]) { const f = empujar(g, nino.alMundo(aux.set(0, h, 0)), .16, nino.vel); if (f > .03) { g.onda.v += 9 * f; ocurre("gota"); } }
       temblar(g, dt);
     }
     if (juntar(gotas)) ocurre("junta");
@@ -210,10 +252,18 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
     // Camera: floats behind, a little higher; at the window it goes to the shoulder.
     const m = mezcla(0, 1, mirando);
     if (mirando > 0) mirando = Math.min(1, mirando + dt / 2.6);
-    ojoMeta.set(nino.pos.x * .55 + .10, nino.pos.y + .34, nino.pos.z + 2.05).lerp(aux.set(camara.aspect < 1 ? -.02 : .34, 1.28, camara.aspect < 1 ? 2.9 : 2.25), m);
-    ojoMeta.x = Math.max(-.62, Math.min(.62, ojoMeta.x));
-    aux.set(nino.pos.x * .7 + .06, nino.pos.y + .06, nino.pos.z - 1.6).lerp(aux2.set(camara.aspect < 1 ? .10 : .34, .52, -4.2), m).sub(ojoMeta).normalize();
-    const k = corte || reducir ? 1 : 1 - Math.exp(-dt * 3.2);
+    if (parada) vista.volver(dt); else vista.seguir(dt, nino.rumbo, anda);
+    atras.set(Math.sin(vista.rumbo), 0, Math.cos(vista.rumbo));
+    lado.set(atras.z, 0, -atras.x);
+    // No farther than the cabin allows in that direction; closer, it looks from a little higher.
+    const sitio = (p: number, d: number, a: number, b: number) => (d > .02 ? (b - p) / d : d < -.02 ? (a - p) / d : 9), cx = nino.pos.x * .62;
+    const lejos = Math.max(.95, Math.min(2.05, sitio(cx, atras.x, -.78, .78), sitio(nino.pos.z, atras.z, -.12, 6.15)));
+    ojoMeta.set(cx, nino.pos.y + .34 + (2.05 - lejos) * .14, nino.pos.z).addScaledVector(atras, lejos).addScaledVector(lado, .10).lerp(aux.set(camara.aspect < 1 ? -.02 : .34, 1.28, camara.aspect < 1 ? 2.9 : 2.25), m);
+    ojoMeta.x = Math.max(-.80, Math.min(.80, ojoMeta.x));
+    const sube = encima(Math.hypot(ojoMeta.x - nino.pos.x, ojoMeta.z - nino.pos.z), 1.75) * (1 - m);
+    ojoMeta.y = Math.min(1.98, ojoMeta.y + .55 * sube);
+    aux.set(nino.pos.x * .8, nino.pos.y + .06, nino.pos.z).addScaledVector(atras, -1.6).addScaledVector(lado, .06).lerp(nino.pos, sube).lerp(aux2.set(camara.aspect < 1 ? .10 : .34, .52, -4.2), m).sub(ojoMeta).normalize();
+    const k = corte || reducir ? 1 : 1 - Math.exp(-dt * (4 + 5 * Math.min(1, Math.abs(vista.velocidad))));
     corte = false;
     ojo.lerp(ojoMeta, k);
     mira.lerp(aux, k).normalize();
@@ -229,12 +279,14 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
   return {
     pintar,
     /** `x` to the right and `y` ahead, from -1 to 1. */
-    volar(x: number, y: number) { quiere = { x, y }; },
+    volar(x: number, y: number) { quiere = { x, y }; solo = null; },
+    /** Flies there by itself. */
+    ir(id: "brote" | "ventana") { solo = id; },
     voltear() { if (!mirando) nino.voltear(); },
     /** From now on the hand looks for the sprout. True once it holds it. */
     buscar(): boolean { meta = brote; return tomado; },
     /** True when the child is close to the glass. */
-    cercaVentana: () => nino.pos.z < 1.35,
+    cercaVentana: () => nino.pos.z < 1.35 && Math.abs(vuelta(nino.rumbo, 0)) < 1.2,
     asomar() { if (!mirando) mirando = .001; },
     /** Backdrop of the first chapter: the child is already there, with the sprout in hand. */
     estar(lugar: LugarNave) {
@@ -247,6 +299,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
       nino.pos.copy(estancia ?? MIRADOR);
       nino.vel.set(0, 0, 0);
       nino.rumbo = 0;
+      vista.poner(0);
       corte = true;
     },
     alarma(si: boolean) { metaAlarma = si ? 1 : 0; },
@@ -265,7 +318,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, ocurr
       aux2.project(camara);
       return aux2.z > 1 ? null : { x: (aux2.x + 1) / 2, y: (1 - aux2.y) / 2 };
     },
-    medidas: () => ({ triangulos: renderer.info.render.triangles, z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado, gotas: gotas.length, nivel: ritmo.nivel }),
+    medidas: () => ({ triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado, gotas: gotas.length, nivel: ritmo.nivel }),
     dispose() {
       observador.disconnect();
       for (const x of propios) x.dispose();
