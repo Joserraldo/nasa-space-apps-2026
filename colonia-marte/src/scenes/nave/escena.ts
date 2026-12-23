@@ -290,9 +290,9 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     return k;
   };
   /** The body must be at `p`, turned to `rumbo` and leaning `inclina`, to have `punto` in front of the hands. */
-  function puesto(punto: Vector3, fuera: Vector3, libreDeAltura: boolean): { p: Vector3; rumbo: number; inclina: number } {
+  function puesto(punto: Vector3, fuera: Vector3, libreDeAltura: boolean, echada = 0): { p: Vector3; rumbo: number; inclina: number } {
     const dx = punto.x - nino.pos.x, dz = punto.z - nino.pos.z, rumbo = Math.hypot(dx, dz) > .10 ? Math.atan2(-dx, -dz) : nino.rumbo;
-    const y = punto.y, inclina = libreDeAltura ? 1.3 * sube(.70, .05, y) - 1.3 * sube(1.70, 2.25, y) : 0;
+    const y = punto.y, inclina = libreDeAltura ? 1.3 * sube(.70, .05, y) - 1.3 * sube(1.70, 2.25, y) + echada : 0;
     const p = fuera.clone().sub(CENTRO).applyAxisAngle(X, -inclina).applyAxisAngle(Y, rumbo).negate().add(punto);
     return { p, rumbo, inclina };
   }
@@ -303,7 +303,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     if (u.id === "escotilla") return puesto(u.pos, V(0, .735, -.275), false);
     if (u.id.startsWith("marco")) return puesto(u.pos, ABRAZO, true);
     if (u.id === "cinta") return { p: CINTA.clone().setY(1.45), rumbo: 0, inclina: 0 };
-    return puesto(u.pos, MANO_D, true);
+    // Over the console, as anybody would: the edge is in the way of the legs, not of the arm.
+    return puesto(u.pos, MANO_D, true, u.id === "rumbo" ? .85 : 0);
   }
   const nudos = { D: V(0, 0, 0), I: V(0, 0, 0) };
   /** The hands are where they have to be: only then does the thing obey. */
@@ -313,7 +314,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     if (mano.va > 2.4) { if (mano.avance === 0) forzadas++; return true; }         // something is in the way: a child is never left waiting
     if (u.id.startsWith("marco") && typeof carga === "number") return agua[carga]!.s.pos.distanceTo(u.pos) < .34;
     if (u.id.startsWith("agua") || u.id === "escotilla") return pesoB > .85 && (["I", "D"] as const).every((l) => nino.alMundo(persona.c.palma(l, palma)).distanceTo(nudos[l]) < .08);
-    return peso > .8 && nino.alMundo(persona.c.palma("D", palma)).distanceTo(u.pos) < (u.id.startsWith("casa-") ? .22 : .12);
+    return peso > .8 && nino.alMundo(persona.c.palma("D", palma)).distanceTo(u.pos) < (u.id.startsWith("casa-") ? .22 : u.id === "rumbo" ? .20 : .12);
   }
   function soltarCarga(empuje = .22) {
     if (carga === null) return;
@@ -834,7 +835,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     listaVivienda: llegaVivienda,
     /** Puts her somewhere, for tests and pictures. */
     poner(x: number, y: number, z: number, rumbo = 0) { nino.pos.set(x, y, z); nino.vel.set(0, 0, 0); nino.rumbo = rumbo; nino.encara = null; vista.poner(rumbo); corte = true; conocidas = false; nuevoAgarre = true; },
-    medidas: () => ({ triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position),
+    medidas: () => ({ triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, palma: nino.alMundo(persona.c.palma("D")).distanceTo(foco.pos), activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position),
       hundidas: cosas.filter((o) => !(o.id === "brote" && viaje.brote !== "suelto") && !(o.id.startsWith("agua") && agua[Number(o.id.slice(4))]!.marco >= 0)).map((o) => Math.max(...o.s.puntos!.map((c) => (o.s.grosor ?? 0) - solido.distancia(aux.copy(c).applyQuaternion(o.s.giro).add(o.s.pos))))) }),
     /** For tests: how deep the drawn body gets into each thing (its real box), how far each palm is from the bag it carries, and the boxes themselves. */
     cruces() {
