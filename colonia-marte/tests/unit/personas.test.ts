@@ -37,6 +37,19 @@ describe("the child's body", () => {
     for (let i = 0; i < 180; i++) { c.avanzar(1 / 120, new Vector3()); alto = Math.max(alto, c.alto); }
     expect(alto).toBeCloseTo(1.75 ** 2 / (2 * 3.71), 1);
   });
+  it("keeps a straight spine: standing it does not bend sideways, walking it hardly does", () => {
+    const TRONCO = ["cadera", "cintura", "pecho", "cuello", "cabeza"];
+    const curva = (c: Caminante) => {
+      const p = TRONCO.map((n) => c.e.P(n)), a = p[0]!, b = p[4]!;
+      return Math.max(...p.map((q) => Math.abs(q.x - (a.x + (b.x - a.x) * (q.y - a.y) / (b.y - a.y)))));
+    };
+    const c = nino();
+    let quieto = 0, andando = 0;
+    for (let i = 0; i < 1500; i++) { c.avanzar(1 / 60, new Vector3()); quieto = Math.max(quieto, curva(c)); }
+    for (let i = 0; i < 600; i++) { c.avanzar(1 / 60, new Vector3(0, 0, -.9)); andando = Math.max(andando, curva(c)); }
+    expect(quieto).toBeLessThan(.0005);
+    expect(andando).toBeLessThan(.005);
+  });
   it("a planted foot does not slide", () => {
     const c = nino();
     for (let i = 0; i < 300; i++) c.avanzar(1 / 60, new Vector3(0, 0, -.8));

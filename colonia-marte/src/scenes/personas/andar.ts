@@ -235,10 +235,11 @@ export class Caminante {
     const li = this.alCuerpo(_h.copy(izq.tobillo)).clone(), ld = this.alCuerpo(_h.copy(der.tobillo)).clone();
     const abre = tope((li.z - ld.z) / .42, -1, 1);                                         // +1: right foot fully ahead
     const cargaD = der.vuela && !izq.vuela ? 0 : izq.vuela && !der.vuela ? 1 : .5;
-    // Standing, nobody shares the weight evenly for long: it goes to one leg, the hip rises on that side, and after a while it changes.
+    // Standing, the weight passes slowly from one leg to the other. The whole trunk goes with the hips and stays upright: a tilted hip with the chest turned against it reads as a crooked spine.
     const quieta = !this.marcha && !this.aire && v < .06, descansa = quieta ? Math.max(-1, Math.min(1, Math.sin(this.tiempo * .42 + .9) * 2.2)) : 0;
     resorte(this.apoyo, descansa * 9, 9, 6, dt);
-    resorte(this.lateral, ((cargaD - .5) * .046 + this.apoyo.x * .021) * 60 * (this.aire ? 0 : 1), 60, 12, dt);
+    const marchaLado = (cargaD - .5) * .046;
+    resorte(this.lateral, (marchaLado + this.apoyo.x * .010) * 60 * (this.aire ? 0 : 1), 60, 12, dt);
     resorte(this.brazos, abre * 75, 75, 9, dt);
     const agachada = this.agacha >= 0 ? .105 * suave(this.agacha / .17) : 0;
 
@@ -248,17 +249,17 @@ export class Caminante {
       const m = e.R(`muslo${p.lado}`), dx = l.x - (m.x + e.base.x), dz = l.z - (m.z + e.base.z), sobra = l.y + Math.sqrt(Math.max(.01, (this.pierna * .992) ** 2 - dx * dx - dz * dz)) - m.y;
       e.base.y = Math.min(e.base.y, sobra);
     }
-    const yaw = abre * .17, caida = (cargaD - .5) * .11 * Math.min(1, v * 1.6) + this.apoyo.x * .060;
+    const yaw = abre * .12, caida = (cargaD - .5) * .05 * Math.min(1, v * 1.6);
     const eu = (nombre: string, px: number, py: number, pz: number) => e.Q(nombre).setFromAxisAngle(Y, py).multiply(_q.setFromAxisAngle(X, px)).multiply(_q.setFromAxisAngle(Z, pz));
     const t = this.torso.x, respira = Math.sin(this.tiempo * 1.7) * .012;
     eu("cadera", -t * .45, yaw, caida);
     eu("cintura", -t * .75, yaw * .25, -caida * .2);
-    eu("pecho", -t + respira - Math.max(0, -this.amortigua.x) * .9, -yaw * .85, -caida * .65 - this.lateral.x * .6);
+    eu("pecho", -t + respira - Math.max(0, -this.amortigua.x) * .9, -yaw * .85, -caida * .5);
     // The head stays level and looks where the eyes want.
     this.miraSuave.lerp(this.mira, 1 - Math.exp(-dt * 5)).normalize();
     const m = _h.copy(this.miraSuave), gy = tope(Math.atan2(-m.x, -m.z), -1.05, 1.05), gx = tope(Math.asin(tope(m.y, -1, 1)), -.55, .55);
     eu("cuello", -t * .5 + gx * .35, gy * .45, 0);
-    eu("cabeza", gx - t * .12, gy, -this.lateral.x * .8);
+    eu("cabeza", gx - t * .12, gy, 0);
     for (const n of ["cadera", "cintura", "pecho", "cuello", "cabeza", "pelo", "parpadoI", "parpadoD"]) e.colocar(e.i(n));
     // Curls keep going when the head stops.
     const vyAhora = (e.base.y - this.yPrevia) / h, ay = tope((vyAhora - this.vyCuerpo) / h, -14, 14);
