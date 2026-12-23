@@ -10,7 +10,7 @@ import { DEFORMA, type Cuerpo } from "./cuerpo";
  * thin line of the colour itself where the body turns away, cut here and there. Stains belong to the body at rest, so they move with it and never swim.
  */
 export const DIBUJO = { value: 1 };
-const DIBUJA = /* glsl */`
+export const DIBUJA = /* glsl */`
   uniform float uDibujo; uniform vec3 uTrazo;
   float hd(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   float nube(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hd(i), hd(i + vec3(1,0,0)), f.x), mix(hd(i + vec3(0,1,0)), hd(i + vec3(1,1,0)), f.x), f.y), mix(mix(hd(i + vec3(0,0,1)), hd(i + vec3(1,0,1)), f.x), mix(hd(i + vec3(0,1,1)), hd(i + vec3(1,1,1)), f.x), f.y), f.z); }

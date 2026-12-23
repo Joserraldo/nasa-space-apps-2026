@@ -4,7 +4,7 @@
  * a child of this height leaves walking for a slow, floating lope near 1 m/s.
  */
 import { Quaternion, Vector3 } from "three";
-import { cerrarDedos, Esqueleto, orientar, palmaDe, type Lado, type Palma } from "./esqueleto";
+import { cenir, cerrarDedos, enLaMano, Esqueleto, orientar, palmaDe, type Cenido, type Lado, type Palma } from "./esqueleto";
 import { Mirada } from "./mirada";
 import { resorte, type Resorte } from "../llegada/fisica";
 
@@ -25,7 +25,7 @@ export function zancada(v: number, pierna: number, cadera: number, g = G_MARTE):
 }
 
 interface Pie { lado: Lado; s: 1 | -1; ancla: Vector3; rumbo: number; vuela: boolean; u: number; dura: number; de: Vector3; aire: Vector3; cabeceo: number; tobillo: Vector3; cede: number }
-export interface Mano { meta: Vector3; dedos: Vector3; pulgar: Vector3; cierre: number; oponer: number; polo?: Vector3; /** 1 obeys, 0 swings free; between them the arm passes from one to the other. */ peso?: number }
+export interface Mano { meta: Vector3; dedos: Vector3; pulgar: Vector3; cierre: number; oponer: number; /** Exact closing round something of a known size. */ cenido?: Cenido; polo?: Vector3; /** 1 obeys, 0 swings free; between them the arm passes from one to the other. */ peso?: number }
 export type Suceso = "paso" | "salto" | "cae";
 
 /** One arm: hangs along `u` (upper) and `f` (forearm), and passes to a wished place of the hand as that wish gains weight. */
@@ -53,7 +53,7 @@ export function moverBrazo(e: Esqueleto, lado: Lado, r: Palma, u: Vector3, f: Ve
   orientar(r.dedos, r.pulgar, quiereMano.dedos, quiereMano.pulgar, e.Q(`mano${lado}`));
   cadena.forEach((n, k) => e.Q(n).slerp(_q.copy(antes[k]!), 1 - w));
   const c = (suelto: number) => entre(suelto, quiereMano.cierre, w);
-  cerrarDedos(e, lado, r, [c(.20), c(.25), c(.29), c(.33)], entre(.25, quiereMano.oponer, w));
+  cerrarDedos(e, lado, r, [c(.20), c(.25), c(.29), c(.33)], entre(.25, quiereMano.oponer, w), quiereMano.cenido ?? null, w);
 }
 
 export class Caminante {
@@ -315,6 +315,15 @@ export class Caminante {
     const r = this.palmas[lado], q = orientar(r.dedos, r.pulgar, dedos, pulgar);
     return { meta: palma.clone().sub(this.palmaEn(q, r, _h)), dedos: dedos.clone(), pulgar: pulgar.clone(), cierre, oponer: cierre * 1.5, peso };
   }
+  private readonly tomas = new Map<string, Cenido>();
+  /** Wish for a hand that holds a cylinder of this radius, with its axis through `eje` and along the thumb. */
+  empunar(lado: Lado, eje: Vector3, dedos: Vector3, pulgar: Vector3, radio: number, peso = 1): Mano {
+    const r = this.palmas[lado], q = orientar(r.dedos, r.pulgar, dedos, pulgar), k = `${lado}${radio}`;
+    if (!this.tomas.has(k)) this.tomas.set(k, cenir(this.e, lado, r, radio));
+    return { meta: eje.clone().sub(enLaMano(r, radio, _h).applyQuaternion(q)), dedos: dedos.clone(), pulgar: pulgar.clone(), cierre: .4, oponer: .6, cenido: this.tomas.get(k)!, peso };
+  }
+  /** Axis of what `empunar` holds, now, in the frame of the person. */
+  empunado(lado: Lado, radio: number, salida = new Vector3()): Vector3 { return enLaMano(this.palmas[lado], radio, salida).applyQuaternion(this.e.Q(`mano${lado}`)).add(this.e.P(`mano${lado}`)); }
   /** Hand that carries a cup upright in front of the body, on the right. */
   llevar(): Mano {
     const e = this.e, w = e.R("brazoD").x, sy = e.R("brazoD").y, L = e.largo("brazoD", "anteD") + e.largo("anteD", "manoD");

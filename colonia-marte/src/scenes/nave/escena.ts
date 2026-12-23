@@ -14,6 +14,7 @@ import { dureDe, gestoEn } from "../personas/habla";
 import { cargarPersona } from "../personas/persona";
 import { Orbita } from "../personas/orbita";
 import { Seguidora, vuelta } from "../personas/seguir";
+import { AGARRE, crearBrote, LATA } from "./brote";
 import { juntar, temblar } from "./cosas";
 import { atar, cajaDe, cargarVolumen, chocar, derivar, Solido, sostener, tropezar, type Gota, type Parte, type Suelta } from "./solido";
 import { crearCielo } from "./tierra";
@@ -46,8 +47,6 @@ const CASAS: Record<Exclude<LugarBrote, "mano" | "suelto" | "mochila">, { base: 
 };
 /** Water bags that float around before anybody needs them. */
 const BOLSAS = [[.30, .62, 5.2], [-.42, 1.66, 3.1], [.38, 1.60, 8.3], [-.30, .55, 9.9], [.34, 1.70, 11.9], [-.45, .95, 12.2]] as const;
-/** From the base of the tin to where the palm holds it. */
-const AGARRE = .055;
 
 export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje: Viaje, ocurre: (s: SucesoNave) => void = () => {}, hallar: (h: Hallazgo) => void = () => {}) {
   const [[nave, dato], persona] = await Promise.all([cargarNave(), cargarPersona("exploradora")]);
@@ -138,11 +137,11 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   poner("lapiz", "Lapiz", suelta(.42, 1.42, 2.1, .09, .07, 1.6, { puntos: [V(-.045, -.040, -.012), V(0, 0, 0), V(.045, .040, .012)], grosor: .014, masa: .0002 }));
   alLugar(poner("bolso", "Bolsa", suelta(-.30, .95, 2.4, .27, .04, .35, { puntos: cajaDe(.20, .116, .176, .075), grosor: .075, masa: .010 })));
   // The sprout: a tin, and leaves that stand above it.
-  const brote: Suelta = suelta(.34, 1.26, 1.75, .20, .05, .5, { puntos: [V(0, -.012, 0), V(0, .055, 0), V(0, .15, 0), V(-.07, .20, 0), V(.07, .20, 0)], grosor: .048, masa: .0016 }), gBrote = poner("brote", "Brote", brote);
-  const mBrote = gBrote.children[0] as Mesh;
-  mBrote.geometry.computeBoundingBox();
-  // The model is stored about its middle; the palm goes round the tin, a little above its base.
-  mBrote.position.y = -AGARRE - mBrote.geometry.boundingBox!.min.y * mBrote.scale.y;
+  const brote: Suelta = suelta(.34, 1.26, 1.75, .20, .05, .5, { puntos: [V(0, -.012, 0), V(0, .010, 0), V(0, .105, 0), V(-.055, .125, 0), V(.055, .125, 0)], grosor: .038, masa: .0016 }), gBrote = poner("brote", "Brote", brote);
+  gBrote.clear();
+  const mBrote = crearBrote(persona.luz);
+  propios.push(mBrote.geometry, mBrote.material);
+  gBrote.add(mBrote);
   brote.vel.set(-.018, .012, .010);
   const MEDIA = V(.22, .175, .105), FORMA_AGUA = cajaDe(MEDIA.x, MEDIA.y, MEDIA.z, .08);
   const agua = BOLSAS.map(([x, y, z], i) => {
@@ -233,7 +232,6 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   const ojo = new Vector3(), mira = new Vector3(0, 0, -1);
   const golpe: Resorte = { x: 0, v: 0 }, tinteBase = luz.uTinte.value.clone(), soles = { sol: p.sol.value.clone(), cielo: p.cielo.value.clone() }, AMBAR = V(1.55, .72, .62);
   /** Radius of the tin, so that the palm goes round it and not through it. */
-  const LATA = .046;
 
   function encuadrar() {
     const w = Math.max(1, contenedor.clientWidth), h = Math.max(1, contenedor.clientHeight), d = Math.min(devicePixelRatio, ritmo.nivel === 2 ? 2 : 1.25);
@@ -415,16 +413,16 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     // The free hand opens beside the chest while she talks, and beats with the strong words.
     charlando += ((habla > .05 && !girandoRapido() ? 1 : 0) - charlando) * Math.min(1, dt * 4);
     if (charlando > .03 && pesoB <= .02) {
-      nino.manos.I = persona.c.agarrar("I", aux.set(-.205, .705 + late * .035, -.165), dedos.set(-.30, .52, -.80).normalize(), pulgar.set(-.90, .15, .43).normalize(), .10, charlando);
+      nino.manos.I = persona.c.agarrar("I", aux.set(-.205, .705 + late * .035, -.165), dedos.set(-.30, .52, -.80).normalize(), pulgar.set(-.90, .15, .43).normalize(), .26, charlando);
       nino.manos.I.polo = V(-.62, -.70, .35);
     } else nino.manos.I = pesoB > .02 && nino.manos.I ? { ...nino.manos.I, peso: pesoB } : null;
     if (carga === "brote" || recoge()) {
       resorte(golpe, 0, 60, 7, dt);
       peso = Math.min(1, peso + dt * 2.4);
-      const casa = haz?.startsWith("casa-") ? CASAS[haz.slice(5) as keyof typeof CASAS] : null, al = aux.set(.150, .665 + golpe.x * .1, -.185).clone();
+      const casa = haz?.startsWith("casa-") ? CASAS[haz.slice(5) as keyof typeof CASAS] : null, al = aux.set(.128, .655 + golpe.x * .1, -.195).clone();
       // To leave it, the arm takes it to its place.
       if (casa && nino.pos.distanceTo(casa.base) < .62) { estira = Math.min(1, estira + dt * 2.2); al.lerp(nino.alCuerpo(aux2.copy(casa.base)), estira); } else { estira = Math.max(0, estira - dt * 2.2); }
-      nino.manos.D = persona.c.agarrar("D", al, dedos.set(-.45, .05, -.89).normalize(), pulgar.set(0, 1, .05), .5, peso);
+      nino.manos.D = persona.c.empunar("D", al, dedos.set(-.45, .05, -.89).normalize(), pulgar.set(0, 1, .05), LATA, peso);
       nino.manos.D.polo = POLO_COSTILLA;
       return;
     }
@@ -447,9 +445,11 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       meta.spin.multiplyScalar(Math.exp(-dt * 1.2));
     }
     if (peso <= .02) { nino.manos.D = null; return; }
-    nino.manos.D = persona.c.agarrar("D", nino.alCuerpo(aux.copy(meta.pos)), dedos.set(-.40, .10, -.91).normalize(), pulgar.set(0, 1, .05), .12, peso);
-    nino.alMundo(persona.c.palma("D", palma));
-    if (peso > .8 && palma.distanceTo(meta.pos) < .065) { carga = "brote"; viaje.brote = "mano"; meta = null; ocurre("atrapa"); golpe.v += .5; }
+    nino.manos.D = persona.c.empunar("D", nino.alCuerpo(aux.copy(meta.pos)), dedos.set(-.45, .05, -.89).normalize(), pulgar.set(0, 1, .05), LATA, peso);
+    // Open on the way, closed at the end.
+    const falta = nino.alMundo(persona.c.empunado("D", LATA, palma)).distanceTo(meta.pos);
+    if (falta > .10) nino.manos.D.cenido = undefined;
+    if (peso > .8 && falta < .065) { carga = "brote"; viaje.brote = "mano"; meta = null; ocurre("atrapa"); golpe.v += .5; }
   }
   let estira = 0, charlando = 0;
   const girandoRapido = () => nino.girando || nino.vel.length() > .75;
@@ -620,7 +620,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
           s.spin.multiplyScalar(Math.exp(-dt * 1.6));
           if (recoge()) {
             // She pulls the cord in and the sprout comes round her side to the hand.
-            nino.alMundo(persona.c.palma("D", palma)).addScaledVector(aux.copy(persona.c.palmas.D.palma).applyQuaternion(e.Q("manoD")).applyQuaternion(nino.giro), LATA - .012);
+            nino.alMundo(persona.c.empunado("D", LATA, palma));
             const atrasado = nino.alCuerpo(aux2.copy(s.pos)), falta = s.pos.distanceTo(palma);
             aux.copy(palma);
             if (atrasado.z > -.02 || atrasado.x < .10) nino.alMundo(aux.set(.36, .56, atrasado.x < .10 && atrasado.z < -.02 ? -.22 : -.06));      // round her side and below her face, never across it
@@ -661,10 +661,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       g.quaternion.copy(s.giro);
     }
     if (carga === "brote") {
-      // The palm stays outside the tin: its axis is one radius away.
-      nino.alMundo(persona.c.palma("D", palma));
-      aux.copy(persona.c.palmas.D.palma).applyQuaternion(e.Q("manoD")).applyQuaternion(nino.giro);
-      palma.addScaledVector(aux, LATA - .012);
+      nino.alMundo(persona.c.empunado("D", LATA, palma));
       brote.vel.copy(nino.vel);
       brote.pos.lerp(palma, golpe.x === 0 ? 1 : Math.max(Math.min(1, dt * 14), .5));
       brote.giro.slerp(q.copy(nino.giro), Math.min(1, dt * 6));
@@ -735,7 +732,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     const largo = Math.max(.2, aux.length()), dir = aux.divideScalar(largo).clone();
     for (const { s, g, id } of cosas) {
       const m = (g.children[0] as Mesh).material as MeshBasicMaterial;
-      if (m === mPieza) continue;
+      if (m === mPieza || id === "brote") continue;
       const l = aux2.copy(s.pos).sub(ojo).dot(dir), tapa = id !== `agua${carga}` && l > -.25 && l < Math.min(.75, largo - .45) && aux2.addScaledVector(dir, -l).length() < .34;
       m.opacity += ((tapa ? 0 : 1) - m.opacity) * Math.min(1, dt * 14);
       if (m.opacity > .985) m.opacity = 1;
@@ -875,7 +872,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
             if (l.lengthSq() > .16) continue;
             l.applyQuaternion(inv.copy(c.s.giro).invert());
             // The sprout is a tin with two leaves, not a box: its tin is what is measured.
-            const d = c.id === "brote" ? Math.min(.050 - Math.hypot(l.x, l.z), l.y + .055, .055 - l.y) : c.id.startsWith("agua") ? Math.min(MEDIA.x - Math.abs(l.x), MEDIA.y - Math.abs(l.y), .10 - Math.abs(l.z)) : Math.min(l.x - c.b.min.x, c.b.max.x - l.x, l.y - c.b.min.y, c.b.max.y - l.y, l.z - c.b.min.z, c.b.max.z - l.z);
+            const d = c.id === "brote" ? Math.min(LATA - Math.hypot(l.x, l.z), l.y + AGARRE, .046 - l.y) : c.id.startsWith("agua") ? Math.min(MEDIA.x - Math.abs(l.x), MEDIA.y - Math.abs(l.y), .10 - Math.abs(l.z)) : Math.min(l.x - c.b.min.x, c.b.max.x - l.x, l.y - c.b.min.y, c.b.max.y - l.y, l.z - c.b.min.z, c.b.max.z - l.z);
             if (d > c.hondo) { c.hondo = d; c.donde = malla.name; }
           }
         }
