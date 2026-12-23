@@ -50,6 +50,23 @@ describe("the child's body", () => {
     expect(quieto).toBeLessThan(.0005);
     expect(andando).toBeLessThan(.005);
   });
+  it("has the limbs of a person: thigh near shin, upper arm near forearm, hips at mid height", () => {
+    const e = nino().e, muslo = e.largo("musloD", "piernaD"), canilla = e.largo("piernaD", "pieD"), brazo = e.largo("brazoD", "anteD"), ante = e.largo("anteD", "manoD");
+    expect(muslo / canilla).toBeGreaterThan(.88);
+    expect(muslo / canilla).toBeLessThan(1.12);
+    expect(brazo / ante).toBeGreaterThan(.92);
+    expect(brazo / ante).toBeLessThan(1.30);
+    expect(e.R("musloD").y / e.R("brazoD").y).toBeGreaterThan(.60);
+  });
+  it("stands on straight legs: no knee bends more than eight degrees", () => {
+    const c = nino();
+    let peor = 0;
+    for (let i = 0; i < 1500; i++) {
+      c.avanzar(1 / 60, new Vector3());
+      for (const l of ["I", "D"]) { const k = c.e.P(`pierna${l}`), a = k.clone().sub(c.e.P(`muslo${l}`)), b = c.e.P(`pie${l}`).clone().sub(k); peor = Math.max(peor, a.angleTo(b)); }
+    }
+    expect(peor * 180 / Math.PI).toBeLessThan(8);
+  });
   it("a planted foot does not slide", () => {
     const c = nino();
     for (let i = 0; i < 300; i++) c.avanzar(1 / 60, new Vector3(0, 0, -.8));

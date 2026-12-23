@@ -194,7 +194,8 @@ export class Caminante {
             if (p.u >= 1) { p.vuela = false; p.ancla.copy(p.aire); p.rumbo = this.rumbo; p.cede = .4; this.ocurre("paso"); }
           } else { p.cabeceo *= Math.exp(-dt * 9); this.rodarQuieto(p); }
         }
-        y = -.006 + Math.sin(this.tiempo * 1.7) * .0022;
+        // Straight legs carry the weight: a few millimetres less of height already bend both knees by twenty degrees.
+        y = 0;
       }
     } else {
       // In the air: one knee leads, the other trails, and both look for the ground before landing.
@@ -246,7 +247,7 @@ export class Caminante {
     e.base.set(this.lateral.x, this.alto + y + this.amortigua.x - agachada - this.baja, this.torso.x * .10);
     // The pelvis never rises above what the standing leg can reach.
     for (const [p, l] of [[izq, li], [der, ld]] as const) if (!p.vuela && !this.aire) {
-      const m = e.R(`muslo${p.lado}`), dx = l.x - (m.x + e.base.x), dz = l.z - (m.z + e.base.z), sobra = l.y + Math.sqrt(Math.max(.01, (this.pierna * .992) ** 2 - dx * dx - dz * dz)) - m.y;
+      const m = e.R(`muslo${p.lado}`), dx = l.x - (m.x + e.base.x), dz = l.z - (m.z + e.base.z), sobra = l.y + Math.sqrt(Math.max(.01, (this.pierna * (quieta ? .9988 : .992)) ** 2 - dx * dx - dz * dz)) - m.y;
       e.base.y = Math.min(e.base.y, sobra);
     }
     const yaw = abre * .12, caida = (cargaD - .5) * .05 * Math.min(1, v * 1.6);

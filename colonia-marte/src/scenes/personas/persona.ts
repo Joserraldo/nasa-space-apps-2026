@@ -3,12 +3,14 @@ import { DetachedBindMode, Euler, Group, Mesh, Quaternion, SkinnedMesh, SphereGe
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { Caminante } from "./andar";
+import { Ropa } from "./cuerpo";
 import { Esqueleto } from "./esqueleto";
 import { crearAmbiente, materialDe, materialTextura, type Ambiente, type Parte, type ParteTextura } from "./piel";
 
 /** `exploradora`: "Space Adventure" by LowPolyBoy (CC BY 4.0), with a skeleton of our own. */
 export type Quien = "nino" | "exploradora";
 const RAIZ = "/models/personas/";
+const PLIEGAN = new Set(["Campera", "Cargo", "Correa", "Cano", "Refuerzo", "Luna", "Punto"]);
 /** How far an upper lid turns to close, in radians. */
 const CIERRE = .80;
 
@@ -20,14 +22,6 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => { if (o instanceof SkinnedMesh) mallas.push(o); else if (o instanceof Mesh) o.visible = false; });
   if (!mallas.length) throw new Error(`person without skin: ${quien}`);
-  for (const p of mallas) {
-    const original = p.material as MeshStandardMaterial, parte = original.name as Parte, material = /^N[A-Z]/.test(parte) ? materialTextura(original.name as ParteTextura, original.map, luz) : materialDe(parte, luz);
-    if (parte === "Ojo") material.uniforms.uMira!.value = ojos;
-    p.material = material;
-    p.name = parte;
-    p.frustumCulled = false;
-    materiales.push(material);
-  }
   const m = mallas[0]!;
   const bones = m.skeleton.bones, porNombre = new Map(bones.map((b) => [b.name, b]));
   const q0 = new Map<string, Quaternion>(), p0 = new Map<string, Vector3>();
@@ -40,7 +34,18 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
   const bajar = (b: Bone) => { orden.push(b); for (const h of b.children) if (porNombre.has(h.name)) bajar(h as Bone); };
   for (const b of bones) if (!b.parent || !porNombre.has(b.parent.name)) bajar(b);
   const e = new Esqueleto(orden.map((b) => ({ nombre: b.name, padre: b.parent && porNombre.has(b.parent.name) ? b.parent.name : null, reposo: p0.get(b.name)! })));
-  const c = new Caminante(e), raiz = new Group();
+  const c = new Caminante(e), raiz = new Group(), ropa = new Ropa(e, m.skeleton, c.pos, () => c.rumbo);
+  for (const p of mallas) {
+    // Only cloth folds: skin, curls and shoes give back the memory of folds they do not have.
+    const pliegues = PLIEGAN.has((p.material as Material).name);
+    if (!pliegues) for (const n of ["_da", "_db", "_dc", "_na", "_nb", "_nc", "_suelto"]) p.geometry.deleteAttribute(n);
+    const original = p.material as MeshStandardMaterial, parte = original.name as Parte, material = /^N[A-Z]/.test(parte) ? materialTextura(original.name as ParteTextura, original.map, luz, ropa.u, original.normalMap) : materialDe(parte, luz, ropa.u, pliegues && p.geometry.hasAttribute("_suelto"));
+    if (parte === "Ojo") material.uniforms.uMira!.value = ojos;
+    p.material = material;
+    p.name = parte;
+    p.frustumCulled = false;
+    materiales.push(material);
+  }
   raiz.add(gltf.scene);
   const cadera = porNombre.get("cadera")!, padreQ = new Quaternion(), padreInv = new Quaternion(), q = new Quaternion(), v = new Vector3();
   cadera.parent!.updateWorldMatrix(true, false);
@@ -62,6 +67,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
         qg.setFromEuler(gira.set(-kc * CIERRE + ojos.y * .22, 0, 0));
         for (const n of ["parpadoI", "parpadoD"]) e.Q(n).copy(cabeza).multiply(qg);
       }
+      ropa.seguir(dt);
       orden.forEach((b, i) => {
         const k = e.padre[i]!;
         mundo[i]!.copy(e.giro[i]!).multiply(q0.get(b.name)!);
@@ -89,7 +95,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
       pelo.visible = false;
       porNombre.get("cabeza")!.add(pelo);
       const s = new Mesh(bola, material);
-      return [{ malla: s, de: pelo }, ...mallas.filter((x) => ["Piel", "Tela", "Pantalon", "Bota", "NPiel", "NTela", "NZapato"].includes(x.name)).map((x) => {
+      return [{ malla: s, de: pelo }, ...mallas.filter((x) => ["Piel", "Tela", "Pantalon", "Bota", "NPiel", "NTela", "NZapato", "Mano", "Campera", "Cargo", "Mochila"].includes(x.name)).map((x) => {
         const k = new SkinnedMesh(x.geometry, material);
         k.bindMode = DetachedBindMode;
         k.bind(x.skeleton, x.bindMatrix);
