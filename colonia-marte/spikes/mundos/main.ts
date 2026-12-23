@@ -1,0 +1,43 @@
+/** Bench for the living scenes without the rest of the game: ?mundo=llegada|portada|poster-c1|poster-c3|retrato &lang=es|en */
+import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import en from "../../data/story/i18n/en.json";
+import es from "../../data/story/i18n/es.json";
+import { crearLlegada } from "../../src/scenes/llegada/escena";
+import { crearNave } from "../../src/scenes/nave/escena";
+import { cargarPersona } from "../../src/scenes/personas/persona";
+import { llegada } from "../../src/ui/organisms/llegada";
+import { seguirMando } from "../../src/ui/organisms/como-jugar";
+const q = new URLSearchParams(location.search), mundo = q.get("mundo") ?? "llegada", textos = (q.get("lang") === "en" ? en : es) as Record<string, string>;
+seguirMando();
+const caja = document.createElement("div");
+caja.style.cssText = "position:fixed;inset:0";
+document.body.append(caja);
+const correr = (n: number, f: (dt: number, i: number) => void) => { for (let i = 0; i < n; i++) f(1 / 60, i); };
+if (mundo === "llegada") {
+  const v = llegada({ t: (k) => textos[k] ?? k, decir: () => {}, clic: () => {}, elegir: (l) => { document.title = `planted ${l}`; }, terminar: () => { document.title = "end"; }, pausar: () => {}, reducir: false });
+  caja.append(v.root);
+  await v.abrir();
+} else if (mundo === "portada") {
+  const s = await crearLlegada(caja, false);
+  correr(900, (dt, i) => { if (i < 170) s.caminar(1, 0); else if (i < 600) s.caminar(.0, 1); if (i === 620) s.asomar(null); s.pintar(dt); });
+} else if (mundo === "poster-c3") {
+  const s = await crearLlegada(caja, false);
+  await s.entrar();
+  s.mirar("agua");
+  correr(700, (dt) => { s.pasear(0, 1, dt); s.pintar(dt); });
+} else if (mundo === "poster-c1") {
+  const s = await crearNave(caja, false);
+  s.estar("puente");
+  correr(400, (dt) => s.pintar(dt));
+} else {
+  const p = await cargarPersona("nino"), r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), e = new Scene(), c = new PerspectiveCamera(11.5, 1, .05, 20);
+  r.setSize(512, 512);
+  r.setClearColor(0, 0);
+  caja.append(r.domElement);
+  e.add(p.raiz);
+  correr(120, (dt) => { p.c.mira.set(.10, .02, -1).normalize(); p.c.avanzar(dt, new Vector3()); p.aplicar(dt); });
+  c.position.set(-.95, 1.12, -2.35);
+  c.lookAt(.005, 1.0, 0);
+  r.render(e, c);
+}
+if (mundo !== "llegada") document.title = "listo";

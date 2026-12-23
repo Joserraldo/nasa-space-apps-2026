@@ -1,0 +1,5 @@
+/* Where the finger rests: a soft ring that appears under it. */
+.mando__zona { touch-action: none; user-select: none; -webkit-user-select: none; }
+.mando { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; pointer-events: none; }
+.mando::before { content: ""; position: absolute; width: 128px; height: 128px; margin: -64px; border-radius: 50%; border: 2px solid rgb(255 248 232 / .55); background: radial-gradient(rgb(255 248 232 / .04) 55%, rgb(255 248 232 / .22)); }
+.mando i { position: absolute; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgb(255 248 232 / .82); box-shadow: 0 2px 14px rgb(24 8 30 / .35); }
