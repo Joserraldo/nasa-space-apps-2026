@@ -11,10 +11,12 @@ Actualizado: 23 dic 2026. Pedido de María Paula: dividir el trabajo para que Sa
 | S2. Sonido de la nave y de la llegada | Sí: elegir y preparar los efectos. Conectarlos espera la rama |
 | S3. Seguir una partida ya empezada | Espera la rama |
 | S4. Pruebas en aparatos reales | Espera la rama |
-| S5. Invernadero nuevo en el capítulo 3 | Espera la rama |
-| S6. Diálogos y tarjetas con la UI nueva (**prioridad alta**) | Espera la rama |
+| S5. Invernadero nuevo en el capítulo 3 | **En pausa: no empezar** |
+| S6. Diálogos y tarjetas con la UI nueva | **En pausa: no empezar** |
 | S7. Unir los capítulos de José | Sí: los PR #482, #483 y #484 salen de `feat/colonia-base-actual` |
 | S8. Teléfono en vertical | Espera la rama |
+
+> **Cambio importante (23 dic 2026).** María Paula descartó avanzar eligiendo tarjetas. Las misiones se van a resolver haciendo: caminar, cargar, armar, plantar. El inicio va a contar que la niña sueña con ser astronauta. Hasta que ese diseño esté aprobado, no trabajes en tarjetas de decisión (S6) ni en llevar las escenas viejas al invernadero (S5).
 
 ## 1. Qué cambió
 
@@ -76,7 +78,7 @@ Si a Santiago le falta algo de una escena o de un componente, lo pide con la eti
 - **Qué falta:** un `fondo-invernadero.ts` con la misma forma (`poner`, `cargar`, `quitar`) sobre `crearLlegada`, y mostrar ahí la bandeja del cultivo (semilla, brote, creciendo, madura).
 - **Nosotros damos:** las cuatro etapas de la bandeja modeladas y una vista fija por escena.
 
-### S6. Diálogos, tarjetas y medidores con la UI nueva (prioridad alta)
+### S6. Diálogos, tarjetas y medidores con la UI nueva (en pausa)
 - **Qué hay:** la banda, las opciones y los aros ya son un componente aparte: `src/ui/organisms/mundo-ui.ts`. Los capítulos siguen usando `crew-dialogue.ts` y las tarjetas crema.
 - **Qué falta:** usar la banda en los tres capítulos, sin perder los efectos de cada decisión (qué cuesta y qué se gana). También las tarjetas de dato aprendido y los medidores de energía, aire y escudo.
 - **Por qué sube:** María Paula marcó que hay estéticas mezcladas en los capítulos 2 y 3. La escena, el diálogo, la tarjeta y los medidores tienen que cambiar juntos.
