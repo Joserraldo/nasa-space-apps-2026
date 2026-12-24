@@ -88,7 +88,7 @@ void main() {
     float cie = cP.x > 0.0 ? uCierra.y : uCierra.x; cie = cie < 0.0 ? cie * 3.4 : cie; cP += _da * cie + _db * uBoca.x + _dc * uBoca.y + _pena * uBoca.z; cN = normalize(cN + _na * cie + _nb * uBoca.x + _nc * uBoca.y); vT.w = mix(vT.w, 0.90, clamp(_suelto, 0.0, 1.0) * cie); vT.y = max(vT.y, smoothstep(0.0, 0.25, _suelto) * cie);
   #endif
   #ifdef DIENTE
-    cP.y += uBoca.y * mix(0.0012 - 11.0 * cP.x * cP.x, 0.0062, _tono.x); cP.x *= 1.0 - 0.36 * uBoca.y; vT = vec4(0.0, 0.0, 0.0, _tono.w);                 // in an O the lip covers the upper teeth, and the lower ones show over the other
+    cP.y += uBoca.y * mix(0.0064 * min(1.0, uBoca.z * 1.5) - 17.0 * cP.x * cP.x, 0.0125, _tono.x); cP.x *= 1.0 - 0.36 * uBoca.y; vT = vec4(0.0, 0.0, 0.0, _tono.w);                 // in an O the lip covers the upper teeth, and the lower ones show over the other
   #endif
   #ifdef CEJAS
     // Three sections, each up or down along the forehead, and the start of it towards the nose.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXPRESIONES, Gestos, type Animo } from "../../src/scenes/personas/expresion";
+import { alzar, EXPRESIONES, Gestos, type Animo } from "../../src/scenes/personas/expresion";
 
 const TODAS = Object.keys(EXPRESIONES) as Animo[], DT = 1 / 60;
 
@@ -25,6 +25,13 @@ describe("a face that moves as one", () => {
     expect(Math.abs(antes - meta)).toBeLessThan(.03);
     expect(salto).toBeLessThan(.13);
     expect(lejos).toBeLessThan(1.08);
+  });
+  it("never breaks a brow into a peak, whatever she feels and says at once", () => {
+    for (const a of TODAS) for (const c of [EXPRESIONES[a].izquierda, EXPRESIONES[a].derecha]) for (const alza of [0, .5, 1]) {
+      const [x, m, y] = alzar(c, alza);
+      expect(m - (x + y) / 2, a).toBeLessThanOrEqual(.341);
+      expect(Math.max(x, m, y), a).toBeLessThan(1.2);
+    }
   });
   it("the brows go before the mouth", () => {
     const g = new Gestos();

@@ -16,8 +16,16 @@ export const EXPRESIONES: Record<Animo, Cara> = {
   sorprendida: igual([.98, 1.12, .92], { frunce: 0, sonrie: 0, redonda: .92, abre: 1.42, parpado: -.20 }),
   preocupada: igual([.72, .26, -.38], { frunce: .55, sonrie: -.85, redonda: 0, abre: .20, parpado: .02 }),
   concentrada: igual([-.70, -.30, .18], { frunce: .80, sonrie: -.32, redonda: 0, abre: 0, parpado: .18 }),
-  curiosa: { izquierda: [.16, .74, .74], derecha: [-.06, -.34, -.10], frunce: .15, sonrie: .38, redonda: 0, abre: 0, parpado: .05 },
+  curiosa: { izquierda: [.18, .62, .60], derecha: [-.06, -.34, -.10], frunce: .15, sonrie: .38, redonda: 0, abre: 0, parpado: .05 },
 };
+
+/** How much the middle of a brow may stand over the line between its ends: more, and it breaks into a peak. */
+const ARCO = .34;
+/** A word lifts the brows only as far as there is room: what the mood has already raised is not raised twice. */
+export function alzar(c: Ceja, alza: number): [number, number, number] {
+  const sube = (x: number, k: number) => x + alza * k * (1 - Math.max(0, Math.min(1, x))), a = sube(c[0], .55), b = sube(c[2], .50);
+  return [a, Math.min(sube(c[1], .75), (a + b) / 2 + ARCO), b];
+}
 
 const CANALES = 11;
 /** Radians for each second of each channel: brows and lids go first, the mouth comes after them. */

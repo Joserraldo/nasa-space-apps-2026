@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { Caminante } from "./andar";
 import { Ropa } from "./cuerpo";
-import { Gestos, type Animo, type Ceja } from "./expresion";
+import { alzar, Gestos, type Animo, type Ceja } from "./expresion";
 import { Esqueleto } from "./esqueleto";
 import { crearAmbiente, materialDe, materialTextura, type Ambiente, type Cejas, type Parte, type ParteTextura } from "./piel";
 
@@ -77,7 +77,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
         labio.ceja += (boca.ceja - labio.ceja) * k * .6;
         // The word that matters lifts the brows, and a blink takes them down a hair.
         const alza = labio.ceja, guino = caida(cerrado) * .10;
-        const pon = (u: Vector3, c: Ceja) => u.set(c[0] + alza * .55 - guino, c[1] + alza * .80 - guino, c[2] + alza * .45 - guino);
+        const pon = (u: Vector3, c: Ceja) => u.fromArray(alzar(c, alza)).subScalar(guino);
         pon(cejasVivas.uCejaI.value, gestos.izquierda);
         pon(cejasVivas.uCejaD.value, gestos.derecha);
         cejasVivas.uFrunce.value = gestos.frunce;
@@ -90,7 +90,9 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
         // A mood below zero takes the corners down; an `o` is another thing, and only words ask for it.
         const pena = Math.min(0, gestos.sonrie) * (1 - dice);
         const oh = gestos.redonda * (1 - dice);
-        labios.value.set(Math.max(0, labio.ancho), Math.min(1.1, Math.max(0, -(labio.ancho - pena)) + oh), -pena + .20 * labio.abre * oh);          // in a wide O the corners go down with the jaw, half as much as the lip: an oval
+        const redonda = Math.min(1.1, Math.max(0, -(labio.ancho - pena)) + oh);
+        // The wider an O opens, the lower its corners: half as much as the lip, spoken or surprised. That makes it an oval, and not a smile.
+        labios.value.set(Math.max(0, labio.ancho), redonda, -pena + .52 * labio.abre * Math.min(1, redonda));
         for (const n of ["comiI", "comiD"]) if (porNombre.has(n)) e.Q(n).copy(cabeza);
       }
       if (bolas.length) {
