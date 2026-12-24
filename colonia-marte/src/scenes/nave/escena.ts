@@ -3,7 +3,7 @@
  * Light and materials are baked in Blender (docs/capturas/puente-v1 and vivienda-v1 in the visual repo). What can be touched, and what it does, is here;
  * what it means for the trip is in viaje.ts.
  */
-import { AdditiveBlending, BackSide, BoxGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NoToneMapping, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, Sprite, SpriteMaterial, Vector3, WebGLRenderer } from "three";
+import { AdditiveBlending, BackSide, BoxGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NoToneMapping, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShaderMaterial, Sprite, SpriteMaterial, Vector3, WebGLRenderer } from "three";
 import { resorte, type Resorte } from "../llegada/fisica";
 import { alLugar, CLIMAS, crearUniformes, ponerClima, Ritmo, Tinta } from "../llegada/ilustracion";
 import { cargarSitio, grano, lienzoRadial, soltarSitios, type Recursos } from "../llegada/recursos";
@@ -12,6 +12,7 @@ import { crearSuperficie } from "../llegada/superficie";
 import { Flotador } from "../personas/flotar";
 import { dureDe, gestoEn } from "../personas/habla";
 import { cargarPersona } from "../personas/persona";
+import { Piso } from "./piso";
 import { Orbita } from "../personas/orbita";
 import { Seguidora, vuelta } from "../personas/seguir";
 import { AGARRE, crearBrote, LATA } from "./brote";
@@ -25,7 +26,7 @@ import { abrio, type Hallazgo, type LugarBrote, type Viaje } from "./viaje";
 let volumen: ReturnType<typeof cargarVolumen> | null = null;
 const pedirVolumen = () => (volumen ??= cargarVolumen().catch((e) => { volumen = null; throw e; }));
 export const cargarNave = () => Promise.all([cargarSitio("nave"), pedirVolumen()]);
-export type SucesoNave = "toca" | "vuelta" | "atrapa" | "gota" | "junta" | "agarra" | "suelta" | "pone" | "gira" | "abre" | "rumbo" | "corre" | "mensaje";
+export type SucesoNave = "toca" | "vuelta" | "atrapa" | "gota" | "junta" | "agarra" | "suelta" | "pone" | "gira" | "abre" | "rumbo" | "corre" | "mensaje" | "bota" | "despega" | "paso";
 export type MarcaNave = "brote" | "ventana" | "marte";
 
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), EJE = 1.12;
@@ -72,6 +73,9 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   };
   const mPieza = superficie(lam(nave, "piezas"), false), sala = parte(nave, "Sala", superficie(lam(nave, "sala"), false));
   sala.m.position.copy(sala.lugar);
+  const piso = new Piso();
+  sala.m.updateMatrixWorld(true);
+  piso.sumar(sala.m.geometry, sala.m.matrixWorld);
   escena.add(alLugar(sala.m));
   // The outer plates of the hull, behind the joints of the panels: open toward the glass and at the hatch between the rooms.
   const chapa = (z0: number, z1: number, sin: readonly number[]) => {
@@ -110,6 +114,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     if (cerrada) return;
     const s = parte(r, "Sala", superficie(lam(r, "sala"), false));
     s.m.position.copy(s.lugar);
+    s.m.updateMatrixWorld(true);
+    piso.sumar(s.m.geometry, s.m.matrixWorld);
     escena.add(alLugar(s.m));
     renderer.initTexture(lam(r, "sala"));
     vivienda = true;
@@ -169,6 +175,23 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   /** Balls of the body, in its own frame: head, chest, hips; and the feet, that only give way. */
   const CUERPO = [[V(0, 1.00, 0), .145], [V(0, .73, 0), .165], [V(0, .52, 0), .14]] as const;
   const PUNTAS = [["puntaI", .075], ["puntaD", .075], ["pieI", .075], ["pieD", .075], ["piernaI", .07], ["piernaD", .07], ["manoI", .07], ["manoD", .07], ["anteI", .05], ["anteD", .05]] as const;
+  // Magnetic boots: "baja" while they pull her down to the floor, "pisa" while they hold her.
+  let botas: "no" | "baja" | "pisa" = "no", bajando = 0, topada = 0, parada = 0, trepa = 0;
+  persona.c.suelo = (x, z) => piso.alto(x, z);
+  /** Standing, what is solid is felt along the floor only: at the knees, the hips, the chest and the head. */
+  const PARADA = [[.30, .13], [.52, .16], [.75, .17], [1.0, .15]] as const;
+  function apartarParada(pos: Vector3, vel: Vector3) {
+    for (const [alto, r] of PARADA) {
+      const c = aux.copy(pos).setY(pos.y + alto), falta = r - solido.distancia(c);
+      if (falta <= 0) continue;
+      const n = solido.normal(c, aux2).setY(0), l = n.length();
+      if (l < .15) continue;
+      n.divideScalar(l);
+      pos.addScaledVector(n, Math.min(.05, falta));
+      const v = vel.dot(n);
+      if (v < 0) vel.addScaledVector(n, -v);
+    }
+  }
   const nino: Flotador = new Flotador(persona.c, (f) => {
     toque.golpe = 0;
     for (const [p, r] of CUERPO) {
@@ -179,6 +202,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       if (v > 0) { f.vel.addScaledVector(n, 1.28 * v); if (v > toque.golpe) { toque.golpe = v; toque.n.copy(n); } }
     }
     for (const [punta, r] of PUNTAS) {
+      if (botas !== "no" && /^(punta|pie)/.test(punta)) continue;                                // soles are meant to touch
       if (punta.startsWith("mano") && (mano.activo || typeof carga === "number")) continue;      // a hand that is using something is meant to touch
       const c = f.alMundo(aux.copy(persona.c.e.P(punta))), falta = (punta === "manoD" && carga === "brote" ? .12 : r) - solido.distancia(c);
       if (falta <= 0) continue;
@@ -188,9 +212,23 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     }
     return toque.golpe > 0 ? toque : null;
   });
+  // Where a sole holds, the floor glows: that is how it is seen that it is the boots, and not her weight.
+  const halos = [0, 1].map(() => {
+    const g = guardar(new PlaneGeometry(.26, .34)), m = guardar(new ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { uK: { value: 0 } },
+      vertexShader: "varying vec2 q; void main() { q = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: "uniform float uK; varying vec2 q; void main() { float r = length(q), a = smoothstep(1.0, 0.45, r) * 0.55 + 0.45 * exp(-pow((r - 0.72) / 0.10, 2.0)); gl_FragColor = vec4(0.36, 0.95, 0.90, a * uK * 0.85); }",
+    }));
+    g.rotateX(-Math.PI / 2);
+    const h = new Mesh(g, m);
+    h.visible = false;
+    escena.add(h);
+    return h;
+  });
   nino.pos.set(-.30, .98, 4.3);
   nino.vel.set(.02, .01, -.10);
   nino.ocurre = ocurre;
+  persona.c.ocurre = (s) => { if (s === "paso" && botas === "pisa") ocurre("paso"); };
   /** Her mass, in the units of the loose things: a bag of water weighs a bit more than half of her. */
   const MASA = .029;
   /** The body as it is drawn, in capsules: this is what bags, drops and the sprout meet. */
@@ -576,9 +614,49 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       // With nothing else to do she says it to whoever is with her, not to the wall.
       else if (!anda && !mano.activo && empuja < 0 && !recoge() && metaMira === 0 && corriendo <= 0 && typeof carga !== "number" && quieta > .15) { nino.encara = vista.rumbo + Math.PI * .78; nino.mira = ojo; }
     }
+    if (botas !== "no" && (metaMira > 0 || corriendo > 0 || empuja >= 0 || (mano.activo && foco && !dePie(foco)))) soltarBotas();
+    if (botas === "pisa") {
+      if (anda && !ayuda) nino.encara = null;
+      const antes = aux.copy(nino.pos).clone();
+      nino.pisar(dt, x * PASO, -y * PASO, apartarParada);
+      // The sill of the hatch is high: whoever insists goes through it as everybody does, floating.
+      const quiso = Math.abs(y) > .5 && Math.abs(nino.pos.z - VOLANTE.z) < 1.1 && abre > .8, va = Math.hypot(nino.pos.x - antes.x, nino.pos.z - antes.z) / Math.max(dt, 1e-3);
+      topada = quiso && va < .12 ? topada + dt : 0;
+      if (topada > .5) { soltarBotas(); trepa = 3; }
+      return anda;
+    }
+    if (trepa > 0) {
+      // Up to the middle of the opening first, and only then ahead.
+      trepa -= dt;
+      altura = EJE;
+      nino.prisa = 1;
+      x = Math.max(-1, Math.min(1, -nino.pos.x * 2.4 - nino.vel.x * 2.4));
+      if (nino.pos.y < .96) { y = 0; nino.vel.z *= Math.exp(-dt * 6); } else if (Math.abs(nino.pos.z - VOLANTE.z) > 1.3) trepa = 0;
+    }
+    if (botas === "baja") {
+      // They pull: she stands up on the way, and the soles come flat to the floor.
+      bajando += dt;
+      nino.planta = Math.min(1, nino.planta + dt / .55);
+      x *= .25; y *= .25;
+      const suelo = piso.alto(nino.pos.x, nino.pos.z), falta = nino.pos.y - .62 - suelo;
+      nino.vel.x *= Math.exp(-dt * 2.2); nino.vel.z *= Math.exp(-dt * 2.2);
+      nino.vel.y = Math.max(-1.1, nino.vel.y - dt * 2.4);
+      altura = suelo + .62;
+      if (falta < .05 && nino.planta > .8) { nino.posarse(suelo); botas = "pisa"; topada = 0; ocurre("bota"); return anda; }
+      if (bajando > 3.5) botas = "no";                             // something is under her: she stays as she was
+    } else nino.planta = Math.max(0, nino.planta - dt / .4);
     nino.avanzar(dt, x, y, altura, !ayuda);
     if (cabeza > 0) nino.giro.multiply(q.setFromAxisAngle(Z, Math.PI * mezcla(0, 1, cabeza)));
     return anda;
+  }
+  /** Walking speed with the boots on, in metres for each second. */
+  const PASO = .72;
+  /** What she reaches standing on the floor; for the rest she has to float: the edge of the console is in the way of her legs. */
+  const dePie = (u: Uso) => !["escotilla", "cinta", "rumbo"].includes(u.id) && u.clave !== "mirar" && u.pos.y - piso.alto(nino.pos.x, nino.pos.z) < 1.0;
+  function soltarBotas() {
+    if (botas === "no") return;
+    if (botas === "pisa") { nino.despegar(); ocurre("despega"); }
+    botas = "no";
   }
   let cabeza = 0, frase: { texto: string; t: number } | null = null, habla = 0, late = 0;
 
@@ -773,6 +851,9 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     // The middle of the turn is between her chest and her head, wherever she carries it: flying, it goes almost half a metre ahead of her body.
     adelanta += ((nino.girando ? 0 : .62) - adelanta) * Math.min(1, dt * 3);
     pecho.copy(nino.pos).setY(nino.pos.y + .20).lerp(nino.alMundo(aux.copy(persona.c.e.P("cabeza"))), adelanta);
+    // Walking, her feet are what there is to see.
+    parada += ((botas === "no" ? 0 : 1) - parada) * Math.min(1, dt * 2.6);
+    pecho.y -= .27 * parada * (mano.activo ? .4 : 1);
     if (corte) orbita.cortar();
     if (metaMira) vista.volver(dt); else vista.seguir(dt, nino.rumbo, anda, true, detras);
     // While she works with both hands the camera goes to one side: what matters is what they do.
@@ -787,6 +868,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     aux.copy(pecho).setY(pecho.y - .14).addScaledVector(atras, -1.6 * (1 - cerca)).addScaledVector(lado, .06).lerp(aux2.set(camara.aspect < 1 ? .10 : .34, hastaMira < Infinity ? .98 : .52, -4.2), sale).sub(ojo).normalize();
     mira.lerp(aux, corte || reducir ? 1 : 1 - Math.exp(-dt * 10)).normalize();
     corte = false;
+    // The knob of the lever never fills the picture: over it, the camera goes up.
+    ojo.y += sube(.60, .28, Math.hypot(ojo.x - PALANCA.x, ojo.z - PALANCA.z)) * Math.max(0, 1.02 - ojo.y);
     camara.position.copy(ojo);
     camara.fov = ancho * (1 - m * .06);
     camara.updateProjectionMatrix();
@@ -812,6 +895,14 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     const anda = mover(dt);
     persona.aplicar(dt);
     nino.colocar(persona.raiz);
+    persona.c.pies.forEach((p, i) => {
+      const h = halos[i]!, u = h.material.uniforms.uK!;
+      u.value += ((botas === "pisa" && !p.vuela ? 1 : botas === "baja" ? .35 : 0) - u.value) * Math.min(1, dt * 14);
+      h.visible = u.value > .01;
+      if (botas === "pisa" && !p.vuela) h.position.copy(p.ancla).setY(p.ancla.y + .006);
+      else if (botas === "baja") h.position.set(nino.pos.x + (i ? .06 : -.06), piso.alto(nino.pos.x, nino.pos.z) + .006, nino.pos.z);
+      h.rotation.y = nino.rumbo;
+    });
     sueltas(dt);
     cielo.girar(tiempo);
     marte.scale.setScalar(3.4 * (1 + (reducir ? 0 : Math.sin(tiempo * 1.7) * .08)));
@@ -840,14 +931,25 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     volar(x: number, y: number) { quiere = { x, y }; solo = null; },
     /** Flies there by itself. */
     ir(id: "brote" | "ventana") { solo = id; },
-    voltear() { if (!metaMira && corriendo <= 0 && typeof carga !== "number") nino.voltear(); },
+    voltear() { if (botas !== "no") soltarBotas(); else if (!metaMira && corriendo <= 0 && typeof carga !== "number") nino.voltear(); },
     /** From now on the hand looks for the sprout. True once it holds it. */
     buscar(): boolean { if (carga === "brote") return true; meta ??= brote; return false; },
     /** The ship is hers. */
     explorar() { libre = true; meta = null; if (carga === null && viaje.brote === "mano") carga = "brote"; },
     /** The key (or the finger) of doing is down or up. With nothing at hand, the bag she carries is let go. */
-    usar(si: boolean) { if (si && !apretada && libre && !foco && typeof carga === "number") soltarCarga(); if (si && !apretada) pulso = true; apretada = si; },
+    usar(si: boolean) {
+      // The touch that lets go does nothing else: or the same one would take the bag again.
+      if (si && !apretada && libre && !foco && typeof carga === "number") { soltarCarga(); return; }
+      if (si && !apretada) pulso = true;
+      apretada = si;
+    },
     asomar() { metaMira = 1; },
+    /** Puts the magnetic boots to work, or lets go. */
+    botas() {
+      if (botas !== "no") soltarBotas();
+      else if (libre && corriendo <= 0 && empuja < 0 && !mano.activo && !nino.girando) { metaMira = 0; hastaMira = Infinity; botas = "baja"; bajando = 0; nino.encara = null; }
+    },
+    get conBotas() { return botas !== "no"; },
     /** She says it: her lips follow the text. */
     decir(texto: string) { frase = { texto, t: 0 }; },
     alarma(si: boolean) { metaAlarma = si ? 1 : 0; },
@@ -877,10 +979,10 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     get cargando(): "brote" | "bolsa" | null { return typeof carga === "number" ? "bolsa" : carga; },
     listaVivienda: llegaVivienda,
     /** Puts her somewhere, for tests and pictures. */
-    poner(x: number, y: number, z: number, rumbo = 0) { nino.pos.set(x, y, z); nino.vel.set(0, 0, 0); nino.rumbo = rumbo; nino.encara = null; vista.poner(rumbo); corte = true; conocidas = false; nuevoAgarre = true; },
+    poner(x: number, y: number, z: number, rumbo = 0) { botas = "no"; trepa = 0; nino.pisando = false; nino.planta = 0; nino.pos.set(x, y, z); nino.vel.set(0, 0, 0); nino.rumbo = rumbo; nino.encara = null; vista.poner(rumbo); corte = true; conocidas = false; nuevoAgarre = true; },
     /** For pictures: holds the camera at a place told in the frame of her body; null lets it go. */
     retratar(ojo: readonly number[] | null, hacia: readonly number[] = [0, .6, 0], angulo = 30) { fija = ojo ? { ojo: V(ojo[0]!, ojo[1]!, ojo[2]!), hacia: V(hacia[0]!, hacia[1]!, hacia[2]!), angulo } : null; },
-    medidas: () => ({ triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, palma: nino.alMundo(persona.c.palma(zurda(foco) ? "I" : "D")).distanceTo(foco.id === "rumbo" ? palanca.localToWorld(V(0, .16, 0)) : foco.pos), activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position), cabeza: nino.alMundo(aux.copy(persona.c.e.P("cabeza")).add(aux2.set(0, .08, 0))).distanceTo(camara.position),
+    medidas: () => ({ botas, planta: persona.c.pies.map((p) => ({ vuela: p.vuela, x: +p.ancla.x.toFixed(3), y: +p.ancla.y.toFixed(3), z: +p.ancla.z.toFixed(3) })), piso: +piso.alto(nino.pos.x, nino.pos.z).toFixed(3), triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, palma: nino.alMundo(persona.c.palma(zurda(foco) ? "I" : "D")).distanceTo(foco.id === "rumbo" ? palanca.localToWorld(V(0, .16, 0)) : foco.pos), activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position), cabeza: nino.alMundo(aux.copy(persona.c.e.P("cabeza")).add(aux2.set(0, .08, 0))).distanceTo(camara.position),
       hundidas: cosas.filter((o) => !(o.id === "brote" && viaje.brote !== "suelto") && !(o.id.startsWith("agua") && agua[Number(o.id.slice(4))]!.marco >= 0)).map((o) => Math.max(...o.s.puntos!.map((c) => (o.s.grosor ?? 0) - solido.distancia(aux.copy(c).applyQuaternion(o.s.giro).add(o.s.pos))))) }),
     /** For tests: how deep the drawn body gets into each thing (its real box), how far each palm is from the bag it carries, and the boxes themselves. */
     cruces() {

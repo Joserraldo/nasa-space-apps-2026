@@ -9,6 +9,7 @@ import "./explorar.css";
 import "./pausa.css";
 
 const LIBRETA = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h17v24H8zM4 9h7M4 16h7M4 23h7M15 11h6M15 16h6"/></svg>';
+const BOTA = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 4v13c0 2-5 3-5 6v3h18c0-4-3-6-7-7V4zM11 8h6M5 30h4M13 30h4M21 30h4"/></svg>';
 /** Seconds without finding anything before the radio wonders aloud about something. */
 const CURIOSIDAD = 24;
 
@@ -54,6 +55,7 @@ export function nave(op: {
     const l = cola.shift();
     if (!l) return;
     dicho = l.texto;
+    if (dicho === t("hecho.botas.real")) contadas = true;                      // told whole: not again
     const ella = l.quien === "yo";
     radio.replaceChildren(crear("b", "", ella ? t("yo") : op.nombre(l.quien)), l.texto);
     radio.classList.toggle("radio--ella", ella);
@@ -79,6 +81,23 @@ export function nave(op: {
     libreta.classList.remove("llegada__cuaderno--nuevo");
     cuaderno.abrir(viaje, escena.lugar(), final);
   }
+  // --- the magnetic boots: walk on the floor, or let go and float -------------------------------------------------------
+  const bota = crear("button", "llegada__cuaderno llegada__botas");
+  bota.type = "button";
+  bota.dataset.ui = "boots";
+  bota.setAttribute("aria-label", op.t("como.botas"));
+  bota.setAttribute("aria-pressed", "false");
+  bota.innerHTML = BOTA;
+  bota.addEventListener("click", () => { op.clic(); calzar(); });
+  let calzadas = false, contadas = false;
+  function calzar() { if (paso === "libre") escena?.botas(); }
+  function pintarBotas() {
+    if (escena!.conBotas === calzadas) return;
+    calzadas = !calzadas;
+    bota.setAttribute("aria-pressed", String(calzadas));
+  }
+  /** The first time they hold her, she tells what she feels, and Iris why it is not gravity. */
+  function primeraVez() { if (contadas || (grave && hablando > 0)) return; emitir(t("dice.botas"), "yo", true); emitir(t("hecho.botas")); emitir(t("hecho.botas.real")); }
   const contar = () => { cuenta.textContent = `${viaje.hallazgos.length}/${HALLAZGOS.length}`; };
   function hallar(h: Hallazgo) {
     if (!descubrir(viaje, h)) return;
@@ -191,9 +210,10 @@ export function nave(op: {
     } else if (paso === "libre") {
       escena?.explorar();
       m.root.querySelector(".llegada__barra")!.insertBefore(libreta, m.root.querySelector(".llegada__pausa"));
+      libreta.before(bota);
       m.capa.append(brillos, radio, medidor, alcance);
       contar();
-      guiar(["usar", "cuaderno"], 15000);
+      guiar(["usar", "botas", "cuaderno"], 15000);
       if (viaje.clima === "paso") emitir(t("tormenta.contar"), "control"); else { if (!sigue) emitir(t("dice.brote"), "yo"); emitir(t(sigue ? "sigue" : "tuya")); }
       m.root.focus({ preventScroll: true });
     } else abrirCuaderno(true);
@@ -205,6 +225,7 @@ export function nave(op: {
     saltar: () => escena?.voltear(),
     usar: (si) => escena?.usar(si),
     cuaderno: () => abrirCuaderno(),
+    botas: calzar,
   });
   function girar(ahora: number) {
     if (cerrado || !escena) return;
@@ -222,6 +243,7 @@ export function nave(op: {
       tiempo(dt);
       oirRadio(dt);
       pintarAlcance();
+      pintarBotas();
       pintarMedidor();
       if (viaje.mensaje) hacer("cuenta");
     }
@@ -231,7 +253,7 @@ export function nave(op: {
   return {
     root: m.root, dialogos: [cuaderno.dialog] as const,
     async abrir() {
-      const nueva = await crearNave(m.lienzo, op.reducir, viaje, (s) => { if (s !== "atrapa") op.ocurre?.(s); if (s === "pone" || s === "suelta" || s === "agarra") op.guardar(viaje); }, hallar);
+      const nueva = await crearNave(m.lienzo, op.reducir, viaje, (s) => { if (s === "bota") primeraVez(); if (s !== "atrapa") op.ocurre?.(s); if (s === "pone" || s === "suelta" || s === "agarra") op.guardar(viaje); }, hallar);
       if (cerrado) { nueva.dispose(); return; }
       escena = nueva;
       previo = performance.now();

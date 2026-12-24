@@ -1,8 +1,8 @@
 # Restricciones visuales
 
-- 2026-12-23: las pestañas no se dibujan pelo por pelo ni como cinta pintada: una sola forma maciza y suave, fina junto a la nariz y más llena afuera (como Rain, de Blender Studio). Sin borde rosado en el ojo.
-- 2026-12-23: el párpado que cierra es piel que baja, no una tapa: sin escalón arriba, sin blanco asomando y con la pestaña en su borde. Se revisa abierto, a medias y cerrado, y en movimiento.
-- 2026-12-23: el cuello no flota dentro del aro del traje: un cuello tejido abraza la piel y llega al aro. Se revisa de frente, de perfil, desde arriba y con la cabeza girada.
+- 2026-12-23 | PESTANAS: las pestañas no se dibujan pelo por pelo ni como cinta pintada: una sola forma maciza y suave, fina junto a la nariz y más llena afuera (como Rain, de Blender Studio). Sin borde rosado en el ojo.
+- 2026-12-23 | PARPADO: el párpado que cierra es piel que baja, no una tapa: sin escalón arriba, sin blanco asomando y con la pestaña en su borde. Se revisa abierto, a medias y cerrado, y en movimiento.
+- 2026-12-23 | CUELLO: el cuello no flota dentro del aro del traje: un cuello tejido abraza la piel y llega al aro. Se revisa de frente, de perfil, desde arriba y con la cabeza girada.
 - 2026-12-23 | PELO: rulos como mechones solidos con surcos, sin tiras recortadas por transparencia. Regla: ninguno igual al vecino, puntas que cierran redondas, flequillo justo sobre las cejas; si cambia la nina se regeneran portada, afiches y retrato.
 - 2026-12-23 | BRAZO: "no estas haciendo bien el movimiento de las articulaciones del brazo". Regla: codo caido junto a las costillas y cerca de 90 grados al llevar algo; la muneca nunca pasa de lo que llega una persona (tests/unit/mano.test.ts).
 - 2026-12-23 | MANO: "la mano esta rarisima", "se esta deformando muy feo". Causas: los dedos giraban sobre un mismo eje y se abrian al cerrar, el pulgar no cruzaba, y la piel cambiaba de hueso en una sola fila de puntos. Regla: revisar SIEMPRE la mano abierta, a medio cerrar y en puno, de cuatro lados.

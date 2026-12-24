@@ -20,7 +20,7 @@ export function arrastre(dx: number, dy: number): Direccion {
  * One way to move for every device: keys, or a finger (or mouse) dragged anywhere on the picture.
  * A short touch is not a drag: it reaches the world. The space bar jumps.
  */
-export function crearMando(zona: HTMLElement, op: { activo: () => boolean; tocar: (x: number, y: number) => void; saltar: () => void; /** The key of doing goes down or up. */ usar?: (si: boolean) => void; cuaderno?: () => void }) {
+export function crearMando(zona: HTMLElement, op: { activo: () => boolean; tocar: (x: number, y: number) => void; saltar: () => void; /** The key of doing goes down or up. */ usar?: (si: boolean) => void; /** Magnetic boots on or off. */ botas?: () => void; cuaderno?: () => void }) {
   const pulsadas = new Set<string>(), palanca = document.createElement("div"), perilla = document.createElement("i");
   palanca.className = "mando";
   palanca.hidden = true;
@@ -34,6 +34,7 @@ export function crearMando(zona: HTMLElement, op: { activo: () => boolean; tocar
     if (!op.activo() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code in TECLAS) { pulsadas.add(e.code); e.preventDefault(); }
     else if (e.code === "KeyE" && op.usar) { e.preventDefault(); if (!e.repeat) op.usar(true); }
+    else if (e.code === "KeyB" && op.botas) { e.preventDefault(); if (!e.repeat) op.botas(); }
     else if (e.code === "KeyM" && op.cuaderno) { e.preventDefault(); if (!e.repeat) op.cuaderno(); }
     else if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) op.saltar(); }
   };

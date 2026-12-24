@@ -121,6 +121,11 @@ export class Caminante {
   /** Extra crouch or lean asked from outside (metres, radians). */
   inclina = 0;
   baja = 0;
+  /** Height of the ground at a place of the world; without it the ground is flat and at zero. */
+  suelo: ((x: number, z: number) => number) | null = null;
+  /** What the head does while she talks: a nod and a lean, from -1 to 1. */
+  readonly charla = { asiente: 0, ladea: 0 };
+  private readonly gesto = { asiente: 0, ladea: 0 };
   ocurre: (s: Suceso) => void = () => {};
 
   constructor(readonly e: Esqueleto, readonly g = G_MARTE) {
@@ -146,8 +151,9 @@ export class Caminante {
   alMundo(v: Vector3): Vector3 { return v.applyAxisAngle(Y, this.rumbo).add(this.pos); }
   alCuerpo(v: Vector3): Vector3 { return v.sub(this.pos).applyAxisAngle(Y, -this.rumbo); }
   private casa(p: Pie, salida: Vector3, ancho = 1): Vector3 {
-    return salida.set(this.e.R(`pie${p.lado}`).x * ancho, 0, this.e.R(`pie${p.lado}`).z).applyAxisAngle(Y, this.rumbo).add(this.pos).setY(0);
+    return this.apoyar(salida.set(this.e.R(`pie${p.lado}`).x * ancho, 0, this.e.R(`pie${p.lado}`).z).applyAxisAngle(Y, this.rumbo).add(this.pos));
   }
+  private apoyar(v: Vector3): Vector3 { return v.setY(this.suelo ? this.suelo(v.x, v.z) : 0); }
   get rapidez(): number { return Math.hypot(this.vel.x, this.vel.z); }
   get apoyada(): boolean { return !this.aire; }
   saltar(): void { if (!this.aire && this.agacha < 0) this.agacha = 0; }
@@ -173,6 +179,7 @@ export class Caminante {
     this.rumbo += tope(giro, -2.6 * dt, 2.6 * dt);
     this.pos.x += this.vel.x * dt;
     this.pos.z += this.vel.z * dt;
+    if (this.suelo && !this.aire) this.pos.y += ((this.pies[0].ancla.y + this.pies[1].ancla.y) / 2 - this.pos.y) * Math.min(1, dt * 7);
     const v = this.rapidez, z = zancada(Math.max(v, .12), this.pierna, this.cadera, this.g);
 
     if (this.agacha >= 0) {
@@ -203,13 +210,13 @@ export class Caminante {
         for (const p of this.pies) {
           const f = (this.fase + (p.lado === "D" ? 0 : .5)) % 1;
           if (f < z.apoyo) {
-            if (p.vuela) { p.vuela = false; p.ancla.copy(p.aire).setY(0); p.rumbo = this.rumbo; p.cede = 1; this.ocurre("paso"); }
+            if (p.vuela) { p.vuela = false; this.apoyar(p.ancla.copy(p.aire)); p.rumbo = this.rumbo; p.cede = 1; this.ocurre("paso"); }
             this.rodar(p, f / z.apoyo, v);
           } else {
             if (!p.vuela) { p.vuela = true; p.de.copy(p.tobillo); p.dura = p.cabeceo; }
             const u = (f - z.apoyo) / (1 - z.apoyo), falta = (1 - u) * (1 - z.apoyo) * z.periodo;
             // The next place of the foot: as far ahead of the hip as it will end behind it.
-            this.casa(p, p.aire, .72).addScaledVector(this.vel, falta + (z.apoyo * z.periodo) / 2);
+            this.apoyar(this.casa(p, p.aire, .72).addScaledVector(this.vel, falta + (z.apoyo * z.periodo) / 2));
             this.volar(p, u, v);
           }
         }
@@ -297,7 +304,10 @@ export class Caminante {
     const { x: gx, y: gy } = this.cabeza;
     // Neck and head share the turn; the head keeps level while the trunk leans.
     eu("cuello", -t * .5 + gx * .40, gy * .45, 0);
-    eu("cabeza", gx - t * .12, gy, 0);
+    const kg = 1 - Math.exp(-dt * 7);
+    this.gesto.asiente += (this.charla.asiente - this.gesto.asiente) * kg;
+    this.gesto.ladea += (this.charla.ladea - this.gesto.ladea) * kg * .5;
+    eu("cabeza", gx - t * .12 - this.gesto.asiente * .13, gy, this.gesto.ladea * .13);
     for (const n of ["cadera", "cintura", "pecho", "cuello", "cabeza", "pelo", "parpadoI", "parpadoD"]) e.colocar(e.i(n));
     // Curls keep going when the head stops.
     const vyAhora = (e.base.y - this.yPrevia) / h, ay = tope((vyAhora - this.vyCuerpo) / h, -14, 14);

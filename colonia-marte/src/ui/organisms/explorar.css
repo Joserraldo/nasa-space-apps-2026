@@ -16,6 +16,7 @@
 .llegada__cuaderno svg { width:62%; fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
 .llegada__cuaderno span { position:absolute; left:50%; bottom:-.62em; translate:-50% 0; padding:.02em .5em .08em; border-radius:.8em; background:#fffaf0; color:#2b1743; font:inherit; font-size:.56em; white-space:nowrap; }
 .llegada__cuaderno--nuevo { background:#c96a2c; }
+.llegada__botas[aria-pressed=true] { background:#5cf2e6; border-color:#5cf2e6; color:#1a1130; }
 .medidor { position:absolute; left:50%; top:3vh; translate:-50% 0; display:grid; justify-items:center; gap:.2em; width:max-content; text-shadow:0 0 8px #1a1130,0 1px 4px #1a1130; pointer-events:none !important; }
 .medidor[hidden] { display:none; } .medidor p { margin:0; } .medidor__falta { font-size:1.5em; line-height:1; font-variant-numeric:tabular-nums; color:#ffd27a; }
 .medidor__barra { position:relative; width:min(46vw,13em); height:.5em; border:3px solid #fffaf0; border-radius:.4em; background:#2b174399; overflow:hidden; } .medidor__barra i { position:absolute; inset:0; background:linear-gradient(90deg,#ffd27a,#f0713c); transform-origin:left; scale:var(--dosis,0) 1; }

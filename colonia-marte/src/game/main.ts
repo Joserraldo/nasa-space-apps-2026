@@ -290,14 +290,14 @@ export function mountJuego(): void {
     const vista = nave({
       t, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo, viaje: leerViaje(almacen),
       guardar: viaje => { guardarViaje(almacen, viaje); juego = enViaje(juego!); guardar(almacen, juego); },
-      ocurre: s => { if (s === "atrapa" || s === "pone" || s === "rumbo") mezclador.efecto("confirmar"); else if (s === "agarra" || s === "suelta" || s === "gota") mezclador.efecto("clic"); else if (s === "abre") mezclador.efecto("moduloOperativo"); else if (s === "corre") mezclador.efecto("paso"); else if (s === "mensaje") mezclador.efecto("telemetriaEnviada"); },
+      ocurre: s => { if (s === "atrapa" || s === "pone" || s === "rumbo") mezclador.efecto("confirmar"); else if (s === "agarra" || s === "suelta" || s === "gota" || s === "despega") mezclador.efecto("clic"); else if (s === "bota") mezclador.efecto("confirmar"); else if (s === "abre") mezclador.efecto("moduloOperativo"); else if (s === "corre" || s === "paso") mezclador.efecto("paso"); else if (s === "mensaje") mezclador.efecto("telemetriaEnviada"); },
       clima: c => { mezclador.musica(c === "aviso" ? "tension" : "curiosa"); if (c === "aviso") mezclador.efecto("alerta"); },
       nombre: quien => hablante(quien as HablanteId, idiomaDe(ajustes)).name,
       pausar: () => mundo.pausar(),
       terminar: viaje => { guardarViaje(almacen, viaje); juego = cerrarViaje(juego!, viaje, ajustes); mostrar(); },
     });
     const empezarDeNuevo = () => { almacen.removeItem(CLAVE_VIAJE); juego = nuevoJuego(ajustes); borrar(almacen); verNave(); };
-    const mundo = verMundo(vista, ["mover", "usar", "girar", "cuaderno", "pausa"], verNave, () => { juego = continuar({ ...juego!, fase: "resultado", partida: { ...juego!.partida, resultado: "exito" } }, ajustes); mostrar(); }, empezarDeNuevo);
+    const mundo = verMundo(vista, ["mover", "usar", "botas", "girar", "cuaderno", "pausa"], verNave, () => { juego = continuar({ ...juego!, fase: "resultado", partida: { ...juego!.partida, resultado: "exito" } }, ajustes); mostrar(); }, empezarDeNuevo);
   }
 
   /** Before the third chapter the colony is awake: the child arrives, sees the hangar and plants the sprout of the trip. */

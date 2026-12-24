@@ -48,7 +48,13 @@ export class Flotador {
   /** Lean of the shoulders to one side while her arms work, from -1 to 1. */
   balance = 0;
   /** What the head does while she talks: a nod and a lean, from -1 to 1. */
-  readonly charla = { asiente: 0, ladea: 0 };
+  readonly charla: { asiente: number; ladea: number };
+  /** From 0 to 1: she gets ready to stand, upright and with her legs down and her soles flat. */
+  planta = 0;
+  /** She stands on something that holds her feet. */
+  pisando = false;
+  /** The pose she had when she changed from one way of moving to the other: it is left little by little. */
+  private foto: { giro: Quaternion[]; base: Vector3; raiz: Quaternion; t: number } | null = null;
   private readonly gesto = { asiente: 0, ladea: 0 };
   private zancada = 0;
   private pliegue = 0;
@@ -57,7 +63,56 @@ export class Flotador {
   private apoyo = 0;
   ocurre: (s: "toca" | "vuelta") => void = () => {};
 
-  constructor(readonly c: Caminante, private readonly cabina: Cabina | Choque) {}
+  constructor(readonly c: Caminante, private readonly cabina: Cabina | Choque) { this.charla = c.charla; }
+
+  private retener(): void { const { e } = this.c; this.foto = { giro: e.giro.map((g) => g.clone()), base: e.base.clone(), raiz: this.giro.clone(), t: 0 }; }
+  private fundir(dt: number): void {
+    const f = this.foto, { e } = this.c;
+    if (!f) return;
+    f.t += dt / .32;
+    if (f.t >= 1) { this.foto = null; return; }
+    const k = f.t * f.t * (3 - 2 * f.t);
+    e.giro.forEach((g, i) => g.copy(_q.copy(f.giro[i]!).slerp(g, k)));
+    e.base.lerpVectors(f.base, e.base, k);
+    this.giro.copy(_q.copy(f.raiz).slerp(this.giro, k));
+    e.todo();
+  }
+  /** The soles have caught: from now on she walks. `suelo` is the height under her. */
+  posarse(suelo: number): void {
+    this.retener();
+    this.pisando = true;
+    this.c.pos.set(this.pos.x, suelo, this.pos.z);
+    this.c.plantar(this.pos.x, this.pos.z, this.rumbo);
+    this.vel.set(0, 0, 0);
+    this.giroV = 0;
+    this.encara = null;
+  }
+  /** The soles let go, with a small push up. */
+  despegar(): void {
+    if (!this.pisando) return;
+    this.retener();
+    this.pisando = false;
+    this.vel.copy(this.c.vel).setY(.34);
+    this.cabeceo.x = this.cabeceo.v = this.alabeo.x = this.alabeo.v = 0;
+  }
+  /** One step of walking: `vx` and `vz` are the wished speed in the place. `empuja` keeps her out of what is solid, along the floor. */
+  pisar(dt: number, vx: number, vz: number, empuja: (pos: Vector3, vel: Vector3) => void): void {
+    const c = this.c;
+    c.manos.I = this.manos.I;
+    c.manos.D = this.manos.D;
+    if (this.mira) c.mira.copy(this.mira).sub(_v.copy(this.pos).setY(this.pos.y + .34)).applyAxisAngle(Y, -c.rumbo).normalize(); else c.mira.set(0, 0, -1);
+    c.inclina = this.inclina;
+    const quieto = Math.hypot(vx, vz) < .05;
+    this.tiempo += dt;
+    c.avanzar(dt, _u.set(vx, 0, vz), this.encara ?? (quieto ? c.rumbo : undefined));
+    if (this.encara !== null && Math.abs(Math.atan2(Math.sin(this.encara - c.rumbo), Math.cos(this.encara - c.rumbo))) < .02) this.encara = null;
+    empuja(c.pos, c.vel);
+    this.rumbo = c.rumbo;
+    this.pos.copy(c.pos).add(CENTRO);
+    this.vel.copy(c.vel);
+    this.giro.setFromAxisAngle(Y, c.rumbo);
+    this.fundir(dt);
+  }
 
   /** Folds and turns once, head over heels. */
   voltear(): void { if (this.vuelta < 0) { this.vuelta = 0; this.ocurre("vuelta"); } }
@@ -129,8 +184,9 @@ export class Flotador {
     } else this.giroV *= Math.exp(-dt * 4);
     this.rumbo += this.giroV * dt;
     const adelante = -(v.x * -Math.sin(this.rumbo) * -1 + v.z * Math.cos(this.rumbo)), s = tope(adelante / .9, -.4, 1);
-    resorte(this.cabeceo, 9 * (s * (.80 - .42 * this.abraza) + this.inclina + Math.sin(this.tiempo * .47) * .05), 9, 4.6, dt);
-    resorte(this.alabeo, 9 * (tope(-a.x * .22, -.4, .4) + Math.sin(this.tiempo * .61 + 1) * .06), 9, 4.2, dt);
+    const suelta = 1 - this.planta;
+    resorte(this.cabeceo, (9 + 30 * this.planta) * (s * (.80 - .42 * this.abraza) + this.inclina + Math.sin(this.tiempo * .47) * .05) * suelta, 9 + 30 * this.planta, 4.6 + 6 * this.planta, dt);
+    resorte(this.alabeo, 9 * (tope(-a.x * .22, -.4, .4) + Math.sin(this.tiempo * .61 + 1) * .06) * suelta, 9 + 30 * this.planta, 4.2 + 6 * this.planta, dt);
     if (this.vuelta >= 0) {
       this.pliegue += (Math.sin(Math.PI * tope(this.vuelta * 1.1, 0, 1)) - this.pliegue) * Math.min(1, dt * 9);
       this.vuelta += dt * (.34 + .62 * this.pliegue);            // folded, the same spin goes faster
@@ -138,7 +194,8 @@ export class Flotador {
     } else this.pliegue *= Math.exp(-dt * 5);
     const u = this.vuelta < 0 ? 0 : this.vuelta, vuelta = -(u * u * (3 - 2 * u)) * Math.PI * 2;
     this.giro.setFromAxisAngle(Y, this.rumbo).multiply(_q.setFromAxisAngle(X, -this.cabeceo.x + vuelta)).multiply(_q.setFromAxisAngle(Z, this.alabeo.x));
-    this.posar(dt, Math.max(0, s), a);
+    this.posar(dt, Math.max(0, s) * suelta, a);
+    this.fundir(dt);
   }
 
   private posar(dt: number, s: number, a: Vector3): void {
@@ -181,9 +238,12 @@ export class Flotador {
         muslo = entre(muslo, .35 + .62 * Math.sin(f), c);
         rodilla = entre(rodilla, .55 + .65 * Math.max(0, Math.sin(f - 1.9)) + .25, c);
       }
-      e.Q(`muslo${lado}`).setFromAxisAngle(Z, l * .10 + this.piernas[1].x).multiply(_q.setFromAxisAngle(X, muslo));
+      const firme = this.planta * this.planta * (3 - 2 * this.planta);
+      muslo = entre(muslo, .03, firme);
+      rodilla = entre(rodilla, .05, firme);
+      e.Q(`muslo${lado}`).setFromAxisAngle(Z, l * .10 * (1 - firme) + this.piernas[1].x).multiply(_q.setFromAxisAngle(X, muslo));
       e.Q(`pierna${lado}`).copy(e.Q(`muslo${lado}`)).multiply(_q.setFromAxisAngle(X, -rodilla));
-      e.Q(`pie${lado}`).copy(e.Q(`pierna${lado}`)).multiply(_q.setFromAxisAngle(X, -.42 - s * .35));
+      e.Q(`pie${lado}`).copy(e.Q(`pierna${lado}`)).multiply(_q.setFromAxisAngle(X, entre(-.42 - s * .35, rodilla - muslo, firme)));
       e.Q(`punta${lado}`).copy(e.Q(`pie${lado}`)).multiply(_q.setFromAxisAngle(X, -.08));
       e.Q(`hombro${lado}`).copy(e.Q("pecho"));
       e.colocar(e.i(`hombro${lado}`));
