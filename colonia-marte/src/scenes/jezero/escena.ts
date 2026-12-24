@@ -1,19 +1,19 @@
 /**
- * The exterior of Jezero, to be walked freely (chapter 2). Grey stage: volumes, walk, collisions and light.
+ * The exterior of Jezero, to be walked freely (chapter 2). Volumes are still plain; colour, sky and finish are in acuarela.ts.
  * Three places can be seen from the start: the flat plain, the rover and the south wall.
  */
-import { BackSide, Color, DirectionalLight, FogExp2, HemisphereLight, Mesh, MeshLambertMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera, Scene, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderer } from "three";
+import { DirectionalLight, FogExp2, FrontSide, HemisphereLight, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SphereGeometry, Vector3, WebGLRenderer } from "three";
 import demURL from "../../../data/terrain/jezero-elevation.bin?url";
 import { decodeJezeroDEM } from "../../environment/dem";
+import { alLugar, Ritmo, Tinta } from "../llegada/ilustracion";
+import { grano } from "../llegada/recursos";
 import { cargarPersona } from "../personas/persona";
 import { Seguidora } from "../personas/seguir";
+import { CLIMA_JEZERO, COLOR, crearCielo, crearLuz, crearPintura, SOL } from "./acuarela";
 import { chocar, INICIO, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
 import { borde, leer, rejilla, rocas } from "./terreno";
 import { campo, lejania, losas, pedregal, rover } from "./volumenes";
 
-/** One low Sun, a little north of west as in the northern summer: it rakes the south wall, which otherwise is in its own shade. The rest is cold sky. */
-const SOL = new Vector3(-.90, .28, -.24).normalize();
-const AIRE = "#c79a86", CIELO_ALTO = "#8f7590";
 /** Metres behind her, and across so she does not hide what is ahead. */
 const DETRAS = 3.7, AL_LADO = .85;
 export type SucesoJezero = "paso";
@@ -27,46 +27,33 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   renderer.toneMapping = NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   renderer.domElement.setAttribute("aria-hidden", "true");
   contenedor.append(renderer.domElement);
   const escena = new Scene(), camara = new PerspectiveCamera(44, 1, .08, 1400), propios: { dispose(): void }[] = [];
   const guardar = <T extends { dispose(): void }>(x: T): T => { propios.push(x); return x; };
-  escena.fog = new FogExp2(AIRE, .0021);
+  const luz = crearLuz(guardar(grano())), pintura = crearPintura(guardar, luz), tinta = guardar(new Tinta(luz.uGrano.value)), ritmo = new Ritmo();
+  tinta.clima(CLIMA_JEZERO);
+  escena.fog = new FogExp2(COLOR.aire, .0021);
 
   // --- light: a warm key and a cold fill; shade is violet, never black ---------------------------------------
-  const sol = new DirectionalLight("#ffd6a8", 5.6);
+  const sol = new DirectionalLight("#ffe3c2", 8);
   sol.position.copy(SOL).multiplyScalar(110).add(new Vector3(-6, 0, 8));
   sol.target.position.set(-6, 0, 8);
   sol.castShadow = true;
   sol.shadow.mapSize.set(4096, 4096);
-  Object.assign(sol.shadow.camera, { left: -58, right: 58, top: 34, bottom: -34, near: 20, far: 210 });
-  sol.shadow.bias = -.0006;
-  sol.shadow.normalBias = .02;
-  escena.add(sol, sol.target, new HemisphereLight("#b3a6d8", "#8a5a50", 1.9));
-  const cielo = new Mesh(guardar(new SphereGeometry(1200, 32, 20)), guardar(new ShaderMaterial({
-    side: BackSide, depthWrite: false, fog: false,
-    uniforms: { uSol: { value: SOL }, uAire: { value: new Color(AIRE) }, uAlto: { value: new Color(CIELO_ALTO) } },
-    vertexShader: "varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    // Dust makes the sky warm; right around a low Sun it turns blue.
-    fragmentShader: `uniform vec3 uSol, uAire, uAlto; varying vec3 vD;
-      void main() {
-        vec3 d = normalize(vD); float s = max(dot(d, uSol), 0.0);
-        vec3 c = mix(uAire, uAlto, smoothstep(0.02, 0.62, d.y));
-        c = mix(c, vec3(0.80, 0.62, 0.50), 0.55 * pow(s, 5.0));
-        c = mix(c, vec3(0.62, 0.76, 0.90), 0.75 * pow(s, 60.0));
-        c = mix(c, vec3(1.0, 0.99, 0.95), smoothstep(0.99990, 0.99996, s));
-        gl_FragColor = vec4(c, 1.0);
-        #include <colorspace_fragment>
-      }`,
-  })));
+  Object.assign(sol.shadow.camera, { left: -58, right: 58, top: 27, bottom: -13, near: 30, far: 200 });
+  sol.shadow.bias = -.00035;
+  sol.shadow.normalBias = .008;
+  escena.add(alLugar(sol), sol.target, alLugar(new HemisphereLight("#b4aad0", "#8a5c48", 1.8)));
+  const cielo = new Mesh(guardar(new SphereGeometry(1200, 32, 20)), guardar(crearCielo(luz)));
   cielo.renderOrder = -1;
-  escena.add(cielo);
+  escena.add(alLugar(cielo));
 
-  // --- grey volumes --------------------------------------------------------------------------------------------
-  const gris = (color: string, flatShading = false) => guardar(new MeshLambertMaterial({ color, flatShading }));
+  // --- volumes -------------------------------------------------------------------------------------------------
   const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas(), solidas = piedras.filter((r) => r.choca);
-  const arcilla = gris("#a39b96");
-  escena.add(campo(y, arcilla, guardar), lejania(dem, arcilla, guardar), pedregal(piedras, suelo, gris("#8b8481", true), guardar), losas(suelo, gris("#b9b1a8"), guardar), rover(suelo, gris("#d2ccc6"), guardar));
+  const polvo = pintura(COLOR.polvo, "suelo");
+  escena.add(...[campo(y, polvo, guardar), lejania(dem, polvo, guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), losas(suelo, pintura(COLOR.losa), guardar), rover(suelo, pintura(COLOR.rover), guardar)].map(alLugar));
 
   // --- the child --------------------------------------------------------------------------------------------------
   const quien = persona.c, l = persona.luz;
@@ -80,17 +67,22 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   l.cielo.value.setRGB(.56, .46, .66);
   l.suelo.value.setRGB(.48, .31, .32);
   l.contra.value.setRGB(1.2, .9, .8);
-  for (const m of persona.mallas) m.castShadow = !["Pestana", "Borde", "Agua", "Ceja", "Ojo"].includes(m.name);
+  // She is drawn after the finish, in her own layer; what throws her shadow stays, unseen, with the scenery.
+  const nada = guardar(new MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: FrontSide })), sombras = persona.sombra(nada);
+  for (const { malla } of sombras) { malla.castShadow = true; malla.frustumCulled = malla.matrixAutoUpdate = false; escena.add(alLugar(malla)); }
   escena.add(persona.raiz);
 
   // --- camera ------------------------------------------------------------------------------------------------------
   const vista = new Seguidora(), ojo = new Vector3(), mira = new Vector3(), ojoMeta = new Vector3(), miraMeta = new Vector3(), atras = new Vector3(), aux = new Vector3(), quiere = new Vector3();
   vista.poner(RUMBO_INICIO);
-  let corte = true, anda = false, tiempo = 0, paneo = 0, ancho = 44;
+  let cuadros = 0, corte = true, anda = false, tiempo = 0, paneo = 0, ancho = 44;
   function encuadrar() {
     const w = contenedor.clientWidth || 1, h = contenedor.clientHeight || 1;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const densidad = Math.min(devicePixelRatio, ritmo.nivel === 2 ? 2 : 1.25);
+    renderer.setPixelRatio(densidad);
     renderer.setSize(w, h, false);
+    tinta.medir(w, h, densidad);
+    luz.uTrama.value = 3.5 * h * densidad / 1080;
     camara.aspect = w / h;
     // Same width of view as the arrival; a narrow screen opens up vertically, within reason.
     ancho = Math.min(72, Math.max(44.1, 2 * Math.atan(Math.tan(35.75 * Math.PI / 180) / camara.aspect) * 180 / Math.PI));
@@ -117,7 +109,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     for (const o of solidas) if (Math.hypot(o.x - ojoMeta.x, o.z - ojoMeta.z) < o.r + .35) piso = Math.max(piso, suelo(o.x, o.z) + o.r * 1.15 + .3);
     ojoMeta.y = Math.max(ojoMeta.y, piso);
     miraMeta.copy(p).addScaledVector(atras, -7).add(aux.set(atras.z, 0, -atras.x).multiplyScalar(lado * .8));
-    miraMeta.y = p.y + .62;
+    miraMeta.y = p.y + .80;
     const k = corte || reducir ? 1 : 1 - Math.exp(-dt * 8);
     corte = false;
     ojo.lerp(ojoMeta, k);
@@ -148,7 +140,12 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     paso,
     pintar(dt: number) {
       paso(dt);
-      renderer.render(escena, camara);
+      persona.raiz.updateMatrixWorld(true);
+      for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; }
+      if (ritmo.paso(dt)) encuadrar();
+      // Shadows are the dearest part, and nothing here moves fast: every other picture is enough.
+      renderer.shadowMap.needsUpdate = (cuadros++ & 1) === 0;
+      if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara);
     },
     /** Stands her somewhere else at once, for tests and pictures. */
     poner(x: number, z: number, rumbo: number) {

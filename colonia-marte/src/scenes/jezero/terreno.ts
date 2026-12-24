@@ -33,7 +33,7 @@ function pared(x: number, z: number): number {
 /** Relief without the clearings. */
 function relieve(x: number, z: number): number {
   const b = borde(x, z), lomas = n(x, z, 15, 7) * .55 + n(x, z, 6, 8) * .16 + n(x, z, 2.2, 9) * .035;
-  const inicio = 2.4 * Math.exp(-(((x - INICIO[0]) ** 2 + (z - INICIO[1]) ** 2) / 130));
+  const inicio = 2.2 * Math.exp(-(((x - INICIO[0]) ** 2 + (z - INICIO[1]) ** 2) / 260));
   const escarpe = (.95 + .35 * n(x, z, 8, 10)) * suave((b + .1) / 1.5), afuera = suave((b - 2) / 14) * n(x, z, 21, 11) * 1.5;
   return lomas + inicio + escarpe + afuera + pared(x, z);
 }
@@ -50,7 +50,7 @@ export function altura(x: number, z: number): number {
 const PISO = { "llanura-central": 0, "cerca-de-perseverance": .35, "pie-de-la-pared-sur": .5 } as const;
 
 /** Ground as it is drawn: a grid, and the height she walks on is read from the same triangles. */
-export const CAMPO = { x0: -66, z0: -54, paso: .6, nx: 201, nz: 241 } as const;
+export const CAMPO = { x0: -66, z0: -54, paso: .5, nx: 241, nz: 289 } as const;
 export function rejilla(): Float32Array {
   const { x0, z0, paso, nx, nz } = CAMPO, y = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {

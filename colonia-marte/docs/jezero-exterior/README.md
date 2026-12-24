@@ -11,6 +11,14 @@ Estado: pasos 1 a 3 de `GUIA-ESCENARIOS.md` (fotos, volúmenes en gris, luz). Si
 | `estrecho-1.jpg` a `estrecho-3.jpg` | Teléfono en vertical: la vista pasa una vez por los sitios |
 | `caminata.mp4` | Del inicio a la llanura y al rover, en tiempo real |
 
+## Estilo, sol y cielo (24 dic 2026)
+Primera entrega con acabado: `estilo-inicio.jpg` y `estilo.mp4` (13 s). Las demás capturas y `caminata.mp4` son de la etapa gris.
+- **Acuarela:** la misma aguada, papel y tinta del hangar y la nave (`llegada/ilustracion.ts`), con los valores del issue #471. Va en cada superficie (`Tinta`) y no como pasada encima (`TintaSobre`): así el cielo no recibe manchas y la niña se dibuja después, limpia.
+- **Sol:** 0,35° de ancho, a unos 10° de altura, con el azul solo a su alrededor. Se movió al oeste-suroeste para que se vea desde el inicio.
+- **Tamaño del sol y color del cielo:** [NASA, tamaño](https://science.nasa.gov/photojournal/a-moment-frozen-in-time/) y [NASA, atardecer](https://science.nasa.gov/photojournal/mastcam-zs-first-martian-sunset/).
+- **Falta:** capas de roca, quebradas, ondas de viento, losas hundidas, arena al pisar y ponerlo dentro del capítulo 2.
+- El video se arma cuadro a cuadro: muestra el movimiento, no la fluidez.
+
 ## Escala
 - Las distancias reales se dividen entre **530** y se conserva la orientación: rover 18,0 km → 34 m; pared sur 19,3 km → 36 m.
 - El suelo de cada sitio conserva la pendiente de `data/terrain/jezero.json`: 1°, 2,5° y 6,1°. Sirve para la misión de la bolita.
@@ -37,9 +45,9 @@ Las fotos no se copian al repositorio; se miran en su página. Crédito: NASA/JP
 | Borde del cráter en el horizonte, mirando al sur | [PIA26373](https://science.nasa.gov/photojournal/perseverance-rovers-view-up-crater/) |
 | Perseverance (unos 3 × 2,7 × 2,2 m) | [Partes del rover](https://science.nasa.gov/mission/mars-2020-perseverance/rover-components/) |
 
-Luz: [primer atardecer de Mastcam-Z](https://science.nasa.gov/photojournal/mastcam-zs-first-martian-sunset/). El sol está algo al norte del oeste para que la pared sur no quede en su propia sombra.
+Luz: [primer atardecer de Mastcam-Z](https://science.nasa.gov/photojournal/mastcam-zs-first-martian-sunset/). 
 
 ## Pendiente
 - **Casco:** la niña lleva traje, pero no casco. Afuera lo necesita.
 - **Salto apagado:** `personas/andar.ts` supone suelo a altura 0 al saltar (`setY(0)` al caer). En terreno con relieve, los pies irían a otra altura. No se tocó porque esa carpeta es de María Paula.
-- **Rendimiento:** alrededor de 1 millón de triángulos por cuadro, con sombra de 4096 px. Va a 60 cuadros por segundo en una laptop; no se probó en teléfono ni iPad.
+- **Rendimiento:** entre 30 y 54 cuadros por segundo a 1280 × 720 en una laptop con gráfica integrada (AMD 610M); el hangar dio 43 en la misma máquina. Sin probar en teléfono ni iPad.

@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import mapa from "../../data/terrain/jezero.json";
 import { decodeJezeroDEM } from "../../src/environment/dem";
-import { chocar, CAJA_ROVER, CUERPO, INICIO, REDUCCION, SITIO_IDS, SITIOS, VELOCIDAD, type Punto2 } from "../../src/scenes/jezero/recorrido";
+import { RADIO_SOL, SOL } from "../../src/scenes/jezero/acuarela";
+import { chocar, CAJA_ROVER, CUERPO, INICIO, REDUCCION, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type Punto2 } from "../../src/scenes/jezero/recorrido";
 import { alturaLejos, borde, leer, LEJOS, rejilla, rocas } from "../../src/scenes/jezero/terreno";
 
 const y = rejilla(), piedras = rocas().filter((r) => r.choca), suelo = (x: number, z: number) => leer(y, x, z);
@@ -54,6 +55,13 @@ describe("Jezero exterior", () => {
         for (const r of piedras) if (Math.hypot(r.x - x, r.z - z) < r.r) expect(vista - suelo(x, z)).toBeGreaterThan(r.r * 1.1);
       }
     }
+  });
+  it("has the Sun as small as it is from Mars, low and in the first picture", () => {
+    expect(RADIO_SOL * 2 * 180 / Math.PI).toBeCloseTo(.35, 2);
+    const alto = Math.asin(SOL.y) * 180 / Math.PI, lado = giro(Math.atan2(SOL.x, -SOL.z) * 180 / Math.PI, -RUMBO_INICIO * 180 / Math.PI);
+    expect(alto).toBeGreaterThan(6);
+    expect(alto).toBeLessThan(13);
+    expect(lado).toBeLessThan(33);
   });
   it("lets her walk between any two places, in any order", () => {
     const todos: Punto2[] = [INICIO, ...SITIO_IDS.map((id) => SITIOS[id].en)];
