@@ -23,9 +23,9 @@ describe("real-data facts of the story (UI v2 fact card and result)", () => {
   it("keeps only the facts the child has seen, in story order", () => {
     olvidarDatos();
     expect(datosGanados(2, "es")).toEqual([]);
-    registrarDato(2, "c2-espera");
+    registrarDato(2, "c2-viaje");
     registrarDato(2, "c2-ruta");
-    expect(datosGanados(2, "es").map(f => f.id)).toEqual(["c2-ruta", "c2-espera"]);
+    expect(datosGanados(2, "es").map(f => f.id)).toEqual(["c2-ruta", "c2-viaje"]);
     olvidarDatos();
     expect(datosGanados(2, "es")).toEqual([]);
   });

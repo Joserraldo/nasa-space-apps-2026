@@ -134,8 +134,9 @@ export function cerrarViaje(juego: Juego, viaje: Pick<Viaje, "bolsas">, ajustes:
 }
 /** The same chapter from its beginning, with what came from the ones before. */
 export function reiniciar(juego: Juego, ajustes: SettingsState): Juego {
-  if (juego.capitulo === 0) return nuevoJuego(ajustes);
-  const base = nuevoJuego(ajustes);
+  // Same storm as before: it belongs to the whole game, not to one try.
+  const base = nuevoJuego(ajustes, juego.semilla);
+  if (juego.capitulo === 0) return base;
   return continuar({ ...base, capitulo: juego.capitulo - 1, fase: "resultado", partida: { ...base.partida, resultado: "exito" }, ...(juego.colonia && { colonia: juego.colonia }) }, ajustes);
 }
 
