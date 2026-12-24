@@ -57,7 +57,7 @@ const TELA: Record<Exclude<Parte, "Ojo">, { color: string; brillo: number; piel?
   // The wet rim of the eye and the thread of tears that lies on it.
   Borde: { color: "#c98c70", brillo: .10 }, Agua: { color: "#f6d9d0", brillo: .60 },
   Tela: { color: "#4a3fa0", brillo: .02, grano: .10 }, Punto: { color: "#3f3590", brillo: .01, grano: .14 }, Ribete: { color: "#e07a45", brillo: .03 }, Pantalon: { color: "#2b2850", brillo: .01, grano: .10 },
-  Bota: { color: "#a8562c", brillo: .12 }, Suela: { color: "#2a1c22", brillo: .02 }, Luna: { color: "#ffe2a0", brillo: .03 }, Diente: { color: "#fff6ea", brillo: .16 }, Lengua: { color: "#b9585c", brillo: .08 },
+  Bota: { color: "#a8562c", brillo: .12 }, Suela: { color: "#2a1c22", brillo: .02 }, Luna: { color: "#ffe2a0", brillo: .03 }, Diente: { color: "#fff6ea", brillo: .16 }, Lengua: { color: "#c25a58", brillo: .08 },
 };
 const VERTICE = `#include <common>
 ${DEFORMA.pars}
@@ -66,7 +66,7 @@ attribute vec4 _tono; varying vec4 vT; varying vec3 vN, vW, vP;
 uniform vec2 uCierra;
 #endif
 #ifdef SIGUE
-attribute vec3 _da, _na; attribute float _suelto;
+attribute vec3 _da, _db, _dc, _na, _nb, _nc; attribute float _suelto; uniform vec2 uBoca;
 #endif
 void main() {
   vT = _tono; vP = (uReposo * vec4(position, 1.0)).xyz;
@@ -77,7 +77,7 @@ void main() {
   #endif
   #ifdef SIGUE
     // The skin above goes after the lid and lies on it.
-    float cie = cP.x > 0.0 ? uCierra.y : uCierra.x; cP += _da * cie; cN = normalize(cN + _na * cie); vT.w = mix(vT.w, 0.90, clamp(_suelto, 0.0, 1.0) * cie); vT.y = max(vT.y, smoothstep(0.0, 0.25, _suelto) * cie);
+    float cie = cP.x > 0.0 ? uCierra.y : uCierra.x; cP += _da * cie + _db * uBoca.x + _dc * uBoca.y; cN = normalize(cN + _na * cie + _nb * uBoca.x + _nc * uBoca.y); vT.w = mix(vT.w, 0.90, clamp(_suelto, 0.0, 1.0) * cie); vT.y = max(vT.y, smoothstep(0.0, 0.25, _suelto) * cie);
   #endif
   ivec4 h =`)}
   vN = normalize(mat3(modelMatrix) * cN);
@@ -90,14 +90,18 @@ export type ParteTextura = "NPiel" | "NTela" | "NZapato" | "NOjo" | "NPelo" | "N
 const PINTADA: Record<ParteTextura, { brillo: number; piel?: number; pelo?: number; tinte?: string }> = {
   NPiel: { brillo: .10, piel: 1 }, NTela: { brillo: .015 }, NZapato: { brillo: .07 }, NOjo: { brillo: .9 }, NPelo: { brillo: .07, pelo: 1 }, NMedia: { brillo: .01 }, NCuero: { brillo: .02, tinte: "#3c2114", pelo: 1 },
 };
-export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: Ambiente, cuerpo: Cuerpo, relieve: Texture | null = null, cierra: Cierre | null = null, parpado = false): ShaderMaterial {
+export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: Ambiente, cuerpo: Cuerpo, relieve: Texture | null = null, cierra: Cierre | null = null, parpado = false, /** How much of the smile and of the `o` the lips take. */ labios: Cierre | null = null): ShaderMaterial {
   const t = PINTADA[parte];
   return new ShaderMaterial({
     side: DoubleSide, defines: { IRIS: "0.0122", ...(mapa ? { USA_MAPA: "" } : {}), ...(relieve ? { RELIEVE: "" } : {}), ...(cierra ? parpado ? { PARPADO: "" } : { SIGUE: "" } : {}) },
-    uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...luz, ...cuerpo, mapa: { value: mapa }, relieve: { value: relieve }, tinte: { value: new Color(parpado ? "#cb9171" : t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 }, ...trazo(parte) },
+    uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...(labios ? { uBoca: labios } : {}), ...luz, ...cuerpo, mapa: { value: mapa }, relieve: { value: relieve }, tinte: { value: new Color(parpado ? "#cb9171" : t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 }, ...trazo(parte) },
     vertexShader: VERTICE.replace("varying vec4 vT;", "varying vec4 vT; varying vec2 vU;").replace("vT = _tono;", "vT = _tono; vU = uv;"),
     fragmentShader: /* glsl */`
-      uniform sampler2D mapa, relieve; uniform vec3 uSol, uTras, sol, cielo, suelo, contra, tinte; uniform float uBr, uPiel, uPelo, uOjo; varying vec4 vT; varying vec2 vU; varying vec3 vN, vW, vP;${DIBUJA}
+      uniform sampler2D mapa, relieve; uniform vec3 uSol, uTras, sol, cielo, suelo, contra, tinte; uniform float uBr, uPiel, uPelo, uOjo; varying vec4 vT; varying vec2 vU;
+      #ifdef SIGUE
+        uniform vec2 uBoca;
+      #endif
+      varying vec3 vN, vW, vP;${DIBUJA}
       void main() {
         vec3 a = tinte;
         #ifdef USA_MAPA
@@ -116,6 +120,16 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
         if (uPiel > 0.5 && (dot(a, vec3(1.0)) > 0.13 || vT.y > 0.3)) a = mix(a, vec3(0.600, 0.285, 0.165), clamp(max(vT.x * 0.92, vT.y), 0.0, 1.0));
         // Lashes and brows of the model were olive green: they take the brown of her hair.
         if (uPiel > 0.5) a = mix(vec3(0.034, 0.014, 0.009), a, smoothstep(0.05, 0.13, dot(a, vec3(1.0))));
+        // The fold that a smile draws from the wing of the nose to outside the corner, and the shade where the corner tucks in.
+        #ifdef SIGUE
+          if (uBoca.x > 0.02) {
+            vec2 f0 = vec2(abs(vP.x), vP.y), fa = vec2(0.0205, 0.9440), fb = vec2(0.0400, 0.9275), fd = fb - fa; float fk = clamp(dot(f0 - fa, fd) / dot(fd, fd), 0.0, 1.0), fl = length(f0 - fa - fd * fk - normalize(vec2(-fd.y, fd.x)) * 0.0028 * sin(fk * 3.14159));
+            float pl = exp(-pow(fl / 0.0030, 2.0)) * smoothstep(0.0, 0.25, fk) * (1.0 - 0.6 * smoothstep(0.75, 1.0, fk)) + 0.7 * exp(-pow(length(f0 - vec2(0.0345, 0.9295)) / 0.0040, 2.0));
+            a *= mix(vec3(1.0), vec3(0.74, 0.58, 0.56), clamp(pl * uBoca.x, 0.0, 1.0) * step(0.055, -vP.z));
+          }
+        #endif
+        // Inside the mouth.
+        if (uPiel > 0.5) a = mix(a, vec3(0.105, 0.012, 0.014), clamp(vT.z, 0.0, 1.0));
         // Cheeks with a touch of colour, as a brush would leave it. Places of her face at rest, in metres.
         if (uPiel > 0.5 && uDibujo > 0.0) { vec3 k0 = vec3(abs(vP.x) - 0.056, vP.y - 0.944, vP.z + 0.076) / vec3(0.024, 0.015, 0.045); a = mix(a, a * vec3(1.12, 0.70, 0.66), 0.42 * uDibujo * exp(-dot(k0, k0))); }
         vec3 N = normalize(gl_FrontFacing || uPelo > 0.5 ? vN : -vN), V = normalize(cameraPosition - vW);
@@ -168,11 +182,14 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
   });
   const t = TELA[parte];
   return new ShaderMaterial({
-    side: DoubleSide, defines: { ...(pliegues ? { PLIEGUES: "" } : {}), ...(cierra ? { PARPADO: "" } : {}) }, uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...luz, ...cuerpo, alb: { value: new Color(t.color) }, uBr: { value: t.brillo }, uPiel: { value: t.piel ? 1 : 0 }, uGr: { value: t.grano ?? 0 }, uCorte: { value: t.corte ? (parte === "Campera" ? 2 : 1) : 0 }, alb3: { value: new Color(TELA.Cano.color) }, alb2: { value: new Color(t.corte ?? "#ffffff") }, uPelo: { value: parte === "Pelo" ? 1 : 0 }, ...trazo(parte) }, vertexShader: VERTICE,
+    side: DoubleSide, defines: { ...(pliegues ? { PLIEGUES: "" } : {}), ...(parte === "Diente" ? { DIENTE: "" } : {}), ...(cierra ? { PARPADO: "" } : {}) }, uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...luz, ...cuerpo, alb: { value: new Color(t.color) }, uBr: { value: t.brillo }, uPiel: { value: t.piel ? 1 : 0 }, uGr: { value: t.grano ?? 0 }, uCorte: { value: t.corte ? (parte === "Campera" ? 2 : 1) : 0 }, alb3: { value: new Color(TELA.Cano.color) }, alb2: { value: new Color(t.corte ?? "#ffffff") }, uPelo: { value: parte === "Pelo" ? 1 : 0 }, ...trazo(parte) }, vertexShader: VERTICE,
     fragmentShader: /* glsl */`
       uniform vec3 uSol, uTras, sol, cielo, suelo, contra, alb, alb2, alb3; uniform float uBr, uPiel, uGr, uPelo, uCorte; varying vec4 vT; varying vec3 vN, vW, vP; ${RUIDO}${DIBUJA}
       void main() {
         vec3 N = normalize(gl_FrontFacing ? vN : -vN), V = normalize(cameraPosition - vW); float occ = vT.w, d = dot(N, uSol);
+        #ifdef DIENTE
+          occ = max(occ, 0.60);                                       // teeth catch the light that comes in at the mouth
+        #endif
         float e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
         vec3 a = alb;
         if (uPiel > 0.5) { a = mix(a, a * vec3(1.22, 0.62, 0.58), vT.x * 0.60); a = mix(a, a * vec3(1.15, 0.58, 0.60), smoothstep(0.3, 0.6, vT.y) * 0.85); a = mix(a, vec3(0.80, 0.47, 0.36), clamp(-vT.y, 0.0, 1.0) * 0.8); a = mix(a, a * vec3(0.62, 0.48, 0.42), max(vT.z, 0.0) * 0.75); a = mix(a, vec3(0.030, 0.012, 0.010), smoothstep(0.35, 0.65, -vT.z)); }

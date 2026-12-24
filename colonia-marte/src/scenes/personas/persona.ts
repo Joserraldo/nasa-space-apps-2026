@@ -16,7 +16,7 @@ export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; hue
 
 export async function cargarPersona(quien: Quien): Promise<Persona> {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${RAIZ}${quien}.glb`);
-  const mallas: SkinnedMesh[] = [], luz = crearAmbiente(), ojos = new Vector3(), cierra = { value: new Vector2() }, materiales: ShaderMaterial[] = [];
+  const mallas: SkinnedMesh[] = [], luz = crearAmbiente(), ojos = new Vector3(), cierra = { value: new Vector2() }, labios = { value: new Vector2() }, materiales: ShaderMaterial[] = [];
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => { if (o instanceof SkinnedMesh) mallas.push(o); else if (o instanceof Mesh) o.visible = false; });
   if (!mallas.length) throw new Error(`person without skin: ${quien}`);
@@ -38,7 +38,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
     const pliegues = PLIEGAN.has((p.material as Material).name);
     const sigue = p.name === "NPiel" || (p.material as MeshStandardMaterial).name === "NPiel";
     if (!pliegues && !sigue) for (const n of ["_da", "_db", "_dc", "_na", "_nb", "_nc", "_suelto"]) p.geometry.deleteAttribute(n);
-    const original = p.material as MeshStandardMaterial, parte = original.name as Parte, material = parte === "Lid" ? materialTextura("NPiel", null, luz, ropa.u, null, cierra, true) : /^N[A-Z]/.test(parte) ? materialTextura(original.name as ParteTextura, original.map, luz, ropa.u, original.normalMap, sigue && p.geometry.hasAttribute("_da") ? cierra : null) : materialDe(parte, luz, ropa.u, pliegues && p.geometry.hasAttribute("_suelto"), ["Pestana", "Borde", "Agua"].includes(parte) ? cierra : null);
+    const original = p.material as MeshStandardMaterial, parte = original.name as Parte, material = parte === "Lid" ? materialTextura("NPiel", null, luz, ropa.u, null, cierra, true) : /^N[A-Z]/.test(parte) ? materialTextura(original.name as ParteTextura, original.map, luz, ropa.u, original.normalMap, sigue && p.geometry.hasAttribute("_da") ? cierra : null, false, labios) : materialDe(parte, luz, ropa.u, pliegues && p.geometry.hasAttribute("_suelto"), ["Pestana", "Borde", "Agua"].includes(parte) ? cierra : null);
     if (parte === "Ojo") material.uniforms.uMira!.value = ojos;
     p.material = material;
     p.name = parte;
@@ -75,6 +75,8 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
           b.position.copy(v.set(0, labio.ceja * .0085, 0).applyQuaternion(inv)).add(p0);
         }
         e.Q("mandibula").copy(cabeza).multiply(qg.setFromEuler(gira.set(-labio.abre * .20, 0, 0)));
+        // A smile and an `o`: the lips have a shape of their own for each, and between them all the vowels.
+        labios.value.set(Math.max(0, labio.ancho), Math.max(0, -labio.ancho));
         for (const { b, s, p0, q: inv } of comisuras) {
           e.Q(b.name).copy(cabeza);
           b.position.copy(v.set(s * labio.ancho * .0045, labio.ancho > 0 ? labio.ancho * .0022 : 0, labio.ancho < 0 ? labio.ancho * .0035 : 0).applyQuaternion(inv)).add(p0);
@@ -85,7 +87,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
         qg.setFromEuler(gira.set(ojos.y * .75, -ojos.x * .75, 0));
         for (const n of bolas) e.Q(n).copy(cabeza).multiply(qg);
         // Lids go with the eyes: looking down they come down too.
-        const kc = Math.max(fijo ?? caida(cerrado), Math.min(.42, Math.max(0, -ojos.y * 1.5)));
+        const kc = Math.max(fijo ?? caida(cerrado), Math.min(.42, Math.max(0, -ojos.y * 1.5) + Math.max(0, labio.ancho) * .13));
         cierra.value.set(kc, kc);
         for (const n of ["parpadoI", "parpadoD"]) e.Q(n).copy(cabeza);
       }

@@ -5,8 +5,8 @@
 export interface Boca { abre: number; ancho: number }
 /** The rest of the face and the head while she talks. */
 export interface Gesto extends Boca { ceja: number; asiente: number; ladea: number; mano: number }
-const VOCALES: Record<string, Boca> = { a: { abre: .85, ancho: .15 }, e: { abre: .52, ancho: .60 }, i: { abre: .30, ancho: .95 }, y: { abre: .28, ancho: .80 }, o: { abre: .62, ancho: -.85 }, u: { abre: .34, ancho: -1 } };
-const CIERRA = new Set(["m", "b", "p", "v", "f"]), CERRADA: Boca = { abre: 0, ancho: .15 };
+const VOCALES: Record<string, Boca> = { a: { abre: .90, ancho: .30 }, e: { abre: .50, ancho: .70 }, i: { abre: .22, ancho: 1 }, y: { abre: .22, ancho: .85 }, o: { abre: .62, ancho: -.90 }, u: { abre: .26, ancho: -1.15 } };
+const CIERRA = new Set(["m", "b", "p", "v", "f"]), CERRADA: Boca = { abre: 0, ancho: .22 };
 /** Seconds of each letter, and of each pause. */
 const LETRA = .062, PAUSA: Record<string, number> = { ",": .22, ";": .26, ":": .26, ".": .38, "!": .38, "?": .38 };
 
@@ -34,7 +34,7 @@ export function bocaFluida(texto: string, t: number): Boca {
   let abre = 0, ancho = 0, suma = 0, sumaA = 0;
   for (let k = -5; k <= 7; k++) {
     // The corners are slower than the jaw.
-    const s = k * .026, w = Math.exp(-(((s - .026) / .058) ** 2)), v = Math.exp(-(((s - .026) / .085) ** 2)), b = bocaEn(texto, t + s);
+    const s = k * .026, w = Math.exp(-(((s - .026) / .058) ** 2)), v = Math.exp(-(((s - .026) / .105) ** 2)), b = bocaEn(texto, t + s);
     abre += b.abre * w; ancho += b.ancho * v; suma += w; sumaA += v;
   }
   abre /= suma; ancho /= sumaA;
@@ -46,7 +46,7 @@ export function bocaFluida(texto: string, t: number): Boca {
     u += d;
     if (u > t + .2) break;
   }
-  return { abre: abre * .82 * (1 - .92 * junta), ancho: ancho * .75 };
+  return { abre: abre * 1.05 * (1 - junta), ancho: ancho * .85 };
 }
 
 const suave = (a: number, b: number, x: number) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
