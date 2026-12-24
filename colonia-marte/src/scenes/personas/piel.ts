@@ -39,7 +39,7 @@ export const DIBUJA = /* glsl */`
     return pow(max(v, 0.0), vec3(2.2));
   }`;
 /** How much of it each part takes: x washes and paper, y line, z how open the edge of the shade is. The face stays soft, and the eyes clean. */
-const TRAZO: Partial<Record<Parte | ParteTextura, readonly [number, number, number]>> = { NPiel: [.90, .40, 1], Mano: [.90, .90, 1], Piel: [.90, .90, 1], NPelo: [.70, 0, 0], NCuero: [.85, 0, 0], NOjo: [0, 0, 0], Diente: [.3, 0, 0], Lengua: [.4, 0, 0], Luz: [.2, 0, 0], Aro: [.80, 1, 0] };
+const TRAZO: Partial<Record<Parte | ParteTextura, readonly [number, number, number]>> = { NPiel: [.90, .40, 1], Mano: [.90, .90, 1], Piel: [.90, .90, 1], NPelo: [.70, 0, 0], Pelo: [.85, .75, 0], NCuero: [.85, 0, 0], NOjo: [0, 0, 0], Diente: [.3, 0, 0], Lengua: [.4, 0, 0], Luz: [.2, 0, 0], Aro: [.80, 1, 0] };
 const trazo = (p: Parte | ParteTextura) => ({ uDibujo: DIBUJO, uTrazo: { value: new Vector3(...(TRAZO[p] ?? [1, 1, 0])) } });
 
 /** Light of a place as people receive it. */
@@ -51,7 +51,7 @@ const TELA: Record<Exclude<Parte, "Ojo">, { color: string; brillo: number; piel?
   // Clothes of the explorer: the red and navy of the artist's own blouse and skirt, with a light yoke that stands out in the ship and on the red ground.
   Campera: { color: "#bf3f28", brillo: .02, grano: .08, corte: "#e6d8c4" }, Cargo: { color: "#2b3a6b", brillo: .02, grano: .10, corte: "#d9973a" }, Cano: { color: "#222a56", brillo: .01, grano: .14 }, Mochila: { color: "#ddd0bd", brillo: .05, grano: .06 }, Correa: { color: "#2a2347", brillo: .03, grano: .12 },
   Mono: { color: "#dd9a35", brillo: .02, grano: .10 }, Mono2: { color: "#cf8a2c", brillo: .02, grano: .10 }, Chaleco: { color: "#3f3a86", brillo: .05, grano: .05 }, Refuerzo: { color: "#d9973a", brillo: .05, grano: .05 },
-  Aro: { color: "#d9d4e6", brillo: .55 }, Velcro: { color: "#2c2747", brillo: 0, grano: .45 }, Luz: { color: "#8ff0d8", brillo: .5 }, Pelo: { color: "#3b2019", brillo: .16 }, Ceja: { color: "#3d231b", brillo: .03 }, Parpado: { color: "#1d0f0f", brillo: 0 },
+  Aro: { color: "#d9d4e6", brillo: .55 }, Velcro: { color: "#2c2747", brillo: 0, grano: .45 }, Luz: { color: "#8ff0d8", brillo: .5 }, Pelo: { color: "#5f3419", brillo: .16 }, Ceja: { color: "#3d231b", brillo: .03 }, Parpado: { color: "#1d0f0f", brillo: 0 },
   Tela: { color: "#4a3fa0", brillo: .02, grano: .10 }, Punto: { color: "#3f3590", brillo: .01, grano: .14 }, Ribete: { color: "#e07a45", brillo: .03 }, Pantalon: { color: "#2b2850", brillo: .01, grano: .10 },
   Bota: { color: "#a8562c", brillo: .12 }, Suela: { color: "#2a1c22", brillo: .02 }, Luna: { color: "#ffe2a0", brillo: .03 }, Diente: { color: "#fff6ea", brillo: .16 }, Lengua: { color: "#b9585c", brillo: .08 },
 };
@@ -155,7 +155,13 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
         float e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
         vec3 a = alb;
         if (uPiel > 0.5) { a = mix(a, a * vec3(1.22, 0.62, 0.58), vT.x * 0.60); a = mix(a, a * vec3(1.15, 0.58, 0.60), smoothstep(0.3, 0.6, vT.y) * 0.85); a = mix(a, vec3(0.80, 0.47, 0.36), clamp(-vT.y, 0.0, 1.0) * 0.8); a = mix(a, a * vec3(0.62, 0.48, 0.42), max(vT.z, 0.0) * 0.75); a = mix(a, vec3(0.030, 0.012, 0.010), smoothstep(0.35, 0.65, -vT.z)); }
-        if (uPelo > 0.5) a *= 0.60 + 1.05 * vT.x;
+        float hebra = 0.0;
+        if (uPelo > 0.5) {
+          a *= 0.52 + 1.02 * vT.x;
+          // Strands run along each curl: yz of the tone says where round it a point is. They fade far away, before they can flicker.
+          float w = atan(vT.z, vT.y), cerca = 1.0 - smoothstep(0.35, 1.1, fwidth(w) * 9.0), n = nube(vP * 46.0) * 2.2; hebra = (sin(w * 9.0 + n * 3.0) * 0.6 + sin(w * 17.0 - n * 4.0) * 0.4) * cerca * step(0.2, dot(vT.yz, vT.yz));
+          a *= 1.0 + 0.17 * hebra; a = mix(a, a * vec3(1.20, 1.06, 0.92), smoothstep(0.55, 0.95, vT.x) * 0.5);
+        }
         if (uCorte > 0.5) {
           float q = max(vT.x, min(vT.y, 0.55 - abs(vT.z))), f = max(fwidth(q), 0.02); a = mix(alb, alb2, smoothstep(-f, f, q));
           float k = uCorte > 1.5 && vT.y < 0.0 ? vT.z : -9.0, fk = max(fwidth(vT.z), 0.02); a = mix(a, alb3, smoothstep(-fk, fk, k)); if (k > -1.0) q = k;
@@ -164,7 +170,7 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
         a *= 1.0 + (h3(floor(vP * 900.0)) - 0.5) * uGr;
         vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
         c += a * vec3(0.95, 0.16, 0.10) * uPiel * exp(-pow((d - 0.02) / 0.26, 2.0)) * 0.17 * occ;
-        vec3 H = normalize(uSol + V); c += sol * uBr * pow(max(dot(N, H), 0.0), mix(14.0, 28.0, uPelo)) * e;
+        vec3 H = normalize(uSol + V); c += sol * uBr * mix(vec3(1.0), vec3(1.0, 0.72, 0.46) * (1.0 + 0.9 * hebra), uPelo) * pow(max(dot(N, H), 0.0), mix(14.0, 20.0, uPelo)) * e;
         float fr = pow(1.0 - max(dot(N, V), 0.0), 2.8); c += contra * fr * smoothstep(-0.05, 0.6, dot(N, uTras)) * mix(0.55, 0.20, step(0.05, uGr)) * occ;
         gl_FragColor = vec4(dibujar(c, normalize(gl_FrontFacing ? vN : -vN), V, vP, d), 1.0);
         #include <colorspace_fragment>

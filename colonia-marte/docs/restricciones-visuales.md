@@ -1,5 +1,6 @@
 # Restricciones visuales
 
+- 2026-12-23 | PELO: rulos como mechones solidos con surcos, sin tiras recortadas por transparencia. Regla: ninguno igual al vecino, puntas que cierran redondas, flequillo justo sobre las cejas; si cambia la nina se regeneran portada, afiches y retrato.
 - 2026-12-23 | BRAZO: "no estas haciendo bien el movimiento de las articulaciones del brazo". Regla: codo caido junto a las costillas y cerca de 90 grados al llevar algo; la muneca nunca pasa de lo que llega una persona (tests/unit/mano.test.ts).
 - 2026-12-23 | MANO: "la mano esta rarisima", "se esta deformando muy feo". Causas: los dedos giraban sobre un mismo eje y se abrian al cerrar, el pulgar no cruzaba, y la piel cambiaba de hueso en una sola fila de puntos. Regla: revisar SIEMPRE la mano abierta, a medio cerrar y en puno, de cuatro lados.
 - 2026-12-23 | PLIEGUES: "no se ven reales [...] miremos referencias". Regla: planos lisos y pocos pliegues con motivo: la tela se infla sobre la cintura y el puno y entra fruncida, tres diagonales nacen en la axila, zigzag dentro del codo al doblar.
