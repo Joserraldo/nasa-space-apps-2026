@@ -1,12 +1,14 @@
-/** Bench for the living scenes without the rest of the game: ?mundo=llegada|portada|poster-c1|poster-c3|retrato &lang=es|en */
+/** Bench for the living scenes without the rest of the game: ?mundo=llegada|jezero|portada|poster-c1|poster-c3|retrato &lang=es|en */
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
+import { crearJezero } from "../../src/scenes/jezero/escena";
 import { crearLlegada } from "../../src/scenes/llegada/escena";
 import { crearNave } from "../../src/scenes/nave/escena";
 import { nuevoViaje } from "../../src/scenes/nave/viaje";
 import { cargarPersona } from "../../src/scenes/personas/persona";
 import { llegada } from "../../src/ui/organisms/llegada";
+import { crearMando } from "../../src/ui/organisms/mando";
 import { seguirMando } from "../../src/ui/organisms/como-jugar";
 const q = new URLSearchParams(location.search), mundo = q.get("mundo") ?? "llegada", textos = (q.get("lang") === "en" ? en : es) as Record<string, string>;
 seguirMando();
@@ -18,6 +20,22 @@ if (mundo === "llegada") {
   const v = llegada({ t: (k) => textos[k] ?? k, decir: () => {}, clic: () => {}, elegir: (l) => { document.title = `planted ${l}`; }, terminar: () => { document.title = "end"; }, pausar: () => {}, reducir: false });
   caja.append(v.root);
   await v.abrir();
+} else if (mundo === "jezero") {
+  // Grey stage of the exterior: walk with the keys or by dragging. `window.jezero` is for the tests.
+  const s = await crearJezero(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const mando = crearMando(caja, { activo: () => true, tocar: () => {}, saltar: () => {} });
+  let antes = performance.now();
+  const cuadro = (ahora: number) => {
+    const d = mando.leer();
+    s.caminar(d.x, d.y);
+    s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000)));
+    antes = ahora;
+    requestAnimationFrame(cuadro);
+  };
+  // `&paso` leaves the clock to the test, which draws step by step.
+  if (!q.has("paso")) requestAnimationFrame(cuadro);
+  Object.assign(window, { jezero: s });
+  document.title = "listo";
 } else if (mundo === "portada") {
   const s = await crearLlegada(caja, false);
   correr(900, (dt, i) => { if (i < 170) s.caminar(1, 0); else if (i < 600) s.caminar(.0, 1); if (i === 620) s.asomar(null); s.pintar(dt); });
@@ -42,4 +60,4 @@ if (mundo === "llegada") {
   c.lookAt(.005, 1.0, 0);
   r.render(e, c);
 }
-if (mundo !== "llegada") document.title = "listo";
+if (mundo !== "llegada" && mundo !== "jezero") document.title = "listo";
