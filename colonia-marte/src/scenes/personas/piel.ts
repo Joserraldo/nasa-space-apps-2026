@@ -39,7 +39,7 @@ export const DIBUJA = /* glsl */`
     return pow(max(v, 0.0), vec3(2.2));
   }`;
 /** How much of it each part takes: x washes and paper, y line, z how open the edge of the shade is. The face stays soft, and the eyes clean. */
-const TRAZO: Partial<Record<Parte | ParteTextura, readonly [number, number, number]>> = { NPiel: [.90, .40, 1], Mano: [.90, .90, 1], Piel: [.90, .90, 1], NPelo: [.70, 0, 0], Pelo: [.85, .75, 0], NCuero: [.85, 0, 0], NOjo: [0, 0, 0], Diente: [.3, 0, 0], Lengua: [.4, 0, 0], Luz: [.2, 0, 0], Aro: [.80, 1, 0] };
+const TRAZO: Partial<Record<Parte | ParteTextura, readonly [number, number, number]>> = { NPiel: [.90, .40, 1], Mano: [.90, .90, 1], Piel: [.90, .90, 1], NPelo: [.70, 0, 0], Pelo: [.45, .30, 0], NCuero: [.85, 0, 0], NOjo: [0, 0, 0], Diente: [.3, 0, 0], Lengua: [.4, 0, 0], Luz: [.2, 0, 0], Aro: [.80, 1, 0] };
 const trazo = (p: Parte | ParteTextura) => ({ uDibujo: DIBUJO, uTrazo: { value: new Vector3(...(TRAZO[p] ?? [1, 1, 0])) } });
 
 /** Light of a place as people receive it. */
@@ -155,12 +155,22 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
         float e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
         vec3 a = alb;
         if (uPiel > 0.5) { a = mix(a, a * vec3(1.22, 0.62, 0.58), vT.x * 0.60); a = mix(a, a * vec3(1.15, 0.58, 0.60), smoothstep(0.3, 0.6, vT.y) * 0.85); a = mix(a, vec3(0.80, 0.47, 0.36), clamp(-vT.y, 0.0, 1.0) * 0.8); a = mix(a, a * vec3(0.62, 0.48, 0.42), max(vT.z, 0.0) * 0.75); a = mix(a, vec3(0.030, 0.012, 0.010), smoothstep(0.35, 0.65, -vT.z)); }
-        float hebra = 0.0;
+        // Hair: many strands in each curl. yz of the tone says where round the curl a point is; from how that changes on the surface comes the way the strands run.
+        float hebra = 0.0, corre = 0.0; vec3 L = vec3(0.0);
         if (uPelo > 0.5) {
-          a *= 0.52 + 1.02 * vT.x;
-          // Strands run along each curl: yz of the tone says where round it a point is. They fade far away, before they can flicker.
-          float w = atan(vT.z, vT.y), cerca = 1.0 - smoothstep(0.35, 1.1, fwidth(w) * 9.0), n = nube(vP * 46.0) * 2.2; hebra = (sin(w * 9.0 + n * 3.0) * 0.6 + sin(w * 17.0 - n * 4.0) * 0.4) * cerca * step(0.2, dot(vT.yz, vT.yz));
-          a *= 1.0 + 0.17 * hebra; a = mix(a, a * vec3(1.20, 1.06, 0.92), smoothstep(0.55, 0.95, vT.x) * 0.5);
+          a *= 0.40 + 1.10 * vT.x;
+          float w = atan(vT.z, vT.y), dx = vT.y * dFdx(vT.z) - vT.z * dFdx(vT.y), dy = vT.y * dFdy(vT.z) - vT.z * dFdy(vT.y);
+          vec3 px = dFdx(vW), py = dFdy(vW), g = cross(py, N) * dx + cross(N, px) * dy; float lg = length(g), hay = step(0.2, dot(vT.yz, vT.yz)) * step(1e-9, lg);
+          if (hay > 0.5) {
+            vec3 B = g / lg; L = normalize(cross(N, B)); corre = 1.0;
+            float cerca = 1.0 - smoothstep(0.30, 1.0, max(abs(dx), abs(dy)) * 14.0), lejos = 1.0 - smoothstep(0.35, 1.3, max(abs(dx), abs(dy)) * 6.0), n = nube(vP * 52.0) * 2.0, m = nube(vP * 21.0 + 7.0);
+            float f1 = w * 6.0 + n * 1.6, f2 = w * 14.0 - n * 2.6, f3 = w * 31.0 + n * 3.1;
+            hebra = sin(f1) * 0.42 * lejos + (sin(f2) * 0.36 + sin(f3) * 0.30) * cerca;
+            // Each strand is round: its light turns with it.
+            N = normalize(N + B * ((cos(f1) * 0.24 * lejos + (cos(f2) * 0.26 + cos(f3) * 0.22) * cerca)));
+            d = dot(N, uSol); e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
+            a *= (1.0 + 0.30 * hebra) * (0.80 + 0.42 * m); a = mix(a, a * vec3(1.22, 1.05, 0.88), smoothstep(0.50, 0.95, vT.x) * 0.55);
+          }
         }
         if (uCorte > 0.5) {
           float q = max(vT.x, min(vT.y, 0.55 - abs(vT.z))), f = max(fwidth(q), 0.02); a = mix(alb, alb2, smoothstep(-f, f, q));
@@ -170,7 +180,12 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
         a *= 1.0 + (h3(floor(vP * 900.0)) - 0.5) * uGr;
         vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
         c += a * vec3(0.95, 0.16, 0.10) * uPiel * exp(-pow((d - 0.02) / 0.26, 2.0)) * 0.17 * occ;
-        vec3 H = normalize(uSol + V); c += sol * uBr * mix(vec3(1.0), vec3(1.0, 0.72, 0.46) * (1.0 + 0.9 * hebra), uPelo) * pow(max(dot(N, H), 0.0), mix(14.0, 20.0, uPelo)) * e;
+        vec3 H = normalize(uSol + V); if (corre < 0.5) c += sol * uBr * pow(max(dot(N, H), 0.0), mix(14.0, 20.0, uPelo)) * e;
+        // The shine of hair is a band across the strands, not a spot (Kajiya and Kay): a clear one, and under it another with the colour of the hair.
+        else {
+          float s1 = dot(normalize(L + N * (0.10 + 0.16 * hebra)), H), s2 = dot(normalize(L - N * (0.16 - 0.14 * hebra)), H), luzP = smoothstep(-0.10, 0.65, d) * occ;
+          c += sol * luzP * (vec3(1.0, 0.84, 0.64) * 0.085 * pow(sqrt(max(0.0, 1.0 - s1 * s1)), 90.0) + a * 1.15 * pow(sqrt(max(0.0, 1.0 - s2 * s2)), 26.0));
+        }
         float fr = pow(1.0 - max(dot(N, V), 0.0), 2.8); c += contra * fr * smoothstep(-0.05, 0.6, dot(N, uTras)) * mix(0.55, 0.20, step(0.05, uGr)) * occ;
         gl_FragColor = vec4(dibujar(c, normalize(gl_FrontFacing ? vN : -vN), V, vP, d), 1.0);
         #include <colorspace_fragment>
