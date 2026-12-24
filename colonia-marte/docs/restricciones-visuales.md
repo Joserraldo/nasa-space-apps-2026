@@ -1,5 +1,9 @@
 # Restricciones visuales
 
+- 2026-12-23 | BRAZO: "no estas haciendo bien el movimiento de las articulaciones del brazo". Regla: codo caido junto a las costillas y cerca de 90 grados al llevar algo; la muneca nunca pasa de lo que llega una persona (tests/unit/mano.test.ts).
+- 2026-12-23 | MANO: "la mano esta rarisima", "se esta deformando muy feo". Causas: los dedos giraban sobre un mismo eje y se abrian al cerrar, el pulgar no cruzaba, y la piel cambiaba de hueso en una sola fila de puntos. Regla: revisar SIEMPRE la mano abierta, a medio cerrar y en puno, de cuatro lados.
+- 2026-12-23 | PLIEGUES: "no se ven reales [...] miremos referencias". Regla: planos lisos y pocos pliegues con motivo: la tela se infla sobre la cintura y el puno y entra fruncida, tres diagonales nacen en la axila, zigzag dentro del codo al doblar.
+- 2026-12-23 | CEJAS: "hay una sombra en la linea de las cejas". Regla: si una pieza pintada se mueve, se borra su marca vieja de color, relieve y sombra.
 - 2026-12-23 | CARA: "ahorita se ve muy creepy". Causas: iris amarillo de foto con el brillo encima de la pupila, delineado con punta, cejas tapadas por el flequillo, mancha de color distinta en craneo y cuello. Regla: iris marron pintado, brillo arriba de la pupila, cejas a la vista, un solo color de piel.
 - 2026-12-23 | CARA: "pero deformaste todo", "deformaste como los pomulos". Regla: la forma de su cara es la del artista y no se esculpe; todo cambio se mide punto por punto contra la version anterior antes de mostrarlo.
 - 2026-12-23 | CUELLO de perfil: tajo bajo la oreja, escalon en la nuca y corte de color. Regla: revisar siempre SIN pelo y de costado; la nuca baja derecha y un poco hacia atras, comparada con una foto de perfil.

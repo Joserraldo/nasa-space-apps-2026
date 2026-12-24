@@ -25,8 +25,30 @@ export function zancada(v: number, pierna: number, cadera: number, g = G_MARTE):
 }
 
 interface Pie { lado: Lado; s: 1 | -1; ancla: Vector3; rumbo: number; vuela: boolean; u: number; dura: number; de: Vector3; aire: Vector3; cabeceo: number; tobillo: Vector3; cede: number }
-export interface Mano { meta: Vector3; dedos: Vector3; pulgar: Vector3; cierre: number; oponer: number; /** Exact closing round something of a known size. */ cenido?: Cenido; polo?: Vector3; /** 1 obeys, 0 swings free; between them the arm passes from one to the other. */ peso?: number }
+export interface Mano { meta: Vector3; dedos: Vector3; pulgar: Vector3; cierre: number; oponer: number; /** Exact closing round something of a known size. */ cenido?: Cenido; /** What the hand must reach, and where that is in the hand at rest: with both, the wrist can give in without losing it. */ punto?: Vector3; hueco?: Vector3; polo?: Vector3; /** 1 obeys, 0 swings free; between them the arm passes from one to the other. */ peso?: number }
 export type Suceso = "paso" | "salto" | "cae";
+
+/** How far a wrist goes without effort: towards the palm and the back of the hand, towards the thumb and the little finger; and how far the forearm turns. */
+const MUNECA = { palma: .60, dorso: -.70, pulgar: .30, menique: -.44, giro: 1.30 } as const;
+const _t = new Quaternion(), _w = new Quaternion(), _f0 = new Vector3(), _dm = new Vector3();
+/** Angles of a wrist, in radians, measured from the straight hand. */
+export function anguloMuneca(e: Esqueleto, l: Lado, r: Palma): { flexion: number; desvio: number; giro: number } {
+  _f0.copy(e.R(`mano${l}`)).sub(e.R(`ante${l}`)).normalize();
+  _w.copy(e.Q(`ante${l}`)).invert().multiply(e.Q(`mano${l}`));
+  const p = _w.x * _f0.x + _w.y * _f0.y + _w.z * _f0.z, g = 2 * Math.atan2(p, _w.w);
+  _t.set(_f0.x * p, _f0.y * p, _f0.z * p, _w.w).normalize();
+  _dm.copy(_f0).applyQuaternion(_w.multiply(_t.invert()));           // the swing alone: where the hand points, once the turn is taken away
+  return { flexion: Math.atan2(_dm.dot(r.palma), _dm.dot(_f0)), desvio: Math.atan2(_dm.dot(r.pulgar), _dm.dot(_f0)), giro: Math.atan2(Math.sin(g), Math.cos(g)) };
+}
+/** Brings a hand back inside what a wrist can do. True if it had to. */
+function muneca(e: Esqueleto, l: Lado, r: Palma): boolean {
+  const { flexion, desvio, giro } = anguloMuneca(e, l, r), a = tope(flexion, MUNECA.dorso, MUNECA.palma), b = tope(desvio, MUNECA.menique, MUNECA.pulgar), c = tope(giro, -MUNECA.giro, MUNECA.giro);
+  if (Math.abs(a - flexion) + Math.abs(b - desvio) + Math.abs(c - giro) < 1e-3) return false;
+  const queda = _dm.copy(_f0).addScaledVector(r.palma, Math.tan(a)).addScaledVector(r.pulgar, Math.tan(b)).normalize();
+  _w.setFromUnitVectors(_f0, queda).multiply(_t.setFromAxisAngle(_f0, c));
+  e.Q(`mano${l}`).copy(e.Q(`ante${l}`)).multiply(_w);
+  return true;
+}
 
 /** One arm: hangs along `u` (upper) and `f` (forearm), and passes to a wished place of the hand as that wish gains weight. */
 export function moverBrazo(e: Esqueleto, lado: Lado, r: Palma, u: Vector3, f: Vector3, bisagra: Vector3, pulgar: Vector3, quiereMano: Mano | null): void {
@@ -36,7 +58,7 @@ export function moverBrazo(e: Esqueleto, lado: Lado, r: Palma, u: Vector3, f: Ve
   orientar(f0, h0, f, bisagra, e.Q(`ante${lado}`));
   e.colocar(e.i(`mano${lado}`));
   orientar(r.dedos, r.pulgar, _h.copy(f).addScaledVector(u, .25), pulgar, e.Q(`mano${lado}`));
-  cerrarDedos(e, lado, r, [.20, .25, .29, .33], .25);
+  cerrarDedos(e, lado, r, [.17, .21, .25, .29], .16);
   // An arm leaves and arrives softly: nobody starts or stops a hand at once.
   const w0 = quiereMano ? tope(quiereMano.peso ?? 1, 0, 1) : 0, w = w0 * w0 * (3 - 2 * w0);
   if (!quiereMano || w === 0) return;
@@ -49,11 +71,19 @@ export function moverBrazo(e: Esqueleto, lado: Lado, r: Palma, u: Vector3, f: Ve
   _j.copy(quiereMano.meta).sub(S);
   const entero = .965 * (e.largo(`brazo${lado}`, `ante${lado}`) + e.largo(`ante${lado}`, `mano${lado}`));
   if (_j.length() > entero) _j.setLength(entero);
-  e.alcanzar(`brazo${lado}`, `ante${lado}`, `mano${lado}`, _j.add(S), quiereMano.polo ?? _k.set(s * .55, -.45, .70), ATRAS);
-  orientar(r.dedos, r.pulgar, quiereMano.dedos, quiereMano.pulgar, e.Q(`mano${lado}`));
+  // The elbow hangs: it goes out only as far as the reach asks for.
+  const polo = quiereMano.polo ?? new Vector3(s * .32, -.86, .40), mano = e.Q(`mano${lado}`), meta = _j.add(S).clone();
+  for (let i = 0; i < 4; i++) {
+    e.alcanzar(`brazo${lado}`, `ante${lado}`, `mano${lado}`, meta, polo, ATRAS);
+    orientar(r.dedos, r.pulgar, quiereMano.dedos, quiereMano.pulgar, mano);
+    if (!muneca(e, lado, r) || !quiereMano.punto || !quiereMano.hueco || i === 3) break;
+    meta.copy(quiereMano.hueco).applyQuaternion(mano).negate().add(quiereMano.punto).sub(S);
+    if (meta.length() > entero) meta.setLength(entero);
+    meta.add(S);
+  }
   cadena.forEach((n, k) => e.Q(n).slerp(_q.copy(antes[k]!), 1 - w));
   const c = (suelto: number) => entre(suelto, quiereMano.cierre, w);
-  cerrarDedos(e, lado, r, [c(.20), c(.25), c(.29), c(.33)], entre(.25, quiereMano.oponer, w), quiereMano.cenido ?? null, w);
+  cerrarDedos(e, lado, r, [c(.17), c(.21), c(.25), c(.29)], entre(.16, quiereMano.oponer, w), quiereMano.cenido ?? null, w);
 }
 
 export class Caminante {
@@ -313,14 +343,20 @@ export class Caminante {
   /** Wish for a hand whose palm must reach `palma`. */
   agarrar(lado: Lado, palma: Vector3, dedos: Vector3, pulgar: Vector3, cierre: number, peso = 1): Mano {
     const r = this.palmas[lado], q = orientar(r.dedos, r.pulgar, dedos, pulgar);
-    return { meta: palma.clone().sub(this.palmaEn(q, r, _h)), dedos: dedos.clone(), pulgar: pulgar.clone(), cierre, oponer: cierre * 1.5, peso };
+    return { meta: palma.clone().sub(this.palmaEn(q, r, _h)), punto: palma.clone(), hueco: r.dedos.clone().multiplyScalar(.074).addScaledVector(r.palma, .040), dedos: dedos.clone(), pulgar: pulgar.clone(), cierre, oponer: cierre, peso };
   }
   private readonly tomas = new Map<string, Cenido>();
   /** Wish for a hand that holds a cylinder of this radius, with its axis through `eje` and along the thumb. */
   empunar(lado: Lado, eje: Vector3, dedos: Vector3, pulgar: Vector3, radio: number, peso = 1): Mano {
     const r = this.palmas[lado], q = orientar(r.dedos, r.pulgar, dedos, pulgar), k = `${lado}${radio}`;
     if (!this.tomas.has(k)) this.tomas.set(k, cenir(this.e, lado, r, radio));
-    return { meta: eje.clone().sub(enLaMano(r, radio, _h).applyQuaternion(q)), dedos: dedos.clone(), pulgar: pulgar.clone(), cierre: .4, oponer: .6, cenido: this.tomas.get(k)!, peso };
+    return { meta: eje.clone().sub(enLaMano(r, radio, _h).applyQuaternion(q)), punto: eje.clone(), hueco: enLaMano(r, radio), dedos: dedos.clone(), pulgar: pulgar.clone(), cierre: .4, oponer: .6, cenido: this.tomas.get(k)!, peso };
+  }
+  /** An arm said by its joints: where the upper arm and the forearm point, and the hand after them. Nothing is reached: what it holds goes where the hand goes. */
+  acomodar(lado: Lado, brazo: Vector3, ante: Vector3, dedos: Vector3, pulgar: Vector3, cierre: number, peso = 1, radio = 0): Mano {
+    const e = this.e, S = e.P(`brazo${lado}`), u = _k.copy(brazo).normalize(), f = _p.copy(ante).normalize(), k = `${lado}${radio}`;
+    if (radio && !this.tomas.has(k)) this.tomas.set(k, cenir(e, lado, this.palmas[lado], radio));
+    return { meta: S.clone().addScaledVector(u, e.largo(`brazo${lado}`, `ante${lado}`)).addScaledVector(f, e.largo(`ante${lado}`, `mano${lado}`)), polo: u.clone(), dedos: dedos.clone().normalize(), pulgar: pulgar.clone().normalize(), cierre, oponer: cierre, cenido: radio ? this.tomas.get(k)! : undefined, peso };
   }
   /** Axis of what `empunar` holds, now, in the frame of the person. */
   empunado(lado: Lado, radio: number, salida = new Vector3()): Vector3 { return enLaMano(this.palmas[lado], radio, salida).applyQuaternion(this.e.Q(`mano${lado}`)).add(this.e.P(`mano${lado}`)); }

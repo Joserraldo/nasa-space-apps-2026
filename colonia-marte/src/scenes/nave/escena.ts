@@ -365,6 +365,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       // The bar lies across the root of the fingers, not in the hollow of the palm.
       aux.copy(punto); nino.alCuerpo(aux).addScaledVector(dedos, .010 * cierre).add(aux2.set(k * .020 * cierre, 0, 0));
       nino.manos[l] = persona.c.agarrar(l, aux, dedos, pulgar, cierre, peso);
+      nino.manos[l]!.polo = V(k * .55, -.45, .70);
     }
   }
   /** Weight of the wish of both hands. */
@@ -416,17 +417,22 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     // The free hand opens beside the chest while she talks, and beats with the strong words.
     charlando += ((habla > .05 && !girandoRapido() ? 1 : 0) - charlando) * Math.min(1, dt * 4);
     if (charlando > .03 && pesoB <= .02) {
-      nino.manos.I = persona.c.agarrar("I", aux.set(-.205, .705 + late * .035, -.165), dedos.set(-.30, .52, -.80).normalize(), pulgar.set(-.90, .15, .43).normalize(), .26, charlando);
-      nino.manos.I.polo = V(-.62, -.70, .35);
+      nino.manos.I = persona.c.acomodar("I", CAE.I, ANTE.I.clone().add(aux.set(0, late * .16, 0)), dedos.set(-.26, .34 + late * .14, -.90), pulgar.set(-.62, .74, .30), .26, charlando);
     } else nino.manos.I = pesoB > .02 && nino.manos.I ? { ...nino.manos.I, peso: pesoB } : null;
     if (carga === "brote" || recoge()) {
       resorte(golpe, 0, 60, 7, dt);
       peso = Math.min(1, peso + dt * 2.4);
-      const casa = haz?.startsWith("casa-") ? CASAS[haz.slice(5) as keyof typeof CASAS] : null, al = aux.set(.128, .655 + golpe.x * .1, -.195).clone();
+      const casa = haz?.startsWith("casa-") ? CASAS[haz.slice(5) as keyof typeof CASAS] : null;
       // To leave it, the arm takes it to its place.
-      if (casa && nino.pos.distanceTo(casa.base) < .62) { estira = Math.min(1, estira + dt * 2.2); al.lerp(nino.alCuerpo(aux2.copy(casa.base)), estira); } else { estira = Math.max(0, estira - dt * 2.2); }
-      nino.manos.D = persona.c.empunar("D", al, dedos.set(-.45, .05, -.89).normalize(), pulgar.set(0, 1, .05), LATA, peso);
-      nino.manos.D.polo = POLO_COSTILLA;
+      estira = Math.max(0, Math.min(1, estira + dt * (casa && nino.pos.distanceTo(casa.base) < .62 ? 2.2 : -2.2)));
+      if (casa) sitioCasa.copy(casa.base);
+      // Held close: the elbow hangs beside the ribs, the forearm goes ahead and the wrist stays straight, as anybody carries a cup.
+      nino.manos.D = persona.c.acomodar("D", CAE.D, ANTE.D, dedos.set(-.12, .06, -.99), pulgar.set(0, 1, .06), .4, peso, LATA);
+      nino.manos.D.meta.y += golpe.x * .1;
+      if (estira > 0) {
+        const k = estira * estira * (3 - 2 * estira);
+        nino.manos.D = persona.c.empunar("D", aux.set(.075, .666, -.156).lerp(nino.alCuerpo(aux2.copy(sitioCasa)), k), dedos.set(-.12, .06, -.99).normalize(), pulgar.set(0, 1, .06), LATA, peso);
+      }
       // What takes one hand is done with the other.
       const obra = haz !== null && !casa && foco && foco.clave !== "mirar" && foco.id !== "cinta" && zurda(foco) ? foco : null;
       pesoI = Math.max(0, Math.min(1, pesoI + dt * (obra && nino.pos.distanceTo(obra.pos) < .66 ? 3.4 : -3)));
@@ -469,8 +475,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   }
   let estira = 0, charlando = 0, pesoI = 0, ultimaI: typeof nino.manos.I = null;
   const girandoRapido = () => nino.girando || nino.vel.length() > .75;
-  /** The elbow of a hand that carries something small stays low, near the ribs but not on them. */
-  const POLO_COSTILLA = V(.62, -.66, .42);
+  /** Upper arm and forearm of somebody who carries something small or talks with a hand: taken from people, the elbow hangs beside the ribs. */
+  const CAE = { D: V(.18, -.97, .10), I: V(-.22, -.96, .10) }, ANTE = { D: V(.10, .10, -.99), I: V(-.30, .42, -.86) }, sitioCasa = V(0, 0, 0);
 
   /** The hatch, the lever and the turn of the ship. */
   function maquinas(dt: number) {

@@ -94,7 +94,7 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
           iris = mix(iris, vec3(0.040, 0.016, 0.010), smoothstep(0.70, 1.0, r)); iris *= 1.0 - 0.45 * smoothstep(0.25, 1.0, q.y);
           a = mix(blanco, iris, 1.0 - smoothstep(1.0 - f, 1.0 + f * 0.4, r)); a = mix(a, vec3(0.010, 0.006, 0.006), 1.0 - smoothstep(0.54 - f, 0.54 + f, r));
         }
-        if (uPiel > 0.5 && dot(a, vec3(1.0)) > 0.13) a = mix(a, vec3(0.600, 0.285, 0.165), clamp(vT.x, 0.0, 1.0) * 0.92);
+        if (uPiel > 0.5 && (dot(a, vec3(1.0)) > 0.13 || vT.y > 0.3)) a = mix(a, vec3(0.600, 0.285, 0.165), clamp(max(vT.x * 0.92, vT.y), 0.0, 1.0));
         // Lashes and brows of the model were olive green: they take the brown of her hair.
         if (uPiel > 0.5) a = mix(vec3(0.034, 0.014, 0.009), a, smoothstep(0.05, 0.13, dot(a, vec3(1.0))));
         // Cheeks with a touch of colour, as a brush would leave it. Places of her face at rest, in metres.
@@ -106,7 +106,7 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
           vec3 n = texture2D(relieve, vU).xyz * 2.0 - 1.0; n.y = -n.y;   // the image counts its rows downwards
           if (l > 0.0) N = normalize((T * n.x + B * n.y) * inversesqrt(l) + N * n.z);
         #endif
-        float occ = vT.w, d = dot(N, uSol), lisa = uPiel * uDibujo * 0.65;
+        float occ = mix(vT.w, max(vT.w, 0.94), uPiel * vT.y), d = dot(N, uSol), lisa = uPiel * uDibujo * mix(0.65, 1.0, vT.y);
         N = normalize(mix(N, normalize(gl_FrontFacing ? vN : -vN), lisa)); d = dot(N, uSol);
         float e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
         vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);

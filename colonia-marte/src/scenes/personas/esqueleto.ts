@@ -6,7 +6,7 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 
 export type Lado = "I" | "D";
 export interface Hueso { nombre: string; padre: string | null; reposo: Vector3 }
-const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _m = new Matrix4(), _q = new Quaternion();
+const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _m = new Matrix4(), _q = new Quaternion(), _t = new Quaternion();
 
 /** Turn that carries one pair of directions to another: `u` exactly, `h` as closely as it can. */
 export function orientar(u0: Vector3, h0: Vector3, u: Vector3, h: Vector3, salida = new Quaternion()): Quaternion {
@@ -93,8 +93,11 @@ export function palmaDe(e: Esqueleto, l: Lado): Palma {
 export interface Cenido { dedos: readonly (readonly [number, number, number])[]; pulgar: readonly [number, number] }
 /** The hand of the model rests with its fingers open like a fan, thirty-six degrees from first to last. A living one keeps them nearer: this is the share that is left. */
 const ABANICO = .42;
-const GIROS = [1.25, 1.55, 1.05] as const;
-interface Ejes { eje: Vector3; opone: Vector3; lado: readonly number[] }
+/** A closed fist, joint by joint: knuckle 85 degrees, middle 100, tip 60. */
+const GIROS = [1.48, 1.75, 1.05] as const;
+/** The thumb of a fist: where each bone points (along the fingers, to the thumb side, out of the palm) and where its pad looks. It comes out of the palm, turns and lies across the first two fingers. */
+const PULGAR = [[[22, -2, 22], [0, -.8, -1]], [[13, -10, 13], [0, -.2, -1]], [[2, -20, -3], [0, 0, -1]]] as const;
+interface Ejes { eje: Vector3; opone: Vector3; /** Each finger bends in its own plane. */ propio: readonly Vector3[]; /** What each one comes back towards the middle, open and closed: in a fist they lie side by side. */ lado: readonly number[]; junto: readonly number[]; puno: readonly Quaternion[] }
 const ejes = new WeakMap<Palma, Ejes>();
 function ejesDe(e: Esqueleto, l: Lado, r: Palma): Ejes {
   let v = ejes.get(r);
@@ -102,26 +105,32 @@ function ejesDe(e: Esqueleto, l: Lado, r: Palma): Ejes {
   const eje = new Vector3().crossVectors(r.dedos, r.palma).normalize(), opone = new Vector3().crossVectors(r.pulgar, r.palma).normalize(), abre = [0, 1, 2, 3].map((d) => { const u = e.R(`d${d}1${l}`).clone().sub(e.R(`d${d}0${l}`)); return Math.atan2(u.dot(r.pulgar), u.dot(r.dedos)); }), medio = (abre[1]! + abre[2]!) / 2;
   // Which way round the palm takes the fingers to the thumb.
   const signo = Math.sign(new Vector3().crossVectors(r.dedos, r.pulgar).dot(r.palma));
-  v = { eje, opone, lado: abre.map((a) => -signo * (a - medio) * (1 - ABANICO)) };
+  const en = ([a, b, c]: readonly [number, number, number]) => new Vector3().addScaledVector(r.dedos, a).addScaledVector(r.pulgar, b).addScaledVector(r.palma, c).normalize();
+  const hueso = [0, 1].map((k) => e.R(`p${k + 1}${l}`).clone().sub(e.R(`p${k}${l}`)).normalize()), yema0 = r.pulgar.clone().negate();
+  const puno = PULGAR.map(([va, mira], k) => orientar(hueso[Math.min(k, 1)]!, yema0, en(va), en(mira)));
+  const propio = abre.map((a) => new Vector3().crossVectors(new Vector3().addScaledVector(r.dedos, Math.cos(a)).addScaledVector(r.pulgar, Math.sin(a)), r.palma).normalize());
+  v = { eje, opone, puno, propio, lado: abre.map((a) => -signo * (a - medio) * (1 - ABANICO)), junto: abre.map((a) => -signo * (a - medio) * 1.08) };
   ejes.set(r, v);
   return v;
 }
 /** How each finger closes, 0 open and 1 fist; the thumb closes across the palm. `cenido` says instead the turn of every phalanx, as `peso` goes to 1. */
 export function cerrarDedos(e: Esqueleto, l: Lado, r: Palma, cierre: readonly [number, number, number, number], pulgar: number, cenido: Cenido | null = null, peso = 1): void {
-  const mano = e.Q(`mano${l}`), { eje, opone, lado } = ejesDe(e, l, r);
+  const mano = e.Q(`mano${l}`), { eje, opone, propio, lado, junto, puno } = ejesDe(e, l, r);
   for (let d = 0; d < 4; d++) {
     let suma = 0;
+    const cerrado = Math.min(1, (cenido?.dedos[d]?.[0] ?? cierre[d]! * GIROS[0]) / GIROS[0]), al = lado[d]! + (junto[d]! - lado[d]!) * cerrado;
     for (let k = 0; k < 3; k++) {
       const suelto = cierre[d]! * GIROS[k]!, justo = cenido?.dedos[d]?.[k];
       suma += justo === undefined ? suelto : suelto + (justo - suelto) * peso;
-      e.Q(`d${d}${k}${l}`).copy(mano).multiply(_q.setFromAxisAngle(r.palma, lado[d]!)).multiply(_q.setFromAxisAngle(eje, suma));
+      e.Q(`d${d}${k}${l}`).copy(mano).multiply(_q.setFromAxisAngle(r.palma, al)).multiply(_q.setFromAxisAngle(propio[d]!, suma));
     }
   }
-  const w = cenido ? peso : 0, cruza = pulgar * .8 * (1 - w) + (cenido?.pulgar[0] ?? 0) * w, dobla = pulgar * .45 * (1 - w) + (cenido?.pulgar[1] ?? 0) * w;
   let suma = 0;
   for (let k = 0; k < 3; k++) {
     suma += FALANGES[k]!;
-    e.Q(`p${k}${l}`).copy(mano).multiply(_q.setFromAxisAngle(opone, suma * cruza)).multiply(_q.setFromAxisAngle(eje, suma * dobla));
+    const q = e.Q(`p${k}${l}`).identity().slerp(puno[k]!, Math.min(1, Math.max(0, pulgar)));
+    if (cenido) q.slerp(_t.setFromAxisAngle(opone, suma * cenido.pulgar[0]).multiply(_q.setFromAxisAngle(eje, suma * cenido.pulgar[1])), peso);
+    q.premultiply(mano);
   }
 }
 const FALANGES = [.55, .60, .70] as const;
@@ -131,12 +140,12 @@ export const enLaMano = (r: Palma, radio: number, salida = new Vector3()): Vecto
 const CARNE = .0135, YEMA = .0080;
 /** Closes a hand round a cylinder that lies along the thumb side: each phalanx turns until it touches, and no further. */
 export function cenir(e: Esqueleto, l: Lado, r: Palma, radio: number): Cenido {
-  const { eje, lado } = ejesDe(e, l, r), c = enLaMano(r, radio), m = e.R(`mano${l}`), lejos = (p: Vector3) => { const v = p.clone().sub(c); return v.addScaledVector(r.pulgar, -v.dot(r.pulgar)).length(); };
+  const { eje, propio, lado } = ejesDe(e, l, r), c = enLaMano(r, radio), m = e.R(`mano${l}`), lejos = (p: Vector3) => { const v = p.clone().sub(c); return v.addScaledVector(r.pulgar, -v.dot(r.pulgar)).length(); };
   const dedos = [0, 1, 2, 3].map((d) => {
     const nudo = [0, 1, 2].map((k) => e.R(`d${d}${k}${l}`)), giros: [number, number, number] = [0, 0, 0], p = nudo[0]!.clone().sub(m);
     let suma = 0;
     for (let k = 0; k < 3; k++) {
-      const hueso = k < 2 ? nudo[k + 1]!.clone().sub(nudo[k]!) : nudo[2]!.clone().sub(nudo[1]!).multiplyScalar(.95), tope = [1.35, 1.65, 1.10][k]!, fin = (a: number) => hueso.clone().applyAxisAngle(eje, suma + a).applyAxisAngle(r.palma, lado[d]!).add(p);
+      const hueso = k < 2 ? nudo[k + 1]!.clone().sub(nudo[k]!) : nudo[2]!.clone().sub(nudo[1]!).multiplyScalar(.95), tope = [1.35, 1.65, 1.10][k]!, fin = (a: number) => hueso.clone().applyAxisAngle(propio[d]!, suma + a).applyAxisAngle(r.palma, lado[d]!).add(p);
       let a = 0;
       while (a < tope && lejos(fin(a + .02)) > radio + YEMA) a += .02;
       giros[k] = a;
