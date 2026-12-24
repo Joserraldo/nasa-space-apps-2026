@@ -1,0 +1,5 @@
+{
+  "c1.aviso.otra": "¡Una tormenta real del {fecha}! El Sol lanzó una fulguración {clase}.",
+  "c2.aviso.otra": "¡Una tormenta real del {fecha}! Curiosity midió {factor} veces más radiación en Marte.",
+  "c2.aviso.sinAumento": "¡Una tormenta real del {fecha}! Curiosity casi no notó cambios en Marte."
+}

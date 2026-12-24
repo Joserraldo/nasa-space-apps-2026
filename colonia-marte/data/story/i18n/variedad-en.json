@@ -1,0 +1,5 @@
+{
+  "c1.aviso.otra": "A real storm from {fecha}! The Sun let out a {clase} flare.",
+  "c2.aviso.otra": "A real storm from {fecha}! Curiosity measured {factor} times more radiation on Mars.",
+  "c2.aviso.sinAumento": "A real storm from {fecha}! Curiosity found almost no change on Mars."
+}

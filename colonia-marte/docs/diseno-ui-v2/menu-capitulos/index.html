@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Capítulos - prueba estilo Star Wars (impreso retro)</title>
+<style>
+@font-face { font-family: "Unbounded"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 600; src: url(assets/fonts/exo-2-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 600; font-style: italic; src: url(assets/fonts/exo-2-latin-600-italic.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 700; src: url(assets/fonts/exo-2-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  --noche: #141c33; --casco: #2f456f; --acero: #5474ac; --bruma: #8db0d0; --nube: #eef4fa;
+  --ambar: #f2b544; --oxido: #c96a3c;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; background: #0b1222; }
+body { display: grid; place-items: center; font-family: "Exo 2", sans-serif; color: var(--noche); }
+
+.screen { position: relative; width: 1280px; height: 720px; overflow: hidden;
+  background: url(assets/img/papel.webp) var(--nube); background-size: 512px; }
+/* blueprint orbits on paper */
+.orbits { position: absolute; inset: 0; pointer-events: none; }
+
+/* header */
+.title { position: absolute; left: 48px; top: 34px; display: flex; align-items: baseline; gap: 22px; }
+.title h1 { font: 900 44px/1 "Unbounded"; }
+.title h1 b { color: var(--oxido); }
+.title span { font: 700 18px/1 "Exo 2"; color: var(--casco); }
+.stripes { position: absolute; left: 0; right: 0; top: 108px; height: 22px; pointer-events: none; }
+.stripes i { display: block; height: 6px; margin-bottom: 2px; }
+
+/* carousel */
+.rail { position: absolute; left: 0; right: 0; top: 150px; height: 470px; }
+.track { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 22px; height: 100%;
+  padding-left: 60px; transition: transform 320ms var(--ease); }
+.card { position: relative; flex: none; width: 300px; height: 400px; border-radius: 8px; overflow: hidden;
+  border: 0; padding: 0; cursor: pointer; background: var(--noche); color: var(--nube); text-align: left;
+  box-shadow: 0 10px 24px rgba(20,28,51,.28);
+  transition: transform 240ms var(--ease), box-shadow 240ms var(--ease); }
+.card img.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card:hover { transform: translateY(-4px); }
+.card:active { transform: scale(.97); }
+.card[aria-current="true"] { transform: scale(1.1); box-shadow: 0 0 0 4px var(--nube), 0 0 0 7px var(--ambar), 0 18px 36px rgba(20,28,51,.4); z-index: 2; }
+.info { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 22px 22px; }
+.over { font: 700 13px/1 "Exo 2"; letter-spacing: .32em; text-transform: uppercase; color: var(--bruma); }
+.info h2 { font: 900 24px/1.05 "Unbounded"; text-transform: uppercase; margin-top: 8px; }
+.info p { font: italic 600 16px/1.3 "Exo 2"; color: var(--bruma); margin-top: 8px; }
+.patch { position: absolute; right: 14px; top: 14px; width: 64px; height: 64px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+.badge { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 8px;
+  border-radius: 17px; background: var(--noche); font: 700 15px/1 "Exo 2"; color: var(--ambar); }
+.badge svg { width: 20px; height: 20px; }
+.badge--now { background: var(--ambar); color: var(--noche); }
+
+/* locked: printed in one ink, lock on top */
+.card--locked img.poster { filter: grayscale(1) contrast(.9) brightness(.7); }
+.card--locked::after { content: ""; position: absolute; inset: 0; background: var(--casco); mix-blend-mode: color; opacity: .9; }
+.lock { position: absolute; left: 0; right: 0; top: 150px; display: grid; justify-items: center; gap: 10px; z-index: 1;
+  font: 700 17px/1.25 "Exo 2"; color: var(--nube); text-align: center; padding: 0 26px; text-shadow: 0 2px 6px rgba(13,20,38,.9); }
+.lock svg { width: 44px; height: 44px; }
+.card--locked .info { z-index: 1; }
+.card--locked .info h2 { color: var(--bruma); }
+
+/* progress + actions */
+.progress { position: absolute; left: 60px; right: 60px; bottom: 82px; height: 6px; border-radius: 3px; background: rgba(47,69,111,.18); }
+.progress i { position: absolute; top: 0; height: 100%; width: 16.6%; border-radius: 3px; background: var(--casco); transition: left 320ms var(--ease); }
+.play { position: absolute; right: 60px; bottom: 18px; height: 56px; padding: 0 30px 0 12px; border: 0; border-radius: 28px;
+  display: flex; align-items: center; gap: 14px; background: var(--noche); color: var(--nube); font: 900 20px/1 "Unbounded";
+  text-transform: uppercase; cursor: pointer; box-shadow: 0 0 0 3px var(--ambar); transition: transform 160ms var(--ease); }
+.play[hidden] { display: none; }
+.play:active { transform: scale(.97); }
+.play .dot { width: 36px; height: 36px; border-radius: 50%; background: var(--ambar); display: grid; place-items: center; color: var(--noche); }
+.back { position: absolute; left: 60px; bottom: 18px; height: 56px; padding: 0 22px; border-radius: 28px; border: 2px solid rgba(47,69,111,.4);
+  background: transparent; display: flex; align-items: center; gap: 10px; font: 700 18px/1 "Exo 2"; color: var(--casco); cursor: pointer; }
+
+.grain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .12; mix-blend-mode: multiply; }
+
+@media (prefers-reduced-motion: reduce) { .track, .card, .progress i { transition: none; } }
+</style>
+</head>
+<body>
+<main class="screen">
+  <svg class="orbits" viewBox="0 0 1280 720" aria-hidden="true">
+    <g fill="none" stroke="rgba(47,69,111,.22)" stroke-width="1.5">
+      <circle cx="980" cy="-120" r="420" stroke-dasharray="14 10"/>
+      <circle cx="980" cy="-120" r="520" stroke-dasharray="2 12"/>
+      <circle cx="120" cy="820" r="300" stroke-dasharray="14 10"/>
+    </g>
+  </svg>
+
+  <header class="title"><h1><b>/</b>CAPÍTULOS</h1><span>Elige tu misión</span></header>
+  <div class="stripes" aria-hidden="true"><i style="background:var(--casco)"></i><i style="background:var(--bruma)"></i><i style="background:var(--ambar)"></i></div>
+
+  <section class="rail" aria-label="Capítulos">
+    <div class="track" id="track"></div>
+  </section>
+
+  <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+  <button class="back">Volver</button>
+  <button class="play" id="play"><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg></span>Jugar</button>
+
+  <svg class="grain" aria-hidden="true"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
+</main>
+<script>
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>';
+  const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>';
+  // Demo state: chapter 1 done, chapter 2 in progress, the rest locked.
+  const CHAPTERS = [
+    { id: "c1", n: 1, title: "El viaje",               line: "Siete meses hasta Marte.",      state: "done" },
+    { id: "c2", n: 2, title: "Llegada a Jezero",       line: "Un cráter que fue un lago.",    state: "now", patch: "c2" },
+    { id: "c3", n: 3, title: "Comida para todos",      line: "Lechugas en Marte.",            state: "locked", patch: "c3" },
+    { id: "c4", n: 4, title: "La gran tormenta",       line: "El polvo tapa el sol.",         state: "locked", patch: "c4" },
+    { id: "c5", n: 5, title: "Silencio con la Tierra", line: "El Sol se pone en medio.",      state: "locked" },
+    { id: "final", n: 6, title: "Llegan las familias", line: "La colonia recibe a todos.",    state: "locked" },
+  ];
+  const track = document.getElementById("track"), bar = document.getElementById("bar");
+  track.innerHTML = CHAPTERS.map((c, i) => `
+    <button class="card ${c.state === "locked" ? "card--locked" : ""}" data-i="${i}" aria-label="Capítulo ${c.n}, ${c.title}">
+      <img class="poster" src="assets/img/poster-${c.id}.webp" alt="">
+      ${c.state === "done" ? `<span class="badge">${CHECK}Hecho</span>` : ""}
+      ${c.state === "now" ? `<span class="badge badge--now">En curso</span>` : ""}
+      ${c.patch && c.state !== "locked" ? `<img class="patch" src="assets/img/parche-${c.patch}.webp" alt="">` : ""}
+      ${c.state === "locked" ? `<div class="lock">${LOCK}Termina el capítulo ${c.n - 1}</div>` : ""}
+      <div class="info"><div class="over">Capítulo ${c.n}</div><h2>${c.title}</h2><p>${c.line}</p></div>
+    </button>`).join("");
+  const cards = [...track.children];
+  function select(i) {
+    cards.forEach((c, k) => c.setAttribute("aria-current", String(k === i)));
+    const shift = Math.max(0, Math.min(i - 1, cards.length - 3)) * (300 + 22);
+    track.style.transform = `translateX(${-shift}px)`;
+    bar.style.left = `${(i / cards.length) * 100}%`;
+    // No dead buttons: a locked chapter hides "Jugar"; its card already says how to unlock it.
+    document.getElementById("play").hidden = CHAPTERS[i].state === "locked";
+  }
+  cards.forEach((c, i) => c.addEventListener("click", () => select(i)));
+  addEventListener("keydown", e => {
+    const i = cards.findIndex(c => c.getAttribute("aria-current") === "true");
+    if (e.key === "ArrowRight") select(Math.min(i + 1, cards.length - 1));
+    if (e.key === "ArrowLeft") select(Math.max(i - 1, 0));
+  });
+  const q = new URLSearchParams(location.search).get("cap");
+  select(q ? Number(q) : 1);
+</script>
+</body>
+</html>

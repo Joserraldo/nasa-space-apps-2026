@@ -4,7 +4,10 @@ import c2 from "../../data/story/c2.json";
 import c3 from "../../data/story/c3.json";
 import type { LineaGuion, RespuestaGuion } from "./adaptador";
 import { HABLANTES } from "./hablantes";
-import { esAccionCultivo, esMisionCultivo, MISION_CULTIVO, MISION_JEZERO, MISION_VIAJE_MARTE, type AccionCultivo, type Equipment, type Mision, type MisionCultivo } from "./motor";
+import {
+  costoDe as costoDeAccion, esAccionCultivo, esMisionCultivo, modulosColocados, MISION_CULTIVO, MISION_JEZERO, MISION_VIAJE_MARTE,
+  type AccionCultivo, type Equipment, type GameState, type Mision, type MisionCultivo, type Resource,
+} from "./motor";
 import { SALAS, type SalaId } from "./salas";
 
 /** Qué hace el juego cuando el niño toca una respuesta. */
@@ -18,6 +21,8 @@ export type Hecho =
   | { tipo: "dilema"; opcion: string }
   | { tipo: "telemetria" }
   | { tipo: "esperar-final" }
+  /** Iris se equivocó y el niño la corrige. Si falla, vuelve a la escena `vuelve` sin costo ni castigo. */
+  | { tipo: "corregir-iris"; correcta: boolean; vuelve?: string }
   | { tipo: "cultivo"; accion: AccionCultivo };
 
 export interface Respuesta extends RespuestaGuion { hace: Hecho; irA?: string }
@@ -30,7 +35,8 @@ export interface Escena extends LineaGuion {
   respuestas: Respuesta[];
   /** El tiempo avanza hasta la tormenta antes de mostrarla. */
   antes?: "tormenta";
-  si?: "sin-plan" | "con-reciclador" | "sin-reciclador" | "sin-invernadero" | "reactivar-invernadero" | "iris-reparada" | "iris-estable";
+  /** «sin-corregir»: solo si aún no corrigió a Iris en C1; el resto lo explica el flujo. */
+  si?: "sin-plan" | "sin-corregir" | "con-reciclador" | "sin-reciclador" | "sin-invernadero" | "reactivar-invernadero" | "iris-reparada" | "iris-estable";
   /** Fuente del dato real que menciona la línea; se muestra como «dato real, no en vivo». */
   fuente?: string;
   urlFuente?: string;
@@ -47,7 +53,7 @@ function falla(donde: string, motivo: string): never {
   throw new Error(`guion ${donde}: ${motivo}`);
 }
 
-function comprobarHecho(hace: Hecho, mision: MisionHistoria, donde: string): void {
+function comprobarHecho(hace: Hecho, mision: MisionHistoria, donde: string, idsDelCapitulo: ReadonlySet<string>): void {
   if (esMisionCultivo(mision)) {
     if (hace.tipo !== "seguir" && !(hace.tipo === "cultivo" && esAccionCultivo(hace.accion))) falla(donde, "acción de cultivo desconocida");
     return;
@@ -65,6 +71,10 @@ function comprobarHecho(hace: Hecho, mision: MisionHistoria, donde: string): voi
     case "modulo":
       if (!mision.modulosDisponibles.includes(hace.modulo)) falla(donde, `módulo no disponible ${hace.modulo}`);
       return;
+    case "corregir-iris":
+      if (!hace.correcta && !hace.vuelve) falla(donde, "una corrección fallida necesita una escena a la que volver");
+      if (hace.vuelve && !idsDelCapitulo.has(hace.vuelve)) falla(donde, `escena desconocida ${hace.vuelve}`);
+      return;
     case "reparar":
     case "seguir":
     case "aplicar-plan":
@@ -80,6 +90,7 @@ export function validarCapitulo(entrada: { capitulo: number; mision: string; esc
   const mision = MISIONES[entrada.mision] ?? falla(`c${entrada.capitulo}`, `misión desconocida ${entrada.mision}`);
   const escenas = entrada.escenas as Escena[];
   const ids = new Set<string>();
+  const todos = new Set(escenas.map((e) => e.id));
   for (const e of escenas) {
     if (ids.has(e.id)) falla(e.id, "escena repetida");
     ids.add(e.id);
@@ -88,11 +99,79 @@ export function validarCapitulo(entrada: { capitulo: number; mision: string; esc
     if (!mision.pasos.some((p) => p.n === e.paso)) falla(e.id, `paso desconocido ${e.paso}`);
     if (e.respuestas.length < 1 || e.respuestas.length > 3) falla(e.id, "de 1 a 3 respuestas");
     for (const r of e.respuestas) {
-      comprobarHecho(r.hace, mision, e.id);
-      if (r.irA && !escenas.some(destino => destino.id === r.irA)) falla(e.id, `destino desconocido ${r.irA}`);
+      comprobarHecho(r.hace, mision, e.id, todos);
+      if (r.irA && !todos.has(r.irA)) falla(e.id, `destino desconocido ${r.irA}`);
     }
   }
   return { capitulo: entrada.capitulo, mision, escenas };
 }
 
 export const CAPITULOS: readonly Capitulo[] = [validarCapitulo(c1), validarCapitulo(c2), validarCapitulo(c3)];
+
+/** Los medidores, en el orden en que se nombran. */
+const RECURSOS: readonly Resource[] = ["energia", "soporte_vital", "blindaje"];
+type Deltas = Partial<Record<Resource, number>>;
+
+function sumar(...partes: Deltas[]): Deltas {
+  const total: Deltas = {};
+  for (const p of partes) for (const r of RECURSOS) total[r] = (total[r] ?? 0) + (p[r] ?? 0);
+  return total;
+}
+
+type Opcion = NonNullable<Mision["decisionInicial"]>["opciones"][number];
+
+/** Efecto de una opción de plan o de dilema: la acción base más el extra que el motor aplicaría. */
+function efectoDeOpcion(opcion: Opcion, mision: Mision, estado?: GameState): Deltas {
+  const base = costoDeAccion(opcion.accion, mision);
+  // Igual que engine/dilema.ts: el extra solo cuenta si no pide un módulo, o si ya se construyó.
+  const extra = opcion.extra;
+  const aplica = extra && (!opcion.extraSiTiene || (estado !== undefined && modulosColocados(estado).includes(opcion.extraSiTiene)));
+  return sumar(base.inmediato, base.retrasado, aplica ? sumar(extra.inmediato, extra.retrasado) : {});
+}
+
+/**
+ * Qué medidores suben y cuáles bajan al tocar una respuesta, antes de tocarla. Sale de los datos de la
+ * misión y de design/ (los mismos que usa el motor), no de una simulación: el efecto neto es el costo
+ * inmediato más el beneficio retrasado, así que no depende de la dificultad ni de cuándo llegue el retraso.
+ * No cuenta el consumo normal de cada turno ni la tormenta. Devuelve null si la respuesta no cambia nada.
+ * `plan` es el que el niño eligió (para «aplicar-plan»); `estado`, para los extras que piden un módulo.
+ */
+export function costoDe(hace: Hecho, mision: Mision, estado?: GameState, plan?: string | null): { sube: Resource[]; baja: Resource[] } | null {
+  let neto: Deltas | null = null;
+  const accion = (c: { inmediato: Deltas; retrasado: Deltas }) => sumar(c.inmediato, c.retrasado);
+  switch (hace.tipo) {
+    case "elegir-plan": {
+      const o = mision.decisionInicial?.opciones.find((x) => x.id === hace.opcion);
+      neto = o ? efectoDeOpcion(o, mision, estado) : null;
+      break;
+    }
+    case "aplicar-plan": {
+      const o = plan ? mision.decisionInicial?.opciones.find((x) => x.id === plan) : undefined;
+      neto = o ? efectoDeOpcion(o, mision, estado) : null;
+      break;
+    }
+    case "dilema": {
+      const o = mision.dilemaPaso6.opciones.find((x) => x.id === hace.opcion);
+      neto = o ? efectoDeOpcion(o, mision, estado) : null;
+      break;
+    }
+    case "aterrizar": {
+      const s = mision.sitiosCandidatos.find((x) => x.id === hace.sitio);
+      neto = s ? accion(s.aterrizaje) : null;
+      break;
+    }
+    case "modulo": neto = accion(costoDeAccion({ tipo: "colocar_modulo", modulo: hace.modulo }, mision)); break;
+    case "reparar": neto = accion(costoDeAccion({ tipo: "reparar", equipo: hace.equipo }, mision)); break;
+    case "telemetria": neto = accion(costoDeAccion({ tipo: "enviar_telemetria" }, mision)); break;
+    case "seguir":
+    case "esperar-final":
+    case "corregir-iris":
+    case "cultivo":
+      return null;
+  }
+  if (!neto) return null;
+  const n = neto;
+  const sube = RECURSOS.filter((r) => (n[r] ?? 0) > 0);
+  const baja = RECURSOS.filter((r) => (n[r] ?? 0) < 0);
+  return sube.length || baja.length ? { sube, baja } : null;
+}

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Carga y resultado del capítulo v2</title>
+<style>
+@font-face { font-family: "Unbounded"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 600; src: url(assets/fonts/exo-2-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 700; src: url(assets/fonts/exo-2-latin-700-normal.woff2) format("woff2"); }
+:root { --noche: #141c33; --casco: #2f456f; --acero: #5474ac; --bruma: #8db0d0; --nube: #eef4fa; --ambar: #f2b544; --oxido: #c96a3c; --ease: cubic-bezier(0.23, 1, 0.32, 1); }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; background: #0b1222; }
+body { display: grid; place-items: center; font-family: "Exo 2", sans-serif; color: var(--noche); }
+.screen { position: relative; width: 1280px; height: 720px; overflow: hidden; }
+.v { display: none; position: absolute; inset: 0; }
+.screen[data-v="carga"] .v-carga, .screen[data-v="resultado"] .v-resultado { display: block; }
+
+/* ---- LOADING: the chapter poster IS the screen; the name is printed into the sky ---- */
+.v-carga { background: var(--noche); }
+.slide { position: absolute; inset: 0 0 64px; background-size: cover; background-position: center; opacity: 0; transition: opacity 900ms ease; animation: drift 12s linear infinite alternate; }
+.slide.on { opacity: 1; }
+@keyframes drift { from { transform: scale(1.02) translateX(0); } to { transform: scale(1.08) translateX(-1.5%); } }
+.v-carga::after { content: ""; position: absolute; inset: 0 0 64px; background: linear-gradient(0deg, rgba(20,28,51,.7) 0%, transparent 45%); pointer-events: none; }
+.name { position: absolute; left: 48px; bottom: 100px; z-index: 2; text-align: left; font: 900 128px/.82 "Unbounded"; text-transform: uppercase; color: var(--nube); text-shadow: 6px 6px 0 var(--noche); animation: print 700ms var(--ease) both; }
+.name small { display: table; margin-bottom: 16px; padding: 8px 16px; border-radius: 20px; background: var(--ambar); color: var(--noche); font: 900 22px/1 "Unbounded"; letter-spacing: .02em; text-shadow: none; }
+@keyframes print { from { opacity: 0; transform: translateY(14px); } }
+/* the lander itself shows progress: a dotted descent line that fills */
+.descent { position: absolute; left: 391px; top: 430px; z-index: 1; width: 4px; height: 150px;
+  background: repeating-linear-gradient(var(--nube) 0 6px, transparent 6px 12px); opacity: .35; }
+.descent i { position: absolute; left: 0; top: 0; width: 4px; height: 55%; background: repeating-linear-gradient(var(--nube) 0 6px, transparent 6px 12px); }
+.foot p { transition: opacity 300ms ease; }
+.foot p.out { opacity: 0; }
+.foot { z-index: 2; position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: flex; align-items: center; gap: 22px; padding: 0 40px; background: var(--noche); color: var(--nube); }
+.segs { display: flex; gap: 5px; }
+.segs i { width: 22px; height: 12px; transform: skewX(-28deg); border: 1.5px solid var(--nube); }
+.segs i.on { background: var(--nube); }
+.segs i.now { background: var(--ambar); border-color: var(--ambar); animation: blink 900ms ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.foot b { font: 900 16px/1 "Unbounded"; text-transform: uppercase; color: var(--ambar); white-space: nowrap; }
+.foot p { font: 700 19px/1.2 "Exo 2"; }
+
+/* ---- RESULT: the patch is the moment; facts are the collectible cards you just earned ---- */
+.v-resultado { background: url(assets/img/papel.webp) var(--nube); background-size: 512px; }
+.burst { position: absolute; left: 50%; top: 210px; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(242,181,68,.22) 0 6deg, transparent 6deg 15deg); animation: spin 60s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.patch { position: absolute; left: 50%; top: 54px; width: 300px; height: 300px; margin-left: -150px; filter: drop-shadow(0 16px 24px rgba(20,28,51,.35));
+  animation: drop 700ms var(--ease) 150ms both; }
+@keyframes drop { 0% { opacity: 0; transform: translateY(-40px) scale(.85) rotate(-10deg); } 70% { opacity: 1; transform: translateY(6px) scale(1.04) rotate(2deg); } 100% { transform: none; } }
+.done { position: absolute; left: 0; right: 0; top: 372px; text-align: center; font: 900 54px/1 "Unbounded"; text-transform: uppercase; }
+.done b { color: var(--oxido); }
+.hand { position: absolute; left: 50%; top: 452px; width: 760px; margin-left: -380px; display: flex; justify-content: center; gap: 0; }
+.mini { width: 220px; margin: 0 10px; border-radius: 8px; overflow: hidden; background: url(assets/img/papel.webp) #fff; background-size: 512px;
+  box-shadow: 0 10px 22px rgba(20,28,51,.28); transform: rotate(var(--r)) translateY(var(--y)); animation: deal 420ms var(--ease) both; animation-delay: calc(700ms + var(--i) * 110ms); }
+@keyframes deal { from { opacity: 0; transform: translateY(40px) rotate(0deg); } }
+.mini .img { height: 96px; background-size: cover; background-position: center; border-bottom: 4px solid var(--ambar); }
+.mini b { display: block; padding: 10px 12px 12px; font: 900 15px/1.15 "Unbounded"; text-transform: uppercase; }
+.btns { position: absolute; left: 40px; right: 40px; bottom: 26px; display: flex; justify-content: space-between; align-items: center; }
+.btn { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 28px 0 12px; border-radius: 30px; border: 2.5px solid rgba(47,69,111,.35); background: rgba(238,244,250,.8);
+  color: var(--noche); font: 900 18px/1 "Unbounded"; text-transform: uppercase; cursor: pointer; transition: transform 160ms var(--ease); }
+.btn:active { transform: scale(.97); }
+.btn .dot { width: 38px; height: 38px; border-radius: 50%; background: var(--casco); color: var(--nube); display: grid; place-items: center; }
+.btn--main { background: var(--noche); color: var(--nube); border-color: var(--noche); box-shadow: 0 0 0 3px var(--ambar); padding-right: 10px; }
+.btn--main .thumb { width: 64px; height: 44px; border-radius: 6px; background: url(assets/img/poster-c3.webp) 50% 40% / cover; margin-left: 6px; }
+@media (prefers-reduced-motion: reduce) { .v * { animation: none !important; } .slide { transition: none; } }
+</style>
+</head>
+<body>
+<main class="screen" id="screen" data-v="carga">
+  <section class="v v-carga">
+    <div class="slide on" style="background-image:url(assets/img/fondo-c2.webp)"></div>
+    <div class="slide" style="background-image:url(assets/img/lugar-delta-lago.webp)"></div>
+    <div class="slide" style="background-image:url(assets/img/lugar-sitio.webp)"></div>
+    <div class="slide" style="background-image:url(assets/img/lugar-habitat.webp)"></div>
+    <h1 class="name"><small>Misión 2</small>Jezero</h1>
+    
+    <div class="foot"><span class="segs" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="now"></i><i></i><i></i></span><b>Aterrizando…</b><p id="fact">Un día en Marte dura 24 horas y 39 minutos, casi como en la Tierra.</p></div>
+  </section>
+
+  <section class="v v-resultado">
+    <div class="burst" aria-hidden="true"></div>
+    <img class="patch" src="assets/img/parche-c2.webp" alt="Parche de la misión 2">
+    <h1 class="done"><b>/</b>¡Misión cumplida!</h1>
+    <div class="hand" aria-label="Datos que ganaste">
+      <div class="mini" style="--i:0;--r:-6deg;--y:10px"><div class="img" style="background-image:url(assets/img/lugar-delta-lago.webp)"></div><b>Marte tuvo agua</b></div>
+      <div class="mini" style="--i:1;--r:0deg;--y:0px"><div class="img" style="background-image:url(assets/img/lugar-sitio.webp)"></div><b>Elegir bien el sitio</b></div>
+      <div class="mini" style="--i:2;--r:6deg;--y:10px"><div class="img" style="background-image:url(assets/img/lugar-aterrizar.webp)"></div><b>Bajar despacio</b></div>
+    </div>
+    <div class="btns">
+      <button class="btn"><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>Capítulos</button>
+      <button class="btn btn--main">Seguir: Comida para todos<span class="thumb"></span></button>
+    </div>
+  </section>
+</main>
+<script>document.getElementById("screen").dataset.v = new URLSearchParams(location.search).get("vista") || "carga";
+  const facts = ["Un día en Marte dura 24 horas y 39 minutos, casi como en la Tierra.",
+    "Hace mucho tiempo, un río llenó el cráter Jezero con un lago.",
+    "Los atardeceres en Marte se ven azules cerca del Sol.",
+    "Un año en Marte dura casi dos años de la Tierra."];
+  const slides = [...document.querySelectorAll(".slide")], fact = document.getElementById("fact");
+  let k = 0;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches || true) setInterval(() => {
+    slides[k].classList.remove("on"); k = (k + 1) % slides.length; slides[k].classList.add("on");
+    fact.classList.add("out"); setTimeout(() => { fact.textContent = facts[k % facts.length]; fact.classList.remove("out"); }, 300);
+  }, 5000);</script>
+</body>
+</html>

@@ -21,6 +21,7 @@ export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
     const capitulo = CAPITULOS[j.capitulo];
     if (!capitulo || !Number.isInteger(j.escena) || !capitulo.escenas[j.escena]) return null;
     if (![null, "refugio", "escudo"].includes(j.plan) || !Number.isInteger(j.intento)) return null;
+    if (j.semilla !== undefined && typeof j.semilla !== "string") return null;
     const partida = GameStateSchema.safeParse(j.partida);
     if (!partida.success) return null;
     const colonia = ColoniaSchema.optional().safeParse(j.colonia);

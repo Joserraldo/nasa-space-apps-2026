@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Acceso: invitado o cuenta</title>
+<style>
+@font-face { font-family: "Unbounded"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 600; src: url(assets/fonts/exo-2-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 700; src: url(assets/fonts/exo-2-latin-700-normal.woff2) format("woff2"); }
+:root { --noche: #141c33; --casco: #2f456f; --acero: #5474ac; --bruma: #8db0d0; --nube: #eef4fa; --ambar: #f2b544; --oxido: #c96a3c; --ease: cubic-bezier(0.23, 1, 0.32, 1); }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; background: #0b1222; }
+body { display: grid; place-items: center; font-family: "Exo 2", sans-serif; }
+.screen { position: relative; width: 1280px; height: 720px; overflow: hidden; background: url(assets/img/fondo.webp) 30% center / cover; }
+.screen::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20,28,51,.2) 0%, rgba(20,28,51,.55) 55%, rgba(20,28,51,.85) 100%); }
+.logo { position: absolute; left: 60px; top: 60px; width: 440px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
+.lang { position: absolute; left: 60px; bottom: 30px; display: flex; gap: 6px; padding: 5px; border-radius: 26px; background: rgba(20,28,51,.7); }
+.lang button { height: 42px; padding: 0 18px; border-radius: 21px; border: 0; background: transparent; color: var(--bruma); font: 900 14px/1 "Unbounded"; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--nube); color: var(--noche); }
+
+/* the access card: printed paper, like the approved menus */
+.card { position: absolute; right: 60px; top: 50%; transform: translateY(-50%); width: 470px; border-radius: 12px; overflow: hidden;
+  background: url(assets/img/papel.webp) var(--nube); background-size: 512px; color: var(--noche); box-shadow: 0 30px 60px rgba(0,0,0,.5); animation: in 300ms var(--ease) both; }
+@keyframes in { from { opacity: 0; transform: translate(16px, -50%); } }
+.stripes { height: 14px; background: linear-gradient(var(--casco) 0 4px, transparent 4px 6px, var(--bruma) 6px 8px, transparent 8px 10px, var(--ambar) 10px 14px); }
+.inner { padding: 28px 34px 32px; }
+h1 { font: 900 32px/1.05 "Unbounded"; text-transform: uppercase; }
+h1 b { color: var(--oxido); }
+.lead { margin-top: 10px; font: 600 18px/1.4 "Exo 2"; color: var(--casco); }
+.btn { display: flex; align-items: center; gap: 14px; width: 100%; height: 66px; margin-top: 14px; padding: 0 22px 0 12px; border-radius: 33px; border: 2.5px solid rgba(47,69,111,.35);
+  background: transparent; color: var(--noche); font: 900 18px/1 "Unbounded"; text-transform: uppercase; text-align: left; cursor: pointer; transition: transform 160ms var(--ease); }
+.btn:hover { transform: translateX(4px); }
+.btn:active { transform: scale(.97); }
+.btn .dot { width: 42px; height: 42px; flex: none; border-radius: 50%; background: var(--casco); color: var(--nube); display: grid; place-items: center; }
+.btn .dot svg { width: 20px; height: 20px; }
+.btn small { display: block; margin-top: 5px; font: 600 14px/1 "Exo 2"; text-transform: none; color: var(--acero); }
+.btn--main { background: var(--noche); color: var(--nube); border-color: var(--noche); box-shadow: 0 0 0 3px var(--ambar); }
+.btn--main .dot { background: var(--ambar); color: var(--noche); }
+.btn--main small { color: var(--bruma); }
+.or { display: flex; align-items: center; gap: 12px; margin: 20px 0 2px; font: 700 13px/1 "Exo 2"; letter-spacing: .25em; text-transform: uppercase; color: var(--acero); }
+.or::before, .or::after { content: ""; flex: 1; height: 1.5px; background: rgba(47,69,111,.25); }
+.safe { display: flex; gap: 10px; margin-top: 18px; font: 600 15px/1.4 "Exo 2"; color: var(--casco); }
+.safe svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+
+/* login form */
+label { display: block; margin-top: 16px; font: 900 14px/1 "Unbounded"; text-transform: uppercase; color: var(--casco); }
+.field { position: relative; margin-top: 8px; }
+.field input { width: 100%; height: 58px; padding: 0 56px 0 18px; border-radius: 12px; border: 2.5px solid rgba(47,69,111,.35); background: rgba(255,255,255,.7);
+  font: 700 21px/1 "Exo 2"; color: var(--noche); outline: none; }
+.field input:focus { border-color: var(--ambar); box-shadow: 0 0 0 4px rgba(242,181,68,.25); }
+.field input[aria-invalid="true"] { border-color: var(--oxido); }
+.eye { position: absolute; right: 8px; top: 8px; width: 42px; height: 42px; border-radius: 50%; border: 0; background: transparent; color: var(--casco); display: grid; place-items: center; cursor: pointer; }
+.hint { margin-top: 6px; font: 600 14px/1.3 "Exo 2"; color: var(--acero); }
+.err { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: rgba(201,106,60,.12); color: #8a3d1c; font: 700 16px/1.3 "Exo 2"; }
+.err svg { width: 22px; height: 22px; flex: none; }
+.row2 { display: grid; grid-template-columns: auto 1fr; gap: 12px; margin-top: 20px; }
+.row2 .btn { margin: 0; }
+.back { width: auto; padding: 0 22px 0 12px; }
+.v { display: none; } .screen[data-v="elegir"] .v-elegir, .screen[data-v="login"] .v-login, .screen[data-v="error"] .v-login { display: block; }
+.screen:not([data-v="error"]) .err { display: none; }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+</style>
+</head>
+<body>
+<main class="screen" id="screen" data-v="elegir">
+  <img class="logo" src="assets/img/logo-orbita.webp" alt="Solar Shield, Mission Mars">
+  <div class="lang" role="group" aria-label="Idioma"><button aria-pressed="false">EN</button><button aria-pressed="true">ES</button></div>
+
+  <section class="card" aria-labelledby="t">
+    <div class="stripes"></div>
+    <div class="inner v v-elegir">
+      <h1 id="t"><b>/</b>¡Hola, explorador!</h1>
+      <p class="lead">¿Cómo quieres entrar a la misión?</p>
+      <button class="btn btn--main"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg></span><span>Jugar como invitado<small>Empieza ya, sin cuenta</small></span></button>
+      <div class="or">o con tu cuenta</div>
+      <button class="btn"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><span>Iniciar sesión<small>Sigue donde quedaste</small></span></button>
+      <button class="btn"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg></span><span>Crear cuenta<small>Guarda tus parches y datos</small></span></button>
+      <p class="safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg>Como invitado, tu avance se guarda solo en este navegador. Con cuenta no pedimos correo ni tu nombre real.</p>
+    </div>
+
+    <form class="inner v v-login" onsubmit="return false">
+      <h1><b>/</b>Iniciar sesión</h1>
+      <label for="u">Nombre de explorador</label>
+      <div class="field"><input id="u" value="cometa_sofi" autocomplete="username"></div>
+      <p class="hint">De 3 a 20 letras, números o guion bajo.</p>
+      <label for="p">Contraseña</label>
+      <div class="field"><input id="p" type="password" value="12345678" autocomplete="current-password" aria-invalid="false">
+        <button class="eye" type="button" aria-label="Mostrar contraseña"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <p class="err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>Ese nombre o contraseña no coinciden. Pide ayuda a un adulto si la olvidaste.</p>
+      <div class="row2"><button class="btn back" type="button"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 6l-6 6 6 6"/></svg></span>Volver</button>
+        <button class="btn btn--main" type="submit"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg></span>Entrar</button></div>
+    </form>
+  </section>
+</main>
+<script>
+  const s = document.getElementById("screen");
+  s.dataset.v = new URLSearchParams(location.search).get("vista") || "elegir";
+  if (s.dataset.v === "error") document.getElementById("p").setAttribute("aria-invalid", "true");
+</script>
+</body>
+</html>

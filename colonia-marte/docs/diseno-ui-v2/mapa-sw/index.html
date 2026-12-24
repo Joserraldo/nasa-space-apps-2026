@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mapa - prueba estilo Star Wars (impreso retro)</title>
+<style>
+@font-face { font-family: "Unbounded"; font-weight: 700; src: url(assets/fonts/unbounded-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Unbounded"; font-weight: 900; src: url(assets/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 600; src: url(assets/fonts/exo-2-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 600; font-style: italic; src: url(assets/fonts/exo-2-latin-600-italic.woff2) format("woff2"); }
+@font-face { font-family: "Exo 2"; font-weight: 700; src: url(assets/fonts/exo-2-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  --noche: #141c33;
+  --casco: #2f456f;
+  --acero: #5474ac;
+  --bruma: #8db0d0;
+  --nube: #eef4fa;
+  --ambar: #f2b544;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; background: #0b1222; }
+body { display: grid; place-items: center; font-family: "Exo 2", sans-serif; color: var(--nube); }
+
+.screen {
+  position: relative; width: 1280px; height: 720px; overflow: hidden;
+  background: radial-gradient(120% 90% at 60% 40%, #1a2846 0%, var(--noche) 55%, #0d1426 100%);
+}
+
+/* Photographic discs, printed in two inks */
+.disc { position: absolute; border-radius: 50%; overflow: hidden; z-index: 0; isolation: isolate; }
+.disc img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.15) brightness(.9); display: block; }
+.disc::before { /* ink tint */
+  content: ""; position: absolute; inset: 0; background: #3d6a7e; mix-blend-mode: color; z-index: 1;
+}
+.disc::after { /* scanlines + edge falloff */
+  content: ""; position: absolute; inset: 0; z-index: 2;
+  background:
+    repeating-linear-gradient(0deg, rgba(10,16,30,.35) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 50% 50%, transparent 55%, rgba(13,20,38,.75) 100%);
+}
+.disc--marte { width: 620px; height: 620px; left: -250px; top: 70px; opacity: .55; }
+.disc--marte img { object-position: 50% 50%; }
+.disc--jezero { width: 900px; height: 900px; left: 250px; top: -120px; box-shadow: 0 0 0 2px rgba(238,244,250,.18), 0 0 0 14px rgba(13,20,38,.55); }
+.disc--jezero img { object-position: 100% 50%; filter: grayscale(1) contrast(1.2) brightness(.62); }
+
+/* Blueprint layer */
+.blueprint { position: absolute; inset: 0; pointer-events: none; }
+
+/* Place names */
+.place { position: absolute; text-transform: uppercase; font-family: "Unbounded"; font-weight: 900; line-height: .9; }
+.place small { display: block; font: 600 13px/1 "Exo 2"; letter-spacing: .5em; color: var(--bruma); margin: 0 0 8px 4px; }
+.place--jezero { left: 470px; bottom: 34px; font-size: 76px; color: rgba(238,244,250,.86); }
+.place--marte { left: 36px; bottom: 34px; font-size: 40px; color: rgba(141,176,208,.55); }
+
+/* Header */
+.title { position: absolute; left: 44px; top: 30px; display: flex; align-items: center; gap: 18px; }
+.title h1 { font: 900 50px/1 "Unbounded"; letter-spacing: -.01em; }
+.title h1 b { color: var(--ambar); font-weight: 900; margin-right: 2px; }
+.patch { width: 76px; height: 76px; margin-top: -6px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
+.tag { width: 112px; height: 40px; border-radius: 6px; background: var(--ambar); position: relative; overflow: hidden; }
+.tag::before { content: ""; position: absolute; left: 10px; top: 10px; width: 34px; height: 20px;
+  background: repeating-linear-gradient(0deg, var(--noche) 0 3px, transparent 3px 6px); opacity: .85; }
+.tag::after { content: ""; position: absolute; left: 54px; top: 10px; width: 46px; height: 8px; background: var(--noche); box-shadow: 0 12px 0 -1px var(--noche); opacity: .85; }
+
+.mission { position: absolute; left: 44px; top: 116px; width: 420px; padding: 14px 18px 16px;
+  background: rgba(13,20,38,.78); border-radius: 6px; }
+.over { font: 700 13px/1 "Exo 2"; letter-spacing: .32em; text-transform: uppercase; color: var(--bruma); }
+.mission h2 { font: 900 25px/1.1 "Unbounded"; text-transform: uppercase; margin: 8px 0 8px; }
+.mission p { font: italic 600 18px/1.35 "Exo 2"; color: var(--nube); }
+.hl { color: var(--ambar); }
+
+/* Nodes */
+.node { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  display: grid; place-items: center; background: #0d1426; color: var(--bruma);
+  border: 2px solid rgba(141,176,208,.45); box-shadow: 0 6px 16px rgba(0,0,0,.45);
+  transition: transform 160ms var(--ease); cursor: pointer; }
+.node:hover { transform: scale(1.06); }
+.node:active { transform: scale(.97); }
+.node svg { width: 30px; height: 30px; }
+.node--done { color: var(--ambar); border-color: rgba(242,181,68,.7); }
+.node--now { width: 76px; height: 76px; margin: -38px 0 0 -38px; color: var(--nube);
+  border: 3px solid var(--nube); box-shadow: 0 0 0 5px #0d1426, 0 0 0 7px var(--nube), 0 8px 22px rgba(0,0,0,.5); }
+.node--now::after { content: ""; position: absolute; inset: -16px; border-radius: 50%; border: 2px solid var(--nube);
+  animation: ping 2.4s var(--ease) infinite; }
+@keyframes ping { 0% { transform: scale(.85); opacity: .7; } 100% { transform: scale(1.35); opacity: 0; } }
+.label { position: absolute; transform: translateX(-50%); white-space: nowrap;
+  font: 700 15px/1 "Exo 2"; letter-spacing: .14em; text-transform: uppercase; color: var(--nube);
+  text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+.label--done { color: var(--ambar); }
+.ship { position: absolute; width: 40px; height: 40px; margin-left: -20px; color: var(--nube); filter: drop-shadow(0 2px 3px rgba(0,0,0,.8)); }
+
+/* Detail panel (Star Wars tooltip + Ratchet objectives) */
+.panel { position: absolute; right: 32px; top: 150px; width: 350px; padding: 0; overflow: hidden;
+  background: rgba(13,20,38,.9); border-radius: 6px; }
+.thumb { display: block; width: 100%; height: 150px; object-fit: cover; object-position: 50% 60%; }
+.pbody { padding: 16px 22px 20px; }
+.panel h3 { font: 900 25px/1.1 "Unbounded"; text-transform: uppercase; color: var(--ambar); margin: 0 0 8px; }
+.panel p { font: italic 600 18px/1.35 "Exo 2"; }
+.rule { display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; font: 900 15px/1 "Unbounded"; text-transform: uppercase; color: var(--bruma); }
+.rule::after { content: ""; flex: 1; height: 2px; background: rgba(141,176,208,.5); }
+.obj { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 12px; margin-top: 8px; }
+.pill { height: 36px; border-radius: 8px; background: var(--casco); display: grid; place-items: center; color: var(--bruma); }
+.pill svg { width: 20px; height: 20px; }
+.obj--done .pill { background: rgba(242,181,68,.18); color: var(--ambar); }
+.obj--now .pill { background: var(--nube); color: var(--noche); }
+.obj span { font: 700 18px/1.2 "Exo 2"; }
+.obj--done span { color: var(--bruma); }
+
+.close { position: absolute; right: 40px; bottom: 34px; display: flex; align-items: center; gap: 12px;
+  height: 52px; padding: 0 22px 0 10px; border-radius: 26px; background: rgba(13,20,38,.82);
+  border: 2px solid rgba(141,176,208,.35); font: 700 18px/1 "Exo 2"; color: var(--nube); cursor: pointer;
+  transition: transform 160ms var(--ease); }
+.close:active { transform: scale(.97); }
+.close kbd { width: 32px; height: 32px; border-radius: 50%; background: var(--nube); color: var(--noche); display: grid; place-items: center; font: 900 14px/1 "Unbounded"; }
+
+.panel .thumb, .panel .pbody { transition: opacity 160ms var(--ease); }
+.panel.swap .thumb, .panel.swap .pbody { opacity: 0; }
+.node[aria-pressed="true"]:not(.node--now) { border: 3px solid var(--ambar); transform: scale(1.1); box-shadow: 0 0 0 6px rgba(242,181,68,.22), 0 6px 16px rgba(0,0,0,.45); }
+.donemsg .pill { width: 36px; height: 36px; flex: none; background: rgba(242,181,68,.18); color: var(--ambar); }
+.donemsg { display: flex; align-items: center; gap: 12px; margin-top: 16px; font: 700 18px/1.2 "Exo 2"; color: var(--ambar); }
+/* Print texture over everything */
+.grain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .14; mix-blend-mode: overlay; z-index: 0; }
+
+/* Opening: one choreography, once */
+.open .disc--jezero { animation: discIn 520ms var(--ease) both; }
+.open .node, .open .label { animation: pop 240ms var(--ease) both; animation-delay: calc(260ms + var(--i) * 60ms); }
+.open .route { stroke-dasharray: 1600; animation: draw 700ms var(--ease) 240ms both; }
+.open .panel { animation: slide 240ms var(--ease) 520ms both; }
+@keyframes discIn { from { opacity: 0; transform: scale(.96); } }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.94); } }
+.label { animation-name: none; }
+@keyframes draw { from { stroke-dashoffset: 1600; } to { stroke-dashoffset: 0; } }
+@keyframes slide { from { opacity: 0; transform: translateX(16px); } }
+@media (prefers-reduced-motion: reduce) {
+  .open * { animation: none !important; }
+  .node--now::after { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="screen" id="screen">
+  <div class="disc disc--marte"><img src="assets/img/marte-viking.jpg" alt=""></div>
+  <div class="disc disc--jezero"><img src="assets/img/jezero-mro.jpg" alt=""></div>
+  <svg class="grain" aria-hidden="true"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
+
+  <svg class="blueprint" viewBox="0 0 1280 720" aria-hidden="true">
+    <g fill="none" stroke="rgba(238,244,250,.22)" stroke-width="1.5">
+      <circle cx="700" cy="330" r="500" stroke-dasharray="14 10"/>
+      <circle cx="700" cy="330" r="560" stroke-dasharray="2 12"/>
+      <circle cx="60" cy="380" r="360" stroke-dasharray="14 10"/>
+      <line x1="700" y1="-10" x2="700" y2="40" stroke-width="2"/>
+      <circle cx="120" cy="380" r="58" stroke-dasharray="4 6"/>
+      <circle cx="120" cy="380" r="6"/>
+      <line x1="40" y1="380" x2="96" y2="380"/><line x1="144" y1="380" x2="200" y2="380"/>
+      <line x1="120" y1="300" x2="120" y2="356"/><line x1="120" y1="404" x2="120" y2="460"/>
+    </g>
+    <g fill="none" stroke="#c96a3c" stroke-width="3" opacity=".8"><path d="M -20 704 L 330 704 Q 352 704 364 730"/><path d="M -20 712 L 326 712 Q 342 712 350 730"/></g>
+    <!-- route: pending in thin cream, done in amber -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      
+      <path class="route" d="M 500 262 L 580 262 L 660 180 L 740 180 L 820 260 L 820 400 L 820 460 L 760 520 L 690 520 L 610 440 L 610 360" stroke="#f2b544" stroke-width="4"/>
+    </g>
+  </svg>
+
+  <div class="place place--marte"><small>Planeta</small>Marte</div>
+  <div class="place place--jezero"><small>Cráter</small>Jezero</div>
+
+  <header class="title"><h1><b>/</b>MAPA</h1><img class="patch" src="assets/img/parche-c2-256.webp" alt="Parche de la misión 2" width="76" height="76"></header>
+
+  <section class="mission">
+    <div class="over">Misión 2</div>
+    <h2>Llegada a Jezero</h2>
+    <p>Conoce el <span class="hl">cráter</span> donde vivirá la <span class="hl">colonia</span>.</p>
+  </section>
+
+  <!-- Nodes over the real crater photo -->
+  <button class="node node--done" style="left:500px;top:262px;--i:0" aria-label="Órbita, hecho" data-place="orbita">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-20 12 12)"/></svg>
+  </button>
+  <div class="label label--done" style="left:500px;top:306px;--i:0">Órbita</div>
+
+  <button class="node node--done" style="left:660px;top:180px;--i:1" aria-label="Elegir sitio, hecho" data-place="sitio">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>
+  </button>
+  <div class="label label--done" style="left:660px;top:124px;--i:1">Elegir sitio</div>
+
+  <svg class="ship" style="left:610px;top:274px" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7h5l-4 4 1 7-5-3-5 3 1-7-4-4h5z"/></svg>
+  <button class="node node--done" style="left:820px;top:400px;--i:2" aria-label="Aterrizar, hecho" data-place="aterrizar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4h8l2 8H6z"/><path d="M6 12l-3 7M18 12l3 7M12 12v5"/><path d="M2 21h20"/></svg>
+  </button>
+  <div class="label label--done" style="left:820px;top:446px;--i:2">Aterrizar</div>
+
+  <button class="node node--done" style="left:690px;top:520px;--i:3" aria-label="Montar el hábitat, hecho" data-place="habitat">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 19a9 9 0 0118 0z"/><path d="M12 10v9M7 13l10 0"/><path d="M1 19h22"/></svg>
+  </button>
+  <div class="label label--done" style="left:690px;top:564px;--i:3">Hábitat</div>
+
+  <button class="node node--now" style="left:610px;top:360px;--i:4" aria-label="Explorar el delta, paso actual" data-place="delta">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h6l3-6 3 12 3-6h3"/></svg>
+  </button>
+  <div class="label" style="left:610px;top:412px;--i:4">Delta</div>
+
+  <aside class="panel">
+    <img class="thumb" id="thumb" src="assets/img/lugar-delta-lago.webp" alt="" width="350" height="150">
+    <div class="pbody" id="pbody">
+    <h3>Explora el delta</h3>
+    <p>Hace mucho tiempo un <span class="hl">río</span> llenó este cráter de agua. Sus brazos aún se ven.</p>
+    <div class="rule">Objetivos</div>
+    <div class="obj obj--done"><div class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><span>Salir con Iris</span></div>
+    <div class="obj obj--now"><div class="pill"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg></div><span>Buscar rocas del río</span></div>
+    <div class="obj"><div class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="6"/></svg></div><span>Volver a la colonia</span></div>
+    </div>
+  </aside>
+
+  <button class="close"><kbd>M</kbd>Cerrar mapa</button>
+
+</main>
+<script>
+  // ?anim plays the opening once; the static render is the reference capture.
+  if (location.search.includes("anim")) document.getElementById("screen").classList.add("open");
+
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>';
+  const PLACES = {
+    orbita:    { img: "lugar-orbita",    title: "Llega a Marte",           text: 'La nave viajó <span class="hl">meses</span> desde la Tierra. Ahora gira alrededor del <span class="hl">planeta rojo</span>.', done: true },
+    sitio:     { img: "lugar-sitio",     title: "Elige dónde bajar",       text: 'Buscamos un suelo <span class="hl">plano</span> y cerca del <span class="hl">delta</span>.', done: true },
+    aterrizar: { img: "lugar-aterrizar", title: "Aterriza en el cráter",   text: 'La nave baja despacio y levanta <span class="hl">polvo</span> rojo.', done: true },
+    habitat:   { img: "lugar-habitat",   title: "Arma tu casa",            text: 'La casa se <span class="hl">infla</span> como un globo y nos protege.', done: true },
+  };
+  const panel = document.querySelector(".panel"), thumb = document.getElementById("thumb"), body = document.getElementById("pbody");
+  const current = { img: thumb.getAttribute("src"), html: body.innerHTML };
+  const nodes = [...document.querySelectorAll(".node[data-place]")];
+  function show(key) {
+    nodes.forEach(n => n.setAttribute("aria-pressed", String(n.dataset.place === key)));
+    const place = PLACES[key];
+    const img = place ? `assets/img/${place.img}.webp` : current.img;
+    const html = place
+      ? `<h3>${place.title}</h3><p>${place.text}</p><div class="donemsg"><div class="pill">${CHECK}</div>¡Lo lograste!</div>`
+      : current.html;
+    panel.classList.add("swap");
+    setTimeout(() => { thumb.src = img; body.innerHTML = html; panel.classList.remove("swap"); }, 160);
+  }
+  nodes.forEach(n => n.addEventListener("click", () => show(n.dataset.place)));
+  const pick = new URLSearchParams(location.search).get("lugar");
+  if (pick && PLACES[pick]) { thumb.src = `assets/img/${PLACES[pick].img}.webp`; show(pick); }
+</script>
+</body>
+</html>
