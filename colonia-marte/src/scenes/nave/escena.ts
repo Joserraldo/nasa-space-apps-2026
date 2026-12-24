@@ -638,6 +638,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
         sostener(s, aux, agarreV, giroMeta.copy(nino.giro).multiply(simetria), nino.gira, dt, MASA, nino.vel, 5 + 7 * agarreFirme, .07 + .25 * (1 - agarreFirme));
       } else {
         derivar(s, dt);
+        // Air comes in along the floor and the ceiling: a bag that ends in a corner drifts back to where a child can reach it.
+        if (bolsa) s.vel.y += dt * .12 * (Math.max(0, .55 - s.pos.y) - Math.max(0, s.pos.y - 1.70)) / .25;
         if (id === "brote" && viaje.brote === "mochila") {
           s.spin.multiplyScalar(Math.exp(-dt * 1.6));
           if (recoge()) {
