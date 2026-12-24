@@ -1,0 +1,45 @@
+# Exterior de Jezero: gris y luz
+
+Estado: pasos 1 a 3 de `GUIA-ESCENARIOS.md` (fotos, volúmenes en gris, luz). Sin materiales finales, sin horneado y sin misiones. Pedido en el issue #471.
+
+**Verlo:** `npm run dev` y abrir `/spikes/mundos/index.html?mundo=jezero`. Se camina con WASD, flechas o arrastrando.
+
+| Archivo | Qué muestra |
+|---|---|
+| `inicio.jpg` | Los tres sitios desde el punto de partida |
+| `llanura-desde-inicio.jpg`, `rover-desde-llanura.jpg`, `pared-desde-llanura.jpg` | Llegada a cada sitio |
+| `estrecho-1.jpg` a `estrecho-3.jpg` | Teléfono en vertical: la vista pasa una vez por los sitios |
+| `caminata.mp4` | Del inicio a la llanura y al rover, en tiempo real |
+
+## Escala
+- Las distancias reales se dividen entre **530** y se conserva la orientación: rover 18,0 km → 34 m; pared sur 19,3 km → 36 m.
+- El suelo de cada sitio conserva la pendiente de `data/terrain/jezero.json`: 1°, 2,5° y 6,1°. Sirve para la misión de la bolita.
+- El borde lejano sale del relieve de NASA, visto desde la llanura, con el ángulo **exagerado 2,5 veces** (en realidad mide 1° a 2°).
+- El suelo cercano, las rocas y las capas de la pared son nuestros, no datos.
+- La pared sube 14 m. Desde el inicio se ve de unos 13°, como la real desde su pie.
+
+| Tramo | Segundos caminando |
+|---|---|
+| Inicio a llanura (borde del claro) | 27 |
+| Llanura a rover | 36 |
+| Llanura a pared | 39 |
+| Rover a pared | 62 |
+| Inicio a rover / inicio a pared | 60 / 64 |
+
+## Cinco cosas que no pueden faltar, y su foto
+Las fotos no se copian al repositorio; se miran en su página. Crédito: NASA/JPL-Caltech/ASU/MSSS, salvo que la página diga otra cosa.
+
+| Cosa | Referencia |
+|---|---|
+| Losas claras en el suelo | [Panorama del delta de Jezero](https://science.nasa.gov/photojournal/detailed-panorama-of-mars-jezero-crater-delta/) |
+| Piedras redondeadas de muchos tamaños | [Campo de rocas de Jezero](https://science.nasa.gov/photojournal/perseverance-views-jezero-boulder-field/) |
+| Ladera con capas duras | [Escarpes del delta](https://science.nasa.gov/photojournal/the-scarps-of-jezero-craters-delta/) |
+| Borde del cráter en el horizonte, mirando al sur | [PIA26373](https://science.nasa.gov/photojournal/perseverance-rovers-view-up-crater/) |
+| Perseverance (unos 3 × 2,7 × 2,2 m) | [Partes del rover](https://science.nasa.gov/mission/mars-2020-perseverance/rover-components/) |
+
+Luz: [primer atardecer de Mastcam-Z](https://science.nasa.gov/photojournal/mastcam-zs-first-martian-sunset/). El sol está algo al norte del oeste para que la pared sur no quede en su propia sombra.
+
+## Pendiente
+- **Casco:** la niña lleva traje, pero no casco. Afuera lo necesita.
+- **Salto apagado:** `personas/andar.ts` supone suelo a altura 0 al saltar (`setY(0)` al caer). En terreno con relieve, los pies irían a otra altura. No se tocó porque esa carpeta es de María Paula.
+- **Rendimiento:** alrededor de 1 millón de triángulos por cuadro, con sombra de 4096 px. Va a 60 cuadros por segundo en una laptop; no se probó en teléfono ni iPad.
