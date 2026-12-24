@@ -2,7 +2,7 @@
  * Look of the people: clean, detailed 3D. Soft light that wraps, blood under the skin where light ends, shade gathered in the model (`_tono.w`),
  * and the colours of the place on top. Works on a skinned body.
  */
-import { Color, DoubleSide, ShaderMaterial, Vector3, type Texture } from "three";
+import { Color, DoubleSide, ShaderMaterial, Vector3, type Texture, type Vector2 } from "three";
 import { DEFORMA, type Cuerpo } from "./cuerpo";
 
 /**
@@ -39,28 +39,47 @@ export const DIBUJA = /* glsl */`
     return pow(max(v, 0.0), vec3(2.2));
   }`;
 /** How much of it each part takes: x washes and paper, y line, z how open the edge of the shade is. The face stays soft, and the eyes clean. */
-const TRAZO: Partial<Record<Parte | ParteTextura, readonly [number, number, number]>> = { NPiel: [.90, .40, 1], Mano: [.90, .90, 1], Piel: [.90, .90, 1], NPelo: [.70, 0, 0], Pelo: [.45, .30, 0], NCuero: [.85, 0, 0], NOjo: [0, 0, 0], Diente: [.3, 0, 0], Lengua: [.4, 0, 0], Luz: [.2, 0, 0], Aro: [.80, 1, 0] };
+const TRAZO: Partial<Record<Parte | ParteTextura, readonly [number, number, number]>> = { NPiel: [.90, .40, 1], Mano: [.90, .90, 1], Piel: [.90, .90, 1], NPelo: [.70, 0, 0], Pelo: [.45, .30, 0], NCuero: [.85, 0, 0], NOjo: [0, 0, 0], Lid: [.80, 0, 1], Pestana: [0, 0, 0], Borde: [0, 0, 0], Agua: [0, 0, 0], Diente: [.3, 0, 0], Lengua: [.4, 0, 0], Luz: [.2, 0, 0], Aro: [.80, 1, 0] };
 const trazo = (p: Parte | ParteTextura) => ({ uDibujo: DIBUJO, uTrazo: { value: new Vector3(...(TRAZO[p] ?? [1, 1, 0])) } });
 
 /** Light of a place as people receive it. */
 export const crearAmbiente = () => ({ uSol: { value: new Vector3(-.55, .62, .55).normalize() }, uTras: { value: new Vector3(.62, .30, -.72).normalize() }, sol: { value: new Color(1.75, 1.32, .98) }, cielo: { value: new Color(.50, .40, .74) }, suelo: { value: new Color(.52, .30, .38) }, contra: { value: new Color(1.25, .78, .52) } });
 export type Ambiente = ReturnType<typeof crearAmbiente>;
-export type Parte = "Piel" | "Pelo" | "Ceja" | "Parpado" | "Ojo" | "Tela" | "Punto" | "Ribete" | "Pantalon" | "Bota" | "Suela" | "Luna" | "Mano" | "Mono" | "Mono2" | "Chaleco" | "Refuerzo" | "Aro" | "Velcro" | "Luz" | "Campera" | "Cargo" | "Cano" | "Mochila" | "Correa" | "Diente" | "Lengua";
+export type Parte = "Piel" | "Pelo" | "Ceja" | "Parpado" | "Ojo" | "Tela" | "Punto" | "Ribete" | "Pantalon" | "Bota" | "Suela" | "Luna" | "Mano" | "Mono" | "Mono2" | "Chaleco" | "Refuerzo" | "Aro" | "Velcro" | "Luz" | "Campera" | "Cargo" | "Cano" | "Mochila" | "Correa" | "Diente" | "Lengua" | "Lid" | "Pestana" | "Borde" | "Agua";
 const TELA: Record<Exclude<Parte, "Ojo">, { color: string; brillo: number; piel?: boolean; grano?: number; /** Second cloth of a garment, cut along the seams kept in `_tono.xyz` (centimetres). */ corte?: string }> = {
   Piel: { color: "#c98a62", brillo: .11, piel: true }, Mano: { color: "#c58a6c", brillo: .10, piel: true },
   // Clothes of the explorer: the red and navy of the artist's own blouse and skirt, with a light yoke that stands out in the ship and on the red ground.
   Campera: { color: "#bf3f28", brillo: .02, grano: .08, corte: "#e6d8c4" }, Cargo: { color: "#2b3a6b", brillo: .02, grano: .10, corte: "#d9973a" }, Cano: { color: "#222a56", brillo: .01, grano: .14 }, Mochila: { color: "#ddd0bd", brillo: .05, grano: .06 }, Correa: { color: "#2a2347", brillo: .03, grano: .12 },
   Mono: { color: "#dd9a35", brillo: .02, grano: .10 }, Mono2: { color: "#cf8a2c", brillo: .02, grano: .10 }, Chaleco: { color: "#3f3a86", brillo: .05, grano: .05 }, Refuerzo: { color: "#d9973a", brillo: .05, grano: .05 },
   Aro: { color: "#d9d4e6", brillo: .55 }, Velcro: { color: "#2c2747", brillo: 0, grano: .45 }, Luz: { color: "#8ff0d8", brillo: .5 }, Pelo: { color: "#5f3419", brillo: .16 }, Ceja: { color: "#3d231b", brillo: .03 }, Parpado: { color: "#1d0f0f", brillo: 0 },
+  // Her eyelids, of the same skin, and the lashes that travel on their edge.
+  Lid: { color: "#c88c6c", brillo: .06, piel: true }, Pestana: { color: "#2a1510", brillo: .03 },
+  // The wet rim of the eye and the thread of tears that lies on it.
+  Borde: { color: "#c98c70", brillo: .10 }, Agua: { color: "#f6d9d0", brillo: .60 },
   Tela: { color: "#4a3fa0", brillo: .02, grano: .10 }, Punto: { color: "#3f3590", brillo: .01, grano: .14 }, Ribete: { color: "#e07a45", brillo: .03 }, Pantalon: { color: "#2b2850", brillo: .01, grano: .10 },
   Bota: { color: "#a8562c", brillo: .12 }, Suela: { color: "#2a1c22", brillo: .02 }, Luna: { color: "#ffe2a0", brillo: .03 }, Diente: { color: "#fff6ea", brillo: .16 }, Lengua: { color: "#b9585c", brillo: .08 },
 };
 const VERTICE = `#include <common>
 ${DEFORMA.pars}
 attribute vec4 _tono; varying vec4 vT; varying vec3 vN, vW, vP;
+#if defined(PARPADO) || defined(SIGUE)
+uniform vec2 uCierra;
+#endif
+#ifdef SIGUE
+attribute vec3 _da, _na; attribute float _suelto;
+#endif
 void main() {
   vT = _tono; vP = (uReposo * vec4(position, 1.0)).xyz;
-  ${DEFORMA.cuerpo}
+  ${DEFORMA.cuerpo.replace("ivec4 h =", `#ifdef PARPADO
+    // The lid unrolls over the ball: its way is bent round the middle of the eye, never through it. The way itself comes in the axes of the model file.
+    vec3 ojo = vec3(cP.x > 0.0 ? 0.0387 : -0.0409, 0.9850, -0.0414), va = cP - ojo, vb = va + vec3(_tono.x, _tono.z, -_tono.y) / 25.0; float cie = cP.x > 0.0 ? uCierra.y : uCierra.x;
+    vec3 vm = normalize(mix(va, vb, cie)); cP = ojo + vm * mix(length(va), length(vb), cie); cN = vm; vT = vec4(1.0, 0.0, 0.0, 0.90);
+  #endif
+  #ifdef SIGUE
+    // The skin above goes after the lid and lies on it.
+    float cie = cP.x > 0.0 ? uCierra.y : uCierra.x; cP += _da * cie; cN = normalize(cN + _na * cie); vT.w = mix(vT.w, 0.90, clamp(_suelto, 0.0, 1.0) * cie); vT.y = max(vT.y, smoothstep(0.0, 0.25, _suelto) * cie);
+  #endif
+  ivec4 h =`)}
   vN = normalize(mat3(modelMatrix) * cN);
   vec4 q = modelMatrix * vec4(cP, 1.0);
   vW = q.xyz;
@@ -71,11 +90,11 @@ export type ParteTextura = "NPiel" | "NTela" | "NZapato" | "NOjo" | "NPelo" | "N
 const PINTADA: Record<ParteTextura, { brillo: number; piel?: number; pelo?: number; tinte?: string }> = {
   NPiel: { brillo: .10, piel: 1 }, NTela: { brillo: .015 }, NZapato: { brillo: .07 }, NOjo: { brillo: .9 }, NPelo: { brillo: .07, pelo: 1 }, NMedia: { brillo: .01 }, NCuero: { brillo: .02, tinte: "#3c2114", pelo: 1 },
 };
-export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: Ambiente, cuerpo: Cuerpo, relieve: Texture | null = null): ShaderMaterial {
+export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: Ambiente, cuerpo: Cuerpo, relieve: Texture | null = null, cierra: Cierre | null = null, parpado = false): ShaderMaterial {
   const t = PINTADA[parte];
   return new ShaderMaterial({
-    side: DoubleSide, defines: { IRIS: "0.0122", ...(mapa ? { USA_MAPA: "" } : {}), ...(relieve ? { RELIEVE: "" } : {}) },
-    uniforms: { ...luz, ...cuerpo, mapa: { value: mapa }, relieve: { value: relieve }, tinte: { value: new Color(t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 }, ...trazo(parte) },
+    side: DoubleSide, defines: { IRIS: "0.0122", ...(mapa ? { USA_MAPA: "" } : {}), ...(relieve ? { RELIEVE: "" } : {}), ...(cierra ? parpado ? { PARPADO: "" } : { SIGUE: "" } : {}) },
+    uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...luz, ...cuerpo, mapa: { value: mapa }, relieve: { value: relieve }, tinte: { value: new Color(parpado ? "#cb9171" : t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 }, ...trazo(parte) },
     vertexShader: VERTICE.replace("varying vec4 vT;", "varying vec4 vT; varying vec2 vU;").replace("vT = _tono;", "vT = _tono; vU = uv;"),
     fragmentShader: /* glsl */`
       uniform sampler2D mapa, relieve; uniform vec3 uSol, uTras, sol, cielo, suelo, contra, tinte; uniform float uBr, uPiel, uPelo, uOjo; varying vec4 vT; varying vec2 vU; varying vec3 vN, vW, vP;${DIBUJA}
@@ -126,7 +145,9 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
 }
 const RUIDO = "float h3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }";
 
-export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues = false): ShaderMaterial {
+/** How closed each eyelid is, left and right, from 0 to 1. */
+export type Cierre = { value: Vector2 };
+export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues = false, cierra: Cierre | null = null): ShaderMaterial {
   if (parte === "Ojo") return new ShaderMaterial({
     side: DoubleSide, uniforms: { ...luz, ...cuerpo, uMira: { value: new Vector3() } }, vertexShader: VERTICE,
     fragmentShader: /* glsl */`
@@ -147,7 +168,7 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
   });
   const t = TELA[parte];
   return new ShaderMaterial({
-    side: DoubleSide, defines: pliegues ? { PLIEGUES: "" } : {}, uniforms: { ...luz, ...cuerpo, alb: { value: new Color(t.color) }, uBr: { value: t.brillo }, uPiel: { value: t.piel ? 1 : 0 }, uGr: { value: t.grano ?? 0 }, uCorte: { value: t.corte ? (parte === "Campera" ? 2 : 1) : 0 }, alb3: { value: new Color(TELA.Cano.color) }, alb2: { value: new Color(t.corte ?? "#ffffff") }, uPelo: { value: parte === "Pelo" ? 1 : 0 }, ...trazo(parte) }, vertexShader: VERTICE,
+    side: DoubleSide, defines: { ...(pliegues ? { PLIEGUES: "" } : {}), ...(cierra ? { PARPADO: "" } : {}) }, uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...luz, ...cuerpo, alb: { value: new Color(t.color) }, uBr: { value: t.brillo }, uPiel: { value: t.piel ? 1 : 0 }, uGr: { value: t.grano ?? 0 }, uCorte: { value: t.corte ? (parte === "Campera" ? 2 : 1) : 0 }, alb3: { value: new Color(TELA.Cano.color) }, alb2: { value: new Color(t.corte ?? "#ffffff") }, uPelo: { value: parte === "Pelo" ? 1 : 0 }, ...trazo(parte) }, vertexShader: VERTICE,
     fragmentShader: /* glsl */`
       uniform vec3 uSol, uTras, sol, cielo, suelo, contra, alb, alb2, alb3; uniform float uBr, uPiel, uGr, uPelo, uCorte; varying vec4 vT; varying vec3 vN, vW, vP; ${RUIDO}${DIBUJA}
       void main() {
@@ -187,6 +208,9 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
           c += sol * luzP * (vec3(1.0, 0.84, 0.64) * 0.085 * pow(sqrt(max(0.0, 1.0 - s1 * s1)), 90.0) + a * 1.15 * pow(sqrt(max(0.0, 1.0 - s2 * s2)), 26.0));
         }
         float fr = pow(1.0 - max(dot(N, V), 0.0), 2.8); c += contra * fr * smoothstep(-0.05, 0.6, dot(N, uTras)) * mix(0.55, 0.20, step(0.05, uGr)) * occ;
+        #ifdef PARPADO
+          c -= contra * fr * smoothstep(-0.05, 0.6, dot(N, uTras)) * mix(0.55, 0.20, step(0.05, uGr)) * occ;   // lashes and wet rims are too thin for a back light
+        #endif
         gl_FragColor = vec4(dibujar(c, normalize(gl_FrontFacing ? vN : -vN), V, vP, d), 1.0);
         #include <colorspace_fragment>
       }`,
