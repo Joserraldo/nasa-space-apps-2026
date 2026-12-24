@@ -11,6 +11,7 @@ export const CREDITS = [
   {
     sources: [
       { title: "Human Base Meshes", author: "Blender Studio", url: "https://www.blender.org/download/demo-files/" },
+      { title: "Rain Rig (CC BY 4.0)", author: "Blender Foundation", url: "https://studio.blender.org/characters/rain/" },
       { title: "MakeHuman", author: "MakeHuman team", url: "https://static.makehumancommunity.org/" },
     ],
     license: "CC0",

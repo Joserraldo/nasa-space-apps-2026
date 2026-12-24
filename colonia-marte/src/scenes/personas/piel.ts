@@ -67,10 +67,11 @@ attribute vec4 _tono; varying vec4 vT; varying vec3 vN, vW, vP;
 uniform vec2 uCierra;
 #endif
 #ifdef SIGUE
-attribute vec3 _da, _db, _dc, _na, _nb, _nc; attribute vec3 _pena; attribute float _suelto; uniform vec3 uBoca;
+attribute vec3 _da, _db, _dc, _na, _nb, _nc; attribute vec3 _pena, _sor, _nsor; attribute float _suelto; uniform vec3 uBoca; uniform float uAsombro;
 #endif
 #if defined(DIENTE) || defined(PARPADO)
 uniform vec3 uBoca;
+uniform float uAsombro;
 #endif
 #ifdef CEJAS
 attribute vec3 _da, _db, _dc; uniform vec3 uCejaI, uCejaD; uniform float uFrunce;
@@ -85,10 +86,11 @@ void main() {
   #endif
   #ifdef SIGUE
     // The skin above goes after the lid and lies on it.
-    float cie = cP.x > 0.0 ? uCierra.y : uCierra.x; cie = cie < 0.0 ? cie * 3.4 : cie; cP += _da * cie + _db * uBoca.x + _dc * uBoca.y + _pena * uBoca.z; cN = normalize(cN + _na * cie + _nb * uBoca.x + _nc * uBoca.y); vT.w = mix(vT.w, 0.90, clamp(_suelto, 0.0, 1.0) * cie); vT.y = max(vT.y, smoothstep(0.0, 0.25, _suelto) * cie);
+    float cie = cP.x > 0.0 ? uCierra.y : uCierra.x; cie = cie < 0.0 ? cie * 3.4 : cie; cP += _da * cie + _db * uBoca.x + _dc * uBoca.y + _pena * uBoca.z + _sor * uAsombro; cN = normalize(cN + _na * cie + _nb * uBoca.x + _nc * uBoca.y + _nsor * uAsombro); vT.w = mix(vT.w, 0.90, clamp(_suelto, 0.0, 1.0) * cie); vT.y = max(vT.y, smoothstep(0.0, 0.25, _suelto) * cie);
   #endif
   #ifdef DIENTE
-    cP.y += uBoca.y * mix(0.0064 * min(1.0, uBoca.z * 1.5) - 17.0 * cP.x * cP.x, 0.0125, _tono.x); cP.x *= 1.0 - 0.36 * uBoca.y; vT = vec4(0.0, 0.0, 0.0, _tono.w);                 // in an O the lip covers the upper teeth, and the lower ones show over the other
+    cP.y += uBoca.y * mix(0.0064 * min(1.0, uBoca.z * 1.5) - 17.0 * cP.x * cP.x, 0.0125, _tono.x); cP.x *= 1.0 - 0.36 * uBoca.y;
+    cP.y += uAsombro * mix(0.0078 - 16.0 * cP.x * cP.x, 0.0095, _tono.x); cP.x *= 1.0 - 0.24 * uAsombro; vT = vec4(0.0, 0.0, 0.0, _tono.w);                 // in an O the lip covers the upper teeth, and the lower ones show over the other
   #endif
   #ifdef CEJAS
     // Three sections, each up or down along the forehead, and the start of it towards the nose.
@@ -105,11 +107,11 @@ export type ParteTextura = "NPiel" | "NTela" | "NZapato" | "NOjo" | "NPelo" | "N
 const PINTADA: Record<ParteTextura, { brillo: number; piel?: number; pelo?: number; tinte?: string }> = {
   NPiel: { brillo: .10, piel: 1 }, NTela: { brillo: .015 }, NZapato: { brillo: .07 }, NOjo: { brillo: .9 }, NPelo: { brillo: .07, pelo: 1 }, NMedia: { brillo: .01 }, NCuero: { brillo: .02, tinte: "#3c2114", pelo: 1 },
 };
-export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: Ambiente, cuerpo: Cuerpo, relieve: Texture | null = null, cierra: Cierre | null = null, parpado = false, /** How much of the smile and of the `o` the lips take. */ labios: Labios | null = null): ShaderMaterial {
+export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: Ambiente, cuerpo: Cuerpo, relieve: Texture | null = null, cierra: Cierre | null = null, parpado = false, /** How much of the smile and of the `o` the lips take. */ labios: Labios | null = null, /** The surprise: a shape of the whole face, taken from Rain. */ asombro: { value: number } = { value: 0 }): ShaderMaterial {
   const t = PINTADA[parte];
   return new ShaderMaterial({
     side: DoubleSide, defines: { IRIS: "0.0134", ...(mapa ? { USA_MAPA: "" } : {}), ...(relieve ? { RELIEVE: "" } : {}), ...(cierra ? parpado ? { PARPADO: "" } : { SIGUE: "" } : {}) },
-    uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...(labios ? { uBoca: labios } : {}), ...luz, ...cuerpo, mapa: { value: mapa }, relieve: { value: relieve }, tinte: { value: new Color(parpado ? "#cb9171" : t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 }, ...trazo(parte) },
+    uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...(labios ? { uBoca: labios, uAsombro: asombro } : {}), ...luz, ...cuerpo, mapa: { value: mapa }, relieve: { value: relieve }, tinte: { value: new Color(parpado ? "#cb9171" : t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 }, ...trazo(parte) },
     vertexShader: VERTICE.replace("varying vec4 vT;", "varying vec4 vT; varying vec2 vU;").replace("vT = _tono;", "vT = _tono; vU = uv;"),
     fragmentShader: /* glsl */`
       uniform sampler2D mapa, relieve; uniform vec3 uSol, uTras, sol, cielo, suelo, contra, tinte; uniform float uBr, uPiel, uPelo, uOjo; varying vec4 vT; varying vec2 vU;
@@ -186,7 +188,7 @@ export type Cierre = { value: Vector2 };
 export type Labios = { value: Vector3 };
 /** Heights of the three sections of each brow, and how much they come together. */
 export interface Cejas { uCejaI: { value: Vector3 }; uCejaD: { value: Vector3 }; uFrunce: { value: number } }
-export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues = false, cierra: Cierre | null = null, cejas: Cejas | null = null, labios: Labios = { value: new Vector3() }): ShaderMaterial {
+export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues = false, cierra: Cierre | null = null, cejas: Cejas | null = null, labios: Labios = { value: new Vector3() }, asombro: { value: number } = { value: 0 }): ShaderMaterial {
   if (parte === "Ojo") return new ShaderMaterial({
     side: DoubleSide, uniforms: { ...luz, ...cuerpo, uMira: { value: new Vector3() } }, vertexShader: VERTICE,
     fragmentShader: /* glsl */`
@@ -207,7 +209,7 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
   });
   const t = TELA[parte];
   return new ShaderMaterial({
-    side: DoubleSide, defines: { ...(pliegues ? { PLIEGUES: "" } : {}), ...(parte === "Diente" ? { DIENTE: "" } : {}), ...(cierra ? { PARPADO: "" } : {}), ...(cejas ? { CEJAS: "" } : {}) }, uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...(cejas ?? {}), ...(parte === "Diente" || cierra ? { uBoca: labios } : {}), ...luz, ...cuerpo, alb: { value: new Color(t.color) }, uBr: { value: t.brillo }, uPiel: { value: t.piel ? 1 : 0 }, uGr: { value: t.grano ?? 0 }, uCorte: { value: t.corte ? (parte === "Campera" ? 2 : 1) : 0 }, alb3: { value: new Color(TELA.Cano.color) }, alb2: { value: new Color(t.corte ?? "#ffffff") }, uPelo: { value: parte === "Pelo" ? 1 : 0 }, ...trazo(parte) }, vertexShader: VERTICE,
+    side: DoubleSide, defines: { ...(pliegues ? { PLIEGUES: "" } : {}), ...(parte === "Diente" ? { DIENTE: "" } : {}), ...(cierra ? { PARPADO: "" } : {}), ...(cejas ? { CEJAS: "" } : {}) }, uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...(cejas ?? {}), ...(parte === "Diente" || cierra ? { uBoca: labios, uAsombro: asombro } : {}), ...luz, ...cuerpo, alb: { value: new Color(t.color) }, uBr: { value: t.brillo }, uPiel: { value: t.piel ? 1 : 0 }, uGr: { value: t.grano ?? 0 }, uCorte: { value: t.corte ? (parte === "Campera" ? 2 : 1) : 0 }, alb3: { value: new Color(TELA.Cano.color) }, alb2: { value: new Color(t.corte ?? "#ffffff") }, uPelo: { value: parte === "Pelo" ? 1 : 0 }, ...trazo(parte) }, vertexShader: VERTICE,
     fragmentShader: /* glsl */`
       uniform vec3 uSol, uTras, sol, cielo, suelo, contra, alb, alb2, alb3; uniform float uBr, uPiel, uGr, uPelo, uCorte; varying vec4 vT; varying vec3 vN, vW, vP; ${RUIDO}${DIBUJA}
       void main() {

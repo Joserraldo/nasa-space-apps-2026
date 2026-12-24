@@ -17,7 +17,7 @@ export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; hue
 
 export async function cargarPersona(quien: Quien): Promise<Persona> {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${RAIZ}${quien}.glb`);
-  const mallas: SkinnedMesh[] = [], luz = crearAmbiente(), ojos = new Vector3(), cierra = { value: new Vector2() }, labios = { value: new Vector3() }, cejasVivas: Cejas = { uCejaI: { value: new Vector3() }, uCejaD: { value: new Vector3() }, uFrunce: { value: 0 } }, gestos = new Gestos(), materiales: ShaderMaterial[] = [];
+  const mallas: SkinnedMesh[] = [], luz = crearAmbiente(), ojos = new Vector3(), cierra = { value: new Vector2() }, labios = { value: new Vector3() }, asombro = { value: 0 }, cejasVivas: Cejas = { uCejaI: { value: new Vector3() }, uCejaD: { value: new Vector3() }, uFrunce: { value: 0 } }, gestos = new Gestos(), materiales: ShaderMaterial[] = [];
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => { if (o instanceof SkinnedMesh) mallas.push(o); else if (o instanceof Mesh) o.visible = false; });
   if (!mallas.length) throw new Error(`person without skin: ${quien}`);
@@ -39,8 +39,8 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
     const pliegues = PLIEGAN.has((p.material as Material).name);
     const sigue = p.name === "NPiel" || (p.material as MeshStandardMaterial).name === "NPiel";
     if (!pliegues && !sigue && (p.material as Material).name !== "CejaViva") for (const n of ["_da", "_db", "_dc", "_na", "_nb", "_nc", "_suelto", "_pena"]) p.geometry.deleteAttribute(n);
-    if (!sigue) p.geometry.deleteAttribute("_pena");
-    const original = p.material as MeshStandardMaterial, parte = original.name as Parte, material = parte === "Lid" ? materialTextura("NPiel", null, luz, ropa.u, null, cierra, true, labios) : /^N[A-Z]/.test(parte) ? materialTextura(original.name as ParteTextura, original.map, luz, ropa.u, original.normalMap, sigue && p.geometry.hasAttribute("_da") ? cierra : null, false, labios) : materialDe(parte, luz, ropa.u, pliegues && p.geometry.hasAttribute("_suelto"), ["Pestana", "Borde", "Agua"].includes(parte) ? cierra : null, parte === "CejaViva" ? cejasVivas : null, labios);
+    if (!sigue) for (const n of ["_pena", "_sor", "_nsor"]) p.geometry.deleteAttribute(n);
+    const original = p.material as MeshStandardMaterial, parte = original.name as Parte, material = parte === "Lid" ? materialTextura("NPiel", null, luz, ropa.u, null, cierra, true, labios, asombro) : /^N[A-Z]/.test(parte) ? materialTextura(original.name as ParteTextura, original.map, luz, ropa.u, original.normalMap, sigue && p.geometry.hasAttribute("_da") ? cierra : null, false, labios, asombro) : materialDe(parte, luz, ropa.u, pliegues && p.geometry.hasAttribute("_suelto"), ["Pestana", "Borde", "Agua"].includes(parte) ? cierra : null, parte === "CejaViva" ? cejasVivas : null, labios, asombro);
     if (parte === "Ojo") material.uniforms.uMira!.value = ojos;
     p.material = material;
     p.name = parte;
@@ -90,6 +90,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
         // A mood below zero takes the corners down; an `o` is another thing, and only words ask for it.
         const pena = Math.min(0, gestos.sonrie) * (1 - dice);
         const oh = gestos.redonda * (1 - dice);
+        asombro.value = gestos.asombro * (1 - dice);
         const redonda = Math.min(1.1, Math.max(0, -(labio.ancho - pena)) + oh);
         // The wider an O opens, the lower its corners: half as much as the lip, spoken or surprised. That makes it an oval, and not a smile.
         labios.value.set(Math.max(0, labio.ancho), redonda, -pena + .52 * labio.abre * Math.min(1, redonda));

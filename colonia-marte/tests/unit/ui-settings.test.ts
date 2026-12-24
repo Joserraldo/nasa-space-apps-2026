@@ -207,7 +207,7 @@ describe("settings controls", () => {
       const licenses = [...source.matchAll(/CC-BY|CC0(?: 1\.0)?/g)].map(match => match[0]);
       for (const value of [...attributions, ...licenses]) expect(credits.textContent).toContain(value);
       const links = [...credits.querySelectorAll("a")].map(link => link.href);
-      expect(links).toHaveLength(9);
+      expect(links).toHaveLength(10);
       expect(links).toContain("https://trek.nasa.gov/mars/");
       expect(links.some(url => url.startsWith("https://visualization.osdr.nasa.gov/radlab/api/"))).toBe(true);
       expect(panels.map(panel => panel.querySelectorAll(".ui-v2-row").length)).toEqual([3, 3, 3, 1]);

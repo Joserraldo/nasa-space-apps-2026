@@ -1,5 +1,7 @@
 # Restricciones visuales
 
+- 2026-12-23 | EXPRESIONES: "sigues deformando mucho y no estas tomando en consideracion los consejos de rain". Regla: las expresiones no se hacen con formulas; se toman de un rostro esculpido (Rain, CC BY) y se ajustan al de ella. Se mide: menos del 0,5 % de la piel aplastada a la mitad.
+- 2026-12-23 | CUELLO TEJIDO: la tela no gira con la piel ni se retuerce; las trabas abrazan el aro.
 - 2026-12-23 | CEJAS: empiezan sobre el lagrimal y terminan en la esquina de afuera del ojo, cerca del parpado, finas (7 mm; gruesas "la danan") y siempre una curva continua, sin codos.
 - 2026-12-23 | SORPRESA: boca en ovalo alto, sin sonrisa, con paladar iluminado, lengua y sin huecos negros; la piel de los lados no se pliega. PREOCUPADA: las comisuras bajan, nunca cejas tristes con boca sonriente.
 - 2026-12-23 | NARIZ: chica, con punta redonda y aletas metidas (41 mm de ancho); la de antes era mas ancha que el ojo.
