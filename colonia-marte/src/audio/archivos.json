@@ -1,7 +1,6 @@
 {
  "voz": {
   "en": {
-   "Commander, a signal from Mars! Can you bring the picture back?": "voz/en/jezero-call.mp3",
     "Chapter 3: Food for everyone. Grow fresh food for the crew.": "voz/en/c3-narrador-inicio.m4a",
     "Chapter 3: Food for everyone. The first harvest is stored. More leaves are growing.": "voz/en/c3-narrador-exito.m4a",
     "Chapter 3: Food for everyone. The lamps went out. The crew switched to emergency power.": "voz/en/c3-narrador-fallo-energia.m4a",
@@ -135,7 +134,6 @@
    "New game": "voz/en/opciones-37.m4a"
   },
   "es": {
-   "¡Comandante, una señal de Marte! ¿Puedes recuperar la imagen?": "voz/es/jezero-call.mp3",
     "Capítulo 3: Comida para todos. Cultiva comida fresca para la tripulación.": "voz/es/c3-narrador-inicio.m4a",
     "Capítulo 3: Comida para todos. Guardamos la primera cosecha. Están creciendo más hojas.": "voz/es/c3-narrador-exito.m4a",
     "Capítulo 3: Comida para todos. Las lámparas se apagaron. La tripulación usó la energía de emergencia.": "voz/es/c3-narrador-fallo-energia.m4a",
