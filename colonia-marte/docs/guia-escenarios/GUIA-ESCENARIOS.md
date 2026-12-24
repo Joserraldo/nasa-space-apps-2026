@@ -2,7 +2,7 @@
 
 Para Santiago y quien trabaje con él. Explica cómo se ven los lugares de Little Giant Leap y cómo llevar los escenarios viejos a ese acabado. No hace falta haber visto el proyecto antes.
 
-**En una frase:** un lugar 3D real y creíble, con la luz ya calculada, terminado como una ilustración de acuarela sobre papel. El personaje queda limpio, en 3D.
+**En una frase:** un lugar 3D real y creíble, con la luz ya calculada, terminado como una ilustración de acuarela sobre papel. El personaje lleva el mismo lenguaje en una versión más suave, con su cara siempre limpia.
 
 ![Referencia de escenarios](escenarios.jpg)
 
@@ -38,7 +38,7 @@ La lámina es un esquema hecho sobre una captura. En el juego, las capas 1 a 3 s
 | 2. Sombra con color | Tiñe solo lo oscuro; lo claro queda igual | `tinte` de cada lugar |
 | 3. Papel | Fibra fina, más visible en la sombra | 0,30 |
 | 4. Tinta | Línea violeta en los bordes, cortada, que desaparece a lo lejos | se saca de la profundidad |
-| 5. Personaje | Se dibuja después, sin ninguna de las capas anteriores | otra capa de cámara |
+| 5. Personaje | Se dibuja después y trae su propio acabado (`src/scenes/personas/piel.ts`): lavados limpios, sombra violeta y línea fina. No se le suman las capas del escenario | otra capa de cámara |
 
 El papel mide lo mismo cerca y lejos. Se usan dos tamaños de fibra, elegidos por la distancia, y se mezclan. Si se omite, las paredes lejanas parpadean.
 
@@ -120,13 +120,13 @@ No se copian imágenes de películas en este repositorio, que es público. Se mi
 - [ ] No hay sombras negras.
 - [ ] Los objetos se apoyan, se unen y muestran uso.
 - [ ] El papel no parpadea ni resbala al mover la cámara.
-- [ ] El personaje no tiene línea de tinta ni papel.
+- [ ] El personaje conserva solo su propio acabado: no recibe la tinta ni el papel del escenario, y no tiene sombras duras en la cara.
 - [ ] Nada atraviesa a nadie, probado en movimiento.
 - [ ] Al lado de la lámina, parece del mismo juego.
 - [ ] Cada modelo externo tiene su licencia y su autor anotados.
 
 ## 8. Qué está disponible hoy
 
-El código completo (`src/scenes/llegada/ilustracion.ts`, `superficie.ts`) está en `feat/little-giant-leap`, que todavía no está subida: se sube cuando Paula apruebe el personaje. Mientras tanto se puede avanzar con los pasos 1 a 5 de la sección 4. No se probó el rendimiento en teléfonos reales.
+El código completo (`src/scenes/llegada/ilustracion.ts`, `superficie.ts`) está en `feat/little-giant-leap`, que ya está subida. No se probó el rendimiento en teléfonos reales.
 
 Créditos de las capturas: el personaje de la nave usa cabeza, pelo, ojos y botas de "Space Adventure", y el cuarto del sueño usa ese mismo kit, de LowPolyBoy, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), con cambios. Cuerpo: MakeHuman, CC0.

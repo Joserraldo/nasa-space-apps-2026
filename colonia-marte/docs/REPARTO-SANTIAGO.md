@@ -2,21 +2,25 @@
 
 Actualizado: 23 dic 2026. Pedido de María Paula: dividir el trabajo para que Santiago conecte la UI y el juego mientras seguimos con las escenas.
 
-**Antes de empezar:** el código de estos cambios está en la rama `feat/little-giant-leap`, que todavía **no está subida**. Este documento va primero para que puedas organizarte. La columna "¿Se puede empezar?" dice qué tareas esperan esa rama.
+**Antes de empezar:** el código de estos cambios está en la rama `feat/little-giant-leap`, que **ya está subida** (María Paula aprobó a la niña el 23 dic 2026). Ya se puede empezar con lo que la esperaba.
 
 **Nuevo:** Paula quiere que los escenarios se reformen con el acabado de la nave, el hangar y el invernadero. La guía, con láminas y pasos, está en [`guia-escenarios/GUIA-ESCENARIOS.md`](guia-escenarios/GUIA-ESCENARIOS.md). Los pasos 1 a 5 se pueden empezar ya, con un solo escenario de muestra.
 
+**Dos avisos al unir la rama:**
+- La voz de "Commander, a signal from Mars!" (`jezero-call`) no se subió: es de ElevenLabs y espera el issue #488. Mientras tanto esa línea no tiene grabación.
+- Tres pruebas fallan desde antes de estos cambios: `escenario3d-coverage`, `mars-greenhouse` y `validate-pieces`.
+
 | Tarea | ¿Se puede empezar? |
 |---|---|
-| S0. Unir nuestra rama con `feat/colonia-base-actual` | Espera la rama |
-| S1. Iris recuerda dónde se plantó el brote | Espera la rama |
-| S2. Sonido de la nave y de la llegada | Sí: elegir y preparar los efectos. Conectarlos espera la rama |
-| S3. Seguir una partida ya empezada | Espera la rama |
-| S4. Pruebas en aparatos reales | Espera la rama |
+| S0. Unir nuestra rama con `feat/colonia-base-actual` | **Sí** |
+| S1. Iris recuerda dónde se plantó el brote | **Sí** |
+| S2. Sonido de la nave y de la llegada | Sí: elegir y preparar los efectos. Conectarlos: **sí** |
+| S3. Seguir una partida ya empezada | **Sí** |
+| S4. Pruebas en aparatos reales | **Sí** |
 | S5. Invernadero nuevo en el capítulo 3 | **En pausa: no empezar** |
 | S6. Diálogos y tarjetas con la UI nueva | **En pausa: no empezar** |
 | S7. Unir los capítulos de José | Sí: los PR #482, #483 y #484 salen de `feat/colonia-base-actual` |
-| S8. Teléfono en vertical | Espera la rama |
+| S8. Teléfono en vertical | **Sí** |
 | S9. Reformar los escenarios viejos | **Sí**: pasos 1 a 5 de la guía, un escenario de muestra primero |
 
 > **Cambio importante (23 dic 2026).** María Paula descartó avanzar eligiendo tarjetas. Las misiones se van a resolver haciendo: caminar, cargar, armar, plantar. El inicio va a contar que la niña sueña con ser astronauta. Hasta que ese diseño esté aprobado, no trabajes en tarjetas de decisión (S6) ni en llevar las escenas viejas al invernadero (S5).
@@ -29,7 +33,7 @@ El hangar va antes del capítulo 3 y no antes del 2, porque en el 2 todavía se 
 
 - **Título:** *Little Giant Leap*, con la letra dibujada por María Paula. "Solar Shield" ya no aparece en pantalla. Queda en la clave de guardado `solar-shield.datos.v1`; cambiarla borraría los datos aprendidos de quien ya jugó.
 - **Nave** (`src/scenes/nave/`, `src/ui/organisms/nave.ts`): flotar, voltereta, atrapar el brote, gotas que se juntan, ventana con la Tierra y Marte, alarma y decisión. Es también el fondo de las 12 escenas del capítulo 1 (`src/game/fondo-nave.ts`).
-- **Protagonista** (`src/scenes/personas/`): ahora es una niña, `exploradora.glb`. Camina, salta, flota, agarra, mira y parpadea. Reemplaza al niño. Es "Space Adventure", de LowPolyBoy (CC BY 4.0): **el crédito tiene que aparecer en la pantalla de créditos**.
+- **Protagonista** (`src/scenes/personas/`): ahora es una niña, `exploradora.glb`. Camina, salta, flota, agarra, mira y parpadea. Reemplaza al niño. Es "Space Adventure", de LowPolyBoy (CC BY 4.0): el crédito ya está en Ajustes, en Créditos. Tiene acabado dibujado propio, más suave que el de los escenarios: no hay que quitárselo.
 - **Mando** (`src/ui/organisms/mando.ts`): teclas o arrastrar el dedo. Espacio salta o da la voltereta.
 - **Pausa** (`src/ui/organisms/pausa.ts`): Esc o el botón, en la nave y en la llegada. Incluye cómo se juega, ajustes y salir.
 - **Aspecto de todos los menús:** `src/ui/foundation/piel.css` y los colores de `tokens.css`.
