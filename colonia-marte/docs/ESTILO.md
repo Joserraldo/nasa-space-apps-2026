@@ -3,12 +3,12 @@
 Cada corrección de María Paula se convierte en una regla. Antes de mostrar una pieza se revisa contra esta lista.
 Estado: **aprobada** (lo dijo ella), **pedida** (sale de una corrección; falta su visto bueno del resultado).
 
-## Acabado: escenarios ilustrados como Wish, personaje en 3D con detalle
+## Acabado: escenarios ilustrados como Wish, y la niña en la misma línea, más suave
 
 | Regla | Sale de | Estado |
 |---|---|---|
 | Base: 3D con volumen, piel suave, rulos con detalle y ojos con brillo | "Me gustaba más como la primera versión [...] tiene más detalles, podríamos dejar eso" | pedida |
-| El acabado ilustrado va en los escenarios; el personaje queda limpio | "Mejor manejemos eso para los escenarios" | aprobada |
+| El acabado fuerte (papel, tinta, pigmento) va en los escenarios. La niña lleva una versión suave: lavados limpios, sombra violeta y línea fina; la cara, sin sombras duras | "Ahora falta que la niña luzca con la estética dibujada de Wish", y aprobó el resultado el 23 dic 2026 | aprobada |
 | En el escenario, acabado ilustrado sutil: aguada, papel, pigmento en los bordes y línea fina de color solo donde hace falta | "Sí me gustaba la anterior estética ilustrada, pero aplicada de mejor manera, como en Wish" | aprobada |
 | Nada de pinceladas encima, trama, contorno parejo ni rulos garabateados | "Ya demasiado dibujado" | pedida |
 
