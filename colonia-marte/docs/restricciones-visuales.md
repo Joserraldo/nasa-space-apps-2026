@@ -1,5 +1,8 @@
 # Restricciones visuales
 
+- 2026-12-23 | CEJAS: empiezan sobre el lagrimal y terminan en la esquina de afuera del ojo, cerca del parpado, finas (7 mm; gruesas "la danan") y siempre una curva continua, sin codos.
+- 2026-12-23 | SORPRESA: boca en ovalo alto, sin sonrisa, con paladar iluminado, lengua y sin huecos negros; la piel de los lados no se pliega. PREOCUPADA: las comisuras bajan, nunca cejas tristes con boca sonriente.
+- 2026-12-23 | NARIZ: chica, con punta redonda y aletas metidas (41 mm de ancho); la de antes era mas ancha que el ojo.
 - 2026-12-23 | SONRISA: "se ve como el de la pelicula de Smile". Regla: nunca sonrie la boca sola. Labio de arriba casi recto, dientes apoyados en el de abajo, cachetes que suben con volumen, parpado de abajo recto y pliegue de la nariz a la comisura (Expression Guide de Rain, Blender Studio). En reposo los labios se tocan.
 - 2026-12-23 | PESTANAS: las pestañas no se dibujan pelo por pelo ni como cinta pintada: una sola forma maciza y suave, fina junto a la nariz y más llena afuera (como Rain, de Blender Studio). Sin borde rosado en el ojo.
 - 2026-12-23 | PARPADO: el párpado que cierra es piel que baja, no una tapa: sin escalón arriba, sin blanco asomando y con la pestaña en su borde. Se revisa abierto, a medias y cerrado, y en movimiento.
