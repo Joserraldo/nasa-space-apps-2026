@@ -1,0 +1,93 @@
+/**
+ * Ground of the exterior. The near relief is ours, seeded, and keeps the real slope of each place; the far rim is read from the
+ * NASA elevation data (289 m per pixel), too coarse for the ground she steps on.
+ */
+import { sampleDEM, type DEM } from "../../environment/dem";
+import { noise } from "../../environment/noise";
+import { aSenda, aTramo, EXAGERA, INICIO, ROVER, SENDAS, SITIO_IDS, SITIOS, type Redondo } from "./recorrido";
+
+const SEMILLA = 2026;
+const suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
+const mezcla = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Noise from -1 to 1. */
+const n = (x: number, z: number, metros: number, k: number) => noise(x / metros, z / metros, SEMILLA + k) * 2 - 1;
+
+/** Below zero on the ground she can walk; the edge is a small scarp, uneven as a real one. */
+export function borde(x: number, z: number): number {
+  let d = Infinity;
+  for (const [a, b, r] of SENDAS) d = Math.min(d, aTramo(x, z, a, b) - r);
+  return d + n(x, z, 11, 1) * 2 + n(x, z, 4, 2) * .5;
+}
+
+/** The south wall: 14 m of layered slope, as high from the start as the real one is from its foot (13 degrees). */
+const PARED = { pie: 45, fondo: 24, alto: 14 };
+function pared(x: number, z: number): number {
+  const pie = PARED.pie + n(x, 0, 17, 3) * 3 + n(x, z, 6, 4) * 1.2, t = (z - pie) / PARED.fondo;
+  if (t <= 0) return 0;
+  const lados = suave((x + 46) / 26) * (1 - suave((x - 30) / 34)), h = PARED.alto * (1 + .16 * n(x, 0, 13, 5)) * suave(t);
+  // Hard layers stand out as ledges.
+  const capa = 2.1, k = h / capa + n(x, z, 9, 6) * .25, f = k - Math.floor(k);
+  return Math.max(0, mezcla(h, h + (suave((f - .5) / .3) - f) * capa, .55 * suave(h / 2))) * lados;
+}
+
+/** Relief without the clearings. */
+function relieve(x: number, z: number): number {
+  const b = borde(x, z), lomas = n(x, z, 15, 7) * .55 + n(x, z, 6, 8) * .16 + n(x, z, 2.2, 9) * .035;
+  const inicio = 2.4 * Math.exp(-(((x - INICIO[0]) ** 2 + (z - INICIO[1]) ** 2) / 130));
+  const escarpe = (.95 + .35 * n(x, z, 8, 10)) * suave((b + .1) / 1.5), afuera = suave((b - 2) / 14) * n(x, z, 21, 11) * 1.5;
+  return lomas + inicio + escarpe + afuera + pared(x, z);
+}
+
+export function altura(x: number, z: number): number {
+  let h = relieve(x, z);
+  for (const id of SITIO_IDS) {
+    const s = SITIOS[id], dx = x - s.en[0], dz = z - s.en[1], w = 1 - suave((Math.hypot(dx, dz) - s.claro) / 5);
+    if (w > 0) h = mezcla(h, PISO[id] + (dx * s.sube[0] + dz * s.sube[1]) * Math.tan(s.pendiente * Math.PI / 180), w);
+  }
+  return h;
+}
+/** Height in the middle of each place. */
+const PISO = { "llanura-central": 0, "cerca-de-perseverance": .35, "pie-de-la-pared-sur": .5 } as const;
+
+/** Ground as it is drawn: a grid, and the height she walks on is read from the same triangles. */
+export const CAMPO = { x0: -66, z0: -54, paso: .6, nx: 201, nz: 241 } as const;
+export function rejilla(): Float32Array {
+  const { x0, z0, paso, nx, nz } = CAMPO, y = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    // The outer strip sinks under the far relief, so no edge can be seen.
+    const orilla = Math.min(i, j, nx - 1 - i, nz - 1 - j) * paso;
+    y[j * nx + i] = altura(x0 + i * paso, z0 + j * paso) - 5 * (1 - suave(orilla / 9));
+  }
+  return y;
+}
+export function leer(y: Float32Array, x: number, z: number): number {
+  const { x0, z0, paso, nx, nz } = CAMPO, u = Math.min(nx - 1.001, Math.max(0, (x - x0) / paso)), v = Math.min(nz - 1.001, Math.max(0, (z - z0) / paso));
+  const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * nx + i, y00 = y[k]!, y10 = y[k + 1]!, y01 = y[k + nx]!, y11 = y[k + nx + 1]!;
+  return a + b <= 1 ? y00 + (y10 - y00) * a + (y01 - y00) * b : y11 + (y01 - y11) * (1 - a) + (y10 - y11) * (1 - b);
+}
+
+/** Far relief: each bearing keeps its real skyline as seen from the plain, raised by EXAGERA and brought near. */
+export const LEJOS = { desde: 48, hasta: 620 } as const;
+export function alturaLejos(dem: DEM, rumbo: number, d: number): number {
+  const real = 1500 + Math.max(0, d - 60) / (LEJOS.hasta - 60) * 28500, x = Math.sin(rumbo) * real, z = -Math.cos(rumbo) * real;
+  const sube = sampleDEM(dem, x, z) - sampleDEM(dem, 0, 0) - real * real / (2 * 3389500);
+  return d * Math.tan(EXAGERA * Math.atan(sube / real)) * suave((d - 60) / 70) - 1.2 * (1 - suave((d - 48) / 40));
+}
+
+export interface Roca extends Redondo { /** Shape, turn and how flat it is. */ forma: number; giro: number; chata: number; choca: boolean }
+/** Rocks: none on the ways nor in the clearings; more of them by the scarp and at the foot of the wall. */
+export function rocas(): Roca[] {
+  let s = SEMILLA;
+  const azar = () => (s = (s * 16807) % 2147483647) / 2147483647, r: Roca[] = [];
+  for (let i = 0; i < 5200 && r.length < 900; i++) {
+    const x = -58 + azar() * 104, z = -46 + azar() * 104, b = borde(x, z), pie = suave((z - 26) / 14) * (1 - suave((z - 60) / 8));
+    if (azar() > .16 + .55 * Math.exp(-(((b - .6) / 2.2) ** 2)) + .5 * pie) continue;
+    const talla = .05 + .95 * azar() ** 3.2 * (b > -1 || pie > .5 ? 1 : .6), choca = talla > .13;
+    const sitio = Math.min(...SITIO_IDS.map((id) => Math.hypot(x - SITIOS[id].en[0], z - SITIOS[id].en[1]) - SITIOS[id].claro));
+    if (choca && (aSenda(x, z) < 1.3 + talla || sitio < talla || Math.hypot(x - INICIO[0], z - INICIO[1]) < 4.5)) continue;
+    if (Math.hypot(x - ROVER.en[0], z - ROVER.en[1]) < 2.6 + talla) continue;
+    if (choca && r.some((o) => o.choca && Math.hypot(o.x - x, o.z - z) < (o.r + talla) * .8)) continue;
+    r.push({ x, z, r: talla, forma: Math.floor(azar() * 3), giro: azar() * Math.PI * 2, chata: .55 + azar() * .3, choca });
+  }
+  return r;
+}
