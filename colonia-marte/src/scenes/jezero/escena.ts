@@ -8,7 +8,7 @@ import { decodeJezeroDEM } from "../../environment/dem";
 import { alLugar, Ritmo, Tinta } from "../llegada/ilustracion";
 import { grano } from "../llegada/recursos";
 import { cargarPersona } from "../personas/persona";
-import { Seguidora } from "../personas/seguir";
+import { Seguidora, vuelta } from "../personas/seguir";
 import { CLIMA_JEZERO, COLOR, crearCielo, crearLuz, crearPintura, SOL } from "./acuarela";
 import { Arena, queCae } from "./arena";
 import { SolDeJezero } from "./sombra";
@@ -107,7 +107,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   // --- camera ------------------------------------------------------------------------------------------------------
   const vista = new Seguidora(), ojo = new Vector3(), mira = new Vector3(), ojoMeta = new Vector3(), miraMeta = new Vector3(), atras = new Vector3(), aux = new Vector3(), quiere = new Vector3();
   vista.poner(RUMBO_INICIO);
-  let corte = true, anda = false, tiempo = 0, paneo = 0, ancho = 44, sostiene = 0, cerca = 0, lejos = 0, anduvo = 0;
+  let corte = true, anda = false, tiempo = 0, paneo = 0, ancho = 44, sostiene = 0, cerca = 0, lejos = 0, anduvo = 0, costado = 1.08;
   const fijo = new Vector3(), foco = new Vector3(), junto = new Vector3();
   function encuadrar() {
     const w = contenedor.clientWidth || 1, h = contenedor.clientHeight || 1;
@@ -147,7 +147,9 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     miraMeta.y = p.y + quien.alto * .45 + .80;
     if (cerca > .01) {
       // From her side, low: she, the plate and the ball in one picture.
-      const g = r + 1.02, m = agachada > 0 && plato.k > estaca.k ? plato.raiz.position : quien.alMundo(aux.set(0, 0, -.30)); foco.lerp(m, foco.lengthSq() ? Math.min(1, dt * 6) : 1);
+      // The side is the one nearer to where the camera already is.
+      if (foco.lengthSq() === 0) costado = vuelta(r, quien.rumbo) < 0 ? -1.08 : 1.08;
+      const g = quien.rumbo + costado, m = agachada > 0 && plato.k > estaca.k ? plato.raiz.position : quien.alMundo(aux.set(0, 0, -.30)); foco.lerp(m, foco.lengthSq() ? Math.min(1, dt * 6) : 1);
       const conPlato = plato.k >= estaca.k, l = conPlato ? 1.12 : 1.75; junto.set(foco.x + Math.sin(g) * l, 0, foco.z + Math.cos(g) * l); junto.y = Math.max(foco.y + (conPlato ? .98 : 1.10), suelo(junto.x, junto.z) + .5);
       const c = cerca * cerca * (3 - 2 * cerca); ojoMeta.lerp(junto, c); miraMeta.lerp(junto.copy(p).lerp(foco, .62).setY(foco.y + (conPlato ? .20 : .52)), c);
     } else foco.set(0, 0, 0);
