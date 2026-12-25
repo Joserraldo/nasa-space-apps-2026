@@ -160,27 +160,47 @@ describe("UI v3 game HUD", () => {
   });
 });
 
-describe("UI v3 pause menu", () => {
+describe("UI v2 pause menu", () => {
   beforeEach(() => { installDomShim(); });
 
-  it("uses a native dialog with at most three large options, each voiced (R1, R6)", async () => {
+  it("uses a native dialog with four voiced pills in a fixed order and ignores unknown options (R1)", async () => {
     const { createPauseMenu, DEFAULT_PAUSE_STATE } = await import("../../src/ui");
     const many = { ...DEFAULT_PAUSE_STATE, items: [...DEFAULT_PAUSE_STATE.items, { id: "extra", label: "Extra", glyph: "map" as const, voiceLine: "Extra" }] };
     const menu = createPauseMenu(many);
     expect(menu.dialog.tagName.toLowerCase()).toBe("dialog");
-    const items = walk(menu.dialog).filter(el => el.classList?.contains("ui-pause__item"));
-    expect(items).toHaveLength(3);
+    const items = walk(menu.dialog).filter(el => el.dataset?.pauseAction);
+    expect(items.map(item => item.dataset.pauseAction)).toEqual(["resume", "map", "settings", "menu"]);
+    expect(items.map(item => item.textContent)).toEqual(["Resume", "Map", "Settings", "Exit"]);
     for (const item of items) expect(item.dataset.voiceLine).toBeTruthy();
     expect(menu.dialog.dataset.voiceLine).toBe("The game is paused.");
   });
 
-  it("reports the chosen option to the container", async () => {
+  it("reports the chosen option and asks before exiting", async () => {
     const { createPauseMenu, DEFAULT_PAUSE_STATE } = await import("../../src/ui");
     const chosen: string[] = [];
     const menu = createPauseMenu(DEFAULT_PAUSE_STATE, id => chosen.push(id));
-    const settings = walk(menu.dialog).find(el => el.dataset?.voiceLine === "Open settings." && el.tagName.toLowerCase() === "button")!;
-    settings.click();
-    expect(chosen).toEqual(["settings"]);
+    const pill = (id: string) => walk(menu.dialog).find(el => el.dataset?.pauseAction === id)!;
+    pill("settings").click();
+    pill("map").click();
+    expect(chosen).toEqual(["settings", "map"]);
+    const exit = walk(menu.dialog).find(el => el.dataset?.exitAction === "exit")!;
+    Object.assign(menu.dialog.querySelector(".ui-v2-sheet--exit")!, { open: true, close() {} });
+    pill("menu").click();
+    expect(chosen).toEqual(["settings", "map"]);
+    exit.click();
+    expect(chosen).toEqual(["settings", "map", "menu"]);
+  });
+
+  it("shows the real recap: chapter, steps with the current one marked, and the current objective", async () => {
+    const { createPauseMenu, DEFAULT_PAUSE_STATE } = await import("../../src/ui");
+    const menu = createPauseMenu({ ...DEFAULT_PAUSE_STATE, recap: {
+      chapterNumber: 2, area: "Jezero", title: "Arrival", patch: "/ui/v2/parche-c2.webp", current: 3, total: 5,
+    } });
+    const recap = walk(menu.dialog).find(el => el.classList?.contains("ui-v2-recap"))!;
+    const steps = walk(recap).filter(el => el.tagName === "I");
+    expect(steps.map(step => step.className)).toEqual(["is-done", "is-done", "is-now", "", ""]);
+    expect(recap.textContent).toContain("Mission 2 · Jezero");
+    expect(recap.textContent).toContain("Now: Get lunch for the crew");
   });
 });
 
@@ -225,7 +245,7 @@ describe("UI v3 crew dialogue", () => {
 
     expect(button.getAttribute("aria-label")).toBeNull();
     expect(button.querySelector(".ui-hud-reply__label")?.textContent).toBe(reply.label);
-    expect(button.querySelector(".ui-hud-reply__chips")?.getAttribute("aria-hidden")).toBe("true");
+    expect(button.querySelector(".ui-hud-reply__sub")?.getAttribute("aria-hidden")).toBe("true");
     expect(details?.textContent).toBe("Gives air later");
     expect(details?.hidden).toBe(true);
   });
@@ -269,6 +289,16 @@ describe("UI v3 crew dialogue", () => {
 });
 
 describe("UI v3 dialogue content fitting", () => {
+  it("never splits a decimal number across pages", async () => {
+    const { paginateLine } = await import("../../src/ui/organisms/crew-dialogue");
+    const flare = "En 2017 el Sol lanzó una fulguración X9.3. Fue de las más fuertes en años. Todos al refugio.";
+    const pages = paginateLine(flare, 40);
+    expect(pages.join(" ")).toBe(flare);
+    expect(pages.some(page => page.includes("X9.3."))).toBe(true);
+    expect(pages.every(page => !/^\d/.test(page))).toBe(true);
+    expect(paginateLine("Dentro recibes 1.84 mSv. Fuera, mucho más.")).toEqual(["Dentro recibes 1.84 mSv. Fuera, mucho más."]);
+    expect(paginateLine("Una dosis de 1,84 mSv. Y otra de 0,64 mSv.", 20)).toEqual(["Una dosis de 1,84 mSv.", "Y otra de 0,64 mSv."]);
+  });
   it("pages long lines into whole sentences, at most two per page", async () => {
     const { paginateLine } = await import("../../src/ui/organisms/crew-dialogue");
     expect(paginateLine("Five fuses left. Enough!")).toEqual(["Five fuses left. Enough!"]);

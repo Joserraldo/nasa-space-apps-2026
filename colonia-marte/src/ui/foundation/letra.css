@@ -1,0 +1,21 @@
+/* The game's hand: María Paula's lettering, brush marks and star. No boxes around text. */
+@font-face { font-family:"Little Leap"; src:url(/ui/letra/little-leap.woff) format("woff"); font-display:swap; }
+.leap { --tinta:#2b1743; --papel:#fffaf0; --sol:#ffd27a; font-family:"Little Leap","Exo 2",system-ui; color:var(--papel); }
+.leap-opcion {
+  position:relative; isolation:isolate; display:block; width:max-content; max-width:100%; min-height:48px; padding:.34em 2em .38em .9em; border:0; background:none; color:var(--papel);
+  font:inherit; line-height:1.12; text-align:left; cursor:pointer; text-shadow:0 0 12px #fff6,0 1px 12px #2a103099; transition:color .16s,translate .2s cubic-bezier(.2,.8,.3,1);
+}
+.leap-opcion::before { content:""; position:absolute; inset:-.08em -.2em; z-index:-1; background:url(/ui/letra/pincel-1.svg) center/100% 100% no-repeat; clip-path:inset(0 100% 0 0); transition:clip-path .28s cubic-bezier(.2,.8,.3,1); }
+.leap-opcion:nth-child(2)::before { background-image:url(/ui/letra/pincel-3.svg); }
+.leap-opcion:is(:hover,:focus,.leap-opcion--activa) { color:var(--tinta); text-shadow:none; translate:.25em 0; outline:none; }
+.leap .leap-opcion:focus-visible, .leap.leap-lista .leap-opcion:focus { outline:none; box-shadow:none; }
+.leap-opcion:is(:hover,:focus,.leap-opcion--activa)::before { clip-path:inset(0 0 0 0); }
+.leap-lista:has(.leap-opcion:hover) .leap-opcion:not(:hover) { color:var(--papel); translate:none; }
+.leap-lista:has(.leap-opcion:hover) .leap-opcion:not(:hover)::before { clip-path:inset(0 100% 0 0); }
+.leap-opcion:active { scale:.98; }
+.leap-pista { position:relative; isolation:isolate; margin:0; padding:.5em 2.3em .55em 1.5em; color:var(--tinta); text-align:center; line-height:1.2; }
+.leap-pista::before { content:""; position:absolute; inset:0; z-index:-1; background:url(/ui/letra/pincel-2.svg) center/100% 100% no-repeat; }
+.leap-estrella { display:inline-block; width:.62em; aspect-ratio:1; background:var(--sol); clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%); }
+@media (forced-colors:active) { .leap-opcion:is(:hover,:focus-visible) { outline:2px solid; } }
+@media (prefers-reduced-motion:reduce) { .leap-opcion,.leap-opcion::before { transition:none; } }
+.ui-reduced-motion .leap-opcion,.ui-reduced-motion .leap-opcion::before { transition:none; }

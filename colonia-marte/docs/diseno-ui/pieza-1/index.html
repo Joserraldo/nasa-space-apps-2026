@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pieza 1 v5 - HUD con guia, popup de tripulacion y mapa</title>
+<style>
+/* ============ Tokens ============ */
+:root {
+  /* Paleta aprobada por Maria Paula (5 azules) */
+  --c1: #141c33;
+  --c2: #2f456f;
+  --c3: #5474ac;
+  --c4: #8db0d0;
+  --c5: #eef4fa;
+  /* Anadidos fuera de la paleta (pendientes de visto bueno): alerta y acento de Tess */
+  --alert: #f2b544;
+  --tess: #f2b544;
+
+  /* Un solo estilo de card, dos niveles de jerarquia */
+  --cut: 12px;
+  --fill-quiet: color-mix(in srgb, var(--c1) 90%, transparent);
+  --edge-quiet: color-mix(in srgb, var(--c3) 70%, transparent);
+  --fill-loud: color-mix(in srgb, var(--c1) 96%, transparent);
+  --edge-loud: var(--c4);
+
+  /* Escala: 4 8 12 16 24 */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+  --pad: clamp(16px, 2.2vw, 28px);
+  --top-h: 64px;
+  --ring: 40px;
+  --target: 44px;
+
+  /* Escala tipografica: 14 / 15 / 20 / 22 / 24 */
+  --t-label: 14px; --t-meta: 15px; --t-ui: 20px; --t-body: 22px; --t-title: 24px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (max-height: 480px) {
+  :root { --pad: 14px; --top-h: 52px; --ring: 30px; --cut: 10px; --t-ui: 20px; --t-body: 20px; --t-title: 20px; --s3: 10px; }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; }
+body { font-family: var(--font); color: var(--c5); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; }
+
+/* ============ Escena ============ */
+.stage { position: relative; width: 100vw; height: 100dvh; overflow: hidden; background: #6d3d44 url("assets/escena.jpg") center / cover no-repeat; }
+.stage::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--c1) 40%, transparent), transparent 24%),
+    linear-gradient(to top, color-mix(in srgb, var(--c1) 48%, transparent), transparent 32%);
+}
+
+/* ============ Card: un chaflan, borde fino, luz arriba ============ */
+.cut {
+  --edge: var(--edge-quiet); --fill: var(--fill-quiet);
+  position: relative; isolation: isolate; background: var(--edge);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+}
+.cut::before {
+  content: ""; position: absolute; inset: 1.5px; z-index: -1;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--c4) 8%, transparent), transparent 45%), var(--fill);
+  clip-path: polygon(0 0, calc(100% - var(--cut) + 1px) 0, 100% calc(var(--cut) - 1px), 100% 100%, 0 100%);
+}
+.lift { filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.32)); }
+
+/* ============ Etiqueta mono con barra ============ */
+.tag {
+  display: flex; align-items: center; gap: var(--s2); margin: 0;
+  font-family: var(--mono); font-size: var(--t-label); font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--c4);
+}
+.tag::before { content: "/"; color: var(--accent, var(--c3)); font-weight: 800; letter-spacing: 0; }
+.tag.line::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--c4) 45%, transparent); }
+
+/* ============ Iconos y botones: dos tamanos (ring, boton) ============ */
+.ring { position: relative; display: grid; place-items: center; flex: none; width: var(--ring); height: var(--ring); border-radius: 50%; border: 1.5px solid var(--c4); background: color-mix(in srgb, var(--c1) 70%, transparent); }
+.ring svg { width: 55%; height: 55%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+.round {
+  display: grid; place-items: center; flex: none; width: var(--top-h); height: var(--top-h);
+  border-radius: 50%; cursor: pointer; border: 1.5px solid var(--edge-quiet); background: var(--fill-quiet);
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+}
+.round svg { width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.round:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .round:hover { background: var(--c2); border-color: var(--c4); } }
+:is(.round, .pill, .next, .opt, .close):focus-visible { outline: 3px solid var(--c5); outline-offset: 3px; }
+
+/* ============ Entrada unica y escalonada ============ */
+.enter { opacity: 1; transform: none; transition: opacity 280ms var(--ease-out) var(--d, 0ms), transform 280ms var(--ease-out) var(--d, 0ms); }
+@starting-style { .enter { opacity: 0; transform: translateY(var(--from, -8px)); } }
+
+/* ============ Arriba: mision (la guia) + mapa + pausa. Nada se atenua nunca ============ */
+.top {
+  position: absolute; z-index: 2; inset: var(--pad) var(--pad) auto var(--pad);
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+  display: flex; justify-content: space-between; align-items: flex-start;
+}
+.mission { display: flex; align-items: center; gap: var(--s3); height: var(--top-h); padding: 0 var(--s5) 0 var(--s3); }
+.mission h1 { margin: 0 0 var(--s2); font-size: var(--t-title); line-height: 1.1; font-weight: 700; white-space: nowrap; }
+.steps { display: flex; gap: 6px; }
+.steps i { width: 28px; height: 8px; border-radius: 4px; border: 1.5px solid var(--c3); }
+.steps i.on { background: var(--c4); border-color: var(--c4); }
+.mission .txt { display: grid; align-content: center; }
+.tools { display: flex; gap: var(--s3); }
+
+/* ============ Guia en el mundo: dice DONDE ============ */
+.beacon {
+  position: absolute; z-index: 1; left: 61%; top: 45%; translate: -50% -100%;
+  display: grid; justify-items: center; filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.4));
+}
+.beacon .lbl {
+  position: relative; display: inline-flex; align-items: center; gap: var(--s2); padding: 6px var(--s4) 6px 6px;
+  border-radius: 999px; background: var(--c5); color: var(--c1); font-size: var(--t-ui); font-weight: 700;
+}
+.beacon .lbl .ring { --ring: 34px; border-color: var(--c1); background: var(--c1); color: var(--c5); }
+.beacon::after { content: ""; border: 9px solid transparent; border-top-color: var(--c5); border-bottom: 0; margin-top: -1px; }
+body[data-hint="1"] .beacon .lbl::after { /* con la pista, el marcador avisa una vez */
+  content: ""; position: absolute; inset: -3px; border-radius: 999px; border: 2px solid var(--c5);
+  animation: halo 1000ms var(--ease-out) 250ms 1 both;
+}
+@keyframes halo { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.3); } }
+
+/* ============ Abajo izquierda: estado, solo iconos y pips ============ */
+.slot { position: absolute; z-index: 2; bottom: var(--pad); left: calc(var(--pad) + env(safe-area-inset-left)); }
+.vitals { display: grid; gap: var(--s2); padding: var(--s3) var(--s5) var(--s3) var(--s3); }
+.vital { display: flex; align-items: center; gap: var(--s3); }
+.pips { display: flex; gap: 5px; }
+.pips i { width: 16px; height: 12px; border-radius: 3px; border: 1.5px solid var(--c3); }
+.pips i.on { background: var(--c4); border-color: var(--c4); }
+.vital.low .ring { border-color: var(--alert); color: var(--alert); }
+.vital.low .ring::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--alert); animation: ping 900ms var(--ease-out) 700ms 1 both; }
+@keyframes ping { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+.vital.low .pips i { border-color: var(--alert); }
+.vital.low .pips i.on { background: var(--alert); }
+
+/* ============ Iris: si te trabas, aparece ============ */
+.iris {
+  position: absolute; z-index: 2; right: calc(var(--pad) + env(safe-area-inset-right)); bottom: var(--pad);
+  opacity: 0; transform: translateY(8px); pointer-events: none;
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+body[data-hint="1"]:not([data-popup="1"]) .iris { opacity: 1; transform: none; pointer-events: auto; transition-duration: 240ms; }
+.pill {
+  display: inline-flex; align-items: center; gap: var(--s3); min-height: 56px; padding: 6px 22px 6px 8px;
+  border-radius: 999px; border: 0; cursor: pointer; background: var(--c5); color: var(--c1);
+  font-size: var(--t-body); font-weight: 700;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+}
+.pill:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .pill:hover { background: #fff; } }
+.pill .face { width: 44px; height: 44px; border-radius: 50%; background: var(--c1); overflow: hidden; }
+.pill .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ============ Popup de tripulacion: dice POR QUE ============ */
+.comm { position: absolute; z-index: 3; left: 50%; bottom: var(--pad); width: min(620px, calc(100vw - 2 * var(--pad) - 360px)); min-width: 440px; translate: -50% 0; }
+.popup {
+  --cut: 16px; --accent: var(--tess); --edge: var(--edge-loud); --fill: var(--fill-loud);
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s4); padding: var(--s4) var(--s4) var(--s4) var(--s3);
+  transform-origin: 50% 100%;
+  opacity: 0; transform: translateY(14px) scale(0.97); pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms var(--ease-out);
+}
+.popup::after { content: ""; position: absolute; z-index: 1; left: 0; top: 0; width: 72px; height: 3px; background: var(--accent); }
+body[data-popup="1"] .popup { opacity: 1; transform: none; pointer-events: auto; transition-duration: 240ms; }
+.portrait { width: 84px; height: 84px; border-radius: 14px; overflow: hidden; border: 2px solid var(--tess); background: var(--c2); }
+.portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.who { display: flex; align-items: baseline; gap: var(--s3); margin: var(--s2) 0 var(--s1); }
+.who b { font-size: var(--t-title); letter-spacing: 0.03em; color: var(--tess); }
+.who span { font-size: var(--t-meta); color: var(--c4); }
+.popup .msg { margin: 0; font-size: var(--t-body); line-height: 1.3; text-wrap: pretty; }
+.next {
+  width: 56px; height: 56px; min-width: var(--target); min-height: var(--target); border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--c3); color: var(--c5); display: grid; place-items: center;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+}
+.next svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.next:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .next:hover { background: color-mix(in srgb, var(--c3) 78%, var(--c4)); } }
+
+/* ============ Mapa: <dialog> modal, superficie clara ============ */
+dialog.map {
+  padding: 0; border: 0; background: transparent; color: var(--c1); overflow: visible; overscroll-behavior: contain;
+  width: min(800px, calc(100vw - 2 * var(--pad))); max-width: none; max-height: calc(100dvh - 2 * var(--pad));
+  filter: drop-shadow(0 10px 28px rgb(0 0 0 / 0.45));
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 160ms;                         /* salida mas rapida que la entrada */
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+@media (prefers-reduced-motion: no-preference) { dialog.map { transform: scale(0.96); } }
+dialog.map[open] {
+  opacity: 1; transition-duration: 240ms;
+  @starting-style { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) { transform: none; @starting-style { transform: scale(0.96); } }
+}
+dialog.map::backdrop {
+  background: rgb(20 28 51 / 0); overflow: hidden; overscroll-behavior: contain;
+  transition-property: background-color, display, overlay; transition-duration: 160ms; transition-behavior: allow-discrete;
+}
+dialog.map[open]::backdrop { background: rgb(20 28 51 / 0.55); transition-duration: 240ms; @starting-style { background: rgb(20 28 51 / 0); } }
+/* abierto con el teclado (M): sin animacion, es una accion repetida */
+dialog.map[data-instant], dialog.map[data-instant]::backdrop { transition-duration: 0ms; }
+@media (prefers-reduced-motion: reduce) { dialog.map, dialog.map[open] { transition-duration: 100ms; } }
+
+.sheet { --cut: 16px; --edge: color-mix(in srgb, var(--c3) 80%, transparent); --fill: var(--c5); display: grid; gap: var(--s3); padding: var(--s4) var(--s5) var(--s5); }
+.sheet .head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 48px; padding-right: var(--s2); }
+.sheet h2 { margin: 0; font-size: 28px; line-height: 1; font-weight: 800; letter-spacing: 0.01em; }
+.sheet .tag { color: var(--c2); margin-bottom: var(--s1); }
+.sheet .tag::before { color: var(--c3); }
+.close {
+  display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--c3); background: var(--c5); color: var(--c1); cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+}
+.close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.close:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .close:hover { background: color-mix(in srgb, var(--c4) 30%, var(--c5)); } }
+
+.body { display: grid; grid-template-columns: 1fr 220px; gap: var(--s4); }
+.mapbox { position: relative; height: 300px; border-radius: 12px; background: var(--c1); overflow: hidden; border: 1.5px solid var(--c2); }
+.mapbox svg.links { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mapbox .links line { stroke: var(--c3); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.node { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; display: grid; justify-items: center; gap: 6px; color: var(--c5); font-size: var(--t-meta); font-weight: 600; }
+.node .ring { --ring: 44px; background: var(--c1); }
+.node.you .ring { border-color: var(--c4); }
+.node.goal .ring { --ring: 56px; background: var(--c5); border-color: var(--c5); color: var(--c1); box-shadow: 0 0 0 5px color-mix(in srgb, var(--c5) 24%, transparent); }
+.node.goal span.nm { font-size: var(--t-ui); font-weight: 700; }
+.you-tag { position: absolute; left: var(--x); top: calc(var(--y) - 58px); translate: -50% 0; display: grid; justify-items: center; color: var(--c4); font-family: var(--mono); font-size: var(--t-label); font-weight: 700; letter-spacing: 0.06em; }
+.you-tag::after { content: ""; border: 6px solid transparent; border-top-color: var(--c4); border-bottom: 0; }
+
+.opts { display: grid; grid-template-rows: repeat(3, 1fr); gap: var(--s3); }
+.opt {
+  display: flex; align-items: center; gap: var(--s3); min-height: 56px; padding: 6px var(--s4) 6px 8px; cursor: pointer;
+  border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--c3) 55%, transparent); background: color-mix(in srgb, var(--c4) 16%, var(--c5)); color: var(--c1);
+  font-size: var(--t-ui); font-weight: 700; text-align: left;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+}
+.opt .ring { --ring: 40px; border-color: var(--c1); background: transparent; color: var(--c1); }
+.opt:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .opt:hover { background: color-mix(in srgb, var(--c4) 32%, var(--c5)); border-color: var(--c3); } }
+
+/* ============ Celular horizontal ============ */
+@media (max-height: 480px) {
+  .mission { padding: 0 var(--s4) 0 var(--s2); gap: var(--s2); }
+  .mission h1 { margin-bottom: 5px; }
+  .steps i { width: 20px; height: 6px; }
+  .beacon { top: 47%; }
+  .beacon .lbl { padding: 4px 12px 4px 4px; } .beacon .lbl .ring { --ring: 26px; }
+  .vitals { gap: 6px; padding: var(--s2) var(--s4) var(--s2) var(--s2); } .vital { gap: var(--s2); }
+  .pips i { width: 9px; height: 9px; } .pips { gap: 3px; }
+  .pill { min-height: 48px; padding: 4px 16px 4px 6px; font-size: 20px; } .pill .face { width: 38px; height: 38px; }
+  .comm { width: min(540px, 56vw); min-width: 0; }
+  .popup { gap: var(--s3); padding: var(--s3) var(--s3) var(--s3) var(--s2); }
+  .popup .tag { display: none; }
+  .who { margin: 0 0 2px; }
+  .portrait { width: 64px; height: 64px; border-radius: 12px; }
+  .next { width: 48px; height: 48px; }
+  .sheet { padding: var(--s2) var(--s4) var(--s3); gap: var(--s2); }
+  .sheet h2 { font-size: 22px; } .sheet .head { min-height: 40px; }
+  .close { width: 44px; height: 44px; }
+  .body { grid-template-columns: 1fr 176px; gap: var(--s3); }
+  .mapbox { height: 214px; }
+  .node .ring { --ring: 34px; } .node.goal .ring { --ring: 44px; } .node { font-size: 14px; gap: 3px; }
+  .you-tag { top: calc(var(--y) - 48px); }
+  .opts { gap: var(--s2); } .opt { min-height: 0; padding: 4px var(--s3) 4px 6px; } .opt .ring { --ring: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .popup, body[data-popup="1"] .popup, .iris { transform: none; transition: opacity 160ms ease; }
+  .round, .pill, .next, .opt, .close { transition: none; }
+  .vital.low .ring::after, body[data-hint="1"] .beacon .lbl::after { animation: none; }
+}
+</style>
+</head>
+<body data-popup="1" data-hint="0">
+<div class="stage">
+
+  <header class="top lift">
+    <section class="mission cut enter" style="--d:0ms" aria-label="Tu misión">
+      <span class="ring" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+      <div class="txt">
+        <h1>Prepara el refugio</h1>
+        <div class="steps" role="img" aria-label="Paso 1 de 3"><i class="on"></i><i></i><i></i></div>
+      </div>
+    </section>
+    <nav class="tools enter" style="--d:60ms" aria-label="Menú rápido">
+      <button class="round" type="button" command="show-modal" commandfor="mapa" aria-label="Abrir mapa"><svg viewBox="0 0 24 24"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
+      <button class="round" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+    </nav>
+  </header>
+
+  <!-- Guia en el mundo: marca el destino de la mision -->
+  <div class="beacon enter" style="--d:260ms; --from:6px" aria-hidden="true">
+    <span class="lbl"><span class="ring"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/></svg></span>Refugio</span>
+  </div>
+
+  <div class="slot lift enter" style="--d:120ms; --from:8px">
+    <section class="vitals cut" aria-label="Estado de la colonia">
+      <div class="vital">
+        <span class="ring" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3"/><path d="M7 11v3M10 11v3"/></svg></span>
+        <div class="pips" role="img" aria-label="Energía 4 de 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+      </div>
+      <div class="vital">
+        <span class="ring" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="14" r="5"/><circle cx="16.5" cy="7.5" r="3"/></svg></span>
+        <div class="pips" role="img" aria-label="Aire 5 de 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      </div>
+      <div class="vital low">
+        <span class="ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <div class="pips" role="img" aria-label="Escudo 2 de 5, bajo"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="iris">
+    <button class="pill" type="button"><span class="face"><img src="assets/iris.png" alt=""></span>Una pista</button>
+  </aside>
+
+  <div class="comm lift" role="region" aria-label="Mensajes de la tripulación">
+    <article class="popup cut">
+      <div class="portrait"><img src="assets/tess.png" alt=""></div>
+      <div>
+        <p class="tag line">Mensaje</p>
+        <div class="who"><b>TESS</b><span>Ingeniera</span></div>
+        <p class="msg">Una tormenta solar se acerca. Vamos al refugio.</p>
+      </div>
+      <button class="next" type="button" aria-label="Seguir"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </article>
+  </div>
+
+  <!-- Mapa: modal nativo. Esc y clic fuera lo cierran (closedby), el foco vuelve al boton -->
+  <dialog id="mapa" class="map" aria-labelledby="map-title" closedby="any">
+    <section class="sheet cut">
+      <div class="head">
+        <div>
+          <p class="tag">Colonia</p>
+          <h2 id="map-title">Mapa</h2>
+        </div>
+        <button class="close" type="button" command="close" commandfor="mapa" aria-label="Cerrar mapa" autofocus><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="body">
+        <div class="mapbox" role="img" aria-label="Mapa de la colonia. Estás en la base. Tu destino es el refugio.">
+          <svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="18" y1="56" x2="45" y2="24"/><line x1="18" y1="56" x2="45" y2="80"/>
+            <line x1="45" y1="24" x2="80" y2="52"/><line x1="45" y1="80" x2="80" y2="52"/><line x1="45" y1="24" x2="80" y2="14"/>
+          </svg>
+          <div class="you-tag" style="--x:18%; --y:56%">TÚ</div>
+          <div class="node you" style="--x:18%; --y:56%"><span class="ring"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg></span><span>Base</span></div>
+          <div class="node" style="--x:45%; --y:24%"><span class="ring"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></span><span>Energía</span></div>
+          <div class="node" style="--x:45%; --y:80%"><span class="ring"><svg viewBox="0 0 24 24"><path d="M12 21V11"/><path d="M12 13C6 13 5 8 5 5c5 0 7 3 7 8z"/><path d="M12 15c0-3 2-6 7-6 0 3-1 6-7 6z"/></svg></span><span>Cultivos</span></div>
+          <div class="node goal" style="--x:80%; --y:52%"><span class="ring"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/></svg></span><span class="nm">Refugio</span></div>
+          <div class="node" style="--x:80%; --y:14%"><span class="ring"><svg viewBox="0 0 24 24"><path d="M5 9a10 10 0 0 1 14 0M8 12.5a6 6 0 0 1 8 0M11 16a2 2 0 0 1 2 0"/><circle cx="12" cy="19" r="1"/></svg></span><span>Radio</span></div>
+        </div>
+        <div class="opts">
+          <button class="opt" type="button"><span class="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>Misiones</button>
+          <button class="opt" type="button"><span class="ring"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>Mochila</button>
+          <button class="opt" type="button"><span class="ring"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14c3 0 5 2 5 5"/></svg></span>Equipo</button>
+        </div>
+      </div>
+    </section>
+  </dialog>
+
+</div>
+<script>
+  // Demo sin logica de juego. ?popup=0 oculta el popup; ?hint=1 muestra la pista; ?map=1 abre el mapa.
+  // Teclas: P popup, H pista, M mapa (el mapa por teclado abre sin animacion: accion repetida).
+  const q = new URLSearchParams(location.search), d = document.body.dataset, dlg = document.getElementById("mapa");
+  if (q.get("popup") === "0") d.popup = "0";
+  if (q.get("hint") === "1") d.hint = "1";
+  // Invoker Commands: si el navegador no los soporta, se emulan.
+  if (!("commandForElement" in HTMLButtonElement.prototype)) {
+    document.querySelectorAll("[commandfor]").forEach(b => b.addEventListener("click", () => {
+      const t = document.getElementById(b.getAttribute("commandfor")), c = b.getAttribute("command");
+      if (c === "show-modal") t.showModal(); else if (c === "close") t.close();
+    }));
+  }
+  dlg.addEventListener("close", () => requestAnimationFrame(() => delete dlg.dataset.instant));
+  if (q.get("map") === "1") dlg.showModal();
+  addEventListener("keydown", e => {
+    const k = e.key.toLowerCase();
+    if (k === "m") { dlg.dataset.instant = ""; dlg.open ? dlg.close() : dlg.showModal(); }
+    if (dlg.open) return;
+    if (k === "p") d.popup = d.popup === "1" ? "0" : "1";
+    if (k === "h") d.hint = d.hint === "1" ? "0" : "1";
+  });
+</script>
+</body>
+</html>

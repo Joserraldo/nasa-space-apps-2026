@@ -24,7 +24,7 @@ export function parseRoverTracks(input: unknown): TrackSpec {
 }
 
 export function buildRoverTracks({ path }: TrackSpec, ground: (x: number, z: number) => number) {
-  const geometry = new BufferGeometry(), positions: number[] = [], coverage: number[] = [], indices: number[] = [];
+  const geometry = new BufferGeometry(), positions: number[] = [], uv: number[] = [], coverage: number[] = [], indices: number[] = [];
   const points = path.map(([x, z]) => new Vector2(x, z));
   const starts = [0];
   for (let i = 1; i < points.length; i++) starts.push(starts[i - 1] + points[i].distanceTo(points[i - 1]));
@@ -38,24 +38,27 @@ export function buildRoverTracks({ path }: TrackSpec, ground: (x: number, z: num
     const fade = Math.min(1, distance / 1.35, (length - distance) / 1.75);
     for (const side of [-1, 1]) {
       const start = positions.length / 3;
-      for (const [row, across] of [-0.25, -0.20, 0, 0.20, 0.25].entries()) {
-        for (const [col, ahead] of [-0.185, -0.13, 0.13, 0.185].entries()) {
+      for (const [row, across] of [-0.25, 0, 0.25].entries()) {
+        for (const [col, ahead] of [-0.185, 0.185].entries()) {
           const cross = across + side * separation * 0.5;
           const along = ahead + side * (0.095 - Math.abs(across) * 0.50);
           const x = point.x + normal.x * cross + tangent.x * along;
           const z = point.y + normal.y * cross + tangent.y * along;
-          const alpha = row === 0 || row === 4 || col === 0 || col === 3 ? 0 : 0.49 * fade;
+          // Two quads retain the V-shaped imprint. Fade edges in texture space.
+          uv.push(row * 0.5, col);
+          const alpha = distance <= spacing && col === 0 ? 0 : 0.49 * fade;
           positions.push(x, ground(x, z) + 0.026, z);
           coverage.push(alpha);
         }
       }
-      for (let row = 0; row < 4; row++) for (let col = 0; col < 3; col++) {
-        const a = start + row * 4 + col;
-        indices.push(a, a + 4, a + 1, a + 1, a + 4, a + 5);
+      for (let row = 0; row < 2; row++) for (let col = 0; col < 1; col++) {
+        const a = start + row * 2 + col;
+        indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
       }
     }
   }
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new Float32BufferAttribute(uv, 2));
   geometry.setAttribute("treadCoverage", new Float32BufferAttribute(coverage, 1));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();

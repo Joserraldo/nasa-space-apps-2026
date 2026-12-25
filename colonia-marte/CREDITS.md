@@ -2,6 +2,10 @@
 
 ## Characters
 
+- **Space Adventure** by LowPolyBoy [CC BY 4.0]
+  (https://sketchfab.com/3d-models/space-adventure-2c1541b4d8084bef95417bca7702eb7b).
+  Used for the explorer, the girl you play as: her face and boots. Changed: skeleton, neck, eyes, curls, hands and clothes.
+- **Human Base Meshes** by Blender Studio (CC0): hands of the explorer. **MakeHuman** (CC0): the body her clothes were fitted on.
 - **Ultimate Modular Women Pack** by Quaternius [CC-BY] via Poly Pizza
   (https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN).
   Used for Tess, Nia and Vera: Sci Fi Character body, legs and feet, heads from Sci Fi Character,

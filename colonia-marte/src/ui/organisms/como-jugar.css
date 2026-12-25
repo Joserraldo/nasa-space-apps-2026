@@ -1,0 +1,14 @@
+/* How to play: drawn keys and gestures, her lettering. */
+.como { list-style:none; margin:0; padding:0; display:grid; gap:.55em 1.6em; font-family:"Little Leap",system-ui; }
+.como__uno { display:grid; grid-template-columns:5.2em 1fr; align-items:center; gap:.9em; }
+.como__dibujo { display:grid; place-items:center; min-height:3.4em; }
+.como__texto { display:grid; line-height:1.15; }
+.como__texto b { font-weight:400; font-size:1.12em; }
+.como__texto span { font-size:.80em; opacity:.86; }
+.como__teclas { display:grid; gap:.18em; justify-content:center; }
+.como__teclas--4 { grid-template:"w w w" "a s d"; justify-items:center; }
+.como__teclas--4 kbd:nth-child(1) { grid-area:w; } .como__teclas--4 kbd:nth-child(2) { grid-area:a; } .como__teclas--4 kbd:nth-child(3) { grid-area:s; } .como__teclas--4 kbd:nth-child(4) { grid-area:d; }
+.como kbd { display:grid; place-items:center; min-width:1.62em; height:1.55em; padding:0 .3em .08em; box-sizing:border-box; border:2.5px solid currentColor; border-radius:.42em .5em .38em .52em; font:inherit; font-size:.86em; line-height:1; }
+.como__larga { width:5em; } .como__larga i { width:2.2em; height:.42em; border:2.5px solid currentColor; border-top:0; }
+.como__dedo { width:3.5em; height:3.5em; } .como__dedo svg { width:100%; height:100%; display:block; }
+[data-mando=teclas] :is(.como__dedo:not(.como__dedo--siempre),.como__conDedo), [data-mando=dedo] :is(.como__teclas,.como__conTeclas) { display:none; }

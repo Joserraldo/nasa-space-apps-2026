@@ -131,6 +131,7 @@ export const TERRAIN_STONE_FRAGMENT_PARS = /* glsl */ `
     }
 
     groundCol *= mix(0.90, 1.04, slopeLight);
-    return groundCol;
+    // Warm iron-rich dust and cool shaded ledges, preserving the elevation data.
+    return groundCol * vec3(1.30, 0.91, 0.62);
   }
 `;

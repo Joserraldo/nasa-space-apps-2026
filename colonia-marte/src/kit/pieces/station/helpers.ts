@@ -6,8 +6,8 @@ import { chamferBox, extrudeProfile } from "../../primitives";
 import { cachedGeometry } from "../../primitives/cache";
 import type { HiddenFace } from "../../primitives/normals";
 import {
-  extraScreenGeometry, mealScreenGeometry, screenGeometry, wallBoardGeometry,
-  type ExtraScreenKey, type MealScreenType, type ScreenType, type WallBoardKey,
+  decalScreenGeometry, extraScreenGeometry, mealScreenGeometry, screenGeometry, wallBoardGeometry,
+  type DecalType, type ExtraScreenKey, type MealScreenType, type ScreenType, type WallBoardKey,
 } from "../../../materials/screens";
 import { materials } from "../../../materials/shared";
 import { coloredGeometry } from "../../../materials/uv";
@@ -157,6 +157,19 @@ export function extraScreenMesh(width: number, height: number, extraKey: ExtraSc
   return new Mesh(geometry, materials.M_screen);
 }
 
+/** Create a shared-atlas printed retro-aerospace decal / pictogram signage quad facing +Z. */
+export function decalScreenMesh(width: number, height: number, decal: DecalType): Mesh {
+  const key = `decal:${width}:${height}:${decal}`;
+  let geometry = screenPlanes.get(key);
+  if (!geometry) {
+    const plane = new PlaneGeometry(width, height);
+    geometry = decalScreenGeometry(plane, decal);
+    plane.dispose();
+    screenPlanes.set(key, geometry);
+  }
+  return new Mesh(geometry, materials.M_screen);
+}
+
 /**
  * Create a shared-atlas physical wall board / poster quad facing +Z.
  * When `portrait` is true, swaps plane dimensions and rotates +90deg around Z to match
@@ -192,6 +205,25 @@ export function segmentedFloorTop(
   const base = cachedGeometry(["floorTop", w, d, sx, sz], () => {
     const plane = new PlaneGeometry(w, d, sx, sz);
     plane.rotateX(-Math.PI / 2);
+    return plane;
+  });
+  const mesh = new Mesh(coloredGeometry(base, color, { weld: true }), materials.M_palette);
+  mesh.position.set(at[0], at[1], at[2]);
+  return mesh;
+}
+
+/** Subdivided downward-facing ceiling quad so vertex AO never draws diagonal dark triangles across 2x2m slabs. */
+export function segmentedCeilingBottom(
+  size: [number, number],
+  segments: [number, number],
+  color: PaletteKey,
+  at: [number, number, number],
+): Mesh {
+  const [w, d] = size;
+  const [sx, sz] = segments;
+  const base = cachedGeometry(["ceilingBottom", w, d, sx, sz], () => {
+    const plane = new PlaneGeometry(w, d, sx, sz);
+    plane.rotateX(Math.PI / 2);
     return plane;
   });
   const mesh = new Mesh(coloredGeometry(base, color, { weld: true }), materials.M_palette);

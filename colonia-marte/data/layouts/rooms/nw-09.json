@@ -107,9 +107,9 @@
     {
       "id": "energy-main",
       "label": "View 1 (Central Energy Core, Battery Racks & Breakers / v2-t039.70)",
-      "position": [9.45, 1.74, 7.12],
-      "target": [4.55, 1.28, 2.55],
-      "fov": 56
+      "position": [8.8,1.46,6.77],
+      "target": [5.34,1.3,3.34],
+      "fov": 64
     },
     {
       "id": "energy-shield-lever",

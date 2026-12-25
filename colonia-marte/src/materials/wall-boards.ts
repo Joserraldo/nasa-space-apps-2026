@@ -1,3 +1,7 @@
+import {
+  ART, drawHazardStrip, drawPictogram, traceChamferRect, type PictogramId,
+} from "./colony-svg-art";
+
 export const wallBoardKeys = [
   "polar-plan",
   "polar-guide",
@@ -20,10 +24,30 @@ export const wallBoardKeys = [
 
 export type WallBoardKey = typeof wallBoardKeys[number];
 
-const INK = "#1A2938";
-const TEAL = "#0D7D98";
+const BOARD_PICTOGRAM: Record<WallBoardKey, PictogramId> = {
+  "polar-plan": "water",
+  "polar-guide": "water",
+  "eva-plan": "airlock",
+  "eva-guide": "airlock",
+  "lab-plan": "lab",
+  "lab-guide": "lab",
+  "med-plan": "med",
+  "med-guide": "med",
+  "hangar-plan": "diamond",
+  "hangar-guide": "diamond",
+  "garage-plan": "rover",
+  "garage-guide": "rover",
+  "sat-plan": "battery",
+  "sat-guide": "battery",
+  "mission-plan": "oxygen",
+  "comms-guide": "arrow",
+  "cabin-plan": "greenhouse",
+};
+
+const INK = ART.navy;
+const TEAL = "#245B84";
 const CORAL = "#C64B34";
-const AMBER = "#BE7A1E";
+const AMBER = ART.amber;
 const GREEN = "#2C8A56";
 
 function drawMatteBacking(
@@ -120,26 +144,33 @@ interface PlanBoardSpec {
   drawSketch: (ctx: CanvasRenderingContext2D) => void;
 }
 
-function renderPlanBoard(ctx: CanvasRenderingContext2D, w: number, h: number, spec: PlanBoardSpec): void {
+function renderPlanBoard(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  spec: PlanBoardSpec,
+  icon: PictogramId,
+): void {
   drawMatteBacking(
     ctx, w, h,
-    spec.warm ? "#DAD5CC" : "#D2DCE5",
-    spec.warm ? "#CBC4B8" : "#C3D0DC",
+    spec.warm ? "#DDD8CE" : "#D6DFEA",
+    spec.warm ? "#CEC7BB" : "#C7D3E1",
     14,
   );
-  ctx.strokeStyle = "#3A4E62";
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = ART.navy;
+  ctx.lineWidth = 1.8;
   ctx.strokeRect(5, 5, w - 10, h - 10);
-  ctx.fillStyle = spec.warm ? "#2D2A32" : "#213344";
-  ctx.fillRect(8, 8, w - 16, 18);
-  ctx.fillStyle = spec.accent;
-  ctx.fillRect(8, 8, 5, 18);
-  ctx.fillStyle = "#E8F1F8";
-  ctx.font = "bold 8.8px monospace";
-  ctx.fillText(spec.title, 18, 20, w - 68);
-  ctx.fillStyle = "#E2A64B";
+  ctx.fillStyle = ART.navy;
+  ctx.fillRect(8, 8, w - 16, 20);
+  ctx.fillStyle = ART.amber;
+  ctx.fillRect(8, 8, 5, 20);
+  ctx.fillStyle = ART.white;
+  ctx.font = "bold 8.6px monospace";
+  ctx.fillText(spec.title, 18, 21, w - 92);
+  ctx.fillStyle = ART.amber;
   ctx.font = "bold 8px monospace";
-  ctx.fillText(spec.tag, w - 42, 20);
+  ctx.fillText(spec.tag, w - 68, 21);
+  drawPictogram(ctx, icon, w - 21, 18, 20);
 
   ctx.strokeStyle = "rgba(32, 54, 76, 0.28)";
   ctx.lineWidth = 1;
@@ -223,54 +254,54 @@ function drawBlueprintFrame(
   accent: string,
   docCode: string,
 ): void {
-  // Deep aerospace obsidian-navy blueprint surface with subtle radial depth
-  const bg = ctx.createRadialGradient(pw * 0.5, 118, 12, pw * 0.5, 148, 220);
-  bg.addColorStop(0, "#0E253A");
-  bg.addColorStop(0.55, "#071524");
-  bg.addColorStop(1, "#040B14");
-  ctx.fillStyle = bg;
+  // Deep midnight-navy retro-aerospace surface matching colony-monitor-screens.png
+  ctx.fillStyle = "#040C18";
   ctx.fillRect(0, 0, pw, ph);
+  ctx.save();
+  traceChamferRect(ctx, 5, 5, pw - 10, ph - 10, 10);
+  const bg = ctx.createRadialGradient(pw * 0.5, 120, 14, pw * 0.5, 150, 220);
+  bg.addColorStop(0, ART.oledGlow);
+  bg.addColorStop(0.6, ART.oledBg);
+  bg.addColorStop(1, "#040D1B");
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.clip();
 
-  // Ultra-fine CAD coordinate micro-grid
-  ctx.strokeStyle = "rgba(63, 216, 255, 0.06)";
-  ctx.lineWidth = 0.6;
-  for (let gx = 10; gx < pw - 6; gx += 10) {
-    ctx.beginPath(); ctx.moveTo(gx, 6); ctx.lineTo(gx, ph - 6); ctx.stroke();
+  // Subtle horizontal OLED scanlines
+  ctx.fillStyle = "rgba(180, 226, 255, 0.035)";
+  for (let gy = 8; gy < ph - 6; gy += 3) {
+    ctx.fillRect(5, gy, pw - 10, 1);
   }
-  for (let gy = 10; gy < ph - 6; gy += 10) {
-    ctx.beginPath(); ctx.moveTo(6, gy); ctx.lineTo(pw - 6, gy); ctx.stroke();
-  }
+  ctx.restore();
 
-  // Outer precision border + glowing ice-cyan corner brackets
-  ctx.strokeStyle = "rgba(72, 206, 245, 0.42)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(6, 6, pw - 12, ph - 12);
-  ctx.strokeStyle = "#E4FAFF";
-  ctx.lineWidth = 1.6;
-  for (const [cx, cy, dx, dy] of [
-    [6, 6, 11, 11], [pw - 6, 6, -11, 11],
-    [6, ph - 6, 11, -11], [pw - 6, ph - 6, -11, -11],
-  ]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + dx, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy);
-    ctx.stroke();
-  }
+  // Crisp chamfered octagonal ice-blue outer border
+  traceChamferRect(ctx, 5, 5, pw - 10, ph - 10, 10);
+  ctx.strokeStyle = ART.iceLine;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
 
-  // Top telemetry classification bar (`y: 9..20`)
-  ctx.fillStyle = "rgba(12, 42, 66, 0.85)";
-  ctx.fillRect(9, 9, pw - 18, 12);
-  ctx.fillStyle = accent;
-  ctx.beginPath(); ctx.arc(15, 15, 2.2, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#B8E8FA";
+  // Top classification strip (`y: 11..22`)
+  ctx.fillStyle = "rgba(17, 28, 49, 0.90)";
+  ctx.fillRect(11, 11, pw - 22, 12);
+  ctx.fillStyle = ART.amber;
+  ctx.beginPath(); ctx.arc(17, 17, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = ART.iceLine;
   ctx.font = "bold 6.8px monospace";
-  ctx.fillText(`ARES-IV // ${docCode}`, 21, 17.5, pw - 62);
+  ctx.fillText(`ARES-IV // ${docCode}`, 23, 19.5, pw - 62);
   for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = i < 3 ? accent : "rgba(100, 210, 245, 0.25)";
-    ctx.fillRect(pw - 36 + i * 6.5, 13, 4.5, 3.8);
+    ctx.fillStyle = i < 3 ? (i === 2 ? ART.amber : ART.iceLine) : "rgba(203, 235, 255, 0.25)";
+    ctx.fillRect(pw - 38 + i * 6.5, 15, 4.5, 3.8);
   }
+  void accent;
 }
 
-function renderGuidePoster(ctx: CanvasRenderingContext2D, w: number, h: number, spec: GuidePosterSpec): void {
+function renderGuidePoster(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  spec: GuidePosterSpec,
+  icon: PictogramId,
+): void {
   ctx.save();
   ctx.translate(w, 0);
   ctx.rotate(Math.PI / 2);
@@ -279,23 +310,24 @@ function renderGuidePoster(ctx: CanvasRenderingContext2D, w: number, h: number, 
 
   drawBlueprintFrame(ctx, pw, ph, spec.accent, spec.docCode);
 
-  // Header typography (`y: 25..53`)
-  ctx.fillStyle = "#F0FAFF";
-  ctx.font = "bold 10px monospace";
-  ctx.fillText(spec.title, 12, 36, pw - 24);
-  ctx.fillStyle = spec.accent;
-  ctx.font = "bold 7.2px monospace";
-  ctx.fillText(spec.subtitle, 12, 47, pw - 24);
-  ctx.fillStyle = "rgba(72, 206, 245, 0.25)";
-  ctx.fillRect(12, 52, pw - 24, 1);
-  ctx.fillStyle = spec.accent;
-  ctx.fillRect(12, 51.5, 42, 2);
+  // Header typography + official die-cut printed pictogram badge (`y: 26..56`)
+  ctx.fillStyle = ART.white;
+  ctx.font = "bold 9.6px monospace";
+  ctx.fillText(spec.title, 12, 37, pw - 52);
+  ctx.fillStyle = ART.amber;
+  ctx.font = "bold 7.0px monospace";
+  ctx.fillText(spec.subtitle, 12, 48, pw - 52);
+  drawPictogram(ctx, icon, pw - 26, 40, 26);
+  ctx.fillStyle = "rgba(203, 235, 255, 0.24)";
+  ctx.fillRect(12, 54, pw - 24, 1);
+  ctx.fillStyle = ART.amber;
+  ctx.fillRect(12, 53.5, 42, 2);
 
   // Expanded high-precision CAD schematic viewport (`x: 12..180, y: 58..184`, 168x126 logical px)
   ctx.fillStyle = "rgba(4, 15, 26, 0.88)";
   ctx.fillRect(12, 58, pw - 24, 126);
-  ctx.strokeStyle = "rgba(72, 206, 245, 0.36)";
-  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = "rgba(203, 235, 255, 0.45)";
+  ctx.lineWidth = 1.0;
   ctx.strokeRect(12, 58, pw - 24, 126);
 
   // Subtle schematic registration crosshairs at inner corners
@@ -344,31 +376,20 @@ function renderGuidePoster(ctx: CanvasRenderingContext2D, w: number, h: number, 
     ctx.fillText(sub, 40, sy + 18, pw - 56);
   });
 
-  // Sleek aerospace critical-limit telemetry footer (`y: 279..308`)
-  ctx.fillStyle = "rgba(12, 26, 40, 0.94)";
+  // Sleek aerospace critical-limit telemetry footer (`y: 279..308`) with amber hazard strip
+  ctx.fillStyle = "rgba(17, 28, 49, 0.96)";
   ctx.fillRect(12, 279, pw - 24, 29);
-  ctx.strokeStyle = spec.hazardColor;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = ART.amber;
+  ctx.lineWidth = 1.1;
   ctx.strokeRect(12, 279, pw - 24, 29);
-  ctx.fillStyle = spec.hazardColor;
-  ctx.fillRect(12, 279, 4, 29);
+  drawHazardStrip(ctx, 14, 282, 22, 23);
 
-  // Crisp vector warning triangle icon
-  ctx.strokeStyle = spec.hazardColor;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(26, 286); ctx.lineTo(32, 299); ctx.lineTo(20, 299); ctx.closePath();
-  ctx.stroke();
-  ctx.fillStyle = spec.hazardColor;
-  ctx.fillRect(25.4, 290, 1.3, 4.8);
-  ctx.fillRect(25.4, 296.2, 1.3, 1.3);
-
-  ctx.fillStyle = "#F5D08A";
+  ctx.fillStyle = ART.amber;
   ctx.font = "bold 7.4px monospace";
-  ctx.fillText(spec.hazardTitle, 38, 291, pw - 54);
-  ctx.fillStyle = "#B8D4E6";
+  ctx.fillText(spec.hazardTitle, 42, 291, pw - 56);
+  ctx.fillStyle = ART.iceLine;
   ctx.font = "bold 6.6px monospace";
-  ctx.fillText(spec.hazardSub, 38, 302, pw - 54);
+  ctx.fillText(spec.hazardSub, 42, 302, pw - 56);
   ctx.restore();
 }
 
@@ -1408,9 +1429,10 @@ export function drawWallBoard(
   w = 320,
   h = 192,
 ): void {
+  const icon = BOARD_PICTOGRAM[key];
   if (key.endsWith("-guide")) {
-    renderGuidePoster(ctx, w, h, GUIDE_SPECS[key as Extract<WallBoardKey, `${string}-guide`>]);
+    renderGuidePoster(ctx, w, h, GUIDE_SPECS[key as Extract<WallBoardKey, `${string}-guide`>], icon);
   } else {
-    renderPlanBoard(ctx, w, h, PLAN_SPECS[key as Exclude<WallBoardKey, `${string}-guide`>]);
+    renderPlanBoard(ctx, w, h, PLAN_SPECS[key as Exclude<WallBoardKey, `${string}-guide`>], icon);
   }
 }

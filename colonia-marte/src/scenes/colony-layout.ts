@@ -196,11 +196,21 @@ export function buildColonyGroup(layout: ColonyLayout, registry: PieceRegistry, 
   colony.name = `colony_${layout.id}`;
   const infrastructure: Object3D[] = [];
   const buildings = new Map<string, Object3D[]>();
-  const overview = layout.id === "final";
+
   const terrainOpts = { biome: layout.biome, seed: layout.terrainSeed, dem };
   const standaloneY = layout.flatPlatform ? computeFlatPlatformHeight(layout, dem) : null;
   const districtY = districtPlatformHeight(layout, (x, z) => terrainHeight(x, z, terrainOpts));
   const plazaTopLift = 0.052;
+  // Grade the parking bay and the truck with the same surface, blending into the plaza.
+  const truck = layout.placements.find(p => p.id === "MV-01" && p.at[0] === -4.31 && p.at[1] === 29.02);
+  const grade = truck ? terrainHeight(...truck.at, terrainOpts) : 0;
+  const graded = (x: number, z: number) => {
+    const ground = terrainHeight(x,z,terrainOpts);
+    if (!truck || Math.abs(x-truck.at[0]) > 6 || Math.abs(z-truck.at[1]) > 6) return ground;
+    const dx = x-truck.at[0], dz = z-truck.at[1];
+    const edge = Math.max(Math.abs(dx*.848048-dz*.529919)-1.85, Math.abs(dx*.529919+dz*.848048)-3.42);
+    return MathUtils.lerp(grade,ground,MathUtils.smoothstep(edge,0,1.25));
+  };
 
   for (const item of layout.placements) {
     const flatY = item.platform ? districtY : standaloneY;
@@ -208,7 +218,7 @@ export function buildColonyGroup(layout: ColonyLayout, registry: PieceRegistry, 
     if (item.id === "MI-01" || item.id === "NX-03") {
       const angle = MathUtils.degToRad(item.rot ?? 0);
       const c = Math.cos(angle), s = Math.sin(angle);
-      const ground = (x: number, z: number) => terrainHeight(cx + x * c + z * s, cz + z * c - x * s, terrainOpts);
+      const ground = (x: number, z: number) => graded(cx + x * c + z * s, cz + z * c - x * s);
       if (item.id === "NX-03") {
         const tracks = buildRoverTracks(parseRoverTracks(item.params ?? {}), ground);
         tracks.position.set(cx, item.yOffset ?? 0, cz);
@@ -218,10 +228,29 @@ export function buildColonyGroup(layout: ColonyLayout, registry: PieceRegistry, 
         continue;
       }
       const spec = parseColonyPaving(item.params ?? {});
-      const heightFn = item.districtConnector === "arterial" && districtY !== null
-        ? (x: number, z: number) => MathUtils.lerp(
-          districtY + plazaTopLift - 0.06, ground(x, z), MathUtils.smoothstep(x, 0, 14),
-        )
+      const heightFn = item.districtConnector === "arterial" && districtY !== null && spec.layout === "road"
+        ? (() => {
+          const end = spec.path.at(-1)!, prev = spec.path.at(-2)!;
+          const bdx = prev[0] - end[0], bdz = prev[1] - end[1];
+          const blen = Math.hypot(bdx, bdz) || 1;
+          const ux = bdx / blen, uz = bdz / blen;
+          return (x: number, z: number) => {
+            const baseY = MathUtils.lerp(
+              districtY + plazaTopLift - 0.06, ground(x, z), MathUtils.smoothstep(x, 0, 14),
+            );
+            // Smoothly ramp the arterial deck (0.146 m) down to meet the entrance plaza slab (0.052 m) flush at the curb.
+            const dist = Math.hypot(x - end[0], z - end[1]);
+            const back = (x - end[0]) * ux + (z - end[1]) * uz;
+            const plazaRamp = (1 - MathUtils.smoothstep(back, 0.15, 4.8)) * (1 - MathUtils.smoothstep(dist, 5.5, 8.5));
+            return baseY - 0.090 * plazaRamp;
+          };
+        })()
+        : item.districtConnector === "hub" && spec.layout === "road"
+        ? (x: number, z: number) => {
+          // Tuck the hub branch -0.008 m under the arterial road inside the T-junction overlap so slabs never Z-fight.
+          const tuck = 1 - MathUtils.smoothstep(Math.hypot(x, z), 2.0, 3.6);
+          return ground(x, z) - 0.008 * tuck;
+        }
         : flatY !== null && spec.layout === "plaza"
         ? (() => {
           const boundary = plazaOutline(spec);
@@ -257,7 +286,7 @@ export function buildColonyGroup(layout: ColonyLayout, registry: PieceRegistry, 
     colony.detailedTriangles += countColonyTriangles(piece);
     let groundY = flatY !== null && !item.id.startsWith("MT-")
       ? flatY + plazaTopLift
-      : terrainHeight(cx, cz, terrainOpts);
+      : graded(cx, cz);
     if (item.id.startsWith("MT-")) {
       const footR = item.id === "MT-T06" ? 1.9 : item.id === "MT-T04" ? 1.0 : 0.7;
       groundY = Math.min(
@@ -287,7 +316,9 @@ export function buildColonyGroup(layout: ColonyLayout, registry: PieceRegistry, 
       piece.position.set(0, 0, 0);
       piece.rotation.set(0, 0, 0);
       lod.addLevel(piece, 0);
-      const ranges = isNewBuilding ? [22, 38] : item.id.startsWith("MV-") ? [46, 92] : isCarbon3Lod ? [18, 37] : overview ? [25, 40] : [62, 105];
+      // Reserve the detailed wheels and vents for nearby vehicles.
+      const ranges = isNewBuilding ? [18, 33] : item.id.startsWith("MV-") ? [14, 26]
+        : isCarbon3Lod ? [17, 28] : item.params?.principal ? [20, 36] : [18, 34];
       const keepParams = item.id === "NX-04" || isCarbon3Lod;
       for (const [index, detail] of detailLevels.slice(1).entries()) {
         const simplified = registry.build(item.id, keepParams ? { ...item.params, detail } : { detail });
@@ -302,7 +333,7 @@ export function buildColonyGroup(layout: ColonyLayout, registry: PieceRegistry, 
     } else infrastructure.push(piece);
   }
   for (const pieces of buildings.values()) {
-    const ranges = overview ? [22, 39] as const : undefined;
+    const ranges = [16, 32] as const;
     if (pieces.length > 3) colony.addBuildings(pieces, ranges);
     else for (const piece of pieces) colony.addBuildings([piece], ranges);
   }

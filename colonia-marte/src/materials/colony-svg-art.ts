@@ -51,6 +51,23 @@ export function applyPrintGrain(
   }
 }
 
+function quadTo(ctx: CanvasRenderingContext2D, cpx: number, cpy: number, x: number, y: number): void {
+  if (typeof ctx.quadraticCurveTo === "function") ctx.quadraticCurveTo(cpx, cpy, x, y);
+  else ctx.lineTo(x, y);
+}
+
+function cubicTo(
+  ctx: CanvasRenderingContext2D,
+  cp1x: number, cp1y: number, cp2x: number, cp2y: number, x: number, y: number,
+): void {
+  if (typeof ctx.bezierCurveTo === "function") ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y);
+  else ctx.lineTo(x, y);
+}
+
+function setDash(ctx: CanvasRenderingContext2D, segs: number[]): void {
+  if (typeof ctx.setLineDash === "function") ctx.setLineDash(segs);
+}
+
 export function traceRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -63,13 +80,13 @@ export function traceRoundedRect(
   ctx.beginPath();
   ctx.moveTo(x + cr, y);
   ctx.lineTo(x + w - cr, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + cr);
+  quadTo(ctx, x + w, y, x + w, y + cr);
   ctx.lineTo(x + w, y + h - cr);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - cr, y + h);
+  quadTo(ctx, x + w, y + h, x + w - cr, y + h);
   ctx.lineTo(x + cr, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - cr);
+  quadTo(ctx, x, y + h, x, y + h - cr);
   ctx.lineTo(x, y + cr);
-  ctx.quadraticCurveTo(x, y, x + cr, y);
+  quadTo(ctx, x, y, x + cr, y);
   ctx.closePath();
 }
 
@@ -107,18 +124,20 @@ export function drawPictogram(
   const half = size * 0.5;
   const isCircle = id === "oxygen" || id === "water" || id === "med" || id === "arrow" || id === "no-cargo" || id === "diamond";
   const borderW = Math.max(2.2, size * 0.048);
+  const s = size * 0.01;
+  const X = (u: number) => cx + u * s;
+  const Y = (v: number) => cy + v * s;
 
   ctx.save();
-  ctx.translate(cx, cy);
 
   // Outer die-cut white sticker backing + deep navy interior
   if (id === "greenhouse") {
     ctx.beginPath();
-    ctx.arc(0, half * 0.08, half * 0.94, Math.PI, 0, false);
-    ctx.lineTo(half * 0.94, half * 0.76);
-    ctx.quadraticCurveTo(half * 0.94, half * 0.92, half * 0.76, half * 0.92);
-    ctx.lineTo(-half * 0.76, half * 0.92);
-    ctx.quadraticCurveTo(-half * 0.94, half * 0.92, -half * 0.94, half * 0.76);
+    ctx.arc(cx, cy + half * 0.08, half * 0.94, Math.PI, 0, false);
+    ctx.lineTo(cx + half * 0.94, cy + half * 0.76);
+    quadTo(ctx, cx + half * 0.94, cy + half * 0.92, cx + half * 0.76, cy + half * 0.92);
+    ctx.lineTo(cx - half * 0.76, cy + half * 0.92);
+    quadTo(ctx, cx - half * 0.94, cy + half * 0.92, cx - half * 0.94, cy + half * 0.76);
     ctx.closePath();
     ctx.fillStyle = ART.white;
     ctx.fill();
@@ -126,278 +145,248 @@ export function drawPictogram(
     ctx.clip();
   } else if (isCircle) {
     ctx.beginPath();
-    ctx.arc(0, 0, half * 0.96, 0, Math.PI * 2);
+    ctx.arc(cx, cy, half * 0.96, 0, Math.PI * 2);
     ctx.fillStyle = ART.white;
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(0, 0, half * 0.96 - borderW, 0, Math.PI * 2);
+    ctx.arc(cx, cy, half * 0.96 - borderW, 0, Math.PI * 2);
     ctx.fillStyle = id === "no-cargo" ? ART.white : ART.navy;
     ctx.fill();
     ctx.save();
     ctx.clip();
   } else {
-    traceRoundedRect(ctx, -half * 0.96, -half * 0.96, size * 0.96, size * 0.96, size * 0.18);
+    traceRoundedRect(ctx, cx - half * 0.96, cy - half * 0.96, size * 0.96, size * 0.96, size * 0.18);
     ctx.fillStyle = ART.white;
     ctx.fill();
-    traceRoundedRect(ctx, -half * 0.96 + borderW, -half * 0.96 + borderW, size * 0.96 - borderW * 2, size * 0.96 - borderW * 2, size * 0.14);
+    traceRoundedRect(ctx, cx - half * 0.96 + borderW, cy - half * 0.96 + borderW, size * 0.96 - borderW * 2, size * 0.96 - borderW * 2, size * 0.14);
     ctx.fillStyle = ART.navy;
     ctx.fill();
     ctx.save();
     ctx.clip();
   }
 
-  const s = size * 0.01; // 100-unit local vector coordinate system centered at (0,0)
-
   if (id === "airlock") {
-    // Octagonal bulkhead sliding hatch with twin amber opening arrows + mist threshold
-    traceChamferRect(ctx, -38 * s, -36 * s, 76 * s, 64 * s, 14 * s);
-    ctx.fillStyle = ART.white;
-    ctx.fill();
-    traceChamferRect(ctx, -31 * s, -29 * s, 62 * s, 54 * s, 10 * s);
+    traceChamferRect(ctx, X(-38), Y(-36), 76 * s, 64 * s, 14 * s);
+    ctx.fillStyle = ART.white; ctx.fill();
+    traceChamferRect(ctx, X(-31), Y(-29), 62 * s, 54 * s, 10 * s);
+    ctx.fillStyle = ART.navy; ctx.fill();
+    traceChamferRect(ctx, X(-28), Y(-26), 56 * s, 50 * s, 8 * s);
+    ctx.fillStyle = ART.white; ctx.fill();
     ctx.fillStyle = ART.navy;
-    ctx.fill();
-    traceChamferRect(ctx, -28 * s, -26 * s, 56 * s, 50 * s, 8 * s);
-    ctx.fillStyle = ART.white;
-    ctx.fill();
-    // Center seam
-    ctx.fillStyle = ART.navy;
-    ctx.fillRect(-1.5 * s, -27 * s, 3 * s, 52 * s);
-    // Mist-blue floor ramp
+    ctx.fillRect(X(-1.5), Y(-27), 3 * s, 52 * s);
     ctx.fillStyle = ART.mist;
     ctx.beginPath();
-    ctx.moveTo(-26 * s, 26 * s); ctx.lineTo(26 * s, 26 * s);
-    ctx.lineTo(38 * s, 40 * s); ctx.lineTo(-38 * s, 40 * s);
+    ctx.moveTo(X(-26), Y(26)); ctx.lineTo(X(26), Y(26));
+    ctx.lineTo(X(38), Y(40)); ctx.lineTo(X(-38), Y(40));
     ctx.closePath(); ctx.fill();
-    // Twin amber arrows pointing outward (<-  ->)
     ctx.fillStyle = ART.amber;
     for (const dir of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(dir * 24 * s, 0);
-      ctx.lineTo(dir * 13 * s, -10 * s);
-      ctx.lineTo(dir * 13 * s, -4 * s);
-      ctx.lineTo(dir * 5 * s, -4 * s);
-      ctx.lineTo(dir * 5 * s, 4 * s);
-      ctx.lineTo(dir * 13 * s, 4 * s);
-      ctx.lineTo(dir * 13 * s, 10 * s);
+      ctx.moveTo(X(dir * 24), Y(0));
+      ctx.lineTo(X(dir * 13), Y(-10));
+      ctx.lineTo(X(dir * 13), Y(-4));
+      ctx.lineTo(X(dir * 5), Y(-4));
+      ctx.lineTo(X(dir * 5), Y(4));
+      ctx.lineTo(X(dir * 13), Y(4));
+      ctx.lineTo(X(dir * 13), Y(10));
       ctx.closePath(); ctx.fill();
     }
   } else if (id === "oxygen") {
-    // Crisp anatomical white lungs on deep navy circle
     ctx.fillStyle = ART.white;
-    ctx.fillRect(-3.2 * s, -34 * s, 6.4 * s, 28 * s);
+    ctx.fillRect(X(-3.2), Y(-34), 6.4 * s, 28 * s);
     for (const side of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(side * 4 * s, -14 * s);
-      ctx.bezierCurveTo(side * 24 * s, -24 * s, side * 34 * s, 2 * s, side * 32 * s, 22 * s);
-      ctx.bezierCurveTo(side * 30 * s, 34 * s, side * 14 * s, 30 * s, side * 6 * s, 20 * s);
-      ctx.bezierCurveTo(side * 4 * s, 12 * s, side * 4 * s, -4 * s, side * 4 * s, -14 * s);
+      ctx.moveTo(X(side * 4), Y(-14));
+      cubicTo(ctx, X(side * 24), Y(-24), X(side * 34), Y(2), X(side * 32), Y(22));
+      cubicTo(ctx, X(side * 30), Y(34), X(side * 14), Y(30), X(side * 6), Y(20));
+      cubicTo(ctx, X(side * 4), Y(12), X(side * 4), Y(-4), X(side * 4), Y(-14));
       ctx.closePath(); ctx.fill();
-      // Bronchial veins in navy
       ctx.strokeStyle = ART.navy;
       ctx.lineWidth = 2.6 * s;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(0, -10 * s);
-      ctx.quadraticCurveTo(side * 12 * s, -4 * s, side * 18 * s, 14 * s);
-      ctx.moveTo(side * 12 * s, 2 * s);
-      ctx.lineTo(side * 24 * s, 4 * s);
-      ctx.moveTo(side * 14 * s, 8 * s);
-      ctx.lineTo(side * 11 * s, 20 * s);
+      ctx.moveTo(X(0), Y(-10));
+      quadTo(ctx, X(side * 12), Y(-4), X(side * 18), Y(14));
+      ctx.moveTo(X(side * 12), Y(2));
+      ctx.lineTo(X(side * 24), Y(4));
+      ctx.moveTo(X(side * 14), Y(8));
+      ctx.lineTo(X(side * 11), Y(20));
       ctx.stroke();
     }
   } else if (id === "battery") {
-    // Mist-blue battery cell inside white frame with bold amber lightning bolt
-    traceRoundedRect(ctx, -11 * s, -38 * s, 22 * s, 9 * s, 3 * s);
+    traceRoundedRect(ctx, X(-11), Y(-38), 22 * s, 9 * s, 3 * s);
     ctx.fillStyle = ART.white; ctx.fill();
-    traceRoundedRect(ctx, -26 * s, -30 * s, 52 * s, 68 * s, 8 * s);
+    traceRoundedRect(ctx, X(-26), Y(-30), 52 * s, 68 * s, 8 * s);
     ctx.fillStyle = ART.white; ctx.fill();
-    traceRoundedRect(ctx, -21 * s, -25 * s, 42 * s, 58 * s, 5 * s);
+    traceRoundedRect(ctx, X(-21), Y(-25), 42 * s, 58 * s, 5 * s);
     ctx.fillStyle = ART.mist; ctx.fill();
-    // Subtle vertical gradient inside battery cell
-    const bGrad = ctx.createLinearGradient(0, -25 * s, 0, 33 * s);
-    bGrad.addColorStop(0, "rgba(255,255,255,0.16)");
-    bGrad.addColorStop(1, "rgba(17,28,49,0.52)");
-    ctx.fillStyle = bGrad;
-    ctx.fillRect(-21 * s, -25 * s, 42 * s, 58 * s);
-    // Bold amber lightning bolt
+    if (typeof ctx.createLinearGradient === "function") {
+      const bGrad = ctx.createLinearGradient(0, Y(-25), 0, Y(33));
+      bGrad.addColorStop(0, "rgba(255,255,255,0.16)");
+      bGrad.addColorStop(1, "rgba(17,28,49,0.52)");
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(X(-21), Y(-25), 42 * s, 58 * s);
+    }
     ctx.fillStyle = ART.amber;
     ctx.beginPath();
-    ctx.moveTo(9 * s, -21 * s);
-    ctx.lineTo(-15 * s, 6 * s);
-    ctx.lineTo(-1 * s, 6 * s);
-    ctx.lineTo(-8 * s, 28 * s);
-    ctx.lineTo(15 * s, -2 * s);
-    ctx.lineTo(2 * s, -2 * s);
+    ctx.moveTo(X(9), Y(-21));
+    ctx.lineTo(X(-15), Y(6));
+    ctx.lineTo(X(-1), Y(6));
+    ctx.lineTo(X(-8), Y(28));
+    ctx.lineTo(X(15), Y(-2));
+    ctx.lineTo(X(2), Y(-2));
     ctx.closePath(); ctx.fill();
   } else if (id === "water") {
-    // Crisp mist-blue water droplet with curved white highlight
     ctx.fillStyle = ART.mist;
     ctx.beginPath();
-    ctx.moveTo(0, -34 * s);
-    ctx.bezierCurveTo(20 * s, -8 * s, 28 * s, 6 * s, 24 * s, 20 * s);
-    ctx.arc(0, 14 * s, 24.5 * s, 0.24, Math.PI - 0.24, false);
-    ctx.bezierCurveTo(-28 * s, 6 * s, -20 * s, -8 * s, 0, -34 * s);
+    ctx.moveTo(X(0), Y(-34));
+    cubicTo(ctx, X(20), Y(-8), X(28), Y(6), X(24), Y(20));
+    ctx.arc(cx, Y(14), 24.5 * s, 0.24, Math.PI - 0.24, false);
+    cubicTo(ctx, X(-28), Y(6), X(-20), Y(-8), X(0), Y(-34));
     ctx.closePath(); ctx.fill();
-    // White specular highlight
     ctx.strokeStyle = ART.white;
     ctx.lineWidth = 4.2 * s;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(-2 * s, 14 * s, 15.5 * s, Math.PI * 0.66, Math.PI * 0.96);
+    ctx.arc(X(-2), Y(14), 15.5 * s, Math.PI * 0.66, Math.PI * 0.96);
     ctx.stroke();
   } else if (id === "greenhouse") {
-    // Arched geodesic dome glass + navy soil mound + twin golden-amber sprout leaves
     ctx.fillStyle = ART.navy;
     ctx.beginPath();
-    ctx.ellipse(0, 42 * s, 48 * s, 16 * s, 0, Math.PI, 0);
-    ctx.lineTo(48 * s, 48 * s); ctx.lineTo(-48 * s, 48 * s);
+    ctx.ellipse(cx, Y(42), 48 * s, 16 * s, 0, Math.PI, 0);
+    ctx.lineTo(X(48), Y(48)); ctx.lineTo(X(-48), Y(48));
     ctx.closePath(); ctx.fill();
-    // Geodesic arches in navy
     ctx.strokeStyle = ART.navy;
     ctx.lineWidth = 2.6 * s;
     ctx.beginPath();
-    ctx.arc(0, 4 * s, 42 * s, Math.PI, 0);
-    ctx.moveTo(-42 * s, 4 * s); ctx.lineTo(-42 * s, 40 * s);
-    ctx.moveTo(42 * s, 4 * s); ctx.lineTo(42 * s, 40 * s);
-    ctx.moveTo(0, -38 * s); ctx.lineTo(0, 34 * s);
-    ctx.moveTo(-38 * s, -12 * s); ctx.quadraticCurveTo(0, -16 * s, 38 * s, -12 * s);
-    ctx.moveTo(-42 * s, 8 * s); ctx.quadraticCurveTo(0, 4 * s, 42 * s, 8 * s);
-    ctx.moveTo(-24 * s, -30 * s); ctx.quadraticCurveTo(-29 * s, 2 * s, -29 * s, 34 * s);
-    ctx.moveTo(24 * s, -30 * s); ctx.quadraticCurveTo(29 * s, 2 * s, 29 * s, 34 * s);
+    ctx.arc(cx, Y(4), 42 * s, Math.PI, 0);
+    ctx.moveTo(X(-42), Y(4)); ctx.lineTo(X(-42), Y(40));
+    ctx.moveTo(X(42), Y(4)); ctx.lineTo(X(42), Y(40));
+    ctx.moveTo(X(0), Y(-38)); ctx.lineTo(X(0), Y(34));
+    ctx.moveTo(X(-38), Y(-12)); quadTo(ctx, X(0), Y(-16), X(38), Y(-12));
+    ctx.moveTo(X(-42), Y(8)); quadTo(ctx, X(0), Y(4), X(42), Y(8));
+    ctx.moveTo(X(-24), Y(-30)); quadTo(ctx, X(-29), Y(2), X(-29), Y(34));
+    ctx.moveTo(X(24), Y(-30)); quadTo(ctx, X(29), Y(2), X(29), Y(34));
     ctx.stroke();
-    // Twin golden-amber sprout leaves
     for (const dir of [-1, 1]) {
       ctx.fillStyle = ART.amber;
       ctx.beginPath();
-      ctx.moveTo(0, 22 * s);
-      ctx.quadraticCurveTo(dir * 4 * s, -6 * s, dir * 32 * s, -6 * s);
-      ctx.quadraticCurveTo(dir * 26 * s, 22 * s, 0, 22 * s);
+      ctx.moveTo(X(0), Y(22));
+      quadTo(ctx, X(dir * 4), Y(-6), X(dir * 32), Y(-6));
+      quadTo(ctx, X(dir * 26), Y(22), X(0), Y(22));
       ctx.closePath(); ctx.fill();
       ctx.strokeStyle = ART.navy;
       ctx.lineWidth = 2.0 * s;
       ctx.beginPath();
-      ctx.moveTo(0, 24 * s); ctx.quadraticCurveTo(dir * 10 * s, 10 * s, dir * 22 * s, 2 * s);
+      ctx.moveTo(X(0), Y(24)); quadTo(ctx, X(dir * 10), Y(10), X(dir * 22), Y(2));
       ctx.stroke();
     }
     ctx.fillStyle = ART.navy;
-    ctx.fillRect(-2 * s, 18 * s, 4 * s, 18 * s);
+    ctx.fillRect(X(-2), Y(18), 4 * s, 18 * s);
   } else if (id === "med") {
-    // Bold mission-amber heart on deep navy circle
     ctx.fillStyle = ART.amber;
     ctx.beginPath();
-    ctx.moveTo(0, 28 * s);
-    ctx.bezierCurveTo(-34 * s, 4 * s, -36 * s, -22 * s, -16 * s, -26 * s);
-    ctx.bezierCurveTo(-5 * s, -28 * s, 0, -18 * s, 0, -14 * s);
-    ctx.bezierCurveTo(0, -18 * s, 5 * s, -28 * s, 16 * s, -26 * s);
-    ctx.bezierCurveTo(36 * s, -22 * s, 34 * s, 4 * s, 0, 28 * s);
+    ctx.moveTo(X(0), Y(28));
+    cubicTo(ctx, X(-34), Y(4), X(-36), Y(-22), X(-16), Y(-26));
+    cubicTo(ctx, X(-5), Y(-28), X(0), Y(-18), X(0), Y(-14));
+    cubicTo(ctx, X(0), Y(-18), X(5), Y(-28), X(16), Y(-26));
+    cubicTo(ctx, X(36), Y(-22), X(34), Y(4), X(0), Y(28));
     ctx.closePath(); ctx.fill();
   } else if (id === "lab") {
-    // Erlenmeyer flask with mist-blue liquid & bubbles
     ctx.strokeStyle = ART.white;
     ctx.lineWidth = 5.5 * s;
     ctx.lineJoin = "round";
     ctx.beginPath();
-    ctx.moveTo(-12 * s, -32 * s); ctx.lineTo(12 * s, -32 * s);
-    ctx.moveTo(-8 * s, -32 * s); ctx.lineTo(-8 * s, -10 * s);
-    ctx.lineTo(-30 * s, 28 * s);
-    ctx.quadraticCurveTo(-33 * s, 34 * s, -26 * s, 34 * s);
-    ctx.lineTo(26 * s, 34 * s);
-    ctx.quadraticCurveTo(33 * s, 34 * s, 30 * s, 28 * s);
-    ctx.lineTo(8 * s, -10 * s); ctx.lineTo(8 * s, -32 * s);
+    ctx.moveTo(X(-12), Y(-32)); ctx.lineTo(X(12), Y(-32));
+    ctx.moveTo(X(-8), Y(-32)); ctx.lineTo(X(-8), Y(-10));
+    ctx.lineTo(X(-30), Y(28));
+    quadTo(ctx, X(-33), Y(34), X(-26), Y(34));
+    ctx.lineTo(X(26), Y(34));
+    quadTo(ctx, X(33), Y(34), X(30), Y(28));
+    ctx.lineTo(X(8), Y(-10)); ctx.lineTo(X(8), Y(-32));
     ctx.stroke();
-    // Mist-blue liquid fill
     ctx.fillStyle = ART.mist;
     ctx.beginPath();
-    ctx.moveTo(-14 * s, 4 * s); ctx.lineTo(14 * s, 4 * s);
-    ctx.lineTo(27 * s, 29 * s); ctx.lineTo(-27 * s, 29 * s);
+    ctx.moveTo(X(-14), Y(4)); ctx.lineTo(X(14), Y(4));
+    ctx.lineTo(X(27), Y(29)); ctx.lineTo(X(-27), Y(29));
     ctx.closePath(); ctx.fill();
-    // White reagent bubbles
     ctx.fillStyle = ART.white;
-    for (const [bx, by, br] of [[-1 * s, 12 * s, 3.6 * s], [-8 * s, 20 * s, 2.5 * s], [2 * s, 23 * s, 2.0 * s]] as const) {
-      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+    for (const [bx, by, br] of [[-1, 12, 3.6], [-8, 20, 2.5], [2, 23, 2.0]] as const) {
+      ctx.beginPath(); ctx.arc(X(bx), Y(by), br * s, 0, Math.PI * 2); ctx.fill();
     }
   } else if (id === "rover") {
-    // Amber Martian terrain strip + iconic 6-wheel white Mars rover silhouette
     ctx.fillStyle = ART.amber;
     ctx.beginPath();
-    ctx.moveTo(-46 * s, 24 * s);
-    ctx.quadraticCurveTo(0, 18 * s, 46 * s, 24 * s);
-    ctx.lineTo(46 * s, 46 * s); ctx.lineTo(-46 * s, 46 * s);
+    ctx.moveTo(X(-46), Y(24));
+    quadTo(ctx, X(0), Y(18), X(46), Y(24));
+    ctx.lineTo(X(46), Y(46)); ctx.lineTo(X(-46), Y(46));
     ctx.closePath(); ctx.fill();
-    // Small navy Martian rocks
     ctx.fillStyle = ART.navy;
-    ctx.beginPath(); ctx.moveTo(-36 * s, 34 * s); ctx.lineTo(-29 * s, 29 * s); ctx.lineTo(-22 * s, 34 * s); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(2 * s, 32 * s); ctx.lineTo(8 * s, 26 * s); ctx.lineTo(14 * s, 32 * s); ctx.fill();
-    // Masthead camera & neck
+    ctx.beginPath(); ctx.moveTo(X(-36), Y(34)); ctx.lineTo(X(-29), Y(29)); ctx.lineTo(X(-22), Y(34)); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(X(2), Y(32)); ctx.lineTo(X(8), Y(26)); ctx.lineTo(X(14), Y(32)); ctx.fill();
     ctx.fillStyle = ART.white;
-    ctx.fillRect(14 * s, -22 * s, 4.5 * s, 24 * s);
-    traceRoundedRect(ctx, 8 * s, -32 * s, 20 * s, 12 * s, 2.5 * s);
+    ctx.fillRect(X(14), Y(-22), 4.5 * s, 24 * s);
+    traceRoundedRect(ctx, X(8), Y(-32), 20 * s, 12 * s, 2.5 * s);
     ctx.fill();
     ctx.fillStyle = ART.navy;
-    ctx.beginPath(); ctx.arc(23 * s, -26 * s, 2.4 * s, 0, Math.PI * 2); ctx.fill();
-    // Chassis deck
+    ctx.beginPath(); ctx.arc(X(23), Y(-26), 2.4 * s, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = ART.white;
     ctx.beginPath();
-    ctx.moveTo(-34 * s, 4 * s); ctx.lineTo(-26 * s, -8 * s);
-    ctx.lineTo(18 * s, -8 * s); ctx.lineTo(36 * s, 0);
-    ctx.lineTo(30 * s, 6 * s); ctx.lineTo(-34 * s, 6 * s);
+    ctx.moveTo(X(-34), Y(4)); ctx.lineTo(X(-26), Y(-8));
+    ctx.lineTo(X(18), Y(-8)); ctx.lineTo(X(36), Y(0));
+    ctx.lineTo(X(30), Y(6)); ctx.lineTo(X(-34), Y(6));
     ctx.closePath(); ctx.fill();
-    // 3 visible rocker-bogie wheels
-    for (const wx of [-25 * s, -2 * s, 24 * s]) {
+    for (const wx of [-25, -2, 24]) {
       ctx.fillStyle = ART.white;
-      ctx.beginPath(); ctx.arc(wx, 18 * s, 9.5 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(X(wx), Y(18), 9.5 * s, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = ART.navy;
-      ctx.beginPath(); ctx.arc(wx, 18 * s, 4.4 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(X(wx), Y(18), 4.4 * s, 0, Math.PI * 2); ctx.fill();
     }
   } else if (id === "hazard") {
-    // Diagonal amber & navy hazard bars
     ctx.fillStyle = ART.navy;
-    ctx.fillRect(-half, -half, size, size);
+    ctx.fillRect(cx - half, cy - half, size, size);
     ctx.fillStyle = ART.amber;
     for (let sx = -size; sx < size; sx += 30 * s) {
       ctx.beginPath();
-      ctx.moveTo(sx, half); ctx.lineTo(sx + 16 * s, half);
-      ctx.lineTo(sx + 16 * s + size, -half); ctx.lineTo(sx + size, -half);
+      ctx.moveTo(cx + sx, cy + half); ctx.lineTo(cx + sx + 16 * s, cy + half);
+      ctx.lineTo(cx + sx + 16 * s + size, cy - half); ctx.lineTo(cx + sx + size, cy - half);
       ctx.closePath(); ctx.fill();
     }
   } else if (id === "arrow") {
-    // Bold crisp white directional arrow
     ctx.fillStyle = ART.white;
     ctx.beginPath();
-    ctx.moveTo(-30 * s, -11 * s); ctx.lineTo(2 * s, -11 * s);
-    ctx.lineTo(2 * s, -26 * s); ctx.lineTo(34 * s, 0);
-    ctx.lineTo(2 * s, 26 * s); ctx.lineTo(2 * s, 11 * s);
-    ctx.lineTo(-30 * s, 11 * s);
+    ctx.moveTo(X(-30), Y(-11)); ctx.lineTo(X(2), Y(-11));
+    ctx.lineTo(X(2), Y(-26)); ctx.lineTo(X(34), Y(0));
+    ctx.lineTo(X(2), Y(26)); ctx.lineTo(X(2), Y(11));
+    ctx.lineTo(X(-30), Y(11));
     ctx.closePath(); ctx.fill();
   } else if (id === "no-cargo") {
-    // Isometric navy crate under bold amber prohibition circle-slash
     ctx.fillStyle = ART.navy;
     ctx.beginPath();
-    ctx.moveTo(0, -18 * s); ctx.lineTo(26 * s, -8 * s); ctx.lineTo(0, 2 * s); ctx.lineTo(-26 * s, -8 * s);
+    ctx.moveTo(X(0), Y(-18)); ctx.lineTo(X(26), Y(-8)); ctx.lineTo(X(0), Y(2)); ctx.lineTo(X(-26), Y(-8));
     ctx.closePath(); ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(-26 * s, -5 * s); ctx.lineTo(-1 * s, 5 * s); ctx.lineTo(-1 * s, 24 * s); ctx.lineTo(-26 * s, 13 * s);
+    ctx.moveTo(X(-26), Y(-5)); ctx.lineTo(X(-1), Y(5)); ctx.lineTo(X(-1), Y(24)); ctx.lineTo(X(-26), Y(13));
     ctx.closePath(); ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(26 * s, -5 * s); ctx.lineTo(1 * s, 5 * s); ctx.lineTo(1 * s, 24 * s); ctx.lineTo(26 * s, 13 * s);
+    ctx.moveTo(X(26), Y(-5)); ctx.lineTo(X(1), Y(5)); ctx.lineTo(X(1), Y(24)); ctx.lineTo(X(26), Y(13));
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = ART.amber;
     ctx.lineWidth = 8.5 * s;
-    ctx.beginPath(); ctx.arc(0, 0, 38 * s, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-27 * s, -27 * s); ctx.lineTo(27 * s, 27 * s); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 38 * s, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(-27), Y(-27)); ctx.lineTo(X(27), Y(27)); ctx.stroke();
   } else if (id === "diamond") {
-    // White priority diamond framing mist-blue inner diamond
     ctx.fillStyle = ART.white;
     ctx.beginPath();
-    ctx.moveTo(0, -34 * s); ctx.lineTo(34 * s, 0); ctx.lineTo(0, 34 * s); ctx.lineTo(-34 * s, 0);
+    ctx.moveTo(X(0), Y(-34)); ctx.lineTo(X(34), Y(0)); ctx.lineTo(X(0), Y(34)); ctx.lineTo(X(-34), Y(0));
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = ART.mist;
     ctx.beginPath();
-    ctx.moveTo(0, -19 * s); ctx.lineTo(19 * s, 0); ctx.lineTo(0, 19 * s); ctx.lineTo(-19 * s, 0);
+    ctx.moveTo(X(0), Y(-19)); ctx.lineTo(X(19), Y(0)); ctx.lineTo(X(0), Y(19)); ctx.lineTo(X(-19), Y(0));
     ctx.closePath(); ctx.fill();
   }
 
-  applyPrintGrain(ctx, -half, -half, size, size, id.length * 37 + Math.round(size), 28);
+  applyPrintGrain(ctx, cx - half, cy - half, size, size, id.length * 37 + Math.round(size), 28);
   ctx.restore();
   ctx.restore();
 }
@@ -424,15 +413,17 @@ export function drawChamferNameplate(
   ctx.clip();
   applyPrintGrain(ctx, x, y, w, h, text.length * 19, 24);
   ctx.fillStyle = ART.white;
-  ctx.textAlign = "center";
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  const mainPx = subtext ? Math.min(h * 0.34, 16) : Math.min(h * 0.44, 18);
+  const tx = x + 13;
+  const maxW = Math.max(24, Math.min(w - 26, 295 - tx));
+  const mainPx = subtext ? Math.min(h * 0.34, 15.5) : Math.min(h * 0.42, 17);
   ctx.font = `bold ${mainPx}px monospace`;
-  ctx.fillText(text, x + w * 0.5, subtext ? y + h * 0.40 : y + h * 0.52, w - 20);
+  ctx.fillText(text, tx, subtext ? y + h * 0.39 : y + h * 0.52, maxW);
   if (subtext) {
     ctx.fillStyle = ART.mist;
     ctx.font = `bold ${Math.min(h * 0.22, 10)}px monospace`;
-    ctx.fillText(subtext, x + w * 0.5, y + h * 0.72, w - 20);
+    ctx.fillText(subtext, tx, y + h * 0.72, maxW);
   }
   ctx.restore();
 }
@@ -457,10 +448,12 @@ export function drawCornerReticleBadge(ctx: CanvasRenderingContext2D, x: number,
     ctx.stroke();
   }
   ctx.fillStyle = ART.white;
-  ctx.font = `bold ${Math.round(size * 0.28)}px monospace`;
+  ctx.font = `bold ${Math.round(size * 0.27)}px monospace`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(code, x + size * 0.5, y + size * 0.52);
+  const cx = Math.min(x + size * 0.5, 276);
+  const mw = Math.max(14, Math.min(size * 0.44, 295 - cx));
+  ctx.fillText(code, cx, y + size * 0.52, mw);
   ctx.restore();
 }
 
@@ -509,8 +502,10 @@ export function drawCheckerStrip(ctx: CanvasRenderingContext2D, x: number, y: nu
   traceRoundedRect(ctx, x + 2.5, y + 2.5, w - 5, h - 5, h * 0.15);
   ctx.fillStyle = ART.white; ctx.fill();
   ctx.clip();
-  const cols = 7, rows = 3;
-  const cw = (w - 5) / cols, ch = (h - 5) / rows;
+  const rows = 3;
+  const ch = (h - 5) / rows;
+  const cols = Math.max(7, Math.round((w - 5) / Math.max(5, ch * 1.15)));
+  const cw = (w - 5) / cols;
   ctx.fillStyle = ART.navy;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -591,7 +586,7 @@ export function drawRadarBadge(ctx: CanvasRenderingContext2D, cx: number, cy: nu
   ctx.fillStyle = ART.navy; ctx.fill();
   ctx.strokeStyle = ART.white;
   ctx.lineWidth = 1.2;
-  ctx.setLineDash([2, 2.5]);
+  setDash(ctx, [2, 2.5]);
   for (const frac of [0.32, 0.62, 0.88]) {
     ctx.beginPath(); ctx.arc(cx, cy, r * frac, 0, Math.PI * 2); ctx.stroke();
   }
@@ -599,7 +594,7 @@ export function drawRadarBadge(ctx: CanvasRenderingContext2D, cx: number, cy: nu
   ctx.moveTo(cx - r * 0.9, cy); ctx.lineTo(cx + r * 0.9, cy);
   ctx.moveTo(cx, cy - r * 0.9); ctx.lineTo(cx, cy + r * 0.9);
   ctx.stroke();
-  ctx.setLineDash([]);
+  setDash(ctx, []);
   // Amber target pips
   ctx.fillStyle = ART.amber;
   for (const [dx, dy, pr] of [[0, 0, 3.6], [0.38, -0.46, 2.8], [0.34, 0.28, 2.5], [-0.42, 0.50, 2.4]] as const) {
@@ -734,7 +729,7 @@ export function drawMonitorShell(
   ctx.fillRect(0, 0, w, h);
 
   ctx.save();
-  traceChamferRect(ctx, 5, 5, w - 10, h - 10, 12);
+  traceChamferRect(ctx, 7, 7, w - 14, h - 14, 11);
   const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.62);
   bg.addColorStop(0, ART.oledGlow);
   bg.addColorStop(0.65, ART.oledBg);
@@ -745,33 +740,36 @@ export function drawMonitorShell(
 
   // Subtle horizontal CRT/OLED scanlines (exact texture of colony-monitor-screens.png)
   ctx.fillStyle = "rgba(180, 226, 255, 0.038)";
-  for (let y = 6; y < h - 6; y += 3) {
-    ctx.fillRect(5, y, w - 10, 1);
+  for (let y = 8; y < h - 8; y += 3) {
+    ctx.fillRect(7, y, w - 14, 1);
   }
   ctx.restore();
 
-  // Crisp chamfered octagonal ice-blue outer screen border
-  traceChamferRect(ctx, 5, 5, w - 10, h - 10, 12);
+  // Crisp chamfered octagonal ice-blue outer screen border with subtle luminous halo
+  traceChamferRect(ctx, 7, 7, w - 14, h - 14, 11);
+  ctx.strokeStyle = "rgba(155, 222, 255, 0.28)";
+  ctx.lineWidth = 4.2;
+  ctx.stroke();
   ctx.strokeStyle = ART.iceLine;
-  ctx.lineWidth = 2.0;
+  ctx.lineWidth = 2.1;
   ctx.stroke();
 
   if (label) {
-    ctx.fillStyle = "rgba(203, 235, 255, 0.72)";
-    ctx.font = "bold 8px monospace";
+    ctx.fillStyle = "rgba(203, 235, 255, 0.80)";
+    ctx.font = "bold 7.8px monospace";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText(label, 18, 12);
+    ctx.fillText(label, 24, 14);
   }
 }
 
 export function drawAmberBeaconDot(ctx: CanvasRenderingContext2D, x: number, y: number, r = 4.2): void {
-  const glow = ctx.createRadialGradient(x, y, 0.5, x, y, r * 2.8);
-  glow.addColorStop(0, "rgba(247, 185, 62, 0.85)");
-  glow.addColorStop(0.45, "rgba(247, 185, 62, 0.28)");
+  const glow = ctx.createRadialGradient(x, y, 0.5, x, y, r * 3.0);
+  glow.addColorStop(0, "rgba(247, 185, 62, 0.90)");
+  glow.addColorStop(0.45, "rgba(247, 185, 62, 0.30)");
   glow.addColorStop(1, "rgba(247, 185, 62, 0)");
   ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(x, y, r * 2.8, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r * 3.0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = ART.amberGlow;
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
 }
@@ -786,6 +784,7 @@ export function drawMonitorGraph(
   points: readonly number[],
   cols = 10,
   rows = 5,
+  beaconIndex?: number,
 ): void {
   ctx.save();
   ctx.strokeStyle = "rgba(170, 220, 255, 0.28)";
@@ -819,8 +818,10 @@ export function drawMonitorGraph(
   ctx.lineWidth = 1.9;
   traceLine(); ctx.stroke();
 
-  const lastVal = points[points.length - 1] ?? 0.7;
-  drawAmberBeaconDot(ctx, x + w - 2, y + h * (1 - lastVal), 3.6);
+  const bIdx = beaconIndex ?? (points.length - 1);
+  const bx = x + (bIdx / Math.max(1, points.length - 1)) * w;
+  const bVal = points[bIdx] ?? 0.7;
+  drawAmberBeaconDot(ctx, Math.min(x + w - 2, Math.max(x + 2, bx)), y + h * (1 - bVal), 3.8);
   ctx.restore();
 }
 
@@ -962,22 +963,27 @@ export function drawMonitorBars(
       ctx.fillText(labels[r], x, ry - 2);
     }
     ctx.strokeStyle = ART.iceLine;
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = 1.35;
     ctx.strokeRect(x, ry, barW, barH);
     const filledCount = Math.round(fills[r] * segments);
     for (let s = 0; s < segments; s++) {
       const cx = x + s * cellW;
       if (s > 0) {
-        ctx.strokeStyle = "rgba(155, 215, 255, 0.45)";
-        ctx.lineWidth = 0.85;
+        ctx.strokeStyle = "rgba(155, 215, 255, 0.52)";
+        ctx.lineWidth = 0.9;
         ctx.beginPath(); ctx.moveTo(cx, ry); ctx.lineTo(cx, ry + barH); ctx.stroke();
       }
       if (s < filledCount) {
-        ctx.fillStyle = "#BFE6FF";
-        ctx.fillRect(cx + 1.4, ry + 1.6, cellW - 2.8, barH - 3.2);
+        ctx.fillStyle = ART.iceLine;
+        ctx.fillRect(cx + 2.0, ry + 2.0, Math.max(1.5, cellW - 4.0), Math.max(2, barH - 4.0));
+        // Subtle OLED scanline pass over filled block matching colony-monitor-screens.png
+        ctx.fillStyle = "rgba(7, 20, 38, 0.14)";
+        for (let sy = ry + 3; sy < ry + barH - 2; sy += 3) {
+          ctx.fillRect(cx + 2.0, sy, Math.max(1.5, cellW - 4.0), 1);
+        }
       }
     }
-    drawAmberBeaconDot(ctx, x + barW + dotSpace * 0.62, ry + barH * 0.5, Math.min(5.2, barH * 0.30));
+    drawAmberBeaconDot(ctx, x + barW + dotSpace * 0.62, ry + barH * 0.5, Math.min(5.6, barH * 0.32));
   }
   ctx.restore();
 }

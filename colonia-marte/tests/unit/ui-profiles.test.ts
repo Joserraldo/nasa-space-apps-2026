@@ -1,0 +1,183 @@
+import { describe, expect, it } from "vitest";
+import { chapterStates, savedReach } from "../../src/ui/state/chapter-progress";
+import {
+  BEST_PREFIX, createProfile, createProfileStorage, GUEST_BEST_KEY, MAX_NAME_LENGTH, MAX_PROFILES, normalizeName,
+  PROFILES_KEY, readBest, readProfiles, recordBest, removeProfile, selectProfile, checkName,
+} from "../../src/ui/state/profiles";
+import { resetProgress } from "../../src/ui/state/settings";
+
+const SAVE = "colonia.progress.partida";
+
+function memory(initial: Record<string, string> = {}): Storage {
+  const data = new Map(Object.entries(initial));
+  return {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => void data.set(key, String(value)),
+    removeItem: key => void data.delete(key),
+    key: index => [...data.keys()][index] ?? null,
+    get length() { return data.size; },
+    clear: () => data.clear(),
+  };
+}
+const ids = (...list: string[]) => () => list.shift() ?? "fallback1";
+
+describe("profile names", () => {
+  it("keeps letters, digits, space, underscore and hyphen and caps the length", () => {
+    expect(normalizeName("  Sofía   Luz ")).toBe("Sofía Luz");
+    expect(normalizeName("<b>Nico</b>")).toBe("bNicob");
+    expect(normalizeName("Ana!!! 😀")).toBe("Ana");
+    expect(normalizeName("x".repeat(40))).toHaveLength(MAX_NAME_LENGTH);
+    expect([...normalizeName("é".repeat(30))]).toHaveLength(MAX_NAME_LENGTH);
+  });
+
+  it("rejects empty names and duplicates ignoring case", () => {
+    expect(checkName("   ", [])).toEqual({ ok: false, reason: "empty" });
+    expect(checkName("!!!", [])).toEqual({ ok: false, reason: "empty" });
+    const existing = [{ id: "a", name: "Sofía", color: "amber" as const }];
+    expect(checkName("SOFÍA", existing)).toEqual({ ok: false, reason: "taken" });
+    expect(checkName("Mateo", existing)).toEqual({ ok: true, name: "Mateo" });
+  });
+});
+
+describe("profile store", () => {
+  it("creates, activates and persists profiles under a versioned key", () => {
+    const storage = memory();
+    const made = createProfile(storage, SAVE, "Nico", "cyan", ids("n1"));
+    expect(made).toEqual({ ok: true, profile: { id: "n1", name: "Nico", color: "cyan" } });
+    expect(JSON.parse(storage.getItem(PROFILES_KEY)!)).toMatchObject({ version: 1, activeId: "n1" });
+    expect(readProfiles(storage).profiles).toHaveLength(1);
+    createProfile(storage, SAVE, "Luz", "rust", ids("l1"));
+    expect(readProfiles(storage).activeId).toBe("l1");
+    expect(selectProfile(storage, "n1").activeId).toBe("n1");
+    expect(selectProfile(storage, "ghost").activeId).toBeNull();
+  });
+
+  it("refuses bad names, duplicates and more than the maximum", () => {
+    const storage = memory();
+    expect(createProfile(storage, SAVE, "  ", "amber")).toEqual({ ok: false, reason: "empty" });
+    createProfile(storage, SAVE, "Nico", "amber", ids("n1"));
+    expect(createProfile(storage, SAVE, "nico", "amber")).toEqual({ ok: false, reason: "taken" });
+    for (let i = 1; i < MAX_PROFILES; i++) expect(createProfile(storage, SAVE, `Kid${i}`, "mist").ok).toBe(true);
+    expect(createProfile(storage, SAVE, "Extra", "mist")).toEqual({ ok: false, reason: "full" });
+    expect(readProfiles(storage).profiles).toHaveLength(MAX_PROFILES);
+  });
+
+  it("drops malformed data instead of throwing", () => {
+    expect(readProfiles(memory()).profiles).toEqual([]);
+    expect(readProfiles(memory({ [PROFILES_KEY]: "{not json" })).profiles).toEqual([]);
+    expect(readProfiles(memory({ [PROFILES_KEY]: '{"version":2,"profiles":[]}' })).profiles).toEqual([]);
+    const messy = JSON.stringify({
+      version: 1,
+      activeId: "ghost",
+      profiles: [
+        { id: "ok1", name: "Ana", color: "amber" },
+        { id: "ok1", name: "Dup", color: "amber" },
+        { id: "BAD ID", name: "Bad", color: "amber" },
+        { id: "c1", name: "Color", color: "pink" },
+        { id: "n1", name: "###", color: "rust" },
+        { id: "s1", name: `<script>${"a".repeat(50)}`, color: "green" },
+        null,
+        "text",
+      ],
+    });
+    const store = readProfiles(memory({ [PROFILES_KEY]: messy }));
+    expect(store.profiles.map(p => p.id)).toEqual(["ok1", "s1"]);
+    expect(store.profiles[1]!.name.length).toBeLessThanOrEqual(MAX_NAME_LENGTH);
+    expect(store.activeId).toBeNull();
+  });
+
+  it("removes a profile with its save and record", () => {
+    const storage = memory();
+    createProfile(storage, SAVE, "Nico", "amber", ids("n1"));
+    storage.setItem(`${SAVE}.n1`, "{}");
+    recordBest(storage, "n1", 2);
+    expect(removeProfile(storage, SAVE, "n1")).toEqual({ profiles: [], activeId: null });
+    expect(storage.getItem(`${SAVE}.n1`)).toBeNull();
+    expect(readBest(storage, "n1")).toBe(0);
+  });
+});
+
+describe("best chapter record", () => {
+  it("only moves forward and ignores garbage", () => {
+    const storage = memory({ [`${BEST_PREFIX}x`]: "abc" });
+    expect(readBest(storage, "x")).toBe(0);
+    expect(recordBest(storage, "x", 2)).toBe(2);
+    expect(recordBest(storage, "x", 1)).toBe(2);
+    expect(recordBest(storage, null, 1)).toBe(1);
+    expect(storage.getItem(GUEST_BEST_KEY)).toBe("1");
+  });
+});
+
+describe("profile storage", () => {
+  it("leaves the save key alone without an active profile", () => {
+    const base = memory({ [SAVE]: "legacy" });
+    const storage = createProfileStorage(base, SAVE);
+    expect(storage.getItem(SAVE)).toBe("legacy");
+    storage.setItem(SAVE, "next");
+    expect(base.getItem(SAVE)).toBe("next");
+  });
+
+  it("redirects only the save key to the active profile", () => {
+    const base = memory();
+    const storage = createProfileStorage(base, SAVE);
+    createProfile(base, SAVE, "Nico", "cyan", ids("n1"));
+    storage.setItem(SAVE, "nico-save");
+    storage.setItem("colonia.settings.v1", "s");
+    expect(base.getItem(`${SAVE}.n1`)).toBe("nico-save");
+    expect(base.getItem(SAVE)).toBeNull();
+    expect(base.getItem("colonia.settings.v1")).toBe("s");
+    createProfile(base, SAVE, "Luz", "rust", ids("l1"));
+    expect(storage.getItem(SAVE)).toBeNull();
+    selectProfile(base, "n1");
+    expect(storage.getItem(SAVE)).toBe("nico-save");
+    storage.removeItem(SAVE);
+    expect(base.getItem(`${SAVE}.n1`)).toBeNull();
+  });
+
+  it("gives the first profile the guest save and record", () => {
+    const base = memory({ [SAVE]: "legacy", [GUEST_BEST_KEY]: "2" });
+    createProfile(base, SAVE, "Nico", "amber", ids("n1"));
+    expect(base.getItem(`${SAVE}.n1`)).toBe("legacy");
+    expect(base.getItem(SAVE)).toBeNull();
+    expect(readBest(base, "n1")).toBe(2);
+    expect(base.getItem(GUEST_BEST_KEY)).toBeNull();
+  });
+
+  it("does not hand the guest save to later profiles", () => {
+    const base = memory();
+    createProfile(base, SAVE, "Nico", "amber", ids("n1"));
+    base.setItem(SAVE, "guest-again");
+    createProfile(base, SAVE, "Luz", "rust", ids("l1"));
+    expect(base.getItem(`${SAVE}.l1`)).toBeNull();
+  });
+
+  it("Reset progress wipes saves and records but keeps the nicknames", () => {
+    const base = memory();
+    const storage = createProfileStorage(base, SAVE);
+    createProfile(base, SAVE, "Nico", "amber", ids("n1"));
+    storage.setItem(SAVE, "x");
+    recordBest(base, "n1", 2);
+    resetProgress(storage);
+    expect(base.getItem(`${SAVE}.n1`)).toBeNull();
+    expect(readBest(base, "n1")).toBe(0);
+    expect(readProfiles(base).profiles).toHaveLength(1);
+  });
+});
+
+describe("chapter progress", () => {
+  const save = (capitulo: number, fase: string, resultado = "en_curso") => ({ capitulo, fase, partida: { resultado } });
+
+  it("reads the chapter in progress from a save", () => {
+    expect(savedReach(null)).toBe(0);
+    expect(savedReach(save(1, "escena"))).toBe(1);
+    expect(savedReach(save(1, "resultado", "fallo"))).toBe(1);
+    expect(savedReach(save(1, "resultado", "exito"))).toBe(2);
+    expect(savedReach(save(2, "terminado"))).toBe(3);
+  });
+
+  it("marks done, now, locked and soon", () => {
+    expect(chapterStates(1, 3, 6)).toEqual(["done", "now", "locked", "soon", "soon", "soon"]);
+    expect(chapterStates(0, 3, 6)).toEqual(["now", "locked", "locked", "soon", "soon", "soon"]);
+    expect(chapterStates(3, 3, 6)).toEqual(["done", "done", "done", "soon", "soon", "soon"]);
+  });
+});

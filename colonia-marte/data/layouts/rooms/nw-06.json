@@ -81,6 +81,8 @@
     { "id": "NW-05-A", "position": [5.65, 0, 0.42], "rot": 0, "params": { "state": "unlocked" } },
     { "id": "AP-05", "position": [1.05, 1.24, 0.20], "rot": 0, "params": { "variant": "eva-plan" } },
     { "id": "AP-05", "position": [7.22, 1.16, 0.20], "rot": 0, "params": { "variant": "eva-guide" } },
+    { "id": "AP-05", "position": [0.22, 1.52, 0.98], "rot": 90, "params": { "variant": "sign-airlock-o2" } },
+    { "id": "AP-05", "position": [7.78, 1.52, 0.92], "rot": -90, "params": { "variant": "sign-airlock-o2" } },
 
     { "id": "AP-06", "position": [7.52, 0, 1.85], "rot": -90, "params": { "accent": "cyan" } },
     { "id": "AP-06", "position": [7.52, 0, 2.85], "rot": -90, "params": { "accent": "cyan" } },
@@ -106,9 +108,9 @@
     {
       "id": "overview",
       "label": "EVA Suit Room Overview (Bulky EVA Suits, Helmet Shelf, Benches, Lockers & Airlock)",
-      "position": [5.05, 1.62, 8.85],
-      "target": [3.45, 1.20, 2.35],
-      "fov": 54
+      "position": [3.01,1.32,5.34],
+      "target": [0.48,1.14,3.04],
+      "fov": 70
     },
     {
       "id": "helmets-airlock",

@@ -275,12 +275,12 @@
 
 :root.ui-big-text { --ui-hud-type-scale: 1.25; }
 :root {
-  --c1: #141c33;
-  --c2: #2f456f;
-  --c3: #5474ac;
-  --c4: #8db0d0;
-  --c5: #eef4fa;
-  --alert: #f2b544;
+  --c1: #2b1743;
+  --c2: #583a78;
+  --c3: #7d5a9c;
+  --c4: #c9a9c8;
+  --c5: #fffaf0;
+  --alert: #ffc45c;
   --round-space-1: 4px;
   --round-space-2: 8px;
   --round-space-3: 12px;

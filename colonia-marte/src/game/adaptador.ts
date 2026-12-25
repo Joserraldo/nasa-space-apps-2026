@@ -13,6 +13,8 @@ import { hablante, type HablanteId } from "./hablantes";
 import type { MisionHistoria } from "./historia";
 import { traducir, type Idioma, type Vars } from "./i18n";
 import { dosisMaximaTripulacion, esMisionCultivo, resumenPartida, tormentaEnCurso, type BaseAiLevel, type EfectoOpcion, type GameState, type Resource } from "./motor";
+import { mapaDeMisiones } from "./mapa-misiones";
+import { datosGanados } from "./datos-aprendidos";
 import { SALAS, type SalaId } from "./salas";
 
 /** Lo que el flujo del juego sabe y el motor no: capítulo, paso de la historia y sala. */
@@ -111,6 +113,9 @@ export function estadoHud(juego: EstadoJuego, idioma: Idioma, ajustes: SettingsS
     },
     minimap: { label: t(sala.area), heading: sala.rumbo },
     chapter: { number: Math.max(1, juego.capitulo), area: t(sala.area), patch: PARCHES[juego.capitulo] },
+    missionMap: mapaDeMisiones(
+      { capitulo: juego.capitulo, pasoActual: paso.n, cumplida: juego.partida.resultado === "exito" }, idioma, PARCHES,
+    ),
     interaction: { target: objeto, action: t("juego.usar"), voiceLine: t("juego.voz.usar", { objeto }) },
   };
 }
@@ -186,6 +191,11 @@ export function estadoPausa(juego: EstadoJuego, idioma: Idioma): PauseMenuState 
     chapter: nombreCapitulo(juego, idioma),
     objective: t(pasoActual(juego).paso.tituloKey),
     voiceLine: t("juego.pausa.voz"),
+    recap: {
+      chapterNumber: Math.max(1, juego.capitulo), area: t(SALAS[juego.sala].area), title: t(`juego.capitulo.c${juego.capitulo}`),
+      patch: PARCHES[juego.capitulo], current: pasoActual(juego).indice + 1, total: pasoActual(juego).total,
+      learned: datosGanados(juego.capitulo, idioma).length,
+    },
   };
 }
 

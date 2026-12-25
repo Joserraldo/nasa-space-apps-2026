@@ -1,5 +1,6 @@
-import { Group, Mesh } from "three";
+import { BoxGeometry, Group, Mesh, PlaneGeometry } from "three";
 import { chamferBox, chamferRect, polygonRing, polygonShape } from "../../primitives";
+import { finishGeometry } from "../../primitives/normals";
 import type { PieceRegistry } from "../../registry";
 import {
   extraScreenKeys, screenTypes, type ExtraScreenKey, type ScreenType,
@@ -7,17 +8,26 @@ import {
 import { materials } from "../../../materials/shared";
 import {
   alignBaseCenter, boxAt, boxCenter, createRng, extraScreenMesh, extrudedMesh, parseChoice,
-  parseRecord, screenMesh, skyViewportMesh, type PaletteKey,
+  parseRecord, screenMesh, skyViewportMesh, weldedColoredGeometry, type PaletteKey,
 } from "./helpers";
 
-const windowModes = ["transparent", "space", "mars", "panorama", "marsSurface", "marsPolar"] as const;
+function flatBox(size: [number, number, number], color: PaletteKey, center: [number, number, number]): Mesh {
+  const [w, h, d] = size;
+  const raw = new BoxGeometry(w, h, d);
+  const mesh = new Mesh(weldedColoredGeometry(finishGeometry(raw), color), materials.M_palette);
+  raw.dispose();
+  mesh.position.set(...center);
+  return mesh;
+}
+
+const windowModes = ["transparent", "space", "mars", "panorama", "marsSurface", "marsPolar", "bridgeSpace", "bridgeMars"] as const;
 interface PanoramicWindowParams { mode: typeof windowModes[number] }
 function parsePanoramicWindow(input: unknown): PanoramicWindowParams {
   const rec = parseRecord(input, ["mode"]);
   return { mode: parseChoice(rec.mode, windowModes, "transparent") };
 }
 
-const consoleModes = ["comms", "command"] as const;
+const consoleModes = ["comms", "command", "bridge"] as const;
 interface CurvedConsoleParams { mode: typeof consoleModes[number] }
 function parseCurvedConsole(input: unknown): CurvedConsoleParams {
   const rec = parseRecord(input, ["mode"]);
@@ -25,10 +35,11 @@ function parseCurvedConsole(input: unknown): CurvedConsoleParams {
 }
 
 const pilotChairAccents = ["cyan", "warning"] as const;
-interface PilotChairParams { accent: typeof pilotChairAccents[number] }
+const pilotChairStyles = ["station", "flight"] as const;
+interface PilotChairParams { accent: typeof pilotChairAccents[number]; style: typeof pilotChairStyles[number] }
 function parsePilotChair(input: unknown): PilotChairParams {
-  const rec = parseRecord(input, ["accent"]);
-  return { accent: parseChoice(rec.accent, pilotChairAccents, "cyan") };
+  const rec = parseRecord(input, ["accent", "style"]);
+  return { accent: parseChoice(rec.accent, pilotChairAccents, "cyan"), style: parseChoice(rec.style, pilotChairStyles, "station") };
 }
 
 const giantScreenViews = ["default", ...extraScreenKeys] as const;
@@ -44,6 +55,65 @@ function parseGiantScreen(input: unknown): GiantScreenParams {
   };
 }
 
+/** Sleek ergonomic SpaceX Crew Dragon carbon-fiber flight couch: slim contoured shell, charcoal Alcantara cushions, 5-point harness & rear suit umbilical port. */
+function buildFlightSeat(_accent: PilotChairParams["accent"]): Group {
+  const group = new Group();
+  // Clean compact bolted deck pedestal & twin angled carbon-titanium support struts (NO bulky ski-sleds!).
+  group.add(boxAt([0.44, 0.045, 0.46], "black", [0, 0, -0.02], 0.010, ["bottom"]));
+  group.add(boxAt([0.36, 0.024, 0.38], "hull", [0, 0.045, -0.02], 0.006));
+  const pedestal = boxCenter([0.16, 0.34, 0.18], "darkGray", [0, 0.22, -0.06], 0.014);
+  pedestal.rotation.x = -0.18;
+  group.add(pedestal);
+  for (const side of [-1, 1]) {
+    const strut = boxCenter([0.052, 0.32, 0.09], "black", [side * 0.14, 0.21, 0.04], 0.008);
+    strut.rotation.x = 0.20;
+    group.add(strut);
+  }
+
+  // Sculpted thin contoured composite seat pan (`0.055 m` thin) + matte charcoal Alcantara seat pad & slim thigh bolsters.
+  group.add(boxAt([0.52, 0.055, 0.48], "white", [0, 0.36, 0.03], 0.018));
+  group.add(boxAt([0.42, 0.048, 0.42], "black", [0, 0.415, 0.04], 0.014));
+  for (const side of [-1, 1]) {
+    const bolster = boxCenter([0.075, 0.085, 0.40], "darkGray", [side * 0.23, 0.45, 0.04], 0.016);
+    bolster.rotation.z = side * -0.22;
+    group.add(bolster);
+    // Slim ergonomic armrest bracket + contoured matte-black wrist pad.
+    group.add(boxAt([0.045, 0.14, 0.08], "hull", [side * 0.285, 0.42, -0.06], 0.008));
+    group.add(boxAt([0.068, 0.036, 0.28], "black", [side * 0.285, 0.56, 0.03], 0.010));
+  }
+
+  // Tapered ergonomic Crew Dragon acceleration backrest (slim `0.055 m` carbon-white shell, contoured waist/shoulders, ZERO clunky stop-sign slab!).
+  const back = new Group();
+  // Lower lumbar shell + tapered upper thoracic shell + sculpted integrated headrest.
+  back.add(extrudedMesh(chamferRect(0.48, 0.46, 0.08), 0.052, 0.014, "white", [0, 0.24, 0]));
+  back.add(extrudedMesh(chamferRect(0.38, 0.28, 0.07), 0.048, 0.012, "white", [0, 0.54, 0.004]));
+  back.add(extrudedMesh(chamferRect(0.24, 0.15, 0.04), 0.056, 0.012, "darkGray", [0, 0.72, 0.018]));
+  // Contoured Alcantara backrest pads & lateral torso bolsters.
+  back.add(extrudedMesh(chamferRect(0.34, 0.40, 0.06), 0.045, 0.010, "black", [0, 0.26, 0.036]));
+  back.add(extrudedMesh(chamferRect(0.28, 0.18, 0.05), 0.042, 0.010, "black", [0, 0.54, 0.036]));
+  for (const side of [-1, 1]) {
+    const wing = boxCenter([0.062, 0.34, 0.078], "darkGray", [side * 0.195, 0.32, 0.050], 0.016);
+    wing.rotation.y = side * 0.28;
+    back.add(wing);
+    // 5-point NASA astronaut flight restraint harness straps.
+    const strap = boxCenter([0.036, 0.44, 0.014], "black", [side * 0.085, 0.34, 0.066], 0.004);
+    strap.rotation.z = side * -0.14;
+    back.add(strap);
+  }
+  // Quick-release central red flight harness buckle.
+  back.add(boxCenter([0.064, 0.052, 0.026], "red", [0, 0.135, 0.074], 0.006));
+  // Authentic Crew Dragon rear carbon structural spine + spacesuit life-support umbilical port (clean, realistic silhouette from behind!).
+  back.add(flatBox([0.11, 0.56, 0.028], "darkGray", [0, 0.36, -0.040]));
+  back.add(flatBox([0.18, 0.09, 0.022], "black", [0, 0.22, -0.044]));
+  back.add(flatBox([0.045, 0.045, 0.016], "hull", [-0.04, 0.22, -0.058]));
+  back.add(flatBox([0.045, 0.045, 0.016], "hull", [0.04, 0.22, -0.058]));
+  back.add(flatBox([0.022, 0.010, 0.012], "doorOpen", [0, 0.28, -0.054]));
+  back.position.set(0, 0.40, -0.20);
+  back.rotation.x = -0.18;
+  group.add(back);
+  return alignBaseCenter(group);
+}
+
 export function registerCommsRoomPieces(registry: PieceRegistry): void {
   registry.register<PanoramicWindowParams>("ST-W04", {
     parse: parsePanoramicWindow,
@@ -54,6 +124,8 @@ export function registerCommsRoomPieces(registry: PieceRegistry): void {
       panorama: { mode: "panorama" },
       marsSurface: { mode: "marsSurface" },
       marsPolar: { mode: "marsPolar" },
+      bridgeSpace: { mode: "bridgeSpace" },
+      bridgeMars: { mode: "bridgeMars" },
     },
     metadata: {
       category: "architecture",
@@ -63,6 +135,55 @@ export function registerCommsRoomPieces(registry: PieceRegistry): void {
     },
     build: ({ mode }) => {
       const group = new Group();
+      if (mode === "bridgeSpace" || mode === "bridgeMars") {
+        // Ref 3 heavy armored panoramic spacecraft bow viewport: matte graphite/titanium surround, overhead HVAC louvers, side perforated vents & Fresnel glass (ZERO navy blue!).
+        group.add(boxAt([4, 0.14, 0.3], "black", [2, 0, 0], 0.010, ["bottom"]));
+        group.add(boxAt([4, 0.58, 0.22], "gray", [2, 0.14, 0], 0.012));
+        group.add(boxAt([4, 0.06, 0.28], "darkGray", [2, 0.72, 0], 0.008));
+        group.add(boxAt([4, 0.36, 0.3], "gray", [2, 2.64, 0], 0.012, ["top"]));
+        group.add(boxAt([4, 0.06, 0.28], "darkGray", [2, 2.58, 0], 0.008));
+        // Ref 3 horizontal dark HVAC louver strips recessed into upper viewport header (strictly <= 0.150).
+        for (const ly of [2.74, 2.86]) {
+          group.add(flatBox([3.12, 0.038, 0.016], "black", [2, ly, 0.142]));
+        }
+        // Side wall piers strictly between sill (y=0.78) and transom (y=2.58) with Ref 3 vertical dark acoustic grille inlays.
+        for (const x of [0.16, 3.84]) {
+          group.add(boxAt([0.32, 1.80, 0.22], "gray", [x, 0.78, 0], 0.010));
+          group.add(flatBox([0.12, 1.56, 0.018], "black", [x, 1.68, 0.114]));
+        }
+
+        // Step 1: Brushed-titanium outer pressure flange seated cleanly proud on wall face.
+        const outerFlange = chamferRect(3.66, 1.78, 0.22);
+        outerFlange.holes.push(chamferRect(3.38, 1.54, 0.16));
+        group.add(extrudedMesh(outerFlange, 0.032, 0.008, "hull", [2, 1.68, 0.112]));
+
+        // Step 2: Deep 24 cm recessed matte graphite window tunnel reveal (real armored hull depth!).
+        const tunnel = chamferRect(3.44, 1.60, 0.17);
+        tunnel.holes.push(chamferRect(3.22, 1.42, 0.14));
+        group.add(extrudedMesh(tunnel, 0.24, 0.010, "darkGray", [2, 1.68, 0.006]));
+
+        // Step 3: Recessed inner matte charcoal pressure seal gasket ring.
+        const innerLip = chamferRect(3.26, 1.46, 0.15);
+        innerLip.holes.push(chamferRect(3.16, 1.38, 0.135));
+        group.add(extrudedMesh(innerLip, 0.045, 0.006, "black", [2, 1.68, -0.042]));
+
+        // Step 4: Slim matte-charcoal structural center mullion rib + subtle titanium spine.
+        group.add(boxAt([0.10, 1.50, 0.22], "black", [2, 0.93, 0.01], 0.008));
+        group.add(flatBox([0.032, 1.40, 0.020], "hull", [2, 1.68, 0.122]));
+        // Subtle recessed warm indirect soffit glare strip tucked cleanly beneath top transom.
+        group.add(flatBox([2.80, 0.020, 0.022], "yellow", [2, 2.55, 0.125]));
+
+        // Step 5: Specular Fresnel M_glass pressure pane catching real interior light reflections.
+        const glassPane = new Mesh(finishGeometry(new PlaneGeometry(3.24, 1.44)), materials.M_glass);
+        glassPane.position.set(2, 1.68, 0.024);
+        group.add(glassPane);
+
+        // Step 6: Deep-recessed Mars / orbital space vista (23 cm behind outer flange for genuine depth!).
+        const pane = extraScreenMesh(3.30, 1.52, mode === "bridgeMars" ? "mars-viewport" : "space-viewport");
+        pane.position.set(2, 1.68, -0.105);
+        group.add(pane);
+        return group;
+      }
       if (mode === "panorama") {
         // Wide uninterrupted dark-framed panoramic starfield gallery window with upper header pills (v2-t042.60).
         group.add(boxAt([4, 0.16, 0.3], "steelSlate", [2, 0, 0], 0.014, ["bottom"]));
@@ -136,20 +257,9 @@ export function registerCommsRoomPieces(registry: PieceRegistry): void {
         surfacePane.position.set(2, 1.71, -0.06);
         group.add(surfacePane);
       } else {
-        const sky = skyViewportMesh(3.2, 1.64);
-        sky.position.set(2, 1.71, -0.08);
-        group.add(sky);
-
-        // Deterministic low-poly starfield clusters across both bow panes (avoiding center mullion x=2).
-        const rng = createRng(37);
-        for (let i = 0; i < 9; i++) {
-          const paneSign = i % 2 === 0 ? -1 : 1;
-          const sx = 2 + paneSign * (0.26 + rng() * 1.18);
-          const sy = 1.04 + rng() * 1.34;
-          const starSize = 0.02 + (i % 3) * 0.007;
-          const starCol: PaletteKey = i % 3 === 0 ? "cyan" : "ice";
-          group.add(boxCenter([starSize, starSize, 0.012], starCol, [sx, sy, -0.062], 0.005));
-        }
+        const pane = extraScreenMesh(3.2, 1.64, "space-viewport");
+        pane.position.set(2, 1.71, -0.06);
+        group.add(pane);
       }
       return group;
     },
@@ -160,47 +270,161 @@ export function registerCommsRoomPieces(registry: PieceRegistry): void {
     variants: {
       comms: { mode: "comms" },
       command: { mode: "command" },
+      bridge: { mode: "bridge" },
     },
     metadata: { category: "largeFurniture", pivot: "base-center" },
     build: ({ mode }) => {
       const group = new Group();
+      if (mode === "bridge") {
+        // Authentic SpaceX Crew Dragon + Ref-4 unified flight deck console (`largeFurniture: 1500..4000`, ZERO floating bars, ZERO awkward center block!).
+        // Continuous cantilevered desk shell + clean angled structural legs + Crew Dragon wrist-stabilizer rail + physical backup switch bar + central ABORT handle + 3 glass touchscreens.
+        const panels: [number, number, number, number, ExtraScreenKey][] = [
+          [0, 0, 0, 1.12, "flight-orbit"],
+          [-1.08, -0.16, -0.28, 0.96, "flight-nav"],
+          [1.08, -0.16, 0.28, 0.96, "flight-telemetry"],
+        ];
+
+        // 1. Clean central structural avionics spine (recessed cleanly behind desk front — NEVER a blocky cube jammed under the screen!)
+        group.add(boxAt([0.74, 0.07, 0.56], "black", [0, 0, 0.06], 0.012, ["bottom"]));
+        group.add(boxAt([0.56, 0.68, 0.42], "darkGray", [0, 0.07, 0.08], 0.018, ["bottom"]));
+        // Brushed ventilation louver grille facing forward bow window.
+        for (const vy of [0.22, 0.34, 0.46]) {
+          group.add(flatBox([0.44, 0.030, 0.022], "black", [0, vy, 0.295]));
+        }
+
+        // Clean sculpted outer chamfered Ref-4 structural legs (open ergonomic knee-wells for BOTH pilots — ZERO floating sticks!).
+        for (const side of [-1, 1] as const) {
+          group.add(boxAt([0.28, 0.07, 0.52], "black", [side * 1.30, 0, -0.02], 0.012, ["bottom"]));
+          const leg = boxCenter([0.16, 0.72, 0.38], "gray", [side * 1.24, 0.39, 0.00], 0.016);
+          leg.rotation.z = side * 0.16;
+          group.add(leg);
+          group.add(flatBox([0.05, 0.50, 0.03], "darkGray", [side * 1.25, 0.38, -0.195]));
+        }
+
+        // 2. Slim vertical dark display joiner mullions connecting the 3 edge-to-edge touchscreens seamlessly.
+        for (const side of [-1, 1] as const) {
+          const mullion = new Group();
+          mullion.add(flatBox([0.08, 0.58, 0.075], "black", [0, 0, 0]));
+          mullion.add(flatBox([0.036, 0.44, 0.014], "darkGray", [0, -0.02, 0.042]));
+          mullion.add(flatBox([0.034, 0.012, 0.012], "doorOpen", [0, 0.23, 0.042]));
+          mullion.position.set(side * 0.58, 1.07, 0.02);
+          mullion.rotation.set(-0.28, Math.PI + side * 0.14, 0);
+          group.add(mullion);
+        }
+
+        // 3. Unified wraparound SpaceX Crew Dragon Instrument Panel (continuous cantilevered wrist-rest shelf + physical backup switch fascia + central red ABORT handle + 3 glass screens).
+        for (const [sx, sz, rotY, width, screenKey] of panels) {
+          const wing = new Group();
+          const isCenter = sx === 0;
+          // Sleek aerodynamic white/titanium forward cowl + continuous cantilevered crew wrist-rest desk (`y = 0.72..0.78`).
+          wing.add(boxAt([width + 0.04, 0.12, 0.46], "white", [0, 0.68, -0.02], 0.018));
+          wing.add(flatBox([width + 0.04, 0.028, 0.032], "darkGray", [0, 0.74, -0.255]));
+
+          // Authentic SpaceX Crew Dragon brushed-titanium wrist-stabilizer grip handrail mounted right along the desk edge!
+          for (const gx of [-width * 0.36, width * 0.36]) {
+            wing.add(flatBox([0.022, 0.032, 0.036], "black", [gx, 0.79, -0.22]));
+          }
+          wing.add(boxAt([width * 0.76, 0.022, 0.022], "hull", [0, 0.805, -0.235], 0.006));
+
+          // Continuous matte-black lower physical backup switch fascia (Command/Power, Pyro, Entry/Abort directly below screens!).
+          const fascia = new Group();
+          fascia.add(flatBox([width + 0.02, 0.13, 0.072], "black", [0, 0, 0]));
+          if (isCenter) {
+            // Iconic central SpaceX Crew Dragon manual ABORT T-handle (crimson-red mechanical launch-escape failsafe!).
+            fascia.add(flatBox([0.14, 0.072, 0.020], "darkGray", [0, 0, 0.042]));
+            fascia.add(flatBox([0.028, 0.028, 0.048], "hull", [0, 0, 0.068]));
+            fascia.add(boxCenter([0.11, 0.030, 0.026], "red", [0, 0, 0.095], 0.006));
+            // Flanking guarded Command & Pyro tactile button rows.
+            for (const bx of [-0.36, -0.24, 0.24, 0.36]) {
+              fascia.add(flatBox([0.058, 0.026, 0.018], "darkGray", [bx, -0.012, 0.042]));
+              fascia.add(flatBox([0.028, 0.008, 0.012], "doorOpen", [bx, 0.022, 0.040]));
+            }
+          } else {
+            // Precision physical rotary mode selector + tactile backup switches on wing panels.
+            fascia.add(boxCenter([0.052, 0.052, 0.030], "darkGray", [-width * 0.32, 0, 0.044], 0.010));
+            fascia.add(flatBox([0.012, 0.034, 0.012], "offWhite", [-width * 0.32, 0, 0.060]));
+            for (const bx of [-0.14, -0.03, 0.08, 0.20, 0.31]) {
+              fascia.add(flatBox([0.054, 0.024, 0.018], "darkGray", [bx, -0.012, 0.042]));
+              fascia.add(flatBox([0.026, 0.008, 0.012], bx === 0.08 ? "doorOpen" : "hull", [bx, 0.022, 0.040]));
+            }
+          }
+          fascia.position.set(0, 0.855, -0.085);
+          fascia.rotation.set(-0.42, Math.PI, 0);
+          wing.add(fascia);
+
+          // Main Crew Dragon edge-to-edge floating glass touchscreen panel (thin chamfered titanium/black bezel + slim glare brow).
+          const dash = new Group();
+          dash.add(extrudedMesh(chamferRect(width + 0.01, 0.46, 0.022), 0.052, 0.008, "gray", [0, 0, 0]));
+          dash.add(flatBox([width - 0.03, 0.42, 0.022], "black", [0, 0, 0.022]));
+          const glass = extraScreenMesh(width - 0.06, 0.38, screenKey);
+          glass.position.set(0, 0, 0.036);
+          dash.add(glass);
+          dash.add(flatBox([width + 0.03, 0.024, 0.13], "black", [0, 0.240, 0.044]));
+          dash.add(flatBox([width + 0.03, 0.014, 0.125], "white", [0, 0.256, 0.042]));
+          dash.position.set(0, 1.135, 0.025);
+          dash.rotation.set(-0.28, Math.PI, 0);
+          wing.add(dash);
+
+          wing.position.set(sx, 0, sz);
+          wing.rotation.y = rotY;
+          group.add(wing);
+        }
+
+        return alignBaseCenter(group);
+      }
+
       const screens: [ScreenType, ScreenType, ScreenType] = mode === "comms"
         ? ["communications", "communications", "colony-map"]
         : ["colony-map", "energy", "terminal"];
 
       const segments: [number, number, number, number][] = [
-        [0, 0, 0, 1.24],
-        [-0.98, -0.22, -0.42, 0.96],
-        [0.98, -0.22, 0.42, 0.96],
+        [0, 0, 0, 1.14],
+        [-1.12, -0.20, -0.38, 0.92],
+        [1.12, -0.20, 0.38, 0.92],
       ];
+
+      // Flush mitered structural joiner ribs matching the sculpted low-profile console silhouette (one cohesive arc).
+      for (const side of [-1, 1] as const) {
+        const joiner = new Group();
+        joiner.add(boxAt([0.16, 0.78, 0.68], "steelSlate", [0, 0, 0.02], 0.018, ["bottom"]));
+        joiner.add(boxAt([0.18, 0.06, 0.74], "offWhite", [0, 0.76, 0.02], 0.014));
+        joiner.add(boxAt([0.032, 0.026, 0.03], "cyan", [0, 0.71, 0.36], 0.005));
+        joiner.position.set(side * 0.63, 0, -0.02);
+        joiner.rotation.y = side * 0.19;
+        group.add(joiner);
+      }
 
       segments.forEach(([sx, sz, rotY, width], idx) => {
         const bay = new Group();
-        // Slate recessed plinth + glowing cyan floor-graze strip.
-        bay.add(boxAt([width - 0.06, 0.1, 0.72], "steelSlate", [0, 0, 0], 0.016, ["bottom"]));
-        bay.add(boxAt([width - 0.14, 0.042, 0.045], "cyan", [0, 0.026, 0.35], 0.006));
-        bay.add(boxAt([width - 0.14, 0.042, 0.045], "cyan", [0, 0.026, -0.35], 0.006));
 
-        // Sculpted white front armor bulkhead + recessed slate slot + bright cyan bar (v1-t016.10 / v2-t039.70).
-        bay.add(boxAt([width, 0.96, 0.44], "white", [0, 0.1, 0.16], 0.026, ["bottom"]));
-        bay.add(boxAt([width - 0.22, 0.22, 0.06], "steelSlate", [0, 0.22, 0.365], 0.012));
-        bay.add(boxAt([width - 0.3, 0.1, 0.04], "cyan", [0, 0.28, 0.39], 0.008));
-        bay.add(boxAt([width + 0.02, 0.12, 0.3], "offWhite", [0, 0.98, 0.22], 0.022));
+        // Recessed floating dark-slate toe plinth with subtle floor-graze accent strip.
+        bay.add(boxAt([width - 0.10, 0.10, 0.58], "steelSlate", [0, 0, -0.02], 0.014, ["bottom"]));
+        bay.add(boxAt([width - 0.24, 0.026, 0.03], "cyan", [0, 0.025, 0.27], 0.005));
 
-        // Operator desk shelf & tilted glowing touch-display on the -Z side.
-        bay.add(boxAt([width - 0.04, 0.66, 0.36], "hull", [0, 0.1, -0.18], 0.02, ["bottom"]));
-        bay.add(boxAt([width, 0.08, 0.52], "steelSlate", [0, 0.74, -0.16], 0.018));
-        bay.add(boxAt([width - 0.12, 0.036, 0.04], "cyan", [0, 0.76, -0.41], 0.005));
+        // Sleek low-profile cantilevered white console shroud (0.10..0.76 m) with horizontal vent crease & hairline cyan pinstripe.
+        bay.add(boxAt([width, 0.66, 0.34], "white", [0, 0.10, 0.16], 0.022, ["bottom"]));
+        bay.add(boxAt([width - 0.14, 0.10, 0.035], "deepSlate", [0, 0.42, 0.325], 0.008));
+        bay.add(boxAt([width - 0.18, 0.024, 0.028], "hull", [0, 0.46, 0.34], 0.005));
+        bay.add(boxAt([width - 0.10, 0.024, 0.026], "cyan", [0, 0.70, 0.33], 0.005));
 
+        // Continuous cantilevered off-white & steel-slate flight-director desk crest (y = 0.74..0.82 m).
+        bay.add(boxAt([width - 0.04, 0.62, 0.34], "hull", [0, 0.10, -0.16], 0.018, ["bottom"]));
+        bay.add(boxAt([width + 0.02, 0.075, 0.74], "offWhite", [0, 0.75, 0.01], 0.018));
+        bay.add(boxAt([width - 0.12, 0.022, 0.26], "steelSlate", [0, 0.82, -0.18], 0.006, ["bottom"]));
+
+        // Raised angled aerospace OLED telemetry display.
+        bay.add(boxAt([0.20, 0.14, 0.10], "steelSlate", [0, 0.82, 0.08], 0.012, ["bottom"]));
         const panel = new Group();
-        const sw = width * 0.72;
-        panel.add(boxCenter([sw + 0.08, 0.38, 0.04], "deepSlate", [0, 0, 0], 0.012));
-        panel.add(boxCenter([sw + 0.04, 0.34, 0.046], "cyan", [0, 0, 0.004], 0.008));
-        const ui = screenMesh(sw, 0.3, screens[idx]);
-        ui.position.set(0, 0, 0.029);
+        const sw = width * 0.76;
+        panel.add(boxCenter([sw + 0.08, 0.36, 0.044], "deepSlate", [0, 0, 0], 0.012));
+        panel.add(boxCenter([sw * 0.56, 0.14, 0.024], "hull", [0, -0.02, -0.024], 0.008));
+        panel.add(boxCenter([sw * 0.44, 0.020, 0.022], "cyan", [0, 0.145, -0.022], 0.005));
+        panel.add(boxCenter([sw + 0.04, 0.32, 0.048], "cyan", [0, 0, 0.004], 0.008));
+        const ui = screenMesh(sw, 0.28, screens[idx]);
+        ui.position.set(0, 0, 0.030);
         panel.add(ui);
-        panel.position.set(0, 0.9, -0.08);
-        panel.rotation.set(-0.92, Math.PI, 0);
+        panel.position.set(0, 1.01, 0.06);
+        panel.rotation.set(-0.34, Math.PI, 0);
         bay.add(panel);
 
         bay.position.set(sx, 0, sz);
@@ -215,11 +439,13 @@ export function registerCommsRoomPieces(registry: PieceRegistry): void {
   registry.register<PilotChairParams>("CR-02", {
     parse: parsePilotChair,
     variants: {
-      cyan: { accent: "cyan" },
-      warning: { accent: "warning" },
+      cyan: { accent: "cyan", style: "station" },
+      warning: { accent: "warning", style: "station" },
+      flight: { accent: "cyan", style: "flight" },
     },
     metadata: { category: "furniture", pivot: "base-center" },
-    build: ({ accent }) => {
+    build: ({ accent, style }) => {
+      if (style === "flight") return buildFlightSeat(accent);
       const group = new Group();
       const led: PaletteKey = accent === "cyan" ? "cyan" : "warning";
 

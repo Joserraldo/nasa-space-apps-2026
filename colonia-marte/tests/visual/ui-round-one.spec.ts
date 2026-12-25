@@ -29,7 +29,7 @@ async function mount(page: Page, baseURL: string, lang: "en" | "es") {
     }, () => {
       const line = es ? "Una tormenta solar se acerca. Vamos al refugio." : "A solar storm is coming. Let’s go to the shelter.";
       const popup = ui.createCrewDialogue({
-        speaker: { id: "tess", name: "Tess", role: es ? "Ingeniera" : "Engineer", portrait: "/ui/portraits/tess.png", accent: "" },
+        speaker: { id: "tess", name: "Tess", role: es ? "Ingeniera" : "Engineer", portrait: "/ui/portraits/tess.webp", accent: "" },
         line, voiceLine: line,
         replies: [{ id: "next", label: es ? "Seguir" : "Next", glyph: "next", voiceLine: "" }],
       }, () => {

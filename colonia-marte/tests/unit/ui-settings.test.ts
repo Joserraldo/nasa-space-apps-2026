@@ -102,6 +102,7 @@ describe("settings state", () => {
 
 function visibleText(root: HTMLElement): HTMLElement[] {
   if (root.hidden) return [];
+  if (root.getAttribute("aria-hidden") === "true") return [];
   const children = Array.from(root.children) as HTMLElement[];
   return children.length ? children.flatMap(visibleText) : root.textContent?.trim() ? [root] : [];
 }
@@ -181,12 +182,14 @@ describe("settings controls", () => {
           expect(el.dataset.voiceLine?.trim().split(/\s+/).length).toBeLessThanOrEqual(12);
         }
       };
-      expect(tabs).toHaveLength(3);
+      expect(tabs.map(tab => tab.textContent)).toEqual(["Sound", "See and read", "Controls", "Language"]);
       for (const tab of tabs) {
         tab.click();
         expect(panels.filter(panel => !panel.hidden)).toHaveLength(1);
+        expect(tab.getAttribute("aria-selected")).toBe("true");
         checkText();
       }
+      tabs[2]!.click();
       const gate = menu.dialog.querySelector(".ui-hud-hold-gate__button")!;
       fireDomEvent(gate, "keydown", { key: " " });
       vi.advanceTimersByTime(3000);
@@ -199,21 +202,49 @@ describe("settings controls", () => {
       action("Credits").click();
       checkText();
       const source = readFileSync(new URL("../../CREDITS.md", import.meta.url), "utf8");
-      const credits = menu.dialog.querySelector(".ui-settings__credits")!;
+      const credits = menu.dialog.querySelector(".ui-v2-credits")!;
       const attributions = [...source.matchAll(/by ([A-Za-z]+(?: Games)?)(?= \[| \()/g)].map(match => match[1]);
       const licenses = [...source.matchAll(/CC-BY|CC0(?: 1\.0)?/g)].map(match => match[0]);
       for (const value of [...attributions, ...licenses]) expect(credits.textContent).toContain(value);
       const links = [...credits.querySelectorAll("a")].map(link => link.href);
-      expect(links).toHaveLength(6);
+      expect(links).toHaveLength(9);
       expect(links).toContain("https://trek.nasa.gov/mars/");
       expect(links.some(url => url.startsWith("https://visualization.osdr.nasa.gov/radlab/api/"))).toBe(true);
-      expect(panels.map(panel => panel.querySelectorAll(".ui-settings__row").length)).toEqual([4, 3, 4]);
+      expect(panels.map(panel => panel.querySelectorAll(".ui-v2-row").length)).toEqual([3, 3, 3, 1]);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("only previews committed music and effects changes; tabs, choices, voice and close are quiet", () => {
+  it("binds every control to the real settings state and explains the active row", () => {
+    const onChange = vi.fn();
+    const menu = createSettingsMenu(DEFAULT_SETTINGS, { onChange });
+    const row = (id: string) => Array.from(menu.dialog.querySelectorAll<HTMLElement>(".ui-v2-row")).find(node => node.dataset.row === id)!;
+    const flip = row("bigText").querySelector<HTMLElement>('[role="switch"]')!;
+    expect(flip.getAttribute("aria-checked")).toBe("false");
+    flip.click();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ bigText: true }));
+    row("reducedMotion").querySelector<HTMLElement>("button")!.click();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ reducedMotion: true, bigText: true }));
+    const level = row("voice").querySelector<HTMLElement>('[role="slider"]')!;
+    expect(level.getAttribute("aria-valuenow")).toBe("4");
+    fireDomEvent(level, "keydown", { key: "ArrowLeft" });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ voice: 3 }));
+    const [easy, medium] = Array.from(row("difficulty").querySelectorAll<HTMLElement>('[role="radio"]'));
+    expect(easy!.getAttribute("aria-checked")).toBe("true");
+    medium!.click();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ difficulty: "medium" }));
+    const [, spanish] = Array.from(row("language").querySelectorAll<HTMLElement>('[role="radio"]'));
+    spanish!.click();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ language: "es" }));
+    menu.setState({ ...DEFAULT_SETTINGS, bigText: true });
+    expect(flip.getAttribute("aria-checked")).toBe("true");
+    fireDomEvent(row("bigText"), "focusin");
+    expect(menu.dialog.querySelector(".ui-v2-explain__title")?.textContent).toBe("Easier-to-read letters");
+    expect(row("bigText").classList.contains("is-explained")).toBe(true);
+  });
+
+  it("only previews committed music and effects changes; tabs, switches, voice and close are quiet", () => {
     const onPreview = vi.fn();
     const onChange = vi.fn();
     const menu = createSettingsMenu(DEFAULT_SETTINGS, { onPreview, onChange });
@@ -221,26 +252,20 @@ describe("settings controls", () => {
       open: true,
       close() { fireDomEvent(menu.dialog, "close"); },
     });
-    const [sound, play] = Array.from(menu.dialog.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-    play.click();
-    const panels = menu.dialog.querySelectorAll('[role="tabpanel"]');
-    panels[1]!.querySelectorAll(".ui-hud-choice")[0]!.querySelectorAll("button")[1]!.click();
-    sound.click();
-    const [music, voice, effects] = Array.from(panels[0]!.querySelectorAll(".ui-hud-stepper"));
-    voice!.querySelector("button")!.click();
-    const readAloud = panels[0]!.querySelector(".ui-hud-choice")!;
-    expect(readAloud?.querySelector(".ui-hud-tab__label")?.textContent).toBe("Read buttons aloud");
-    const [off, on] = Array.from(readAloud.querySelectorAll("button"));
-    expect(off!.getAttribute("aria-pressed")).toBe("true");
-    on!.click();
+    const [sound, view] = Array.from(menu.dialog.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const row = (id: string) => Array.from(menu.dialog.querySelectorAll<HTMLElement>(".ui-v2-row")).find(node => node.dataset.row === id)!;
+    const segments = (id: string) => row(id).querySelectorAll<HTMLElement>(".ui-v2-levels__segment");
+    view!.click();
+    expect(row("readAloud").querySelector(".ui-v2-row__label")?.textContent).toBe("Read buttons aloud");
+    row("readAloud").querySelector<HTMLElement>("button")!.click();
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ readAloud: true }));
+    sound!.click();
+    segments("voice")[0]!.click();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ voice: 1 }));
     expect(onPreview).not.toHaveBeenCalled();
-    const musicUp = music!.querySelectorAll("button")[1]!;
-    fireDomEvent(musicUp, "pointerdown");
-    expect(onPreview).not.toHaveBeenCalled();
-    musicUp.click();
-    effects!.querySelector("button")!.click();
-    menu.dialog.querySelector<HTMLButtonElement>(".ui-settings__back")!.click();
+    segments("music")[2]!.click();
+    segments("sound")[0]!.click();
+    menu.dialog.querySelector<HTMLButtonElement>(".ui-v2-settings__done")!.click();
     expect(onPreview.mock.calls).toEqual([["music"], ["sound"]]);
   });
 

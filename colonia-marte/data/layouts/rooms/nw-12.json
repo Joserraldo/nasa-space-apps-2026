@@ -11,8 +11,8 @@
       { "id": "ST-W01", "params": { "style": "banded" } },
       { "id": "ST-W01", "params": { "style": "split" } },
       { "id": "ST-W01", "params": { "style": "banded" } },
-      { "id": "ST-D01", "params": { "opening": "standard", "state": "cyan" } },
-      { "id": "ST-W07", "params": { "pattern": "chevron" } }
+      { "id": "ST-W01", "params": { "style": "standard" } },
+      { "id": "ST-D01", "params": { "opening": "standard", "state": "cyan" } }
     ],
     "south": [
       { "id": "ST-W07", "params": { "pattern": "chevron" } },
@@ -25,7 +25,7 @@
     "west": [
       { "id": "ST-W02", "params": { "mode": "vertical", "accent": "cyan" } },
       "skip",
-      { "id": "ST-W04", "params": { "mode": "transparent" } },
+      { "id": "ST-W04", "params": { "mode": "marsSurface" } },
       { "id": "ST-W01", "params": { "style": "banded" } }
     ],
     "east": [
@@ -36,93 +36,89 @@
     ]
   },
   "floor": {
-    "default": { "id": "ST-F03", "params": { "pattern": "angular" } },
+    "default": { "id": "ST-F01", "params": { "style": "seamless" } },
     "overrides": [
-      { "cell": [2, 1], "span": [2, 2], "id": "ST-F04", "params": { "accent": "cyan" } },
-      { "cell": [1, 1], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [1, 2], "id": "ST-F01", "params": { "style": "accent" } },
-      { "cell": [4, 1], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [4, 2], "id": "ST-F01", "params": { "style": "accent" } },
-      { "cell": [2, 0], "id": "ST-F02", "params": { "style": "slate" } },
-      { "cell": [3, 0], "id": "ST-F02", "params": { "style": "slate" } },
-      { "cell": [2, 3], "id": "ST-F02", "params": { "style": "slate" } },
-      { "cell": [3, 3], "id": "ST-F02", "params": { "style": "slate" } },
-      { "cell": [4, 3], "id": "ST-F01", "params": { "style": "accent" } },
-      { "cell": [5, 3], "id": "ST-F01", "params": { "style": "accent" } }
+      { "cell": [3, 1], "span": [2, 2], "id": "ST-F04", "params": { "accent": "cyan" } },
+      { "cell": [0, 1], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [0, 2], "id": "ST-F01", "params": { "style": "border", "side": "west" } },
+      { "cell": [5, 1], "id": "ST-F01", "params": { "style": "border", "side": "east" } },
+      { "cell": [5, 2], "id": "ST-F01", "params": { "style": "border", "side": "east" } }
     ]
   },
   "ceiling": {
-    "default": { "id": "ST-R01", "params": { "layout": "twin" } },
+    "default": { "id": "ST-R01", "params": { "layout": "plain" } },
     "overrides": [
-      { "cell": [2, 1], "span": [2, 2], "id": "ST-R02", "params": { "tone": "cyan" } },
-      { "cell": [1, 1], "id": "ST-R04", "params": { "tone": "cyan" } },
-      { "cell": [4, 1], "id": "ST-R04", "params": { "tone": "cyan" } },
-      { "cell": [1, 2], "id": "ST-R04", "params": { "tone": "warm" } },
-      { "cell": [5, 2], "id": "ST-R05", "params": { "mode": "cyan" } }
+      { "cell": [3, 1], "span": [2, 2], "id": "ST-R02", "params": { "tone": "cyan" } },
+      { "cell": [1, 1], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [1, 2], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [2, 1], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [2, 2], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [5, 1], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [5, 2], "id": "ST-R01", "params": { "layout": "single" } }
     ]
   },
   "pieces": [
-    { "id": "ST-C01", "position": [2.0, 0, 0.28], "rot": 0, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [8.0, 0, 0.28], "rot": 0, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [10.0, 0, 0.28], "rot": 0, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [0.3, 0, 1.9], "rot": 90, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [0.3, 0, 6.1], "rot": 90, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [2.0, 0, 0.36], "rot": 0, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [8.0, 0, 0.36], "rot": 0, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [0.36, 0, 1.9], "rot": 90, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [0.36, 0, 6.1], "rot": 90, "params": { "accent": "cyan" } },
 
     { "id": "BR-04", "position": [5.0, 0.98, 0.22], "rot": 0, "params": { "screen": "colony-map" } },
-    { "id": "AP-05", "position": [1.02, 1.22, 0.20], "rot": 0, "params": { "variant": "comms-guide" } },
-    { "id": "AP-05", "position": [11.80, 1.26, 1.95], "rot": -90, "params": { "variant": "mission-plan" } },
+    { "id": "AP-05", "position": [1.02, 1.24, 0.20], "rot": 0, "params": { "variant": "comms-guide" } },
+    { "id": "AP-05", "position": [0.22, 1.28, 7.0], "rot": 90, "params": { "variant": "sign-ops-rover" } },
+    { "id": "AP-05", "position": [9.0, 1.32, 0.20], "rot": 0, "params": { "variant": "mission-plan" } },
 
-    { "id": "NW-01-D", "position": [7.92, 0.02, 3.72], "rot": 0, "params": { "topic": "colony" } },
+    { "id": "NW-01-D", "position": [8.0, 0, 4.0], "rot": 0, "params": { "topic": "colony" } },
 
-    { "id": "CR-01", "position": [5.25, 0.08, 4.92], "rot": 18, "params": { "mode": "command" } },
-    { "id": "CR-02", "position": [4.90, 0.08, 3.88], "rot": 18, "params": { "accent": "cyan" } },
-    { "id": "CR-02", "position": [3.86, 0.00, 4.26], "rot": 4, "params": { "accent": "cyan" } },
-    { "id": "CR-02", "position": [6.02, 0.08, 3.42], "rot": 36, "params": { "accent": "cyan" } },
+    { "id": "CR-01", "position": [4.18, 0, 4.75], "rot": 10, "params": { "mode": "command" } },
+    { "id": "CR-02", "position": [4.02, 0, 3.82], "rot": 10, "params": { "accent": "cyan" } },
+    { "id": "CR-02", "position": [3.08, 0, 3.92], "rot": -14, "params": { "accent": "cyan" } },
+    { "id": "CR-02", "position": [4.95, 0, 3.55], "rot": 34, "params": { "accent": "cyan" } },
 
     { "id": "CR-03", "position": [1.18, 0, 2.95], "rot": 90, "params": { "screen": "energy" } },
-    { "id": "CF-02", "position": [1.96, 0, 2.95], "rot": -90, "params": { "accent": "cyan" } },
+    { "id": "CF-02", "position": [1.96, 0, 2.95], "rot": -90, "params": { "accent": "white" } },
     { "id": "CR-03", "position": [1.18, 0, 5.15], "rot": 90, "params": { "screen": "communications" } },
-    { "id": "CF-02", "position": [1.96, 0, 5.15], "rot": -90, "params": { "accent": "cyan" } },
+    { "id": "CF-02", "position": [1.96, 0, 5.15], "rot": -90, "params": { "accent": "white" } },
 
-    { "id": "CR-03", "position": [2.85, 0, 1.15], "rot": 0, "params": { "screen": "terminal" } },
-    { "id": "CF-02", "position": [2.85, 0, 1.92], "rot": 180, "params": { "accent": "blue" } },
+    { "id": "CR-03", "position": [3.25, 0, 1.20], "rot": 0, "params": { "screen": "terminal" } },
+    { "id": "CF-02", "position": [3.25, 0, 1.98], "rot": 180, "params": { "accent": "white" } },
 
-    { "id": "AT-02", "position": [8.65, 0, 1.85], "rot": -35, "params": { "screen": "colony-map", "accent": "cyan" } },
-    { "id": "CH-09", "position": [8.62, 0, 5.62], "rot": -52, "params": { "expression": "curious" } },
+    { "id": "CH-09", "position": [7.05, 0, 2.85], "rot": 6, "params": { "expression": "curious" } },
+    { "id": "AT-02", "position": [9.45, 0, 1.65], "rot": 148, "params": { "screen": "colony-map", "accent": "cyan" } },
 
     { "id": "CF-03", "position": [11.38, 0, 3.6], "rot": -90, "params": { "style": "standard" } },
     { "id": "AP-08", "position": [11.38, 0.895, 3.45], "rot": -90, "params": { "style": "workstationClutter" } },
     { "id": "AP-08", "position": [11.38, 0.895, 4.18], "rot": -90, "params": { "style": "herbPlanter" } },
-    { "id": "AP-08", "position": [10.95, 0, 0.26], "rot": 0, "params": { "style": "crewBookshelf" } },
     { "id": "AP-08", "position": [11.12, 0, 5.25], "rot": -82, "params": { "style": "toolCrateKit" } },
-    { "id": "PR-05", "position": [11.82, 1.58, 3.6], "rot": -90, "params": { "screen": "energy", "mount": "wall" } },
+    { "id": "PR-05", "position": [11.82, 1.46, 1.05], "rot": -90, "params": { "screen": "energy", "mount": "wall" } },
+    { "id": "AP-08", "position": [11.84, 1.46, 3.65], "rot": -90, "params": { "style": "acousticPatchWall" } },
+    { "id": "AP-08", "position": [11.81, 1.24, 5.25], "rot": -90, "params": { "style": "dosimeterPanel" } },
+    { "id": "AP-08", "position": [0.18, 0.72, 4.00], "rot": 90, "params": { "style": "handrailBlue" } },
+    { "id": "AP-08", "position": [9.88, 0.94, 0.18], "rot": 0, "params": { "style": "handrailGold" } },
+    { "id": "AP-08", "position": [3.88, 0.94, 7.82], "rot": 180, "params": { "style": "handrailGold" } },
+    { "id": "AP-08", "position": [6.12, 0.94, 7.82], "rot": 180, "params": { "style": "handrailGold" } },
     { "id": "PR-02", "position": [11.08, 0, 6.4], "rot": 0, "params": { "style": "octagonal" } },
-    { "id": "PR-01", "position": [11.08, 0.42, 6.4], "rot": 25, "params": { "fullness": "lush", "seed": 3 } },
-
-    { "id": "MT-T06", "position": [-3.6, -0.08, 3.4], "rot": 18, "params": { "biome": "jezero", "seed": 1 } },
-    { "id": "MI-04", "position": [-2.85, 0.35, 2.20], "rot": 42, "params": { "mode": "tracking" } },
-    { "id": "MI-06", "position": [-4.25, 0.22, 5.20], "rot": 30, "params": { "tone": "cyan" } }
+    { "id": "PR-01", "position": [11.08, 0.34, 6.4], "rot": 25, "params": { "fullness": "lush", "seed": 3 } }
   ],
   "lights": [
-    { "position": [6.0, 2.38, 4.0], "color": "#faf8ff", "intensity": 0.25, "distance": 9.0, "decay": 2 },
-    { "position": [0.85, 1.62, 3.95], "color": "#ffb270", "intensity": 1.65, "distance": 5.8, "decay": 1.6 },
-    { "position": [5.1, 0.18, 4.8], "color": "#20e0ff", "intensity": 0.90, "distance": 1.50, "decay": 2 },
-    { "position": [1.35, 0.18, 4.0], "color": "#20e0ff", "intensity": 0.80, "distance": 1.40, "decay": 2 },
-    { "position": [-2.2, 2.55, 3.8], "color": "#ffdcba", "intensity": 4.2, "distance": 7.5, "decay": 2 }
+    { "position": [5.2, 2.48, 3.8], "color": "#f6f8ff", "intensity": 2.35, "distance": 11.5, "decay": 2 },
+    { "position": [2.2, 2.42, 3.9], "color": "#fff4e6", "intensity": 1.65, "distance": 8.0, "decay": 2 },
+    { "position": [8.4, 2.46, 3.8], "color": "#f4f8ff", "intensity": 1.85, "distance": 8.5, "decay": 2 },
+    { "position": [8.0, 1.12, 4.0], "color": "#32e2ff", "intensity": 0.68, "distance": 2.4, "decay": 2 }
   ],
   "views": [
     {
       "id": "command-main",
       "label": "View 1 (Colony Command Center & Hologram / v1-t016.10)",
-      "position": [9.45, 1.76, 7.18],
-      "target": [4.35, 1.26, 2.65],
-      "fov": 56
+      "position": [9.83,1.6,6.76],
+      "target": [6.3,1.26,3.67],
+      "fov": 67
     },
     {
       "id": "command-holo",
       "label": "View 2 (Colony Map Holo-Table & Operators)",
       "position": [2.45, 1.68, 6.65],
-      "target": [5.65, 1.18, 2.85],
+      "target": [6.15, 1.18, 2.95],
       "fov": 54
     }
   ]

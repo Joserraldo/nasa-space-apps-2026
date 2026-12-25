@@ -545,6 +545,23 @@ export function buildZoneRockExclusions(layout: ColonyLayout, extraRadius = 3.2)
   const zones: RockExclusionZone[] = [];
   for (const item of layout.placements) {
     if (item.id.startsWith("MT-")) continue;
+    if (item.id === "NX-03") {
+      const { path } = parseRoverTracks(item.params ?? {});
+      const angle = MathUtils.degToRad(item.rot ?? 0);
+      const c = Math.cos(angle), s = Math.sin(angle);
+      for (let i = 0; i < path.length - 1; i++) {
+        const [ax, az] = path[i];
+        const [bx, bz] = path[i + 1];
+        const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2.2));
+        for (let k = 0; k <= steps; k++) {
+          const t = k / steps;
+          const lx = ax + (bx - ax) * t;
+          const lz = az + (bz - az) * t;
+          zones.push({ x: item.at[0] + lx * c + lz * s, z: item.at[1] + lz * c - lx * s, radius: 4.0 });
+        }
+      }
+      continue;
+    }
     if (item.id === "MI-01") {
       const spec = parseColonyPaving(item.params ?? {});
       const angle = MathUtils.degToRad(item.rot ?? 0);

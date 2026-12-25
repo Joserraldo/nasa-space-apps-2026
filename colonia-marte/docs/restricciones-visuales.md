@@ -1,5 +1,246 @@
 # Restricciones visuales
 
+- 2026-12-23 | PESTANAS: las pestañas no se dibujan pelo por pelo ni como cinta pintada: una sola forma maciza y suave, fina junto a la nariz y más llena afuera (como Rain, de Blender Studio). Sin borde rosado en el ojo.
+- 2026-12-23 | PARPADO: el párpado que cierra es piel que baja, no una tapa: sin escalón arriba, sin blanco asomando y con la pestaña en su borde. Se revisa abierto, a medias y cerrado, y en movimiento.
+- 2026-12-23 | CUELLO: el cuello no flota dentro del aro del traje: un cuello tejido abraza la piel y llega al aro. Se revisa de frente, de perfil, desde arriba y con la cabeza girada.
+- 2026-12-23 | PELO: rulos como mechones solidos con surcos, sin tiras recortadas por transparencia. Regla: ninguno igual al vecino, puntas que cierran redondas, flequillo justo sobre las cejas; si cambia la nina se regeneran portada, afiches y retrato.
+- 2026-12-23 | BRAZO: "no estas haciendo bien el movimiento de las articulaciones del brazo". Regla: codo caido junto a las costillas y cerca de 90 grados al llevar algo; la muneca nunca pasa de lo que llega una persona (tests/unit/mano.test.ts).
+- 2026-12-23 | MANO: "la mano esta rarisima", "se esta deformando muy feo". Causas: los dedos giraban sobre un mismo eje y se abrian al cerrar, el pulgar no cruzaba, y la piel cambiaba de hueso en una sola fila de puntos. Regla: revisar SIEMPRE la mano abierta, a medio cerrar y en puno, de cuatro lados.
+- 2026-12-23 | PLIEGUES: "no se ven reales [...] miremos referencias". Regla: planos lisos y pocos pliegues con motivo: la tela se infla sobre la cintura y el puno y entra fruncida, tres diagonales nacen en la axila, zigzag dentro del codo al doblar.
+- 2026-12-23 | CEJAS: "hay una sombra en la linea de las cejas". Regla: si una pieza pintada se mueve, se borra su marca vieja de color, relieve y sombra.
+- 2026-12-23 | CARA: "ahorita se ve muy creepy". Causas: iris amarillo de foto con el brillo encima de la pupila, delineado con punta, cejas tapadas por el flequillo, mancha de color distinta en craneo y cuello. Regla: iris marron pintado, brillo arriba de la pupila, cejas a la vista, un solo color de piel.
+- 2026-12-23 | CARA: "pero deformaste todo", "deformaste como los pomulos". Regla: la forma de su cara es la del artista y no se esculpe; todo cambio se mide punto por punto contra la version anterior antes de mostrarlo.
+- 2026-12-23 | CUELLO de perfil: tajo bajo la oreja, escalon en la nuca y corte de color. Regla: revisar siempre SIN pelo y de costado; la nuca baja derecha y un poco hacia atras, comparada con una foto de perfil.
+- 2026-12-23 | CAMARA: "aca la pantalla empieza a glichearse", "hay puntos donde la camara no sabe para donde moverse". Regla: la camara orbita alrededor de su cabeza real, busca el lado con aire y nunca viaja en linea recta a traves de ella (tests/unit/orbita.test.ts).
+- 2026-12-23 | MANO: "mira tambien como lo agarra", "la mano se sigue deformando". Regla: los dedos se cierran hasta tocar lo que sostienen, ningun hueso entra en el objeto, y nada se mueve sin una mano encima: con el brote en la derecha trabaja la izquierda.
+- 2026-12-23 | ROPA: "esos pliegues de la ropa no se ven bien". Regla: lo cosido o atado va encima de la tela y se ve entero su borde; sin arrugas de triangulos duros.
+- 2026-12-23 | REFERENCIA de la pelicula 3D: es para la fluidez, la boca y la luz, en la linea dibujada que ya tenemos. No era un pedido de rehacer el cuarto.
+- 2026-12-23 | CUELLO (cuatro rondas): "parece una jirafa", "la cabeza no se ve centrada", "no lo estas uniendo como una pieza". Causa: caño recto de otro modelo, medido por dentro y adelantado. Regla: cabeza, cuello y hombros son UNA malla; ancho, fondo, garganta y nuca se comparan con el contorno de un niño real, de frente y de perfil, y el modelo no se exporta si se aparta (personaje-v4/cabeza_cuello.py, anat.py en el repo visual). Nunca mostrar una captura sin confirmar que es de la version nueva.
+- 2026-12-23 | PROPORCION: cabeza de caricatura en cuerpo realista. Regla: entra unas 5 veces en el alto; cintura 14 % y cadera 17 % del alto; brazos separados del torso, con aire en la axila.
+- 2026-12-23 | FISICA: "que si un objeto se choca con otro pase lo que deberia". Regla: nada obedece a distancia (las manos llegan primero), el empuje va en los dos sentidos, la bolsa cuelga de los brazos, el brote va atado con un cordon. Ninguna bolsa se vuelve transparente ni se aparta sola: es la camara la que se corre. Todo choque se mide con la malla dibujada, no con la forma de choque.
+- 2026-12-23 | GESTOS: el movimiento sale de una persona filmada: codo cerca de las costillas al cargar, brazo libre suelto, el codo nunca se traba, los ojos giran antes que los hombros; al hablar suben las cejas en la palabra fuerte, asiente, abre la mano y termina en sonrisa. Los videos de referencia no se guardan en ningun repo.
+- 2026-12-23 | JUGABILIDAD: "el niño debe explorar pero no pasa eso [...] por que para me enseñas a usar el WASD si al final no podre recorrer libremente". Regla: nunca clavar al personaje para mostrar opciones; las decisiones son acciones en el lugar. Ver docs/JUGABILIDAD.md. Tambien: "Objetos se solapan": todo lo suelto, ella y la camara chocan con el volumen medido del modelo (nave-volumen.png).
+- 2026-12-23 | MOVIMIENTO: la cara no quedaba de frente, giraba de golpe, las cejas bajaban al parpadear, el brazo se retorcia buscando algo a la espalda, la camara no giraba con ella, cabeza y cuello separados. Regla: probar jugando con teclas y video, no con fotos; la mirada solo sigue lo que esta delante; toda union de piezas del cuerpo se modela.
+- 2026-12-23 | Segunda ronda del traje: menton recortado, cuello de 4 cm, tela que atravesaba correas, mangas que se afinaban al doblar. Regla: la ropa se prueba con el banco de movimiento (spikes/nino/mueve.html: correr, saltar, agacharse, brazos arriba y adelante) y no con fotos parada.
+- 2026-12-23 | Cuerpo de la exploradora sin forma humana: muslo mas corto que la canilla, antebrazo mas largo que el brazo, rodillas dobladas estando parada, chaleco como bolsa. Causa: se vistio el cuerpo que el artista habia dejado escondido bajo la pollera. Todo cuerpo visible se mide contra tablas de ninos reales antes de vestirlo.
+- 2026-12-23 | METODO: "solo pusiste la calva de color marron eso no se hace, no debes tapar las cosas de esa manera solo por salir del paso [...] y si lo haces que seas sincero, no lo hiciste". Regla: prohibido pintar o tapar un defecto. El pelo se modela con mechones. Todo lo provisorio se avisa al mostrarlo.
+- 2026-12-23 | JUEGO: "que es estoo? bro eso solo estas escogiendo opciones esa no es la idea eso es lo pasado ahorita estamos trabajando diferente [...] en la animacion del inicio hubiese como esa historia de ninos que suenan con ser astronautas y explorar y aprender del espacio y tienen misiones [...] pero no se demuestra". Regla: RECHAZADO jugar eligiendo tarjetas. Las misiones se hacen con el cuerpo (caminar, flotar, cargar, armar, plantar). El inicio cuenta que una nina suena con ser astronauta.
+- 2026-12-23 | Personaje v4: "Quiero que disenemos realmente una prenda que ella pueda aprovechar en el espacio, que tenga sentido con el contexto de Marte". Regla: cada parte de la ropa cumple una funcion real en la nave o en Marte; nada que flote (sin falda); con fuentes.
+- 2026-12-23 | Personaje v4: "La ropa esta rara jaja". Causas: falda larga y dura como campana, cuello y punos despegados del cuerpo, demasiado dibujo. Regla: falda a la rodilla con pliegues y caida, cuello y punos apoyados, un solo motivo por prenda.
+- 2026-12-23 | Personaje v4: "tampoco lo hagas como tapando lo que ya esta, solo hazlo a partir de la que ya tenemos". Regla: la ropa propia sale de la blusa y la falda que ya tiene (misma forma, nuestro diseno); no se le pone nada encima.
+- 2026-12-23 | Personaje v4: "usa la referencia de manos" y "La ropa hagamos una ropa nosotros". Regla: manos de la malla real de referencia (Blender Studio); ropa propia, no la del modelo descargado. Quedan su cara, rulos, proporciones y zapatos.
+- 2026-12-23 | Personaje v4: "y el brazo igual" (raro). Regla: el brazo parte de la postura original del artista; el giro no se reparte a ojo.
+- 2026-12-23 | Personaje v4: "Las manos estan raras". Regla: la mano conserva la forma y la flexion del artista; en reposo la palma mira al cuerpo, los dedos se doblan solo hacia la palma y el pulgar queda separado.
+- 2026-12-23 | Todo el juego: "hay esteticas mezcladas" (capitulos 2 y 3: exterior viejo, sala blanca del mapa, retratos holograma, tarjeta crema, medidores finos, junto a la letra y botones nuevos). Regla: ninguna pantalla mezcla lo nuevo con lo viejo; escena, dialogo, tarjeta y medidores cambian juntos.
+- 2026-12-23 | Personaje v4: "me gusta bastante la nina" (Space Adventure, LowPolyBoy, Sketchfab, CC BY 4.0). Regla: conservar su cara, rulos y proporciones; no rearmarla por partes.
+- 2026-12-23 | Personaje v4: "No busca uno gratuito". Regla: el personaje de base tiene que ser gratis; descartada la suscripcion (Storm, DOGWALK).
+- 2026-12-23 | Personaje v3 (cuerpo MakeHuman): RECHAZADO, "Horrible". Regla: no seguir corrigiendo por partes un personaje armado con scripts; partir de un personaje completo hecho por un artista. No subir.
+- 2026-12-23 | Personaje v3: "Parece que tiene escoleosis". Regla: de frente y de espalda, parado, la linea cadera-pecho-cuello-cabeza es recta; el cierre cae derecho. El descanso no dobla la columna.
+- 2026-12-22 | Personaje v3: en revision, cuerpo de nino de MakeHuman (CC0) con nuestra cara, rulos y campera. Regla: el cuerpo no se arma por piezas ni se fuerza; la ropa se corta sobre el y se mueve con sus pesos.
+- 2026-12-22 | Personaje v3: "Sigue quedando raro... Revisa modelos de blender". Varias rondas por el mismo motivo: se para el metodo de armar el cuerpo por piezas desde un adulto. Regla: partir de un cuerpo de nino hecho por profesionales (candidato: Storm, Blender Studio, CC-BY) y conservar solo lo nuestro: cara aprobada, rulos, campera con luna.
+- 2026-12-22 | Personaje v3: "el nino sigue sin tener una forma anatomica, recuerda guiarte de modelos reales en blender". Regla: nunca forzar brazos, torso ni piernas a tubos; el cuerpo es la malla real completa, ajustada a medidas de ninos de 7 anos (Snyder 1975, NIST), y la ropa la sigue.
+- 2026-12-22 | Interfaz: "cambia eso" (tarjeta crema del capitulo 1 sobre la sala blanca vieja). Regla: ninguna pantalla nueva desemboca en la estetica vieja; la tarjeta de capitulo va sobre la escena ilustrada, con su letra y pincel, sin hoja crema.
+- 2026-12-22 | Personaje v3: "las proporciones del cuerpo.. recuerda que es un nino". Regla: hombros angostos (cerca de 1,6 anchos de cabeza con la ropa), torso de tubo con panza leve y sin V, brazos y piernas finos, manos chicas, cabeza de un cuarto de la altura.
+- 2026-12-22 | Personaje v3: "el cuello sigue mal comparalo". Regla: el cuello se juzga en arcilla, sin pelo ni ropa, a la misma escala y angulo que la cabeza real; se comparan ancho, fondo, inclinacion, largo y silueta de la nuca.
+- 2026-12-22 | Personaje v3: "La ropa tambien tiene problemas". Regla: los pliegues salen de una simulacion de tela sobre el cuerpo, no de ruido; punos, cintura y cuello nacen del borde de la prenda; hay costuras, cierre y bolsillos; la tela no brilla como goma.
+- 2026-12-22 | Personaje v3: "Esto no tiene sentido con los modelos de ejemplo" (cuerpo con piezas sueltas). Regla: antes de mostrar el cuerpo, comparar proporcion y silueta con la malla real al lado; ninguna pieza flota.
+- 2026-12-22 | Personaje v3: "El cuello sigue teniendo problemas y mira las manos, revisa los modelos de blender reales para que veas la topologia y anatomia". Regla: cuello y manos salen de la malla real (musculos, nuca, nudillos, unas), no de tubos ni de una malla suavizada.
+- 2026-12-22 | Juego | "Si, hazlo. Debemos saber que es lo que tenemos ahora mismo. El personaje, como camina, las fisicas, eso esta demasiado raro. La escena del inicio no conecta, no tiene sentido [...] la UI del inicio, quitarlo de Solar Shield y poner como lo tenemos ahorita. Lo de los controles, los ajustes, todo eso hay que hacerlo [...] te habia pasado ejemplos de interfaces [...] como utilizar los controles, la pausa [...] que implementemos las mecanicas principales y que me digas que escenarios hacen falta y que es el trabajo para Santiago".
+- 2026-12-22 | Juego ilustrado | En revision: el acabado ya corre en la llegada (hangar e invernadero), 60 cuadros por segundo en esta PC; papel y manchas atados al mundo, linea por profundidad, personaje sin tocar; baja solo si el equipo es lento. Sin probar en telefonos reales. El personaje del juego sigue siendo el anterior.
+- 2026-12-22 | Escenario ilustrado | "Si, en el juego": APROBADO probar el acabado ilustrado dentro del juego (hangar e invernadero).
+- 2026-12-22 | Hangar ilustrado | En revision: capturas/hangar-v1/hangar-ilustrado-con-nino.jpg. Ajustes: escenario.py max=70 lejos=10,64 luz=.90 rayo=.05 aire=.20 sat=1.02 liso=.038 tinte=.93,.95,1.20.
+- 2026-12-22 | Escenario ilustrado | "Si, el hangar": APROBADA la direccion del invernadero ilustrado con el nino limpio; se extiende al hangar.
+- 2026-12-22 | Escenario ilustrado | En revision: invernadero con acabado ilustrado y nino limpio (capturas/invernadero-v1/invernadero-ilustrado-con-nino.jpg). Si aprueba, seguir con hangar y puente.
+- 2026-12-22 | Acabado ilustrado, ALCANCE | "Mejor manejemos eso para los escenarios". Regla: el acabado ilustrado (aguada, papel, linea fina) va en los ESCENARIOS; el personaje queda en 3D limpio con todo su detalle.
+- 2026-12-22 | Acabado ilustrado | En revision: capturas/cara-v1/ilustrado-wish.jpg. Base con detalle, aguada suave, papel, pigmento en bordes y linea fina solo en parpado, nariz, boca y siluetas; fondo del invernadero ilustrado sin desenfoque.
+- 2026-12-22 | Acabado, ACLARACION | "Yo no te dije que lo descartaras por completo [...] si me gustaba la anterior estetica ilustrada, pero aplicada de mejor manera como en Wish". Corrige la linea de abajo: ilustrado SI, con la base de detalle de la primera version y el acabado sutil de Wish (acuarela, papel, pigmento en bordes, linea fina de color solo donde hace falta). NO: pinceladas encima, trama, contorno parejo, rulos garabateados.
+- 2026-12-22 | Acabado dibujado y pintado | RECHAZADO: "No me gusta, ya demasiado dibujado. Me gustaba mas como la primera version [...] tenia esos defectos, [...] claramente tiene mas detalles, podriamos dejar eso [...] el tema del dibujado de los trazos no se esta viendo muy bien". Regla: 3D ilustrado con detalle (render cara-color), SIN trazos, contorno, trama ni pinceladas sobre personaje; de Wish y Spider-Verse quedan solo la luz y el color.
+- 2026-12-22 | En revision | Mood board (docs/mood-board/index.html del repo visual), mezcla propuesta "cara con volumen, mundo pintado", cuello con siete vertebras (capturas/cara-v1/cuello-movimiento.mp4), nino sin pestanas largas y propuesta de Alma (docs/HISTORIA-ALMA.md).
+- 2026-12-22 | Personajes | "El nino tiene muchas pestanas, no crees?": el protagonista actual es un NINO; pestanas minimas. "Tambien seria cool crear una nina, podemos guiarnos de una historia real, algo que conecte de verdad con los nombres": falta una nina protagonista, con historia real verificada y nombres con sentido.
+- 2026-12-22 | Personaje, cuello en movimiento | "El cuello no tiene las fisicas adecuadas": giraba entero y rigido con la cabeza, alrededor de un punto detras de la nuca. Regla: la base del cuello queda con el torso, el giro se reparte vertebra por vertebra, la cabeza pivota sobre la primera vertebra y hay peso (arranque, freno y arrastre del torso y el pelo).
+- 2026-12-22 | Metodo, acabado | "Quiero que revises mas referencias de Wish, mas referencias de Spider-Man Into the Spider-Verse [...] que armes como un mood board de todo eso y que compares muy bien el sistema de lineas, el sistema de dibujos, para ver como lo podemos aplicar en estos modelos". Regla: antes de otra prueba de acabado, mood board con comparacion de linea y pintura.
+- 2026-12-22 | Acabado dibujado | "Como por ejemplo en Wish de Disney o fotogramas como Spider-Man Into the Spider-Verse, creo que le hace falta mas" (referencia: referencias-ui/spiderverse-gwen-pintura.webp). La prueba con contorno y tres tonos se queda corta. Regla: PINTURA, no contorno: pinceladas visibles, bordes que se pierden, sin linea negra, color saturado que cuenta la emocion (violeta, rosa, durazno), fondo pintado con el mismo pincel que el personaje.
+- 2026-12-22 | Acabado dibujado | En revision: prueba en tiempo real (spikes/dibujo) con lineas sobre el modelo y pintura en tres tonos. Laminas en colonia-marte-visual/docs/capturas/cara-v1/dibujo-capas.jpg y dibujo-giro.mp4. Estudio: docs/TECNICA-DIBUJO.md.
+- 2026-12-22 | Todo el juego, acabado | Referencia nueva: Paperman de Disney ("Line/Paint stroke centerlines" y "Final composite"). "Quiero que investiguemos cual es la tecnica [...] escenas animadas dibujadas [...] como se utiliza actualmente en la industria de los videojuegos [...] es el efecto que quiero generar". Regla: el acabado final se tiene que leer DIBUJADO (linea y pintura), no como plastico 3D.
+- 2026-12-22 | Personaje, cuello | "Ahora mira el cuello": era un cilindro recto metido en la mandibula, sin nuca. Regla: el cuello sale de un modelo humano real, inclinado hacia adelante, y se une a la cabeza sin corte.
+- 2026-12-22 | Personaje, cara a color | En revision: piel, ojos, labios, pestanas, cejas y rulos sobre la forma aprobada. Imagenes: colonia-marte-visual/docs/capturas/cara-v1/cara-color.jpg y cara-color-frente-perfil.jpg.
+- 2026-12-22 | Personaje, cara | APROBADA la forma en gris ("esta", senalando cara-gris.jpg: frente, tres cuartos y perfil). Regla: la geometria queda congelada (capturas/cara-v1/aprobada/); color, pestanas, cejas y pelo se agregan encima sin moverla.
+- 2026-12-22 | Personaje, cara | En revision: globo en el parpado cerrado del modelo y solo se recorta la abertura (nariz a ojo: 0,14 mm de media y 0,98 maximo; antes 3,05 y 12,83). Hoja antes y despues en colonia-marte-visual/docs/capturas/cara-v1/antes-despues.jpg. Guia de estilo: docs/ESTILO.md.
+- 2026-12-22 | Personaje, cara | RECHAZADO: "Deformaste muchisimo la cara [...] en especial la parte de los ojos [...] la parte de la nariz hacia el ojo quedo terrible". Regla: el modelo real no se deforma; fuera del parpado la cara queda igual al original, y se mide contra el.
+- 2026-12-22 | Metodo | "Necesito que me muestres pequenos avances [...] pruebas de lo que hemos estado corrigiendo, y cada correccion quiero que lo convirtamos en un estilo". Regla: cada correccion se muestra con antes y despues, y pasa a la guia de estilo.
+- 2026-12-22 | Personaje, metodo | "Revisemos anatomia humana, blender documentacion y como se debe hacer un buen rostro"; "el problema es como pones los ojos, esa es la forma del ojo pero tu lo estas poniendo con una esfera [...] hay que aplicarlo correctamente". Regla: el ojo se construye por los parpados que envuelven el globo (forma de la abertura, cantos, grosor, cobertura del iris), con medidas anatomicas verificadas antes de mostrar.
+- 2026-12-22 | Personaje, cara | "No se ve bien... si viste los otros modelos? las ojeras se ven super pronunciadas y no respeta la geometria de la cara de un nino". Causa: la forma base (Toon_FEMALE) es una adulta. Regla: proporciones de nino (Real_Kid y Toon_Anime_Kid); cero pliegue o sombra bajo los ojos; comparar siempre con los modelos infantiles antes de mostrar.
+- 2026-12-22 | Personaje, cara a color | "Usa cada uno dependiendo de como es mejor, no esta mal pero hay muchas cosas que mejorar, los ojos, los labios". Direccion aceptada con mejoras: forma de Toon_FEMALE; ojos, parpados, labios, nariz y orejas del modelo detallado, trasladados a escala sin aplastarlos. Las demas variantes, para la tripulacion.
+- 2026-12-22 | Personaje, ojos | "Los ojos hay que hacerlo bien, recuerda desde donde partir, ver modelos, revisar referencias": ojos y parpados se construyen desde los del paquete (Eye, Head realistic y stylized) y referencias, no desde un hueco con una esfera. Pide ver las variantes y pregunta por que hay dos generos.
+- 2026-12-22 | Personaje, cabeza | "Hasta aca estaba bien": aprueba la FORMA de la cabeza "Head - Generic Topology", variante Toon_FEMALE (Human Base Meshes de Blender, CC0), vista en gris de tres cuartos y perfil. La version deformada por mi (mejillas, ojos muy abiertos, craneo ancho) no. Regla: conservar esa forma y sus proporciones; solo agregar ojos, parpados, cejas, pelo y piel.
+- 2026-12-22 | Personaje | "Se ve horrible" (cara y cuerpo armados con esferas unidas por voxel). "Usa la cara de un modelo real, no te guies de eso para el tema de la topologia": los dibujos definen identidad y expresion; la topologia sale de un modelo humano real (parpados, nariz, labios, orejas con sus bucles). Prohibido armar caras con primitivas. Tambien: la tripulacion y todo lo viejo se adaptan a la nueva estetica.
+- 2026-12-22 | Intro, caminata, rover y mano | "Camina muy raro, no tiene muchas fisicas de caminado"; "las fisicas del rover tampoco"; "las fisicas de la mano no me parecen tampoco correctas", "mira como abre y cierra el agua, la mano se deforma" (SEGUNDO rechazo de la mano: se cambia el metodo, no se retoca). "Ese primer momento seria interesante como que fuese un poco diferente, que realmente se sintiera esa animacion", con "algunas cositas en el mapa que tienen que tener en cuenta" y la tripulacion. Regla: personaje con esqueleto y malla continua; pies que no resbalan; nada de piezas rigidas.
+- 2026-12-22 | Siembra | "Las fisicas de la mano se ven raras": el brazo era una pieza rigida que soltaba el brote en el aire. Regla: la mano acompana al objeto hasta su apoyo (hombro, codo y muneca), lo suelta a centimetros, abre los dedos y se retira; ninguna llave ni palanca se mueve sola.
+- 2026-12-22 | Portada, texturas y sombras | "El inicio y las texturas y sombras no me convencen" (vio la portada con el hangar y una prueba rapida granulada del invernadero). Cambios: portada con el personaje grande y las maquinas a la vista, sin la pared negra de la mitad; sombras con color y rebote, nunca negras; hojas redondeadas; sin grano. No volver a mostrarle pruebas de baja calidad.
+- 2026-12-22 | Salas e intro | "Esas ultimas salas no corresponden a la estetica que estamos manejando ni esa ilustracion al personaje asi que hay que cambiarlo": se reemplazan las salas blancas nw-04, 14, 15, 16, 17 y 19, y los dibujos de la intro (nino con casco y auriculares, Vera). El personaje es siempre el del hangar: rulos, campera violeta con luna.
+- 2026-12-22 | Titulo | "El giant separalo un poco": Little y Giant se leian como una sola palabra.
+- 2026-12-22 | Todas | "Hazlo con mas realismo" (sobre hangar e invernadero, ya en camino). Causa medida: luz por vertice borra desgaste, polvo y texturas; ademas toda superficie emitia un violeta parejo que aplanaba. Regla: materiales con desgaste, polvo y rugosidad variable, luz horneada en textura, sin emision ambiente pareja.
+- 2026-12-22 | Invernadero | Propuesta en revision: modulo propio, tunel presurizado con costillas y compuerta, segun el prototipo NASA y Universidad de Arizona. Imagen en docs/capturas/invernadero-v1 del repo visual. El huerto dentro del hangar se retira cuando ella apruebe.
+- 2026-12-22 | Llegada | "Por que habria un invernadero dentro de ese lugar?": la sala grande es un HANGAR (rovers, robots, taller); el huerto va en su propio modulo. "El piso se siente muy plano". "Tiene que ser ilustrado, pero no perder ese realismo". Antes de modelar un lugar: definir para que sirve y mirar referencias reales de ese lugar.
+- 2026-12-22 | Llegada | "No veo ese detalle, los elementos reales no estas respetando eso": segunda vez por el mismo motivo. Cambio de metodo: cada elemento se modela mirando una foto real (CHAPEA, cultivos de la NASA, riego por goteo) y se compara lado a lado antes de mostrarlo.
+- 2026-12-22 | Llegada | "El 2 esta raro": sin numeros en los canteros; cada uno lleva un dibujo (sol, estrella, gota). "Esa fisica de movimiento de irse adelante esta rara": el cuerpo no se inclina al plantar. "Haz una mano real": palma, dedos y pulgar visibles, nunca una esfera.
+- 2026-12-22 | Llegada | "Falta mas fisicas, mas detalle en el escenario": canteros lisos, tierra plana y nada reacciona. Todo objeto cercano necesita union, apoyo, funcion visible y respuesta fisica.
+- 2026-12-22 | Llegada | Propuesta en revision: menu con el titulo dibujado por Maria Paula, dialogo en banda sin cajas, opciones con pincelada, lugares con aros de luz y siembra en tercera persona con un solo foco calido. Pendiente su visto bueno.
+- 2026-12-22 | Cámara: María Paula pide tercera persona («este tipo de juegos siempre se hace como en tercera persona»). Comprobado en etiquetas de Steam: 3D + aventura + familiar 67 % en tercera persona, + tierno 71 % (en estilizados en general, 47 %). Las escenas nuevas van en tercera persona.
+- 2026-12-22 | Siembra en primera persona v1 rechazada: «No me gusta mucho ese realismo», «No me gusta cómo se ven las manos», «podríamos enfocarnos en otra cosa». No usar manos en primer plano ni tierra realista. Nuevas referencias de UI: ficha de papel crema con pestañas e íconos ilustrados (`referencias-ui/05`) y dos pines.
+- 2026-12-22 | UI: María Paula manda *Mai: Child of Ages* (`colonia-marte-visual/docs/referencias-ui/02-04`): título blanco sobre la ilustración, opciones de solo texto con pincelada blanca en la elegida, pista sobre pincelada, diálogo en franja oscura que se desvanece con nombre y línea fina, aros de luz en lo interactivo. Sin recuadros.
+- 2026-12-22 | **Referencia principal: dibujos propios de María Paula** en `colonia-marte-visual/docs/dibujos-maria-paula/` («Yo había dibujado estas ideas»): personaje (rulos cortos, cara redonda, ojos ovalados enormes con pupila grande, nariz en «7», sonrisa chica, cuello bebé), traje (casco burbuja, antena, panel de pecho, mangueras, rodilleras, botas redondas) y título «Little Giant Leap» con luna y estrella. Mandan sobre cualquier estilo propuesto por un agente.
+- 2026-12-22 | Llegada jugable, revisión de María Paula: pide diseñar «también las escenas de primera persona»; «la UI no me gusta, no se siente bien» (va a mandar ideas de Pinterest; primera referencia: letra a mano blanca y luminosa sobre pintura gouache, `colonia-marte-visual/docs/referencias-ui/`); la voz se hace con ElevenLabs; «hace falta más interactividad, más detalles»; la escena de plantar «no se ve bien», «y muchas otras no se ven bien por el tema de las luces».
+- 2026-12-22 | La llegada ya abre el juego (`src/scenes/llegada`, `src/ui/organisms/llegada.ts`). Pendiente de que María Paula la juegue.
+- 2026-12-22 | María Paula aprueba que la llegada (Sol 1) sea la primera escena jugable: «Sí, que abra el juego».
+- 2026-12-22 | **Ancla de identidad** | Llegada, Sol 1 (niña de espaldas con la luna en la campera y el brote, mirando la gran sala impresa con el ventanal a Jezero): «me gusta mucho». Archivo `colonia-marte-visual/docs/capturas/llegada-v1/`. También pide guiarse por «videojuegos tipo con esa estética animada de Steam».
+- 2026-12-22 | María Paula pausa la integración para revisar «la identidad del producto». Detalles y físicas de v3: «me parece correcto lo que hiciste». Falta «mayor identidad», «algo que realmente lo identifique bien»; pide considerar One Small Step en la ilustración 3D. El letrero del comedor («Gaudi», leído como «Galley») sigue genérico.
+- 2026-12-22 | Pasillo impreso v3 aprobado por María Paula: «Sí, llevalo al juego».
+- 2026-12-22 | Pasillo impreso v3 en `colonia-marte-visual/docs/capturas/pasillo-impreso-v3/`: misma estética, apoyos y mecanismos corregidos. Auditoría: 67 piezas sin apoyo en v2, 0 en v3. Pendiente de revisión de María Paula; no integrado al juego.
+- 2026-12-22 | Aclaración de María Paula sobre el pasillo v2: «lo anterior me gustó […] por la estética», «lo importante es que hayan físicas […] que hayan detalles», «no hay físicas en muchas ocasiones». Conservar la estética v2; corregir apoyos, uniones y mecanismos, y demostrarlos.
+- 2026-12-22 | Pasillo impreso v2 rechazado: «sigue sin gustarme», «está terrible», «le hace falta identidad y creo que no me estás entendiendo». Sumar objetos y detalle no dio identidad. Detener el modelado hasta acordar con María Paula qué debe hacer sentir la colonia.
+- 2026-12-22 | Pasillo impreso v2 en `colonia-marte-visual/docs/capturas/pasillo-impreso-v2/`: letrero, ventana, piso y equipos rehechos. Pendiente de su revisión; no integrado al juego.
+- 2026-12-22 | Pasillo impreso v1: «está un poco mejor», pero «se ve demasiado simple». Letrero GALLEY: «no me gusta mucho». Montañas de la ventana del comedor: «no se ve bien eso». Piso: algunas texturas «están bien», faltan físicas. Pide «más detalle real de cómo sería la colonia en un futuro».
+- 2026-12-22 | Dirección de arte de María Paula: «Me gusta mucho el de For All Man King», «la estética de Passengers, que podríamos combinarla […] con un diseño para los niños y que sea amigable». Render `colonia-marte-visual/docs/capturas/pasillo-impreso-v1/` pendiente de su aprobación.
+- 2026-12-22 | Pasillo, base elegida por María Paula: «Impreso con escotilla» (referencias CHAPEA y Happy Valley). Es elección de referencia, no aprobación de un render.
+- 2026-12-22 | Pasillos, motivo precisado por María Paula: «se ven más como un pasillo de […] avión, […] como de aeropuerto […] no representa lo que realmente puede ser el futuro».
+- 2026-12-22 | Pasillo de agua v1 (tubo curvo con tanques en las paredes) rechazado: «eso se ve súper raro», «se ve muy surrealista». Partir de referencias realistas de Marte y resolver «las físicas, las mecánicas» antes de modelar.
+
+- 2026-12-22 | «y el carro no parece de marte analizalo tu mismo con las referencias y te daras cuenta». Explorador v2 rechazado. Comparación `identidad/explorador-v2/contraste.jpg`: evaluar primero la proporción cabina/tren de rodaje y la lectura de los apoyos antes del acabado.
+
+- 2026-12-22 | Explorador v2: «un poco pero ese pasillo...». Segundo rechazo del pasillo. Detener variantes de la misma estructura; precisar el motivo antes de remodelar.
+
+- 2026-12-22 | Guardia v3: «se ve mejor pero el paisllo no me convence y el carro no se ve como uno real jajaj […] pues para marte». Revisar silueta y función del transporte y cómo se recorre la galería.
+- 2026-12-21 | Selección explícita por imágenes: «pero ilustrado». Mars 2030 para accesos y controles integrados, Deliver Us Mars para patio industrial y escala, Moons of Madness para rincones habitados. Aplicar en 3D ilustrado con la luz de NW02 v3b, sin fotorrealismo ni tono de terror. Ver `identidad/steam-marte.jpg`.
+- 2026-12-21 | Aclaración v3: «pues los detalles, no se no te estas guiando si esta mejor que antes pero falta». Contrastar el detalle con referencias desde el mismo encuadre.
+- 2026-12-21 | Colonia v3 unificada: «sigue sin gustarme». Sin aprobación visual. No asumir el motivo.
+- 2026-12-21 | Juego v32: «la iluminaciones se ven raras el exterior necesita mas detalle no se ve del todo bien». Unificar en Blender. Luz localizada y sombras frías, profundidad y uso visible de la infraestructura desde la altura infantil. Referencias: Sunset Hills y los tres pines del usuario.
+
+- 2026-12-21 | Alba v5b: «si claro» al comparar el acabado de ilustración 3D con v4b. Referencia para el pasillo: sombras índigo, luz cálida en la cosecha e ilustraciones discretas sobre las piezas existentes.
+
+- 2026-12-21 | Alba v4b: «Sí se ve mejor, pero me gustaría que tuviese como más detalle»; «No quiero que vuelvas a poner esas texturas así que tenías antes». Mantener el patrón, el flujo y la optimización. Buscar ilustración 3D mediante luz, color y detalles narrativos; comparar con `identidad/jezero.jpg`.
+
+- 2026-12-21 | Alba v3b: «el exterior sigue igual y no me gusta como eso que se ve alrededor de galley pero en general va bien». Revisar desde las mismas cámaras el volumen exterior y el encuentro de la bóveda sobre el rótulo.
+
+- 2026-12-21 | Alba v2: «la puerta no me gusta se siente myt cargada, tambien mira como se corta los cajones de al lado el diseño del vidrio me gusta pero hay que implementarlo mejor». Simplificar materiales y controles, preservar curva y revisar el mueble entero en vista baja.
+
+- 2026-12-21 | Alba v2: «Si se ve mejor pero hay texturas que no em convence, tambien hay detalles que sigues sin tener en cuenta». Pendiente identificar el detalle concreto con el usuario; no extender el acabado.
+
+- 2026-12-21 | Mirador v3: «le falta un cambio radical tambien mira lo que psuiste en la puerta que se tapa». No encajar los dispositivos entre dos marcos. Verificar desde el lateral del niño y de frente, con la puerta abierta y cerrada.
+
+- 2026-12-21 | Patio v3c rechazado: «hmmm mira eso como se ve jajaja». Segunda objeción al exterior. Dos pares de bases se interpenetran. Cambiar de estrategia: resolver en corte la estructura y el recorrido de energía antes de otra pasada estética.
+
+- 2026-12-21 | «Los vidrios de la puerte que se abre tampoco cuadra». Revisar el encaje real del cristal con la junta y el marco en el cuadro -16, vista Niño.
+
+- 2026-12-21 | Semilla v2: «la estructura del exterior se ve rara a tarves de las vitrinas», «recuerda la optimizacion», «Le faltan fisicas no em gusta aun el vidrio». Conservar la dirección, revisar apoyos, pasos de instalaciones y respuesta del vidrio desde varios ángulos; medir el coste.
+
+- 2026-12-21 | «Me gusta mucho el estilo de passengers, los controles las puertas todo, the the martial el estilo igualmente, seria transformar eso para una estetica ilustrativa 3D de niños». Usar el tablero C03: integrar puertas y controles en la arquitectura, equipos con propósito y acabado ilustrado tridimensional a escala infantil. Es una dirección de arte, no aprobación de la galería v2.
+
+- 2026-12-21 | Galería v2 rechazada: «No para nada, tampoco el pasillo es largo las ventanas la arquitectura, todo, los botones de manual y eso NO SE SIENTEN BIEN». Replantear recorrido, ventanas, estructura y controles desde la altura del niño. No replicar el diseño.
+
+- 2026-12-21 | Aislamiento v3 rechazado: «No me gusta, siento que esta muy generico, la verdad». Revisar identidad del umbral en relación con la cosecha y El primer brote antes de extenderlo.
+
+- 2026-12-21 | «esa es al idea de los interiores que tengas en cuenta eso, seas muy critico». Distinguir puertas de circulación, mamparos entre sectores y esclusas exteriores. Revisar cierre y juntas, alimentación, accesos manuales, estado legible, aislamiento de conductos y respuesta a fallas. Una animación no demuestra estanqueidad.
+
+- 2026-12-21 | Mamparo v2, `interior.png`: «mira los huecos, no me gusta». El frente debe alcanzar la bóveda en ambas esquinas y en los remates de luz, sin dejar ver la transmisión.
+
+- 2026-12-21 | Órbita v4: «Hay detalles que no tienen sentido se sobreponen unas cosas el diseño le hace falta, tampoco tiene muchas fisicas». Segundo rechazo por solapamientos. Pausar acabados y validar un módulo en corte con apoyos, alojamiento y accionamiento visibles antes de otra versión.
+
+- 2026-12-21 | Órbita v2: «veo que hay muros sobrepasando los vidrios», «tener presente las fisicas, los detalles». Verificar límites de cada paño, apoyos y empalmes desde dentro antes de presentar.
+
+- 2026-12-21 | Pasaje v4 rechazado: «No me gusta ese diseño me gustaria que fuera mas espacial como el de passengers adaptado a nuestra etetica de ilustracion». Rediseñar la arquitectura del pasaje en 3D con identidad propia de Jezero.
+
+- 2026-12-21 | Pasaje brote3d-v2: «mira como se sobrepone la luz esa, siento que necesitamos mas cosas mas ese detalle». Mantener la cámara, liberar el rótulo y dar uso e historia a las paredes.
+
+- 2026-12-21 | «La idea es que sea ilustracion 3D y te lo dije». `identidad/entrega.svg` descartado como escenario. Construir la prueba en Blender, con profundidad, objetos y luz reales y acabado ilustrado. Verificar el mismo espacio desde dos cámaras.
+
+- 2026-12-21 | «Si asi me gusta». Aprobada la dirección artística de `identidad/brote.png`: luz cálida, sombras índigo, gesto y textura de pintura. Aplicación a interfaz, letreros y objetos aún por validar.
+
+- 2026-12-21 | Raíz v1 sin aprobar: «Hay muchos errores que hay que corregir de esa identidad», «one small step es algo que me gusta mucho no hayq eu sobregestionarse». Simplificar y volver al tono cálido de NW02 v3b. Revisar una ilustración, sin desplegar un sistema completo.
+
+- 2026-12-21 | «hay que cambiarlo por completo», «no hay detalles como cuando trabajamos en la cafeteria», «si diseñemos una identidad grafica y despues la integramos». Descartar la gráfica v7c completa. Contrastar una pieza con el cuidado de las ilustraciones, envases y carteleras del comedor antes de integrar en Blender.
+
+- 2026-12-21 | C3 v7c rechazada: «No me gustan los letreros se ven muy genericos ni los detalles», «Les hace falta masss». Cambiar de estrategia: diseñar la identidad del acceso y los rastros de uso antes de repetir rótulos en Blender.
+
+- 2026-12-21 | C3 v6b: «las puertas no se ven bien No parece vidrio desde dentro la union no tiene sentido ni muchas fisicas». «Es medio ilustrado pero aun asi debe verse realista». Cambiar de método: validar desde el interior, abrir la puerta y atravesar la unión. Señalización original, marcas, calcomanías e indicaciones de uso integradas a los sistemas físicos, con la legibilidad ambiental de Passengers como referencia.
+
+- 2026-12-21 | Distrito C3 v5 rechazado: «Hay muchas uniones que no tienen sentido le falta detalle cariño MUCHAS COSAS». Revisar los empalmes desde dentro y fuera: pasos huecos, acoples, alimentación, apoyos, accesos y rastros de uso coherentes.
+
+- 2026-12-15 | C3-v3: «Mejor si». Aprobada la dirección del relieve continuo, con valle abierto y siluetas diferenciadas. Conservar referencias geográficas entre vistas de la misma base.
+
+- 2026-12-15 | «Las montañas de marte no son todas iguales, las dibujaste como si fuesen siempre las mismas pero no». Evitar el anillo de torres escalonadas. Diferenciar escarpes del delta, cerros aislados, valles y borde distante del cráter por su silueta.
+
+- 2026-12-15 | Lote escenarios v1 rechazado: «Nope asi tampoco ignroaste meterle detalles fisicas se ve muy mal´». No replicar plantillas. Revisar una sala: apoyos, conexiones, funciones y luz antes de extender.
+
+- 2026-12-15 | C3 amanecer v3: continuidad aprobada. NW-02: «parece que no esta como rodeado de algun vidrio o algo». Hacer legible el cerramiento sin perder el cielo ni el foco de la cosecha.
+
+- 2026-12-15 | NW-02 v3b aprobada | «si me encanta asi asi asiiii». Referencia visual para las salas: `capturas/comedor/laboratorio/Jezero-NW02-v3b.png`. Formas suaves, materiales mates, sombras de color y luz cálida sobre la acción. Variar el ambiente según la función de cada sala.
+
+- 2026-12-15 | NW-02 v2 | «que se se vea con un estilo mas ilustrativo busca one small step algo mas asi». Referencia: [guion de color y desarrollo visual de TAIKO](https://www.taikostudios.com/one-small-step.html). Probar primero en el huerto luz cálida localizada, sombras de color y formas agrupadas.
+
+- 2026-12-15 | Señal v3 | «wtf la boca asi jajaa los dedos hmmmm». Evitar la línea dental flotante y los dedos abiertos en abanico. Revisar la pose final y las intermedias.
+
+- 2026-12-15 | Primera portada Little Giant Leap rechazada: «nope». Motivo pendiente de precisar; no implica rechazo del nombre.
+
+- 2026-12-15 | Señal v2 | «el video le hace falta mas cariño a los detalles pero mas o menos asi». Conservar la dirección general; acabado pendiente.
+
+- 2026-12-15 | Señal, piloto animado | «no me gusta como se ve el niño», «Menos crayola diria los bordes pero en general asi se va viendo vien». Suavizar el contorno sin cambiar la dirección de pintura ni la actuación.
+
+- 2026-12-15 | Control terrestre ilustrado, primera versión rechazada | «No me gusta la interfaz no fue la qu se definio», «se animaran los gestos», «quiero que luzca mas artesanal». Priorizar las tres imágenes aportadas y [13:30–15:00](https://www.youtube.com/watch?v=2BzzL39yxYU&t=810s) como referencia de intención. Recuperar el diálogo aprobado en `diseno-ui/pantallas/` y la guía. En la ilustración original de Jezero, explorar pincel seco, siluetas expresivas y luz motivada por la señal. Evaluar la actuación en movimiento.
+
+- 2026-12-15 | Apertura, señal en la Tierra | «Pero esa primera parte aun no la hemos adaptado a la estetica». La fotografía de la antena y el titular dominante rompen la continuidad con la intro ilustrada. Revisar primero una escena con el niño e Iris y la guía de interfaz aprobada.
+
+- 2026-12-15 | Pasaje C3 v2b aprobado visualmente | «Esta mejor puedes ponerle alguno que otro detalle pero me parece bien». Mantener el conjunto y limitar los detalles nuevos a intervenciones puntuales.
+
+- 2026-12-14 | Pasaje C3 v1 | «Le falta mas realismo al pasillo como fisicas, los cableados el suelo no se le hace falta». Mostrar la alimentación de puerta y luminarias, el piso y los apoyos reales del carro desde el recorrido.
+
+- 2026-12-14 | Jezero Harvest v29 aprobada | «si mejor, aplica eso». Referencias `prueba29/tomate-4x.png` y `juego-food.png`: siluetas distintas, tapas satinadas, fondos lisos y una ilustración pequeña sin paisaje. Extender a las dos filas.
+
+- 2026-12-14 | Jezero Harvest v28, conjunto | «epa y tambien se ven como que too much, como que ya mucho detalle no veo un minimalismo». Exceso de detalle y uniformidad al verlas juntas. Conservar como referencia la lata individual v27; evaluar la composición de la repisa completa.
+
+- 2026-12-14 | C3 Jezero Harvest v27 | «seee me gusta mas, me encanta que pienses asi si». Aprobada la dirección de `prueba27/tomate-4x.png` para la despensa: ilustración envolvente, identidad de la colonia y metal. Mantener reconocible cada alimento a escala de juego.
+
+- 2026-12-14 | C3 v26 `prueba26/juego-food.png` | «no me gustan esas texturas no se jajaj ... les falta como mas cariño». Revisar el diseño de las etiquetas como pieza individual antes de extenderlo.
+
+- 2026-12-14 | C3 vajilla | «Las latas y los vasos tienen la misma textura del techo y las paredes». Separar los acabados de envases, vasos y cuencos de los materiales arquitectónicos en Blender y en el juego.
+
+- 2026-12-14 | C3 reservas | «las mismas texturas d ela apred». Las cinco conservas bajo Luna deben diferenciarse del mamparo, con etiquetas continuas sin metal que las atraviese.
+
+- 2026-12-14 | C3 HUD | «Mira como se ve el joystick tambien eso se ve ahi raro eso no lo teniamos». Verificar por separado mouse y táctil; no tapar indicadores.
+
+- 2026-12-14 | C3 v24, frente del cultivo | «ese cartel que? estas conservando todo lo anterior». Retirar la lámina Humedad / Luz / Crecimiento y su repintado. Comprobar los tres paneles, no solo los dos dibujos.
+
+- 2026-12-14 | C3 v23 | «mira eso de las latas y por que pusiste esas pantallas?» Revisar las bandas de las latas sin cruces y la sustitución del arte de crayola dentro del juego.
+
+- 2026-12-14 | Jezero v22, valoración general favorable | «Si tienes razon con la vegetacion podemos ver que hacemos pero en general lo veo bien». Conservar la sala y revisar el follaje de cerca.
+
+- 2026-12-14 | Jardín v11 aprobado en `jardin-v10-v11.png` | «me convence el resultado sigue con la optimizacion». Conservar el atlas y el relieve de la comida.
+
+- 2026-12-14 | Pantallas del comedor | «ponlo en ingles porque recuerda que es internacional». Usar inglés para texto integrado en los dibujos.
+
+- 2026-12-14 | Aprobado el estilo de `Huerto-detalle-v9.png` | «hazlo en la otra tambien si». Extender el trazo de crayola al circuito de riego.
+
+- 2026-12-14 | Dirección aprobada para pantallas | Dibujos de los niños de Marte sobre papel cálido con crayola, escritura manual, firma y sol marciano dentro del monitor tecnológico. Revisar el huerto en Blender antes de extender el estilo.
+
+- 2026-12-14 | Pantallas v8b | «se ve muy generico muy ia muy cero elaborado me gustaria que se viera como mas tipo dibujo niño tipo trazo de crayola o algo asi». Cambiar de técnica: dibujo infantil con trazo de cera. Aplicar al contenido de la pantalla, conservar el acabado de la sala.
+
+- 2026-12-14 | Jezero `mesa-v7b.png` | «Me gusta mas pero las pantallas aun no me gustan mucho». Revisar los monitores desde la mesa. El motivo específico y el nuevo diseño están por confirmar.
+
+- 2026-12-14 | Jezero v5b rechazada | «No se ve clean hay errores de solapamiento», «el cableado, debes considerar las fisicas reales el origen de todo como esta conectado la luz de donde viene todo», «la puerta no me gusta esa cosa ahi esa imagen se ve tenaz». Quitar el paisaje de la puerta. Cambiar de método: reservar espacios por módulo y comprobar uniones y alimentación antes del render.
+
+- 2026-12-14 | Comedor v4, vista desde la mesa | «realmente veo un comedor muy simple y vacio», «No te estas guiando de las referencias». Comparar con `docs/referenciapau/referencias/estaciones/07b-comedor-descanso-marte.png` y `07-descanso-comedor.png` desde la raíz. Segunda captura: «aca hay glicheos» en los extremos superiores de las vigas laterales. La prueba del zócalo no los resuelve.
+
+- 2026-12-12 | Comedor, laboratorio de alimentos | «SI HAZLO» autoriza la implementación, no una aprobación del render nuevo. Mantener techo v2 y estética; no repetir paisajes, rótulos genéricos, tomates esféricos idénticos ni hojas flotantes. Usar láminas científicas originales, instrumental integrado, alimentos apoyados y una sola interacción contextual a la vez. Evidencia en `capturas/comedor/laboratorio/`.
+
+- 2026-12-12 | Comedor Blender Jezero | Estética aprobada: «Si me gusta la estetica aunque hay par de glicheos», «mas que todo en el techo». Conservar el diseño. Revisar la junta central, los canales y los cruces de luz desde debajo de la lámpara hacia la puerta doble. Comparación: `capturas/comedor/techo/`.
+
+- 2026-12-12 | Comedor, cambio de estrategia autorizado («SI») | Reconstrucción original en Blender con exterior 3D, materiales texturados, asientos tapizados y cultivo sobre canaletas. No volver a usar el JPG como paisaje. Revisar `capturas/comedor/recorrido.png`, `paralaje-a.png`, `paralaje-b.png` y `juego.png`. Pendiente de aprobación visual; no extender a otras salas.
+
+- 2026-12-12 | Comedor Jezero 2045, escena jugable | Rechazo literal: «NO ESTAS INNOVANDO, NO VEO NADA REALISTA NO VEO NADA». Detener retoques visuales y variantes. La aprobación del boceto no se extiende a esta escena.
+
+- 2026-12-12 | Comedor anterior | Rechazado: «esta terriblemente feo». Retirar pedestal y cabinas repetidas.
+- 2026-12-12 | Comedor Jezero 2045 | Boceto Jezero-2045.svg aprobado: «si hazlo, me gusta». Ventanal, banco y mesa comunal a la izquierda, cultivo a la derecha, paso libre. Validar en primera persona; la aprobación no incluye todavía el render.
+
 Una línea por restricción, con fecha. Se relee antes de cada ronda visual.
 Lo que el usuario rechaza se anota aquí; una restricción repetida es un fallo del flujo.
 
@@ -61,3 +302,12 @@ Formato: `AAAA-MM-DD | pieza | restricción`
 - 2026-11-28 | Diálogo de tripulación | María Paula rechaza: diálogo de tripulación con barra de desplazamiento y texto cortado (EN y ES, C1 y C2). El texto de un niño no se desplaza: el panel crece o la línea se acorta. Prueba que lo vigila: «has a scrollbar».
 - 2026-11-28 | Mapa de Jezero | María Paula rechaza: mapa de Jezero con caja oscura, título repetido, letra diminuta y pie azul sobre claro. Debe usar el mismo patrón de nodos que el mapa de la colonia.
 - 2026-11-28 | Botones del mapa | María Paula rechaza: botones Mochila y Equipo apagados en el mapa (botones muertos). Se quitan hasta que tengan contenido; confirmar con ella si quiere otra cosa.
+
+- 2026-12-02 | NW-15 en primera persona | Rechazados el piso con juntas contrastadas y tiras repetidas, y los artefactos del ventanal. Referencias v2-t039.70 y v2-t008.20.
+- 2026-12-02 | NW-15 | Rechazados el techo recargado, el marco del ojo de buey con travesaños sobre el cristal y las pantallas que pierden legibilidad. Referencia v2-t039.70.
+- 2026-12-02 | NW-15, mobiliario | Pantallas, sillas y mesa rechazadas por su aspecto poco realista frente a v2-t039.70 y v2-t042.60. Asientos anclados con acolchado y sujeción, pantallas en paneles con mandos físicos y mesa de trabajo con carta orbital encastrada. Referencias físicas: Orion y Crew Dragon (NASA), superficies con sujeción de la ISS (NASA y ESA).
+- 2026-12-02 | NW-15, señalética y pantallas | Láminas aportadas por María Paula: placas crema/azul marino/ámbar con pictogramas y monitores azul noche con un gráfico grande por pantalla. Colocar cada placa junto al equipo que identifica.
+- 2026-12-10 | Cafetería v12 (`canteen`) | Rechazado por María Paula: objetos mal ubicados (taza incrustada en servilleta, almohadilla torcida en booth con facetas toscas), poco realismo y falta de detalle comprensible para niños de 7–10 años (comida en cajas verde/amarillo, ajedrez de conos, jerga adulta `GALLEY 02`/`101.3 kPa`/`WRS`), suelo raro (rejilla oscura de depósito + alfombra azul borrosa) y estética demasiado parecida a *Subnautica*.
+- 2026-12-10 | Dirección visual global ("Colonia Jezero 2045") | Aprobado por María Paula: abandonar copia de *Subnautica* y combinar bases reales futuras de NASA (Lunar Gateway HALO + CHAPEA regolito 3D/Nomex/Al-Li) + suelos/estructuras modulares (*Sci-Fi Facility* y *Unity Space Station*: losas gris satinado con carriles grafito biselados, plintos octogonales, ventanas de inspección con tuberías, rejillas en suelo/techo y cables organizados) + interfaces holo-educativas claras (*Unity Holo Interface* adaptada a 7–10 años) + pósters reales de espacio/NASA, stickers en suelo, señalética y letras en paredes + piezas hero modeladas en Blender (`.glb`). Validar primero en UNA sala piloto (`canteen`) antes de aplicar al resto.
+- 2026-12-10 | Piloto Cafetería v1 (descartado) | Rechazado por María Paula: «No me hiciste caso... dios que es esooo, se ve horribleeee, te dije que tomaras como guia no que lo cambiaras a esa cosa tan fea, descarta todo eso», «Te mandé y te dije explícitamente de qué quería que te guiaras, NO ESO QUE HICISTE. HAZLO NUEVAMENTE, CAMBIA TODO». Causa real: se hizo una caja blanca plana de luz lavada con estilo caricaturesco/infantil (pared marrón de ladrillo, sofá de madera amarilla, sillas azul bebé de plástico, stickers enormes y paneles opacos), ignorando las referencias reales enviadas (*Unity Space Station*: suelos metálicos oscuros reflectivos con tiras LED, rejillas laterales, costillas octogonales biseladas, zócalos inclinados con rejillas, techo artesonado con ductos; *Sci-Fi Facility*: sillas grafito elegantes, cámaras hidropónicas metálicas con vidrio y luz blanca, iluminación cinematográfica con contraste real; *Unity Holo Interface*: hologramas translúcidos aditivos con anillos radiales).
+- 2026-12-10 | Silla piloto v2 (`blender_props_v2_preview.png`) | Rechazado por María Paula: «No me gusta ese diseño de la silla, revisa opciones referencias, de eso se trata, que agarres lo mejor y que armes algo que conserve la misma estetica pero sin copiarte o guiarte al 100% de uno solo». Evitar sillas genéricas tipo oficina con patas tubulares en voladizo y evitar copiar al 100% un solo asset; sintetizar lo mejor de múltiples referencias (Steam + diseño 3D) conservando la estética espacial del proyecto.

@@ -31,31 +31,31 @@ const WEATHER_PROFILES: Record<string, WeatherPhysicsProfile> = {
     baseWind: 7.8,
     gustAmp: 4.4,
     saltationOpacity: 0.48,
-    ribbonOpacity: 0.20,
+    ribbonOpacity: 0.11,
     dustDevilStrength: 0.85,
-    dustColor: "#C98B6C",
+    dustColor: "#C2876B",
   },
   "AMB-05": {
     baseWind: 5.2,
     gustAmp: 2.8,
     saltationOpacity: 0.36,
-    ribbonOpacity: 0.14,
+    ribbonOpacity: 0.08,
     dustDevilStrength: 0.0,
-    dustColor: "#B87559",
+    dustColor: "#B0755D",
   },
   "AMB-06": {
     baseWind: 22.0,
     gustAmp: 10.5,
     saltationOpacity: 0.86,
-    ribbonOpacity: 0.44,
+    ribbonOpacity: 0.20,
     dustDevilStrength: 0.0,
-    dustColor: "#C77852",
+    dustColor: "#A66D57",
   },
   "AMB-07": {
     baseWind: 9.2,
     gustAmp: 4.5,
     saltationOpacity: 0.44,
-    ribbonOpacity: 0.18,
+    ribbonOpacity: 0.11,
     dustDevilStrength: 0.0,
     dustColor: "#D6E4F2",
   },
@@ -63,7 +63,7 @@ const WEATHER_PROFILES: Record<string, WeatherPhysicsProfile> = {
     baseWind: 3.4,
     gustAmp: 1.6,
     saltationOpacity: 0.20,
-    ribbonOpacity: 0.07,
+    ribbonOpacity: 0.05,
     dustDevilStrength: 0.0,
     dustColor: "#6B5763",
   },
@@ -71,9 +71,9 @@ const WEATHER_PROFILES: Record<string, WeatherPhysicsProfile> = {
     baseWind: 11.4,
     gustAmp: 5.8,
     saltationOpacity: 0.54,
-    ribbonOpacity: 0.24,
+    ribbonOpacity: 0.14,
     dustDevilStrength: 0.35,
-    dustColor: "#D4986E",
+    dustColor: "#C48C6B",
   },
 };
 
@@ -274,8 +274,8 @@ export function createMarsExteriorDynamics(
   dustGrains.frustumCulled = false;
   group.add(dustGrains);
 
-  // 2. Ground-skimming Martian wind dust ribbons (1 instanced draw call)
-  const ribbonCount = 26;
+  // 2. Soft atmospheric Martian dust wisps with Fresnel edge-on attenuation (1 instanced draw call)
+  const ribbonCount = 22;
   const ribbonGeo = track(new PlaneGeometry(1, 1));
   const ribbonMat = track(new ShaderMaterial({
     side: DoubleSide,
@@ -288,9 +288,14 @@ export function createMarsExteriorDynamics(
     },
     vertexShader: `
       varying vec2 vUv;
+      varying vec3 vViewNorm;
+      varying vec3 vViewDir;
       void main() {
         vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        vec4 mvPos = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        vViewNorm = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+        vViewDir = -mvPos.xyz;
+        gl_Position = projectionMatrix * mvPos;
       }
     `,
     fragmentShader: `
@@ -298,12 +303,16 @@ export function createMarsExteriorDynamics(
       uniform vec3 uColor;
       uniform float uOpacity;
       varying vec2 vUv;
+      varying vec3 vViewNorm;
+      varying vec3 vViewDir;
       void main() {
         vec2 p = vUv * 2.0 - 1.0;
-        float maskX = 1.0 - smoothstep(0.15, 1.0, abs(p.x));
-        float maskY = 1.0 - smoothstep(0.10, 1.0, abs(p.y));
-        float streak = 0.65 + 0.35 * sin(vUv.x * 11.0 - uTime * 2.4 + vUv.y * 5.0) * cos(vUv.y * 7.0 + uTime * 0.9);
-        float a = maskX * maskX * maskY * maskY * streak * uOpacity;
+        // Soft radial-elliptical Gaussian wisp + Fresnel view-angle fade so grazing planes never turn into sharp streaks
+        float viewFade = pow(abs(dot(normalize(vViewNorm), normalize(vViewDir))), 1.55);
+        float maskX = pow(1.0 - smoothstep(0.0, 1.0, abs(p.x)), 2.2);
+        float maskY = pow(1.0 - smoothstep(0.0, 1.0, abs(p.y)), 2.4);
+        float streak = 0.65 + 0.35 * sin(vUv.x * 9.0 - uTime * 2.1 + vUv.y * 4.0) * cos(vUv.y * 6.0 + uTime * 0.8);
+        float a = maskX * maskY * viewFade * streak * uOpacity;
         if (a < 0.004) discard;
         gl_FragColor = vec4(uColor, a);
         #include <tonemapping_fragment>
@@ -317,11 +326,11 @@ export function createMarsExteriorDynamics(
   const ribbonData = Array.from({ length: ribbonCount }, () => ({
     x: centerX + (rng() * 2 - 1) * fieldHalf,
     z: centerZ + (rng() * 2 - 1) * fieldHalf,
-    len: 5.5 + rng() * 6.5,
-    height: 0.55 + rng() * 0.75,
-    lift: 0.30 + rng() * 0.95,
+    len: 6.5 + rng() * 5.0,
+    height: 1.5 + rng() * 1.1,
+    lift: 1.45 + rng() * 2.1,
     speedMul: 0.65 + rng() * 0.65,
-    tilt: (rng() - 0.5) * 0.28,
+    tilt: (rng() - 0.5) * 0.22,
   }));
   const windYaw = Math.atan2(WIND_DIR.x, WIND_DIR.y);
   const dummy = new Object3D();

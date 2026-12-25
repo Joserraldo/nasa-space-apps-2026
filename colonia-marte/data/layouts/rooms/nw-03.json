@@ -81,6 +81,8 @@
     { "id": "NW-03-C", "position": [13.48, 0, 5.85], "rot": -90, "params": { "mode": "tools" } },
     { "id": "AP-05", "position": [12.68, 1.30, 0.20], "rot": 0, "params": { "variant": "garage-guide" } },
     { "id": "AP-05", "position": [13.80, 1.38, 8.05], "rot": -90, "params": { "variant": "garage-plan" } },
+    { "id": "AP-05", "position": [1.20, 1.52, 0.22], "rot": 0, "params": { "variant": "sign-ops-rover" } },
+    { "id": "AP-05", "position": [0.22, 1.52, 3.05], "rot": 90, "params": { "variant": "sign-airlock-o2" } },
 
     { "id": "NW-03-B", "position": [10.0, 0, 4.45], "rot": 0, "params": { "state": "raised", "detail": "near" } },
     { "id": "MV-03", "position": [10.0, 0.68, 4.45], "rot": 0, "params": { "detail": "middle" } },
@@ -114,9 +116,9 @@
     {
       "id": "overview",
       "label": "Vehicle Garage Overview",
-      "position": [6.25, 2.15, 11.45],
-      "target": [7.45, 1.18, 2.85],
-      "fov": 54
+      "position": [6.97,1.51,10.1],
+      "target": [5.28,1.2,3.9],
+      "fov": 67
     },
     {
       "id": "charge-meter",

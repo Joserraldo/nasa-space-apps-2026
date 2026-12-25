@@ -109,6 +109,8 @@
     { "id": "BR-04", "position": [0.24, 1.04, 8.35], "rot": 90, "params": { "screen": "colony-map", "view": "satellite-telemetry" } },
     { "id": "AP-05", "position": [1.05, 1.24, 0.20], "rot": 0, "params": { "variant": "sat-guide" } },
     { "id": "AP-05", "position": [11.80, 1.28, 8.65], "rot": -90, "params": { "variant": "sat-plan" } },
+    { "id": "AP-05", "position": [10.75, 1.52, 0.22], "rot": 0, "params": { "variant": "sign-airlock-o2" } },
+    { "id": "AP-05", "position": [11.78, 1.52, 2.85], "rot": -90, "params": { "variant": "sign-ops-rover" } },
     { "id": "NW-05-B", "position": [11.66, 0, 7.25], "rot": -90, "params": { "status": "nominal" } },
     { "id": "AP-06", "position": [11.20, 0, 10.25], "rot": -90, "params": { "accent": "cyan" } },
     { "id": "AP-08", "position": [2.45, 0, 7.75], "rot": 22, "params": { "style": "toolCrateKit" } },
@@ -126,9 +128,9 @@
     {
       "id": "sat-main",
       "label": "View 1 (MV-09 Orbital Deployment Bay / Pressurized Glass Observation Deck, Stowed Mars Orbiter, Robotic Grapple Arms & Space Hatch)",
-      "position": [6.00, 1.82, 10.15],
-      "target": [5.85, 1.30, 3.30],
-      "fov": 58
+      "position": [6,1.55,9.20],
+      "target": [6.05,1.41,3.55],
+      "fov": 64
     },
     {
       "id": "sat-closeup",

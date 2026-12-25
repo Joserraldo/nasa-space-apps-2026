@@ -7,114 +7,141 @@
   "environment": "AMB-02",
   "walls": {
     "north": [
-      { "id": "ST-W03", "params": { "style": "reinforced" } },
-      { "id": "ST-W04", "params": { "mode": "space" } },
+      { "id": "ST-W03", "params": { "style": "bridge" } },
+      { "id": "ST-W04", "params": { "mode": "bridgeSpace" } },
       "skip",
-      { "id": "ST-W04", "params": { "mode": "mars" } },
+      { "id": "ST-W04", "params": { "mode": "bridgeMars" } },
       "skip",
-      { "id": "ST-W03", "params": { "style": "reinforced" } }
+      { "id": "ST-W03", "params": { "style": "bridge" } }
     ],
     "south": [
-      { "id": "ST-W07", "params": { "pattern": "chevron" } },
-      { "id": "ST-W06", "params": { "mode": "emblem" } },
-      { "id": "ST-D01", "params": { "opening": "standard", "state": "cyan" } },
-      { "id": "ST-D01", "params": { "opening": "standard", "state": "cyan" } },
-      { "id": "ST-W06", "params": { "mode": "emblem" } },
-      { "id": "ST-W07", "params": { "pattern": "stepped" } }
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } },
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } },
+      { "id": "ST-D01", "params": { "opening": "airlock", "state": "doorOpen" } },
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } },
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } },
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } }
     ],
     "west": [
-      { "id": "ST-W02", "params": { "mode": "vertical", "accent": "cyan" } },
-      { "id": "ST-W03", "params": { "style": "standard" } },
-      { "id": "ST-W01", "params": { "style": "alcove" } },
-      { "id": "ST-W07", "params": { "pattern": "chevron" } }
+      { "id": "ST-W03", "params": { "style": "bridge" } },
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } },
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } },
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } }
     ],
     "east": [
-      { "id": "ST-W02", "params": { "mode": "vertical", "accent": "cyan" } },
-      { "id": "ST-W03", "params": { "style": "standard" } },
-      { "id": "ST-W01", "params": { "style": "alcove" } },
-      { "id": "ST-W07", "params": { "pattern": "stepped" } }
+      { "id": "ST-W03", "params": { "style": "bridge" } },
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } },
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } },
+      { "id": "ST-W01", "params": { "style": "bridgePanel" } }
     ]
   },
   "floor": {
-    "default": { "id": "ST-F03", "params": { "pattern": "angular" } },
+    "default": { "id": "ST-F01", "params": { "style": "seamless" } },
     "overrides": [
-      { "cell": [2, 2], "span": [2, 2], "id": "ST-F04", "params": { "accent": "cyan" } },
-      { "cell": [1, 0], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [2, 0], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [3, 0], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [4, 0], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [1, 1], "id": "ST-F01", "params": { "style": "accent" } },
-      { "cell": [2, 1], "id": "ST-F01", "params": { "style": "accent" } },
-      { "cell": [3, 1], "id": "ST-F01", "params": { "style": "accent" } },
-      { "cell": [4, 1], "id": "ST-F01", "params": { "style": "accent" } },
-      { "cell": [0, 2], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [5, 2], "id": "ST-F01", "params": { "style": "dark" } }
+      { "cell": [1, 0], "id": "ST-F01", "params": { "style": "bridgeDeck" } },
+      { "cell": [2, 0], "id": "ST-F01", "params": { "style": "bridgeDeck" } },
+      { "cell": [3, 0], "id": "ST-F01", "params": { "style": "bridgeDeck" } },
+      { "cell": [4, 0], "id": "ST-F01", "params": { "style": "bridgeDeck" } },
+      { "cell": [1, 1], "id": "ST-F01", "params": { "style": "bridgeThreshold" } },
+      { "cell": [2, 1], "id": "ST-F01", "params": { "style": "bridgeThreshold" } },
+      { "cell": [3, 1], "id": "ST-F01", "params": { "style": "bridgeThreshold" } },
+      { "cell": [4, 1], "id": "ST-F01", "params": { "style": "bridgeThreshold" } },
+      { "cell": [2, 2], "id": "ST-F01", "params": { "style": "bridgeAisle", "side": "west" } },
+      { "cell": [3, 2], "id": "ST-F01", "params": { "style": "bridgeAisle", "side": "east" } },
+      { "cell": [2, 3], "id": "ST-F01", "params": { "style": "bridgeDeck" } },
+      { "cell": [3, 3], "id": "ST-F01", "params": { "style": "bridgeDeck" } }
     ]
   },
   "ceiling": {
-    "default": { "id": "ST-R01", "params": { "layout": "twin" } },
+    "default": { "id": "ST-R01", "params": { "layout": "plain" } },
     "overrides": [
-      { "cell": [2, 1], "span": [2, 2], "id": "ST-R03", "params": { "tone": "cyan" } },
-      { "cell": [1, 0], "id": "ST-R04", "params": { "tone": "cyan" } },
-      { "cell": [4, 0], "id": "ST-R04", "params": { "tone": "cyan" } },
-      { "cell": [0, 2], "id": "ST-R05", "params": { "mode": "cyan" } },
-      { "cell": [5, 2], "id": "ST-R05", "params": { "mode": "cyan" } }
+      { "cell": [2, 1], "span": [2, 2], "id": "ST-R03", "params": { "tone": "bridge" } },
+      { "cell": [1, 0], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [4, 0], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [1, 3], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [4, 3], "id": "ST-R01", "params": { "layout": "single" } }
     ]
   },
   "pieces": [
-    { "id": "ST-C01", "position": [2.0, 0, 0.34], "rot": 0, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [6.0, 0, 0.34], "rot": 0, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [10.0, 0, 0.34], "rot": 0, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [0.34, 0, 2.0], "rot": 90, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [11.66, 0, 2.0], "rot": -90, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [2.0, 0, 0.28], "rot": 0, "params": { "accent": "structural" } },
+    { "id": "ST-C01", "position": [6.0, 0, 0.28], "rot": 0, "params": { "accent": "structural" } },
+    { "id": "ST-C01", "position": [10.0, 0, 0.28], "rot": 0, "params": { "accent": "structural" } },
+    { "id": "ST-C01", "position": [0.28, 0, 2.0], "rot": 90, "params": { "accent": "structural" } },
+    { "id": "ST-C01", "position": [11.72, 0, 2.0], "rot": -90, "params": { "accent": "structural" } },
 
-    { "id": "AT-02", "position": [4.35, 0, 1.38], "rot": 192, "params": { "screen": "colony-map", "accent": "cyan" } },
-    { "id": "CR-02", "position": [4.55, 0, 2.28], "rot": 192, "params": { "accent": "cyan" } },
+    { "id": "CR-01", "position": [6.0, 0, 2.28], "rot": 180, "params": { "mode": "bridge" } },
+    { "id": "CR-02", "position": [4.96, 0, 3.22], "rot": 172, "params": { "accent": "cyan", "style": "flight" } },
+    { "id": "CR-02", "position": [7.04, 0, 3.22], "rot": 188, "params": { "accent": "cyan", "style": "flight" } },
 
-    { "id": "AT-02", "position": [7.65, 0, 1.38], "rot": 168, "params": { "screen": "communications", "accent": "cyan" } },
-    { "id": "CR-02", "position": [7.45, 0, 2.28], "rot": 168, "params": { "accent": "cyan" } },
+    { "id": "CR-03", "position": [0.52, 0, 5.00], "rot": 90, "params": { "screen": "energy", "view": "flight-systems", "style": "ops" } },
+    { "id": "CF-02", "position": [1.36, 0, 5.00], "rot": -90, "params": { "accent": "white" } },
 
-    { "id": "CR-01", "position": [6.0, 0.08, 4.95], "rot": 180, "params": { "mode": "command" } },
-    { "id": "CR-02", "position": [6.0, 0.08, 5.92], "rot": 180, "params": { "accent": "cyan" } },
-    { "id": "CR-02", "position": [4.95, 0.08, 5.72], "rot": 158, "params": { "accent": "cyan" } },
-    { "id": "CR-02", "position": [7.05, 0.08, 5.72], "rot": 202, "params": { "accent": "cyan" } },
+    { "id": "NW-01-D", "position": [9.45, 0, 4.95], "rot": 0, "params": { "topic": "flight" } },
+    { "id": "AP-05", "position": [11.84, 1.32, 3.00], "rot": -90, "params": { "variant": "sign-bridge-mars-topo" } },
+    { "id": "AP-05", "position": [11.84, 1.24, 5.00], "rot": -90, "params": { "variant": "mission-plan" } },
 
-    { "id": "NW-01-D", "position": [9.65, 0, 3.45], "rot": 0, "params": { "topic": "orbital" } },
+    { "id": "AP-08", "position": [11.76, 1.08, 7.00], "rot": -90, "params": { "style": "ctbCargoNet" } },
 
-    { "id": "CR-03", "position": [1.18, 0, 4.95], "rot": 90, "params": { "screen": "energy" } },
-    { "id": "CF-02", "position": [1.96, 0, 4.95], "rot": -90, "params": { "accent": "cyan" } },
-    { "id": "CR-03", "position": [10.82, 0, 5.25], "rot": -90, "params": { "screen": "terminal" } },
-    { "id": "CF-02", "position": [10.04, 0, 5.25], "rot": 90, "params": { "accent": "cyan" } },
+    { "id": "AP-05", "position": [5.00, 0.002, 7.42], "rot": 180, "params": { "variant": "sign-bridge-hazard-step" } },
+    { "id": "AP-05", "position": [2.90, 1.48, 7.84], "rot": 180, "params": { "variant": "sign-bridge-airlock" } },
+    { "id": "AP-05", "position": [7.14, 1.56, 7.84], "rot": 180, "params": { "variant": "sign-bridge-ops-board" } },
+    { "id": "AP-08", "position": [9.00, 1.22, 7.84], "rot": 180, "params": { "style": "dosimeterPanel" } },
+    { "id": "AP-08", "position": [1.00, 1.24, 7.84], "rot": 180, "params": { "style": "crewHeadsetRack" } },
 
-    { "id": "PR-05", "position": [0.18, 1.66, 4.95], "rot": 90, "params": { "screen": "communications", "mount": "wall" } },
-    { "id": "PR-05", "position": [11.82, 1.66, 5.25], "rot": -90, "params": { "screen": "solar-alert", "mount": "wall" } },
-    { "id": "AP-08", "position": [0.22, 1.20, 6.85], "rot": 90, "params": { "style": "softStowage" } },
-    { "id": "AP-08", "position": [11.78, 1.20, 6.85], "rot": -90, "params": { "style": "softStowage" } },
-    { "id": "AP-08", "position": [1.05, 0, 3.35], "rot": 0, "params": { "style": "herbPlanter" } },
-    { "id": "AP-08", "position": [10.95, 0, 3.35], "rot": -24, "params": { "style": "toolCrateKit" } }
+    { "id": "AP-08", "position": [0.18, 0.56, 1.00], "rot": 90, "params": { "style": "handrailBlue" } },
+    { "id": "AP-08", "position": [11.82, 0.56, 1.00], "rot": -90, "params": { "style": "handrailBlue" } },
+    { "id": "AP-08", "position": [3.82, 1.24, 7.84], "rot": 180, "params": { "style": "handrailGold" } },
+    { "id": "AP-08", "position": [6.18, 1.24, 7.84], "rot": 180, "params": { "style": "handrailGold" } }
   ],
   "lights": [
-    { "position": [6.0, 2.38, 4.2], "color": "#faf8ff", "intensity": 3.4, "distance": 11.5, "decay": 2 },
-    { "position": [2.8, 2.25, 4.8], "color": "#faf8ff", "intensity": 2.4, "distance": 9.0, "decay": 2 },
-    { "position": [9.2, 2.25, 4.8], "color": "#faf8ff", "intensity": 2.4, "distance": 9.0, "decay": 2 },
-    { "position": [6.0, 0.16, 4.95], "color": "#20e0ff", "intensity": 1.15, "distance": 1.75, "decay": 2 },
-    { "position": [4.35, 0.16, 1.38], "color": "#20e0ff", "intensity": 1.05, "distance": 1.6, "decay": 2 },
-    { "position": [7.65, 0.16, 1.38], "color": "#20e0ff", "intensity": 1.05, "distance": 1.6, "decay": 2 }
+    { "position": [5.60, 2.55, 3.65], "color": "#f4efe6", "intensity": 2.9, "distance": 9.5, "decay": 2 },
+    { "position": [8.20, 1.75, 1.15], "color": "#ffb673", "intensity": 4.2, "distance": 8.8, "decay": 2 },
+    { "position": [1.45, 1.85, 5.00], "color": "#e8f0fa", "intensity": 2.3, "distance": 5.5, "decay": 2 },
+    { "position": [9.60, 2.35, 4.95], "color": "#f5eee4", "intensity": 2.8, "distance": 7.5, "decay": 2 },
+    { "position": [5.00, 2.48, 7.35], "color": "#38f088", "intensity": 2.1, "distance": 4.8, "decay": 2 }
   ],
   "views": [
     {
       "id": "bridge-main",
       "label": "View 1 (Ship Cockpit & Bridge: Pilot Seats, Mars Bow Viewport & Consoles)",
-      "position": [9.55, 1.74, 7.15],
-      "target": [4.65, 1.42, 1.15],
-      "fov": 58
+      "position": [5,1.48,5.89],
+      "target": [5,1.46,1.25],
+      "fov": 68
     },
     {
       "id": "bridge-cockpit",
-      "label": "View 2 (Forward Pilot Stations & Growing Mars Window)",
-      "position": [6.0, 1.62, 4.15],
-      "target": [4.8, 1.56, 0.0],
+      "label": "View 2 (Forward Crew Dragon Flight Deck & Mars Bow Viewport)",
+      "position": [6.0, 1.60, 4.95],
+      "target": [6.0, 1.24, 1.45],
       "fov": 56
+    },
+    {
+      "id": "bridge-porthole",
+      "label": "View 3 (Port-side Systems Ops Alcove & Galley Credenza)",
+      "position": [3.55, 1.54, 4.45],
+      "target": [0.40, 1.24, 4.95],
+      "fov": 54
+    },
+    {
+      "id": "bridge-crew-station",
+      "label": "View 4 (First-person entry promenade toward Crew Dragon cockpit & Mars)",
+      "position": [6.0, 1.54, 5.65],
+      "target": [6.0, 1.18, 2.28],
+      "fov": 58
+    },
+    {
+      "id": "bridge-planning-table",
+      "label": "View 5 (Starboard orbital planning table & mission board)",
+      "position": [7.25, 1.72, 6.25],
+      "target": [9.55, 0.95, 4.95],
+      "fov": 56
+    },
+    {
+      "id": "bridge-route-sign",
+      "label": "View 6 (Aft Pressurized Airlock Bulkhead, Status Board & Safety Station)",
+      "position": [6.0, 1.54, 4.65],
+      "target": [5.8, 1.32, 7.85],
+      "fov": 58
     }
   ]
 }

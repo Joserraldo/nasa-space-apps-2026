@@ -34,7 +34,7 @@ import { buildColonyZoneGroup, inspectZoneRenderStats } from "./colony-zone-load
  * Build sculpted low-poly polar ice mounds, wind-carved snow ridges (sastrugi), and maroon Martian
  * rock shoulders peeking through perimeter ice hills — merged into 1 static `M_palette` mesh (`+1` call).
  */
-function buildPolarIceFormations(seed: number): Mesh {
+export function buildPolarIceFormations(seed: number): Mesh {
   const parts: BufferGeometry[] = [];
   const sampleY = (x: number, z: number) => terrainHeight(x, z, { biome: "polar", seed });
 
@@ -108,7 +108,7 @@ function buildPolarIceFormations(seed: number): Mesh {
  *   and exposed maroon regolith while clearly illuminating light white/gray MV-01 trucks & expedition modules.
  * - Neutral white balance (`|R - B| < 8` on palette `ice`) with pale polar sky horizon.
  */
-function applyPolarAtmosphereCalibration(rendering: ReturnType<typeof createRendering>): void {
+export function applyPolarAtmosphereCalibration(rendering: ReturnType<typeof createRendering>): void {
   const sun = rendering.scene.children.find(n => n instanceof DirectionalLight) as DirectionalLight | undefined;
   const hemi = rendering.scene.children.find(n => n instanceof HemisphereLight) as HemisphereLight | undefined;
   const iceColor = new Color(paletteHex("ice"));

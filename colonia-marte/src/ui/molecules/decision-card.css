@@ -1,0 +1,219 @@
+/*
+ * Decision cards and the question row of dialogo-sw/captura-04. Same frame unit as ui-v2-partida.css.
+ * Selectors repeat the dialogue chain (and :not popup) so they beat hud-round-one.css whatever the load order.
+ */
+:root {
+  --pu: min(calc(100vw / 1280), calc(100dvh / 720));
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup)::before {
+  inset: -50px 0 0;
+  background: linear-gradient(0deg, rgb(13 20 38 / 94%) 0%, rgb(13 20 38 / 72%) 60%, transparent 100%);
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-frame__content {
+  max-width: none;
+  padding: 0 max(16px, calc(60 * var(--pu))) max(14px, calc(30 * var(--pu)));
+}
+/* Question row: speaker and role on one printed line in the speaker color, then the question. */
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__head {
+  gap: 8px;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__name,
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__role {
+  font:
+    900 max(14px, calc(16 * var(--pu)))/1.2 "Unbounded",
+    sans-serif;
+  letter-spacing: 0;
+  color: var(--speaker-accent);
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__name::before {
+  content: none;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__role::before {
+  content: "\00b7";
+  margin-right: 8px;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__line {
+  margin-top: 8px;
+  font-size: max(20px, calc(26 * var(--pu)));
+  line-height: 1.25;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__replies {
+  gap: max(12px, calc(22 * var(--pu)));
+}
+
+/* The card: cream paper, three stripes, round icon, print title, short subtitle, faint number. */
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision.ui-hud-reply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-content: start;
+  justify-items: start;
+  gap: 0;
+  /* Sized by its content (icon, title, optional subtitle); the mockup card is about 150 units tall. */
+  min-height: max(112px, calc(150 * var(--pu)));
+  padding: max(22px, calc(26 * var(--pu))) max(16px, calc(22 * var(--pu))) max(14px, calc(18 * var(--pu)));
+  text-transform: none;
+  text-align: start;
+  background-color: var(--c5);
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision .ui-hud-reply__glyph {
+  width: max(48px, calc(64 * var(--pu)));
+  height: max(48px, calc(64 * var(--pu)));
+  padding: max(12px, calc(16 * var(--pu)));
+  background: var(--c2);
+  color: var(--c5);
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision .ui-hud-reply__glyph svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision .ui-hud-reply__label {
+  display: block;
+  margin-top: max(10px, calc(16 * var(--pu)));
+  text-transform: uppercase;
+  font:
+    900 max(16px, calc(22 * var(--pu)))/1.05 "Unbounded",
+    sans-serif;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision .ui-hud-reply__sub {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+  color: var(--c2);
+  font:
+    600 max(16px, calc(18 * var(--pu)))/1.25 "Exo 2",
+    sans-serif;
+}
+.ui-decision__num {
+  position: absolute;
+  right: max(12px, calc(18 * var(--pu)));
+  top: max(14px, calc(24 * var(--pu)));
+  color: rgb(47 69 111 / 16%);
+  font:
+    900 max(32px, calc(48 * var(--pu)))/1 "Unbounded",
+    sans-serif;
+  pointer-events: none;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision.ui-hud-reply:is(:focus, :focus-visible) {
+  outline: none;
+  transform: translateY(-10px);
+  box-shadow:
+    0 0 0 4px var(--c5),
+    0 0 0 7px var(--alert),
+    0 16px 30px rgb(0 0 0 / 45%);
+}
+.ui-round-hud
+  .ui-crew-dialogue:not(.ui-crew-dialogue--popup)
+  .ui-decision.ui-hud-reply:is(:focus, :focus-visible)
+  .ui-hud-reply__glyph {
+  background: var(--alert);
+  color: var(--c1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision.ui-hud-reply:hover:not(:focus) {
+    transform: translateY(-4px);
+  }
+}
+
+/* Landscape phones: icon beside the text so three cards still fit under the mission strip (target >= 44 px). */
+@media (max-height: 620px) {
+  .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision.ui-hud-reply {
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: center;
+    min-height: 84px;
+    padding: 18px 12px 10px;
+  }
+  .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision .ui-hud-reply__glyph {
+    grid-row: 1 / span 2;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+  .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision .ui-hud-reply__label {
+    margin-top: 0;
+    font-size: 16px;
+  }
+  .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-decision .ui-hud-reply__sub {
+    margin-top: 2px;
+    font-size: 14px;
+  }
+  .ui-decision__num {
+    display: none;
+  }
+  /* Without a subtitle the title takes both rows and sits centred next to the icon. */
+  .ui-round-hud
+    .ui-crew-dialogue:not(.ui-crew-dialogue--popup)
+    .ui-decision:not(:has(.ui-hud-reply__sub:not(:empty)))
+    .ui-hud-reply__label {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-round-hud
+    .ui-crew-dialogue:not(.ui-crew-dialogue--popup)
+    .ui-decision.ui-hud-reply:is(:focus, :focus-visible, :hover) {
+    transform: none;
+  }
+}
+
+/* The portrait owns its own rows: head and question beside it, the cards below spanning the width (captura-04). */
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__body {
+  display: contents;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-frame__content {
+  grid-template-columns: max(64px, calc(80 * var(--pu))) minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  column-gap: max(12px, calc(18 * var(--pu)));
+  row-gap: 0;
+  align-items: center;
+}
+/* Taller than the two text rows beside it: it grows upwards (free space), never down onto the cards. */
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__portrait {
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: unsafe end;
+  width: max(64px, calc(80 * var(--pu)));
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__head {
+  grid-area: 1 / 2;
+  align-self: end;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__line {
+  grid-area: 2 / 2;
+  align-self: start;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__pager {
+  grid-area: 3 / 2;
+  margin-top: 12px;
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__body > .ui-crew-dialogue__response {
+  /* The chosen card rises 10 px: the gap keeps it clear of the portrait even then. */
+  grid-area: 3 / 1 / 4 / 3;
+  margin-top: calc(max(14px, calc(30 * var(--pu))) + 14px);
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__replies {
+  margin-left: 0;
+}
+@media (max-height: 620px) {
+  .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-frame__content {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__portrait {
+    width: 48px;
+  }
+  .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__replies {
+    margin-left: 0;
+  }
+}
+.ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-crew-dialogue__head > .ui-hud-replay {
+  margin-inline-start: auto;
+}

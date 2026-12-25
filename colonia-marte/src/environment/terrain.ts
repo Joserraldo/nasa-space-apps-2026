@@ -48,8 +48,8 @@ export function iceMask(biome: Biome, x: number, z: number, height: number, slop
 const iceBias = (height: number, slope: number) => height * 0.008 - slope * 0.35;
 
 function ringGeometry(ring: typeof RINGS[number], options: TerrainOptions): BufferGeometry {
-  const divisor = 2 ** (options.lod ?? 0), sectors = 256 / divisor;
-  const steps = Math.max(4, Math.floor(ring.steps / divisor));
+  const divisor = 2 ** (options.lod ?? 0), sectors = (options.biome === "jezero" ? 128 : 256) / divisor;
+  const steps = Math.max(4, Math.floor(ring.steps / (options.biome === "jezero" && ring.inner >= 80 ? 2 * divisor : divisor)));
   const positions: number[] = [], normals: number[] = [], biases: number[] = [], indices: number[] = [];
   const add = (x: number, z: number) => {
     const y = terrainHeight(x, z, options);

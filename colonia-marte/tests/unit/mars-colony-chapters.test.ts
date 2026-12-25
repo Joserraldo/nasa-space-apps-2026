@@ -88,8 +88,20 @@ describe("Colony chapter progression", () => {
       expect(inside).toBeTypeOf("number");
       expect(outside).toBeTypeOf("number");
       expect(Math.abs(inside! - outside!)).toBeLessThan(0.07);
-      for (const [x, z] of [[-16.2, 34.7], [-15.3, 35.4], [4.65, 13.04], [4.8, 12.41]]) {
+      for (const [x, z] of [[-13.26, 39.44], [-11.88, 38.27], [4.65, 13.04], [4.8, 12.41]]) {
         expect(top(x, z), `paving at ${x}, ${z}`).toBeTypeOf("number");
+      }
+      // Verify entranceRoad ramps flush into the entrance plaza border (sampled 0.40 m across the seam).
+      expect(Math.abs(top(-12.53, 38.82)! - top(-12.23, 38.56)!)).toBeLessThan(0.07);
+      // Verify entranceRoad centerline stays well outside MB-14's 3.52 m octagonal plinth (at [-14.62, 32.51]).
+      const arterial = layout.placements.find(part => part.id === "MI-01" && part.districtConnector === "arterial")!;
+      const arterialPath = (arterial.params?.path as [number, number][]).map(([dx, dz]) => [arterial.at[0] + dx, arterial.at[1] + dz]);
+      for (let i = 0; i < arterialPath.length - 1; i++) {
+        const [ax, az] = arterialPath[i], [bx, bz] = arterialPath[i + 1];
+        for (let k = 0; k <= 10; k++) {
+          const t = k / 10;
+          expect(Math.hypot(ax + (bx - ax) * t + 14.62, az + (bz - az) * t - 32.51)).toBeGreaterThan(5.6);
+        }
       }
     } finally {
       paving.dispose();
