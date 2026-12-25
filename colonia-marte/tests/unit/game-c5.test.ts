@@ -249,7 +249,7 @@ describe("C5 · Silencio con la Tierra", () => {
 
   it("derrota y victoria usan sus textos; el reintento restaura la entrada de C5", () => {
     const perdida = jugar("baterias", "lejos");
-    expect(estadoTarjeta(vistaDe(perdida), "en").texto).toContain(traducir("en", "juego.capitulo.c5.fallo"));
+    expect(estadoTarjeta(vistaDe(perdida), "en").texto).toBe(traducir("en", "juego.capitulo.c5.fallo.energia"));
     const otra = continuar(perdida, DEFAULT_SETTINGS);
     expect(otra).toMatchObject({ fase: "tarjeta", capitulo: 4, intento: 1 });
     expect(otra.partida.recursos).toEqual({ ...RESERVAS_INICIALES });

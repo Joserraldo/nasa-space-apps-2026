@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { MISION_LUNA_POLO_SUR, MISION_LUNA_VISIBLE, MISION_OUTPOST_SORPRESA } from "../../../missions/src/index";
 import { estadoTarjeta } from "../../src/game/adaptador";
 import {
-  continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, partesDeCosto, responder, vistaDe, type Juego,
+  cerrarViaje, continuar, decidirEnIntro, empezarCapitulo, enViaje, escenaActual, nuevoJuego, partesDeCosto, reiniciar, responder, vistaDe,
+  type Juego,
 } from "../../src/game/flujo";
 import {
   actuarFinal, fichaDelResultado, fichasDelFinal, finalVacio, MISION_FINAL, MISIONES_EXTRA, misionesExtraDesbloqueadas, partidaDeFinal,
@@ -12,6 +13,7 @@ import {
 import { cargar, CLAVE_PARTIDA, guardar } from "../../src/game/guardado";
 import { CAPITULOS } from "../../src/game/historia";
 import { existe, traducir } from "../../src/game/i18n";
+import { estadoResultado } from "../../src/game/resultado";
 import { SALAS } from "../../src/game/salas";
 import { SEMILLA_DORADA } from "../../src/game/motor";
 import { tarjetaDelMomento, textosDeTarjeta } from "../../src/game/tarjetas";
@@ -322,5 +324,55 @@ describe("Final · Llegan las familias", () => {
     expect(CAPITULOS.map((c) => c.capitulo)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(MISION_FINAL.pasos.map((p) => p.n)).toEqual([1, 2, 3, 4, 5]);
     expect(vistaDe(empezarCapitulo(tarjetaFinal(PARTIDA_A))).capitulo).toBe(6);
+  });
+});
+
+describe("Final sobre la nave jugable (S0)", () => {
+  it("recuerda el refugio que ella construyó en el viaje, y solo si lo construyó", () => {
+    const tras = (bolsas: boolean[]) => cerrarViaje(enViaje(nuevoJuego(DEFAULT_SETTINGS)), { bolsas } as never, DEFAULT_SETTINGS);
+    expect(recuerdosDelFinal(tras([false, true]))[0]).toMatchObject({ neutro: false, lineaKey: "final.recuerdo.c1.refugio" });
+    expect(recuerdosDelFinal(tras([false, false]))[0]).toMatchObject({ neutro: true });
+  });
+
+  it("empezar de nuevo un capítulo conserva el viaje; C2 empieza sin colonia", () => {
+    const c2 = cerrarViaje(enViaje(nuevoJuego(DEFAULT_SETTINGS)), { bolsas: [true] } as never, DEFAULT_SETTINGS);
+    const otra = reiniciar({ ...c2, colonia: tarjetaFinal(PARTIDA_A).colonia! }, DEFAULT_SETTINGS);
+    expect(otra).toMatchObject({ capitulo: 1, viaje: c2.viaje });
+    expect(otra.colonia).toBeUndefined();
+  });
+
+  it("empezar de nuevo el Final devuelve las reservas y los recuerdos con que se llegó, también tras guardar", () => {
+    const llegada = tarjetaFinal(PARTIDA_A);
+    const enLuces = hasta(empezarCapitulo(llegada), "final-pista");
+    expect(enLuces.partida.recursos).not.toEqual(llegada.partida.recursos);
+    const m = new Map<string, string>();
+    const almacen = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+    guardar(almacen, enLuces);
+    const otra = reiniciar(cargar(almacen)!, DEFAULT_SETTINGS);
+    expect(otra.capitulo).toBe(llegada.capitulo);
+    expect(otra.partida.recursos).toEqual(llegada.partida.recursos);
+    expect(recuerdosDelFinal(otra)).toEqual(recuerdosDelFinal(llegada));
+    expect(otra.colonia!.final).toEqual(finalVacio());
+    guardar(almacen, { ...enLuces, reservas: { energia: "x" } } as never);
+    expect(cargar(almacen)).toBeNull();
+  });
+
+  it("una partida terminada cuando la historia acababa en C3 sigue con C4", () => {
+    const m = new Map<string, string>();
+    const almacen = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+    const llegada = tarjetaFinal(PARTIDA_A);
+    guardar(almacen, { ...llegada, capitulo: 2, fase: "terminado", partida: { ...llegada.partida, resultado: "exito" } });
+    expect(continuar(cargar(almacen)!, DEFAULT_SETTINGS)).toMatchObject({ capitulo: 3, fase: "tarjeta" });
+  });
+
+  it("el resultado del Final no anuncia otro capítulo, y perder C4 o C5 explica qué se acabó", () => {
+    const fin = seguir(empezarCapitulo(tarjetaFinal(PARTIDA_A)));
+    const vista = vistaDe(fin);
+    const resultado = estadoResultado(vista, "es", DEFAULT_SETTINGS, estadoTarjeta(vista, "es"), (c) => c);
+    expect(resultado.action).toBe(traducir("es", "juego.accion.seguir"));
+    for (const capitulo of [4, 5]) for (const medidor of ["energia", "soporte_vital"] as const) for (const idioma of IDIOMAS) {
+      const partida = { ...vista.partida, resultado: "fallo" as const, recursos: { ...vista.partida.recursos, energia: 9, soporte_vital: 9, [medidor]: 0 } };
+      expect(estadoTarjeta({ ...vista, capitulo, partida }, idioma).texto).toBe(traducir(idioma, `juego.capitulo.c${capitulo}.fallo.${medidor}`));
+    }
   });
 });

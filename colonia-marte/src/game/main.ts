@@ -603,7 +603,7 @@ export function mountJuego(): void {
     mezclador.musica("final");
     const panel = crear("div", "juego__panel");
     panel.append(crear("h1", "juego__titulo", t("juego.terminado")), crear("p", "juego__texto", t("juego.terminado.mas")),
-      boton(t("juego.pausa.menu"), "home", () => { borrar(almacen); juego = null; inicio(); }));
+      boton(t("juego.pausa.menu"), "home", () => { juego = null; inicio(); }));
     capa.append(panel);
   }
 

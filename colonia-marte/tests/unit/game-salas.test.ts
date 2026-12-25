@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import c1 from "../../data/story/c1.json";
 import c2 from "../../data/story/c2.json";
 import c3 from "../../data/story/c3.json";
+import c4 from "../../data/story/c4.json";
+import c5 from "../../data/story/c5.json";
+import final from "../../data/story/final.json";
 import intro from "../../data/story/intro.json";
 import { existe } from "../../src/game/i18n";
 import { SALAS, type SalaId } from "../../src/game/salas";
@@ -12,7 +15,7 @@ const NUEVAS = { "colonia-servidores": "nw-01", "colonia-esclusa": "nw-05", "col
 
 describe("salas: registro y uso", () => {
   it("cada sala usada en data/story existe en SALAS", () => {
-    for (const [capitulo, { escenas }] of Object.entries({ c1, c2, c3 }))
+    for (const [capitulo, { escenas }] of Object.entries({ c1, c2, c3, c4, c5, final }))
       for (const e of escenas) expect(Object.keys(SALAS), `${capitulo} ${e.id}`).toContain(e.sala);
     expect(JSON.stringify(intro)).not.toMatch(/"sala"/);
   });
@@ -26,7 +29,8 @@ describe("salas: registro y uso", () => {
   });
 
   it("toda sala registrada apunta a un layout de data/layouts/rooms o a un escenario especial", () => {
-    const especiales = new Set(["colonia-c2", "colonia-c3", "colonia", "space"]);
+    const especiales = new Set<string>(["colonia", "space", "zona-energia", "zona-refugio", "zona-comunicaciones",
+      "colonia-c2", "colonia-c3", "colonia-c4", "colonia-c5", "colonia-polo", "colonia-final"]);
     for (const [id, sala] of Object.entries(SALAS)) expect(especiales.has(sala.escenario) || layouts.has(sala.escenario), id).toBe(true);
   });
 
@@ -43,16 +47,17 @@ describe("salas: registro y uso", () => {
     for (const id of ["c2-satelite", "c2-ruta", "c2-sitio", "c2-modulo1", "c2-modulo2", "c2-aviso"]) expect(sala.get(id), id).toBe("colonia-exterior");
   });
 
-  // CATALOGO §2: salas que ninguna escena de C1 a C3 usa todavía. Las usa C4/C5/final (HISTORIA-C3-C5.md).
+  // CATALOGO §2: salas que ninguna escena usa todavía, con el capítulo al que van.
   const PENDIENTES: Record<string, string> = {
-    "colonia-garaje": "C4", "colonia-hangar": "final", "colonia-trajes": "C4", "colonia-enfermeria": "C4 (y C2 si se escribe la revisión de dosis)",
-    "colonia-laboratorio": "C5", "nave-satelite": "C1 (soltar el satélite, sin escena aún)", "colonia-hielo": "C5", "colonia-camarote": "intro y final",
-    "colonia-servidores": "C4", "colonia-esclusa": "C4", "colonia-energia": "C4",
+    "colonia-enfermeria": "C4 (y C2 si se escribe la revisión de dosis)", "nave-satelite": "C1 (soltar el satélite, sin escena aún)", "colonia-camarote": "intro y final",
+    "colonia-taller": "la misma sala que colonia-servidores (nw-01)",
+    "colonia-c3": "C3 (exterior)", "colonia-c4": "C4 (c4-ruta)", "colonia-c5": "C5 (despegue y vuelta)", "colonia-polo": "C5 (llegada al polo)", "colonia-final": "final (pista)",
+    "colonia-zona-energia": "C4 (exterior)", "colonia-zona-refugio": "C4 (exterior)", "colonia-zona-comunicaciones": "C5 (exterior)",
   };
 
   it("cada sala sin escena actual está registrada y documentada con su capítulo", () => {
-    const usadas = new Set([...c1.escenas, ...c2.escenas, ...c3.escenas].map((e) => e.sala));
-    for (const id of Object.keys(SALAS)) if (!usadas.has(id as SalaId)) expect(PENDIENTES[id], `${id} sin uso ni destino`).toBeTruthy();
+    const usadas = new Set<string>([c1, c2, c3, c4, c5, final].flatMap((c) => c.escenas.map((e) => e.sala)));
+    for (const id of Object.keys(SALAS)) if (!usadas.has(id)) expect(PENDIENTES[id], `${id} sin uso ni destino`).toBeTruthy();
     for (const id of Object.keys(PENDIENTES)) expect(Object.keys(SALAS), id).toContain(id);
   });
 });

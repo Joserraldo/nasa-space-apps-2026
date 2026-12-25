@@ -190,7 +190,7 @@ describe("C4 · La gran tormenta de polvo", () => {
   it("la tarjeta de derrota y de victoria usan sus textos y el reintento restaura la entrada", () => {
     const entrada = empezarCapitulo(tarjetaC4());
     const perdida = seguir(entrada, { "c4-bateria": "ambos", "c4-ruta": "atajo", "c4-ruta#aviso": "confirmar" });
-    expect(estadoTarjeta(vistaDe(perdida), "en").texto).toContain(traducir("en", "juego.capitulo.c4.fallo"));
+    expect(estadoTarjeta(vistaDe(perdida), "en").texto).toBe(traducir("en", "juego.capitulo.c4.fallo.energia"));
     const otra = continuar(perdida, DEFAULT_SETTINGS);
     expect(otra).toMatchObject({ fase: "tarjeta", capitulo: 3, intento: 1 });
     expect(otra.partida.recursos).toEqual({ ...RESERVAS_INICIALES });

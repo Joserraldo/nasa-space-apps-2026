@@ -25,6 +25,7 @@ import type { Viaje as ViajeNave } from "../scenes/nave/viaje";
 
 export type Fase = "intro" | "tarjeta" | "escena" | "resultado" | "terminado";
 export type Plan = "refugio" | "escudo";
+export type Reservas = Pick<GameState["recursos"], "energia" | "soporte_vital">;
 
 export interface Juego {
   version: 1;
@@ -42,6 +43,8 @@ export interface Juego {
   semilla?: string;
   /** Lo que C1 dejó (plan elegido y aplicado), para los recuerdos del Final. Se fija al pasar de C1 a C2. */
   viaje?: Viaje;
+  /** Reservas con que se llegó al Final (las de la salida de C5), para poder reiniciarlo igual. */
+  reservas?: Reservas;
   partida: GameState;
   colonia?: Colonia;
   confirmacion?: string;
@@ -63,7 +66,7 @@ export function misionDe(juego: Juego): MisionHistoria {
   return { ...CAPITULOS[juego.capitulo]!.mision, dificultad: juego.partida.dificultad };
 }
 
-function partidaNueva(capitulo: number, intento: number, ajustes: SettingsState, semillaBase: string, reservas?: { energia: number; soporte_vital: number }): GameState {
+function partidaNueva(capitulo: number, intento: number, ajustes: SettingsState, semillaBase: string, reservas?: Reservas): GameState {
   const { mision, capitulo: numero } = CAPITULOS[capitulo]!;
   const semilla = `colonia-c${numero}-${intento}`;
   // El Final empieza con las reservas reales con que se salió de C5.
@@ -147,14 +150,19 @@ export function enViaje(juego: Juego): Juego {
 /** The trip ends when she tells the Earth about it, and it is always a trip well done: what she decided changes how it was, not whether it goes on. */
 export function cerrarViaje(juego: Juego, viaje: Pick<ViajeNave, "bolsas">, ajustes: SettingsState): Juego {
   const partida = { ...juego.partida, resultado: "exito" as const };
-  return continuar({ ...juego, capitulo: 0, fase: "resultado", plan: viaje.bolsas.some(Boolean) ? "refugio" : "escudo", partida }, ajustes);
+  const refugio = viaje.bolsas.some(Boolean);
+  // What the last chapter will remember: only the shelter she really built.
+  const hecho = refugio ? "refugio" as const : null;
+  return continuar({ ...juego, capitulo: 0, fase: "resultado", plan: refugio ? "refugio" : "escudo", viaje: { plan: hecho, aplicado: hecho }, partida }, ajustes);
 }
 /** The same chapter from its beginning, with what came from the ones before. */
 export function reiniciar(juego: Juego, ajustes: SettingsState): Juego {
   // Same storm as before: it belongs to the whole game, not to one try.
   const base = nuevoJuego(ajustes, juego.semilla);
   if (juego.capitulo === 0) return base;
-  return continuar({ ...base, capitulo: juego.capitulo - 1, fase: "resultado", partida: { ...base.partida, resultado: "exito" }, ...(juego.colonia && { colonia: juego.colonia }) }, ajustes);
+  const partida = { ...base.partida, resultado: "exito" as const, recursos: { ...base.partida.recursos, ...juego.reservas } };
+  // The second chapter is the one that founds the colony, so it starts without one.
+  return continuar({ ...base, capitulo: juego.capitulo - 1, fase: "resultado", partida, ...(juego.viaje && { viaje: juego.viaje }), ...(juego.capitulo > 1 && juego.colonia && { colonia: juego.colonia }) }, ajustes);
 }
 
 /** El medidor que esta respuesta dejaría en cero, para avisar antes (C3: cultivo; C4: polvo; C5: silencio). */
@@ -372,7 +380,7 @@ export function continuar(juego: Juego, ajustes: SettingsState): Juego {
   const siguiente = CAPITULOS[capitulo]!;
   // C4 hereda la bandeja de C3 (cultivo) y empieza con sus decisiones en blanco, también al reintentar.
   // Lo que C1 dejó se fija al ganar C1 (el plan aplicado consta en las causas) y se arrastra hasta el Final.
-  const viaje: Viaje | undefined = logrado && juego.capitulo === 0
+  const viaje: Viaje | undefined = logrado && juego.capitulo === 0 && !juego.viaje
     ? { plan: juego.plan, aplicado: juego.partida.causas.some(c => c.accion?.tipo === "refugiarse") ? "refugio"
       : juego.partida.causas.some(c => c.accion?.tipo === "subir_escudo") ? "escudo" : null }
     : juego.viaje;
@@ -381,7 +389,9 @@ export function continuar(juego: Juego, ajustes: SettingsState): Juego {
     : esMisionPolvo(siguiente.mision) ? { ...(juego.colonia ?? coloniaVacia()), cultivo: juego.colonia?.cultivo ?? cultivoVacio(), polvo: polvoVacio() }
     : esMisionCultivo(siguiente.mision) ? { ...(juego.colonia ?? coloniaVacia()), cultivo: cultivoVacio(), ampliaciones: [] }
     : !logrado && siguiente.capitulo === 2 ? undefined : juego.colonia;
-  return { version: 1, fase: "tarjeta", capitulo, escena: 0, plan: null, intento, semilla: juego.semilla ?? SEMILLA_DORADA, partida: partidaNueva(capitulo, intento, ajustes, juego.semilla ?? SEMILLA_DORADA, logrado && esMisionFinal(siguiente.mision) ? juego.partida.recursos : undefined), ...(viaje && { viaje }), ...(colonia && { colonia }) };
+  const { energia, soporte_vital } = juego.partida.recursos;
+  const reservas: Reservas | undefined = !esMisionFinal(siguiente.mision) ? undefined : logrado ? { energia, soporte_vital } : juego.reservas;
+  return { version: 1, fase: "tarjeta", capitulo, escena: 0, plan: null, intento, semilla: juego.semilla ?? SEMILLA_DORADA, partida: partidaNueva(capitulo, intento, ajustes, juego.semilla ?? SEMILLA_DORADA, reservas), ...(reservas && { reservas }), ...(viaje && { viaje }), ...(colonia && { colonia }) };
 }
 
 /** Lo que el adaptador necesita para pintar el HUD, la pausa y las tarjetas. */
