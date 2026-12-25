@@ -24,7 +24,7 @@ test("WS0 corrections: isolated catalog and viewport-owned navigation", async ({
     }
   }
   await page.screenshot({ path: "docs/capturas/ws1-catalog.png" });
-  await page.goto("/");
+  await page.goto("/kit");
   await page.waitForFunction(() => window.__ws0?.metrics.frames > 10);
   await page.getByRole("button", { name: "Walk", exact: true }).click();
   const before = await page.evaluate(() => window.__ws0.camera.position.toArray());

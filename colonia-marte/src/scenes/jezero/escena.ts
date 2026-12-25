@@ -14,14 +14,23 @@ import { Arena, queCae } from "./arena";
 import { SolDeJezero } from "./sombra";
 import { Huellas } from "./huellas";
 import { Grava } from "./grava";
+import { Chinas } from "./chinas";
+import { conFoto } from "./obra";
+import { Iris } from "./rover";
+import { Compania } from "./compania";
+import { Estaca } from "./estaca";
+import { Plato, RADIO, type SucesoPlato } from "./plato";
 import { losas, sobreLosas } from "./losas";
-import { chocar, INICIO, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
+import { chocar, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
 import { borde, leer, rejilla, rocas } from "./terreno";
 import { campo, lejania, pedregal, rover } from "./volumenes";
 
 /** Metres behind her, and across so she does not hide what is ahead. */
 const DETRAS = 3.7, AL_LADO = .85;
-export type SucesoJezero = "paso";
+/** What is heard or seen to happen: `apoya` the plate lands, `abre` its cap, `borde` the ball reaches the rim, `clava` the stake goes in. */
+export type SucesoJezero = "paso" | "salto" | "cae" | "clava" | SucesoPlato;
+/** Walking pace, and the one she takes when the way goes on: there is little weight, and running is almost flying. */
+const TROTE = 2.2, ANTES_DE_TROTAR = .75;
 
 export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoJezero) => void = () => {}) {
   const [persona, dem] = await Promise.all([
@@ -37,7 +46,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   contenedor.append(renderer.domElement);
   const escena = new Scene(), camara = new PerspectiveCamera(44, 1, .08, 1400), propios: { dispose(): void }[] = [];
   const guardar = <T extends { dispose(): void }>(x: T): T => { propios.push(x); return x; };
-  const sol = new SolDeJezero(SOL), huellas = new Huellas(-9.5, 5, 13), grava = guardar(new Grava(renderer)), luz = { ...crearLuz(guardar(grano())), ...sol.uniformes, ...huellas.uniformes, ...grava.uniformes, uHaciaSolG: { value: SOL } }, pintura = crearPintura(guardar, luz), tinta = guardar(new Tinta(luz.uGrano.value)), ritmo = new Ritmo();
+  const sol = new SolDeJezero(SOL), huellas = new Huellas(), grava = guardar(new Grava(renderer)), luz = { ...crearLuz(guardar(grano())), ...sol.uniformes, ...huellas.uniformes, ...grava.uniformes, uHaciaSolG: { value: SOL } }, pintura = crearPintura(guardar, luz), tinta = guardar(new Tinta(luz.uGrano.value)), ritmo = new Ritmo();
   tinta.clima(CLIMA_JEZERO);
   tinta.rincon.value = 1;
   escena.fog = new FogExp2(COLOR.aire, .0021);
@@ -54,17 +63,22 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   const polvo = pintura(COLOR.polvo, "suelo");
   escena.add(...[campo(y, polvo, guardar), lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), losas(suelo, pintura(COLOR.losa, "losa"), guardar), rover(suelo, pintura(COLOR.rover), guardar)].map(alLugar));
 
-  const arena = new Arena(pintura("#ffffff"), sobreLosas(suelo), guardar);
+  const piso = sobreLosas(suelo), arena = new Arena(pintura("#ffffff"), piso, guardar);
   escena.add(alLugar(arena.malla));
+  // Loose stones everywhere but where the plate must lie flat.
+  const chinas = new Chinas(piso, pintura("#ffffff", "roca"), (x, z, r) => r < .035 || (Math.hypot(x - INICIO[0], z - INICIO[1]) > 1.2 && SITIO_IDS.every((id) => Math.hypot(x - SITIOS[id].en[0], z - SITIOS[id].en[1]) > 2.6) && !piedras.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + r)), guardar);
+  for (const m of chinas.mallas) escena.add(alLugar(m));
 
   // --- the child --------------------------------------------------------------------------------------------------
   const quien = persona.c, l = persona.luz;
-  quien.suelo = suelo;
+  quien.suelo = chinas.sobre;
   quien.pos.y = suelo(...INICIO);
   quien.plantar(...INICIO, RUMBO_INICIO);
   let volaban: boolean[] = [];
+  let trota = 0, lento = false;
   quien.ocurre = (s) => {
-    if (s !== "paso") return;
+    if (s === "cae") for (const p of quien.pies) { huellas.bota(p.ancla.x, p.ancla.z, quien.rumbo, 1.12); if (!reducir) arena.pisar(p.ancla.x, p.ancla.y, p.ancla.z, quien.rumbo); }
+    if (s !== "paso") { ocurre(s); return; }
     const pie = queCae(volaban, quien.pies);
     if (pie) huellas.bota(pie.ancla.x, pie.ancla.z, quien.rumbo);
     if (pie && !reducir) arena.pisar(pie.ancla.x, pie.ancla.y, pie.ancla.z, quien.rumbo);
@@ -81,10 +95,20 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   for (const { malla } of sombras) { malla.castShadow = true; malla.frustumCulled = malla.matrixAutoUpdate = false; escena.add(alLugar(malla)); }
   escena.add(persona.raiz);
 
+  // --- what she carries, and who goes with her ---------------------------------------------------------------------
+  const base = "/models/jezero/", [fotoPlato, fotoIris] = await Promise.all([conFoto(pintura("#ffffff"), `${base}plato`), conFoto(pintura("#f4f4f4"), `${base}iris`)]);
+  const plato = await new Plato(quien, suelo, piso, (s) => { if (s === "apoya") huellas.plato(plato.raiz.position.x, plato.raiz.position.z, RADIO); ocurre(s); }).cargar(`${base}plato.glb`, fotoPlato), estaca = await new Estaca(quien, piso, () => ocurre("clava")).cargar(`${base}plato.glb`, fotoPlato);
+  plato.sol = SOL;
+  const iris = await new Iris(chinas.sobre).cargar(`${base}iris.glb`, fotoIris), compania = new Compania(iris, [...solidas, { x: ROVER.en[0], z: ROVER.en[1], r: 1.9 }]);
+  { const [x, z] = INICIO, r = RUMBO_INICIO; iris.plantar(x - 2.3 * Math.cos(r) - 2.0 * Math.sin(r), z + 2.3 * Math.sin(r) - 2.0 * Math.cos(r), r - .9); }
+  for (const o of [plato.raiz, estaca.raiz, iris.raiz]) escena.add(alLugar(o));
+  sol.lejos.shadow.needsUpdate = true;
+
   // --- camera ------------------------------------------------------------------------------------------------------
   const vista = new Seguidora(), ojo = new Vector3(), mira = new Vector3(), ojoMeta = new Vector3(), miraMeta = new Vector3(), atras = new Vector3(), aux = new Vector3(), quiere = new Vector3();
   vista.poner(RUMBO_INICIO);
-  let corte = true, anda = false, tiempo = 0, paneo = 0, ancho = 44;
+  let corte = true, anda = false, tiempo = 0, paneo = 0, ancho = 44, sostiene = 0, cerca = 0, lejos = 0, anduvo = 0;
+  const fijo = new Vector3(), foco = new Vector3(), junto = new Vector3();
   function encuadrar() {
     const w = contenedor.clientWidth || 1, h = contenedor.clientHeight || 1;
     const densidad = Math.min(devicePixelRatio, ritmo.nivel === 2 ? 2 : 1.25);
@@ -110,15 +134,23 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     if (anda) tiempo = 99;   // the first step ends it
     const barre = tiempo < 7 ? paneo * Math.sin(Math.min(1, tiempo / 7) * Math.PI * 2) : 0, r = vista.rumbo + barre, p = quien.pos;
     atras.set(Math.sin(r), 0, Math.cos(r));
-    const lado = camara.aspect < 1 ? AL_LADO * .45 : AL_LADO;
-    ojoMeta.copy(p).addScaledVector(atras, DETRAS).add(aux.set(atras.z, 0, -atras.x).multiplyScalar(lado));
-    ojoMeta.y = p.y + 1.75;
+    // Running, she needs more ground ahead; crouched over something, the view comes down to look with her.
+    const agachada = Math.max(plato.k, estaca.k); cerca += ((agachada > .05 ? 1 : 0) - cerca) * Math.min(1, dt * 2.6); lejos += (trota - lejos) * Math.min(1, dt * 1.6);
+    const lado = (camara.aspect < 1 ? AL_LADO * .45 : AL_LADO) ;
+    ojoMeta.copy(p).addScaledVector(atras, DETRAS + .75 * lejos).add(aux.set(atras.z, 0, -atras.x).multiplyScalar(lado));
+    ojoMeta.y = p.y + quien.alto * .45 + 1.75;
     // The camera has a body too: it goes over ground and rocks.
     let piso = suelo(ojoMeta.x, ojoMeta.z) + .55;
     for (const o of solidas) if (Math.hypot(o.x - ojoMeta.x, o.z - ojoMeta.z) < o.r + .35) piso = Math.max(piso, suelo(o.x, o.z) + o.r * 1.15 + .3);
     ojoMeta.y = Math.max(ojoMeta.y, piso);
     miraMeta.copy(p).addScaledVector(atras, -7).add(aux.set(atras.z, 0, -atras.x).multiplyScalar(lado * .8));
-    miraMeta.y = p.y + .80;
+    miraMeta.y = p.y + quien.alto * .45 + .80;
+    if (cerca > .01) {
+      // From her side, low: she, the plate and the ball in one picture.
+      const g = r + 1.02, m = agachada > 0 && plato.k > estaca.k ? plato.raiz.position : quien.alMundo(aux.set(0, 0, -.30)); foco.lerp(m, foco.lengthSq() ? Math.min(1, dt * 6) : 1);
+      const conPlato = plato.k >= estaca.k, l = conPlato ? 1.12 : 1.75; junto.set(foco.x + Math.sin(g) * l, 0, foco.z + Math.cos(g) * l); junto.y = Math.max(foco.y + (conPlato ? .98 : 1.10), suelo(junto.x, junto.z) + .5);
+      const c = cerca * cerca * (3 - 2 * cerca); ojoMeta.lerp(junto, c); miraMeta.lerp(junto.copy(p).lerp(foco, .62).setY(foco.y + (conPlato ? .20 : .52)), c);
+    } else foco.set(0, 0, 0);
     const k = corte || reducir ? 1 : 1 - Math.exp(-dt * 8);
     corte = false;
     ojo.lerp(ojoMeta, k);
@@ -127,12 +159,27 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     camara.lookAt(mira);
   }
 
+  const rodado = new Map<object, number>();
   function paso(dt: number) {
     tiempo += dt;
     quien.mira.set(0, -.03, -1);
     volaban = quien.pies.map((p) => p.vuela);
-    quien.avanzar(dt, quiere);
+    // While she is down with something in her hands she does not walk; asking to walk makes her finish first.
+    const ocupada = !plato.libre || !estaca.libre;
+    if (ocupada && anda && plato.estado === "rueda" && sostiene > .25) plato.levantar();
+    sostiene = anda ? sostiene + dt : 0;
+    trota += ((anda && !lento && sostiene > ANTES_DE_TROTAR && !ocupada ? 1 : 0) - trota) * Math.min(1, dt * 2.2);
+    fijo.copy(quiere).multiplyScalar(ocupada ? 0 : 1 + (TROTE / VELOCIDAD - 1) * trota);
+    plato.antes(dt); estaca.antes(dt);
+    const x0 = quien.pos.x, z0 = quien.pos.z;
+    quien.avanzar(dt, fijo);
     chocar(quien.pos, solidas, borde);
+    anduvo += Math.hypot(quien.pos.x - x0, quien.pos.z - z0);
+    { // Iris is solid too.
+      const ix = quien.pos.x - iris.pos.x, iz = quien.pos.z - iris.pos.z, d = Math.hypot(ix, iz), hasta = .72; if (d < hasta && d > .01) { quien.pos.x = iris.pos.x + ix / d * hasta; quien.pos.z = iris.pos.z + iz / d * hasta; } }
+    compania.paso(dt, quien.pos, vista.rumbo); iris.paso(dt);
+    for (const r of iris.ruedas) { const h = (rodado.get(r) ?? 0) + Math.abs(r.v) * dt; if (h > .032) { huellas.rueda(r.x, r.z, iris.rumbo); rodado.set(r, 0); } else rodado.set(r, h); }
+    chinas.seguir(quien.pos.x, quien.pos.z); huellas.seguir(quien.pos.x, quien.pos.z);
     persona.aplicar(dt);
     arena.paso(dt);
     filmar(dt);
@@ -151,10 +198,23 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     caminar(x: number, y: number) {
       const d = vista.leer(x, y);
       anda = Math.hypot(d.x, d.y) > .12;
+      lento = Math.hypot(d.x, d.y) < .62;                                       // half a push is a walk
       quiere.set(d.x, 0, -d.y);
       if (quiere.lengthSq() > 1) quiere.normalize();
       quiere.multiplyScalar(VELOCIDAD);
     },
+    saltar() { if (plato.libre && estaca.libre) quien.saltar(); },
+    /** Whether a touch on the picture lands on her. */
+    enElla(x: number, y: number): boolean { aux.copy(quien.pos).setY(quien.pos.y + .75).project(camara); return aux.z < 1 && Math.hypot(((aux.x + 1) / 2 - x) * camara.aspect, (1 - aux.y) / 2 - y) < .13; },
+    /** Lays the plate on the ground in front of her, or takes it back. */
+    probar() { if (plato.libre && estaca.libre) { if (quien.apoyada) plato.poner(); } else plato.levantar(); },
+    /** What the plate says: the state it is in, how long the ball took to reach the rim, and the slope under it. */
+    prueba: () => ({ estado: plato.estado, tarda: plato.bola.llega, lleva: plato.bola.t, quieta: plato.quieta, pendiente: plato.pendiente }),
+    /** Drives the stake where she stands. */
+    clavar() { if (estaca.libre && !estaca.puesta) { plato.levantar(); estaca.pedir(); } },
+    clavada: () => estaca.puesta,
+    /** Metres she has gone. */
+    anduvo: () => anduvo,
     /** One step of the walk and of the camera, without drawing. */
     paso,
     pintar(dt: number) {
@@ -167,7 +227,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara);
     },
     sombras() { for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; } },
-    banco: { escena, huellas, pintura, suelo, quien, persona, sol, alumbrar, cielo, camara, renderer, tinta, arena, guardar, tinteAire: escena.fog as FogExp2 },
+    banco: { plato, estaca, iris, chinas, escena, huellas, pintura, suelo, quien, persona, sol, alumbrar, cielo, camara, renderer, tinta, arena, guardar, tinteAire: escena.fog as FogExp2 },
     retratar(o: readonly number[], h: readonly number[], fov: number) { const q = persona.c.pos, a = persona.c.rumbo, g = (v: readonly number[]) => [q.x + v[0]! * Math.cos(a) + v[2]! * Math.sin(a), q.y + v[1]!, q.z - v[0]! * Math.sin(a) + v[2]! * Math.cos(a)] as const; const f = camara.fov, m = camara.position.clone(), t = camara.quaternion.clone(); camara.fov = fov; camara.updateProjectionMatrix(); camara.position.set(...g(o)); const b = g(h); camara.lookAt(b[0], b[1], b[2]); camara.updateMatrixWorld(true); persona.raiz.updateMatrixWorld(true); alumbrar(); tinta.pintar(renderer, escena, camara); camara.fov = f; camara.position.copy(m); camara.quaternion.copy(t); camara.updateProjectionMatrix(); },
     /** Stands her somewhere else at once, for tests and pictures. */
     poner(x: number, z: number, rumbo: number) {
@@ -176,6 +236,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       quiere.set(0, 0, 0);
       vista.poner(rumbo);
       corte = true;
+      chinas.seguir(x, z); huellas.seguir(x, z);
     },
     /** Place on the picture (0 to 1), or null when it is behind the camera. */
     enPantalla(id: SitioId): { x: number; y: number } | null {
@@ -193,6 +254,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       observador.disconnect();
       sol.lejos.dispose(); sol.cerca.dispose();
       for (const x of propios) x.dispose();
+      huellas.dispose(); plato.dispose(); estaca.dispose();
       persona.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

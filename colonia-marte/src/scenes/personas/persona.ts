@@ -58,6 +58,7 @@ export async function cargarPersona(quien: Quien, { traje = false } = {}): Promi
     for (const p of mallas) if (p.name === "Pelo") { const h = p.material as ShaderMaterial; Object.assign(h.uniforms, casco); h.vertexShader = h.vertexShader.replace("void main() {", "uniform vec3 uCascoC; uniform vec4 uCascoQ;\nvoid main() {").replace("  vN = normalize(mat3(modelMatrix) * cN);", `${CONTRA_EL_VIDRIO}\n  vN = normalize(mat3(modelMatrix) * cN);`); }
     puesto = await vestir(m, mallas, e, luz, ropa.u, casco, raiz);
     mallas.push(...puesto.mallas);
+    c.casco = 1;
   }
   const cadera = porNombre.get("cadera")!, padreQ = new Quaternion(), padreInv = new Quaternion(), q = new Quaternion(), v = new Vector3();
   cadera.parent!.updateWorldMatrix(true, false);

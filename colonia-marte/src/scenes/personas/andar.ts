@@ -121,6 +121,8 @@ export class Caminante {
   readonly palmas: Record<Lado, Palma>;
   /** Extra crouch or lean asked from outside (metres, radians). */
   inclina = 0;
+  /** 1 with a helmet on: the neck goes with the chest, so that the head stays in the middle of the bubble. */
+  casco = 0;
   baja = 0;
   /** Height of the ground at a place of the world; without it the ground is flat and at zero. */
   suelo: ((x: number, z: number) => number) | null = null;
@@ -307,11 +309,11 @@ export class Caminante {
     this.cabeza.seguir(dt, this.mira);
     const { x: gx, y: gy } = this.cabeza;
     // Neck and head share the turn; the head keeps level while the trunk leans.
-    eu("cuello", -t * .5 + gx * .40, gy * .45, 0);
+    eu("cuello", -t * (.5 + .42 * this.casco) + gx * .40 * (1 - .8 * this.casco), gy * .45 * (1 - .6 * this.casco), 0);
     const kg = 1 - Math.exp(-dt * 7);
     this.gesto.asiente += (this.charla.asiente - this.gesto.asiente) * kg;
     this.gesto.ladea += (this.charla.ladea - this.gesto.ladea) * kg * .5;
-    eu("cabeza", gx - t * .12 - this.gesto.asiente * .13, gy, this.gesto.ladea * .13);
+    eu("cabeza", gx - t * (.12 + .27 * this.casco) - this.gesto.asiente * .13, gy, this.gesto.ladea * .13);
     for (const n of ["cadera", "cintura", "pecho", "cuello", "cabeza", "pelo", "parpadoI", "parpadoD"]) e.colocar(e.i(n));
     // Curls keep going when the head stops.
     const vyAhora = (e.base.y - this.yPrevia) / h, ay = tope((vyAhora - this.vyCuerpo) / h, -14, 14);

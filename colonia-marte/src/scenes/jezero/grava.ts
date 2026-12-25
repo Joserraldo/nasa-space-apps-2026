@@ -42,10 +42,10 @@ export const SUELO_REAL = /* glsl */`
   float polvo = smoothstep(0.34, 0.68, texture2D(uGrano, vMundo.xz * 0.0045).r * 0.62 + texture2D(uGrano, vMundo.zx * 0.021).r * 0.38);
   diffuseColor.rgb = mix(uPolvo * vec3(0.98, 0.92, 0.90), uClaro * vec3(1.06, 1.02, 1.0), 0.15 + 0.50 * polvo + 0.25 * vHondo);
   // Tracks and prints: the pressed sand is smooth and shows the darker grain below the dust.
-  vec2 uvH = vec2(vMundo.x - uHuella.x, -(vMundo.z - uHuella.y)) / uHuella.z * 0.5 + 0.5;
-  if (lejosDe < 26.0 && all(greaterThan(uvH, vec2(0.002))) && all(lessThan(uvH, vec2(0.998)))) {
+  vec2 uvH = vec2(vMundo.x, -vMundo.z) / 26.0;
+  if (lejosDe < 26.0 && all(lessThan(abs(vMundo.xz - uHuella.xy), vec2(uHuella.z)))) {
     float px = 1.0 / uHuella.w, h = textureLod(tHuella, uvH, 0.0).r; pisado = clamp(-h, 0.0, 2.2) / 2.2;
-    vec2 g = vec2(textureLod(tHuella, uvH + vec2(px, 0.0), 0.0).r - h, h - textureLod(tHuella, uvH + vec2(0.0, px), 0.0).r) * 0.01 / (2.0 * uHuella.z * px);
+    vec2 g = vec2(textureLod(tHuella, uvH + vec2(px, 0.0), 0.0).r - h, h - textureLod(tHuella, uvH + vec2(0.0, px), 0.0).r) * 0.01 / (26.0 * px);
     cae += clamp(g * 1.15, -0.7, 0.7) * (1.0 - smoothstep(10.0, 26.0, lejosDe)); diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo * vec3(0.70, 0.60, 0.60), 0.55 * pisado);
   }
   if (lejosDe < 40.0) {

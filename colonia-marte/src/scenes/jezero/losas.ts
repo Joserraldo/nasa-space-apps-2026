@@ -31,7 +31,7 @@ export function trazarLosas(): Losa[] {
   }
   const losas: Losa[] = [];
   for (const c of puntos) {
-    const lejos = Math.hypot(c[0] - cx, c[1] - cz), tapa = noise(c[0] / 2.6, c[1] / 2.6, 77), suerte = azar(), giro = azar() * 6.3, alto = .004 + .014 * azar(), pende = .015 + .04 * azar();
+    const lejos = Math.hypot(c[0] - cx, c[1] - cz), tapa = noise(c[0] / 2.6, c[1] / 2.6, 77), suerte = azar(), giro = azar() * 6.3, alto = .004 + .014 * azar(), pende = .004 + .012 * azar();
     // Sand covers whole patches, more of them away from the middle.
     if (lejos > RADIO || tapa + .15 * suerte < .28 + .34 * (lejos / RADIO) ** 2) continue;
     let p: Punto2[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => [c[0] + x! * CELDA * 1.25, c[1] + z! * CELDA * 1.25] as Punto2);

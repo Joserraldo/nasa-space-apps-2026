@@ -552,5 +552,19 @@
   "historia.sellos.tubos": "Revisar las tuberías de agua",
   "c2.respuesta": "¡Los sellos están firmes! Y la Tierra respondió: bien hecho, tripulación.",
   "historia.leer": "Leer la respuesta",
-  "fuente.nasa.retrasoSenal": "NASA (Reloj Atómico del Espacio Profundo: cuánto tarda una señal de Marte a la Tierra)"
+  "fuente.nasa.retrasoSenal": "NASA (Reloj Atómico del Espacio Profundo: cuánto tarda una señal de Marte a la Tierra)",
+  "exterior.titulo": "Afuera, en Marte",
+  "exterior.inicio": "Una casa inflable necesita suelo parejo. Hay tres lugares: prueba cada uno con la bola de acero.",
+  "exterior.probar": "Probar el suelo",
+  "exterior.levantar": "Levantar el plato",
+  "exterior.sostener": "Mantén para poner la casa aquí",
+  "exterior.segundos": "{s} s",
+  "exterior.compara": "Solo probaste un lugar. ¿Y si comparas con otro? Si ya decidiste, mantén la tecla otra vez.",
+  "exterior.bola.llanura-central": "¡{s} segundos! La bola casi no quiere rodar. Este suelo es casi plano.",
+  "exterior.bola.cerca-de-perseverance": "{s} segundos. El suelo baja un poquito, y la bola lo siente.",
+  "exterior.bola.pie-de-la-pared-sur": "¡Solo {s} segundos! Aquí el suelo está muy inclinado.",
+  "exterior.bola.otro": "{s} segundos hasta el borde. Compáralo con los tres lugares.",
+  "exterior.casa.llanura-central": "¡Aquí! Suelo plano, buen sol y espacio para crecer. Voy a buscar la casa.",
+  "exterior.casa.cerca-de-perseverance": "¡Aquí! Tendré que emparejar un poco el suelo. Voy a buscar la casa.",
+  "exterior.casa.pie-de-la-pared-sur": "¡Aquí! Voy a cavar mucho para emparejarlo, pero la pared nos cubre. Voy a buscar la casa."
 }

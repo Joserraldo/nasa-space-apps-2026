@@ -552,5 +552,19 @@
   "historia.sellos.tubos": "Check the water pipes",
   "c2.respuesta": "The seals are tight! And Earth answered: well done, crew.",
   "historia.leer": "Read the reply",
-  "fuente.nasa.retrasoSenal": "NASA (Deep Space Atomic Clock: how long a signal takes from Mars to Earth)"
+  "fuente.nasa.retrasoSenal": "NASA (Deep Space Atomic Clock: how long a signal takes from Mars to Earth)",
+  "exterior.titulo": "Outside, on Mars",
+  "exterior.inicio": "An inflatable house needs level ground. There are three places: test each one with the steel ball.",
+  "exterior.probar": "Test the ground",
+  "exterior.levantar": "Pick up the plate",
+  "exterior.sostener": "Hold to put the house here",
+  "exterior.segundos": "{s} s",
+  "exterior.compara": "You tested only one place. Why not compare it with another? If you have decided, hold the key again.",
+  "exterior.bola.llanura-central": "{s} seconds! The ball hardly wants to roll. This ground is almost flat.",
+  "exterior.bola.cerca-de-perseverance": "{s} seconds. The ground drops a little, and the ball can feel it.",
+  "exterior.bola.pie-de-la-pared-sur": "Only {s} seconds! The ground is very steep here.",
+  "exterior.bola.otro": "{s} seconds to the rim. Compare it with the three places.",
+  "exterior.casa.llanura-central": "Here it is! Flat ground, plenty of Sun and room to grow. I will go and get the house.",
+  "exterior.casa.cerca-de-perseverance": "Here it is! I will have to level the ground a little. I will go and get the house.",
+  "exterior.casa.pie-de-la-pared-sur": "Here it is! I will dig a lot to level it, but the wall covers us. I will go and get the house."
 }

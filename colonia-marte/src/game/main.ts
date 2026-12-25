@@ -25,7 +25,7 @@ import { crearEscenario3d } from "./escenario3d";
 import { CLAVE_VIAJE, guardarViaje, leerViaje } from "../scenes/nave/viaje";
 import { preloadCanteen } from "../scenes/bespoke/canteen/props-loader";
 import {
-  continuar, cerrarViaje, empezarCapitulo, enViaje, escenaActual, nuevoJuego, reiniciar, responder, vistaDe, type Juego,
+  continuar, cerrarViaje, empezarCapitulo, enViaje, escenaActual, nuevoJuego, plantarColonia, reiniciar, responder, vistaDe, type Juego,
 } from "./flujo";
 import { borrar, cargar, CLAVE_PARTIDA, guardar } from "./guardado";
 import { hablante, type HablanteId } from "./hablantes";
@@ -40,6 +40,8 @@ import { createChapterResult } from "../ui/organisms/chapter-result";
 import { uiText } from "../ui/i18n";
 import { esMisionCultivo } from "./motor";
 import { SALAS } from "./salas";
+import { exterior } from "../ui/organisms/exterior";
+import type { SucesoJezero } from "../scenes/jezero/escena";
 import "../ui/foundation/piel.css";
 
 function almacenSeguro(): Storage {
@@ -321,6 +323,24 @@ export function mountJuego(): void {
     const mundo = verMundo(vista, ["mover", "saltar", "tocar", "pausa"], verLlegada, seguir, verLlegada);
   }
 
+  /** Second chapter: the place for the colony is chosen outside, by testing the ground. Skipping it leaves the same choice on the old screens. */
+  let exteriorSaltado = false;
+  const SONIDOS_EXTERIOR: Partial<Record<SucesoJezero, Efecto>> = { paso: "paso", cae: "tierra", apoya: "suelta", abre: "llave", borde: "junta", clava: "tierra" };
+  function verExterior(): void {
+    limpiar();
+    escenario.ocultar();
+    esperar("juego.espera.marte");
+    mezclador.musica("curiosa");
+    const vista = exterior({
+      t, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo,
+      numero: n => n.toLocaleString(idiomaDe(ajustes), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+      ocurre: s => { const e = SONIDOS_EXTERIOR[s]; if (e) mezclador.efecto(e); },
+      pausar: () => mundo.pausar(),
+      terminar: sitio => { if (sitio) juego = plantarColonia(juego!, sitio); else exteriorSaltado = true; mostrar(); },
+    });
+    const mundo = verMundo(vista, ["mover", "saltar", "usar", "pausa"], verExterior, () => { exteriorSaltado = true; mostrar(); }, verExterior);
+  }
+
   function errorDeCarga(error: unknown): void {
     console.error(error);
     yaEsta();
@@ -428,7 +448,7 @@ export function mountJuego(): void {
     const menu = crearPausa({
       t, gestos: explorar ? ["mover", "tocar", "pausa"] : ["tocar", "pausa"], clic: clicDeDialogo,
       alSeguir: volver,
-      alReiniciar: () => { mezclador.pausar(false); juego = reiniciar(actual, ajustes); if (juego.capitulo === 2) { llegadaVista = false; almacen.removeItem(CLAVE_BROTE); } mostrar(); },
+      alReiniciar: () => { mezclador.pausar(false); juego = reiniciar(actual, ajustes); if (juego.capitulo === 1) exteriorSaltado = false; if (juego.capitulo === 2) { llegadaVista = false; almacen.removeItem(CLAVE_BROTE); } mostrar(); },
       alAjustes: () => ajustesMenu.open(),
       alSalir: () => { mezclador.pausar(false); inicio(); },
     });
@@ -618,6 +638,7 @@ export function mountJuego(): void {
     guardar(almacen, actual);
     if (actual.capitulo === 0 && actual.fase !== "terminado") { if (actual.fase === "resultado") { juego = continuar(actual, ajustes); mostrar(foco); } else verNave(); return; }
     if (actual.fase === "tarjeta" && actual.capitulo === 2 && !llegadaVista && !leerBrote(almacen)) { limpiar(); escenario.ocultar(); verLlegada(); return; }
+    if (actual.fase === "escena" && !exteriorSaltado && escenaActual(actual).id === "c2-satelite") { verExterior(); return; }
     const escenarioId = SALAS[vistaDe(actual).sala].escenario;
     const pintar = () => {
       limpiar();

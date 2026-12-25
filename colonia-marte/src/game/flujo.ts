@@ -414,6 +414,18 @@ export function responder(juego: Juego, respuestaId: string): Paso {
 }
 
 /** Desde el resultado: al capítulo siguiente si se logró; si no, se repite con otra semilla. */
+/** The child chose the place outside, with her own hands: the three opening scenes of chapter 2 are answered at once, by the same rules. */
+export function plantarColonia(juego: Juego, sitio: string): Juego {
+  for (let i = 0; i < 6 && juego.fase === "escena"; i++) {
+    const e = escenaActual(juego), suya = e.respuestas.find(r => r.hace.tipo === "aterrizar" && r.hace.sitio === sitio);
+    if (e.id !== "c2-satelite" && e.id !== "c2-ruta" && e.id !== "c2-sitio") break;
+    const elegida = juego.confirmacion ? e.respuestas.find(r => r.id !== "volver") : suya ?? (e.id === "c2-sitio" ? undefined : e.respuestas[0]);
+    if (!elegida) break;
+    juego = responder(juego, elegida.id).juego;
+  }
+  return juego;
+}
+
 export function continuar(juego: Juego, ajustes: SettingsState): Juego {
   if (juego.fase !== "resultado") return juego;
   const logrado = juego.partida.resultado === "exito";
