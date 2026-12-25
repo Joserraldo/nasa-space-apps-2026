@@ -186,8 +186,10 @@ export function reiniciar(juego: Juego, ajustes: SettingsState): Juego {
     return { ...continuar({ ...juego, fase: "resultado", partida }, ajustes), intento: 0, partida: partidaNueva(juego.capitulo, 0, ajustes, juego.semilla ?? SEMILLA_DORADA) };
   }
   const partida = { ...base.partida, resultado: "exito" as const, recursos: { ...base.partida.recursos, ...juego.reservas } };
-  // The second chapter is the one that founds the colony, so it starts without one.
-  return continuar({ ...base, capitulo: juego.capitulo - 1, fase: "resultado", partida, tripulacion: juego.tripulacion, ...(juego.viaje && { viaje: juego.viaje }), ...(juego.capitulo > 1 && juego.colonia && { colonia: juego.colonia }) }, ajustes);
+  // The second chapter is the one that founds the colony, so it starts without one, and the crew cannot remember what was built in it.
+  const refugio = juego.viaje?.aplicado === "refugio" ? [decisionDePlan("refugio")] : [];
+  const tripulacion = juego.capitulo === 1 ? { ...juego.tripulacion, decisiones: refugio } : juego.tripulacion;
+  return continuar({ ...base, capitulo: juego.capitulo - 1, fase: "resultado", partida, tripulacion, ...(juego.viaje && { viaje: juego.viaje }), ...(juego.capitulo > 1 && juego.colonia && { colonia: juego.colonia }) }, ajustes);
 }
 
 /** El medidor que esta respuesta dejaría en cero, para avisar antes (C3: cultivo; C4: polvo; C5: silencio). */

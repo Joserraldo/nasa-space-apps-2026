@@ -16,6 +16,14 @@ describe("nave, misiones extra y tripulación juntas", () => {
     expect(empezarCapitulo(viaje([false])).apertura).toBeUndefined();
   });
 
+  it("reiniciar C2 olvida lo que se construyó en ese intento, pero no el refugio del viaje", () => {
+    let j = empezarCapitulo(viaje([true]));
+    for (let i = 0; j.fase === "escena" && i < 40 && !j.tripulacion.decisiones.some((d) => d.tipo !== "refugiarse"); i++) j = responder(j, escenaActual(j).respuestas[0]!.id).juego;
+    expect(j.tripulacion.decisiones.length).toBeGreaterThan(1);
+    expect(reiniciar(j, DEFAULT_SETTINGS).tripulacion.decisiones).toEqual([{ tipo: "refugiarse" }]);
+    expect(reiniciar({ ...j, viaje: { plan: null, aplicado: null } }, DEFAULT_SETTINGS).tripulacion.decisiones).toEqual([]);
+  });
+
   it("cada misión extra se puede empezar, guardar y reiniciar sin salir de ella ni perder el desbloqueo", () => {
     for (const id of MISIONES_EXTRA) {
       const tarjeta = empezarExtra(guardado, id, DEFAULT_SETTINGS)!;

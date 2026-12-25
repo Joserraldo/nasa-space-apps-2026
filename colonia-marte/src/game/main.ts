@@ -470,7 +470,7 @@ export function mountJuego(): void {
         },
         usar,
         conservarPose,
-        sala.escenario === "nw-15" && datos.id.startsWith("c1-") // the bridge steps belong to the first chapter
+        sala.escenario === "nw-15"
           ? { sceneId: datos.id, stormActive: tormenta, advanceScene: () => hablar() }
           : undefined,
         datos.id==="c3-cosecha"||datos.id==="c3-despensa" ? {
