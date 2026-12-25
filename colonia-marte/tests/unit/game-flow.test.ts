@@ -84,12 +84,12 @@ describe("flujo del juego", () => {
   it("C2 elige el refugio desde fuera y pierde la producción del invernadero instalado", () => {
     const dilema = elegir(empezarCapitulo(enCapitulo2(DEFAULT_SETTINGS)), "ok", "ok", "llanura",
       "panel_solar", "invernadero", "ok", "ok", "ok", "revisar");
-    expect(escenaActual(dilema).sala).toBe("colonia-exterior");
+    expect(escenaActual(dilema).sala).toBe("colonia-refugio");
     expect(estadoDialogo(escenaActual(dilema), "es").replies[0]!.label).toBe("Refugio central: apagar invernadero");
     const refugio = elegir(dilema, "refugio_y_apagar_invernadero");
     expect(escenaActual(refugio).sala).toBe("colonia-refugio");
     expect(refugio.partida.causas).toContainEqual(expect.objectContaining({ descripcionKey: "causa.apagar_invernadero", delta: -10 }));
-    expect(escenaActual(elegir(dilema, "subir_escudo")).sala).toBe("colonia-exterior");
+    expect(escenaActual(elegir(dilema, "subir_escudo")).sala).toBe("colonia-comunicaciones");
   });
 
   it("Iris guía al inicio de C1, da pistas al inicio de C2 y se daña con la tormenta", () => {
