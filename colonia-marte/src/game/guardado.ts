@@ -1,7 +1,7 @@
 /** Partida guardada en `colonia.progress.*` (Ajustes la borra con «Reset progress»). */
 import { GameStateSchema } from "../../../contracts/src/index";
 import { ColoniaSchema, recuperarColonia } from "./colonia";
-import { CAPITULOS } from "./historia";
+import { capituloEn } from "./historia";
 import { avisoDeHecho, irisAntesDeTormenta, type Juego } from "./flujo";
 import { esMisionCultivo } from "./motor";
 import { esMisionPolvo } from "./polvo-c4";
@@ -21,7 +21,7 @@ export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
   try {
     const j = JSON.parse(almacen.getItem(CLAVE_PARTIDA) ?? "null") as Juego | null;
     if (!j || j.version !== 1 || !["tarjeta", "escena", "resultado", "terminado"].includes(j.fase)) return null;
-    const capitulo = CAPITULOS[j.capitulo];
+    const capitulo = capituloEn(j.capitulo);
     if (!capitulo || !Number.isInteger(j.escena) || !capitulo.escenas[j.escena]) return null;
     if (![null, "refugio", "escudo"].includes(j.plan) || !Number.isInteger(j.intento)) return null;
     if (j.semilla !== undefined && typeof j.semilla !== "string") return null;

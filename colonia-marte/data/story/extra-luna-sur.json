@@ -1,0 +1,420 @@
+{
+  "capitulo": 7,
+  "mision": "luna-polo-sur",
+  "escenas": [
+    {
+      "id": "luna-satelite",
+      "paso": 1,
+      "sala": "colonia-exterior",
+      "hablante": "iris",
+      "linea": "extra.luna.satelite",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.satelite",
+          "icono": "tap",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "luna-ruta",
+      "paso": 2,
+      "sala": "colonia-exterior",
+      "hablante": "control",
+      "linea": "extra.luna.ruta",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "c2.mapa.verSitios",
+          "icono": "map",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "fuente.moonTrek",
+      "urlFuente": "https://trek.nasa.gov/moon/"
+    },
+    {
+      "id": "luna-zona",
+      "paso": 3,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "extra.luna.zona",
+      "respuestas": [
+        {
+          "id": "sol",
+          "texto": "extra.luna.zona.sol",
+          "icono": "map",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "luna-sitio-sol"
+        },
+        {
+          "id": "sombra",
+          "texto": "extra.luna.zona.sombra",
+          "icono": "shield",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "luna-sitio-sombra"
+        }
+      ]
+    },
+    {
+      "id": "luna-sitio-sol",
+      "paso": 3,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "extra.luna.sitioSol",
+      "respuestas": [
+        {
+          "id": "nobile",
+          "texto": "extra.luna.sitio.nobile",
+          "icono": "map",
+          "hace": {
+            "tipo": "aterrizar",
+            "sitio": "nobile"
+          },
+          "irA": "luna-modulo1"
+        },
+        {
+          "id": "malapert",
+          "texto": "extra.luna.sitio.malapert",
+          "icono": "map",
+          "hace": {
+            "tipo": "aterrizar",
+            "sitio": "malapert"
+          },
+          "irA": "luna-modulo1"
+        }
+      ]
+    },
+    {
+      "id": "luna-sitio-sombra",
+      "paso": 3,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "extra.luna.sitioSombra",
+      "respuestas": [
+        {
+          "id": "shackleton",
+          "texto": "extra.luna.sitio.shackleton",
+          "icono": "map",
+          "hace": {
+            "tipo": "aterrizar",
+            "sitio": "shackleton"
+          }
+        },
+        {
+          "id": "faustini",
+          "texto": "extra.luna.sitio.faustini",
+          "icono": "map",
+          "hace": {
+            "tipo": "aterrizar",
+            "sitio": "faustini"
+          }
+        }
+      ]
+    },
+    {
+      "id": "luna-modulo1",
+      "paso": 4,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "extra.luna.modulo1",
+      "respuestas": [
+        {
+          "id": "panel_solar",
+          "texto": "historia.modulo.panel_solar",
+          "icono": "battery",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "panel_solar"
+          }
+        },
+        {
+          "id": "reciclador_agua",
+          "texto": "historia.modulo.reciclador_agua",
+          "icono": "soup",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "reciclador_agua"
+          }
+        },
+        {
+          "id": "escudo",
+          "texto": "historia.modulo.escudo",
+          "icono": "shield",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "escudo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "luna-modulo2",
+      "paso": 4,
+      "sala": "colonia-exterior",
+      "hablante": "nia",
+      "linea": "extra.luna.modulo2",
+      "respuestas": [
+        {
+          "id": "bateria",
+          "texto": "historia.modulo.bateria",
+          "icono": "battery",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "bateria"
+          }
+        },
+        {
+          "id": "invernadero",
+          "texto": "historia.modulo.invernadero",
+          "icono": "soup",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "invernadero"
+          }
+        },
+        {
+          "id": "escudo",
+          "texto": "historia.modulo.escudo",
+          "icono": "shield",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "escudo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "luna-micro-panel",
+      "paso": 4,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "extra.luna.micro.panel",
+      "respuestas": [
+        {
+          "id": "reparar",
+          "texto": "extra.luna.micro.reparar",
+          "icono": "wrench",
+          "hace": {
+            "tipo": "reparar",
+            "equipo": "panel_solar"
+          }
+        },
+        {
+          "id": "medio",
+          "texto": "extra.luna.micro.medio",
+          "icono": "next",
+          "hace": {
+            "tipo": "extra",
+            "accion": "panel-medio"
+          }
+        }
+      ],
+      "si": "con-panel",
+      "antes": "micrometeorito"
+    },
+    {
+      "id": "luna-micro-lejos",
+      "paso": 4,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "extra.luna.micro.lejos",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "si": "sin-panel",
+      "antes": "micrometeorito"
+    },
+    {
+      "id": "luna-aviso",
+      "paso": 5,
+      "sala": "colonia-exterior",
+      "hablante": "vera",
+      "linea": "extra.luna.aviso",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "antes": "tormenta",
+      "fuente": "extra.luna.fuente.donki",
+      "urlFuente": "https://ccmc.gsfc.nasa.gov/DONKI/view/FLR/13098/-1"
+    },
+    {
+      "id": "luna-nia",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "nia",
+      "linea": "extra.luna.nia",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "fuente.crater",
+      "urlFuente": "https://visualization.osdr.nasa.gov/radlab/api/?instrument_id=CRaTER-D1D2&timestamp>=2017-09-05T16:06&timestamp<2017-09-13T16:06&absorbed_dose_rate>0&format=json"
+    },
+    {
+      "id": "luna-tess",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "tess",
+      "linea": "extra.luna.tess",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "fuente.nssdcMoon",
+      "urlFuente": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
+    },
+    {
+      "id": "luna-vera",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "vera",
+      "linea": "extra.luna.vera",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "fuente.radlab",
+      "urlFuente": "https://visualization.osdr.nasa.gov/radlab/api/?instrument_id=MSL-RAD-Surface&timestamp>=2017-09-01&timestamp<2017-09-20&absorbed_dose_rate>0&format=json"
+    },
+    {
+      "id": "luna-iris",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "iris",
+      "linea": "extra.luna.iris",
+      "respuestas": [
+        {
+          "id": "revisar",
+          "texto": "historia.revisar",
+          "icono": "objective",
+          "hace": {
+            "tipo": "seguir"
+          }
+        },
+        {
+          "id": "reparar",
+          "texto": "historia.reparar",
+          "icono": "wrench",
+          "hace": {
+            "tipo": "reparar",
+            "equipo": "ia_base"
+          }
+        }
+      ]
+    },
+    {
+      "id": "luna-dilema",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "vera",
+      "linea": "extra.luna.dilema",
+      "respuestas": [
+        {
+          "id": "volver_al_refugio",
+          "texto": "extra.luna.dilema.refugio",
+          "icono": "home",
+          "hace": {
+            "tipo": "dilema",
+            "opcion": "volver_al_refugio"
+          }
+        },
+        {
+          "id": "terminar_expedicion",
+          "texto": "extra.luna.dilema.expedicion",
+          "icono": "soup",
+          "hace": {
+            "tipo": "dilema",
+            "opcion": "terminar_expedicion"
+          }
+        },
+        {
+          "id": "subir_escudo",
+          "texto": "extra.luna.dilema.escudo",
+          "icono": "shield",
+          "hace": {
+            "tipo": "dilema",
+            "opcion": "subir_escudo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "luna-telemetria",
+      "paso": 7,
+      "sala": "colonia-comunicaciones",
+      "hablante": "control",
+      "linea": "extra.luna.telemetria",
+      "respuestas": [
+        {
+          "id": "enviar",
+          "texto": "historia.enviar",
+          "icono": "iris",
+          "hace": {
+            "tipo": "telemetria"
+          }
+        }
+      ],
+      "fuente": "fuente.nssdcMoon",
+      "urlFuente": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
+    },
+    {
+      "id": "luna-respuesta",
+      "paso": 7,
+      "sala": "colonia-comunicaciones",
+      "hablante": "control",
+      "linea": "extra.luna.respuesta",
+      "respuestas": [
+        {
+          "id": "leer",
+          "texto": "historia.leer",
+          "icono": "next",
+          "hace": {
+            "tipo": "esperar-final"
+          }
+        }
+      ]
+    }
+  ]
+}

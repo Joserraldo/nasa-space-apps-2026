@@ -10,7 +10,7 @@ import type { EstadoJuego } from "./adaptador";
 import { coloniaVacia, estadoIris, type Colonia } from "./colonia";
 import { misionPara } from "./dificultad";
 import { destinoPolar, misionDeSemilla } from "./variedad";
-import { CAPITULOS, costoDe as costoDeHecho, type Escena, type Hecho, type MisionHistoria, type Respuesta } from "./historia";
+import { capituloEn, CAPITULOS, costoDe as costoDeHecho, esIndiceExtra, type Escena, type Hecho, type MisionHistoria, type Respuesta } from "./historia";
 import { traducir, type Idioma } from "./i18n";
 import {
   actuarCultivo, aplicarAccion, aterrizar, avanzarTick, avisoCultivo, costoDe, cultivoVacio,
@@ -20,6 +20,7 @@ import {
 import { actuarFinal, costoRelativoFinal, esMisionFinal, finalVacio, partidaDeFinal, recuerdosDelFinal, tarjetaLunaDelFinal, type Viaje } from "./final-familias";
 import { actuarPolvo, avisoPolvo, costoRelativoPolvo, esMisionPolvo, partidaDePolvo, polvoVacio } from "./polvo-c4";
 import { actuarSilencio, avisoSilencio, costoRelativoSilencio, esMisionSilencio, partidaDeSilencio, silencioVacio } from "./silencio-c5";
+import { antenaBloquea, aplicarExtra, fuenteDeEscenaOutpost, lineaPorSemilla } from "./extras-reglas";
 import type { SalaId } from "./salas";
 import type { Viaje as ViajeNave } from "../scenes/nave/viaje";
 
@@ -30,7 +31,7 @@ export type Reservas = Pick<GameState["recursos"], "energia" | "soporte_vital">;
 export interface Juego {
   version: 1;
   fase: Fase;
-  /** Índice en CAPITULOS. */
+  /** Índice en CAPITULOS; a partir de CAPITULOS.length, una misión extra (CAPITULOS_EXTRA, extras.ts). */
   capitulo: number;
   /** Índice de la escena dentro del capítulo. */
   escena: number;
@@ -63,11 +64,11 @@ export interface Paso {
 const MAXIMO_ESPERA = 60;
 
 export function misionDe(juego: Juego): MisionHistoria {
-  return { ...CAPITULOS[juego.capitulo]!.mision, dificultad: juego.partida.dificultad };
+  return { ...capituloEn(juego.capitulo)!.mision, dificultad: juego.partida.dificultad };
 }
 
-function partidaNueva(capitulo: number, intento: number, ajustes: SettingsState, semillaBase: string, reservas?: Reservas): GameState {
-  const { mision, capitulo: numero } = CAPITULOS[capitulo]!;
+export function partidaNueva(capitulo: number, intento: number, ajustes: SettingsState, semillaBase: string, reservas?: Reservas): GameState {
+  const { mision, capitulo: numero } = capituloEn(capitulo)!;
   const semilla = `colonia-c${numero}-${intento}`;
   // El Final empieza con las reservas reales con que se salió de C5.
   if (esMisionFinal(mision) && esMisionCultivo(mision)) return partidaDeFinal(misionPara(mision, ajustes), semilla, reservas);
@@ -98,7 +99,7 @@ function esperar(partida: GameState, mision: Mision, hasta: (s: GameState) => bo
 
 /** Coloca el juego en la primera escena que corresponde desde `indice`. */
 function entrar(juego: Juego, indice: number): Juego {
-  const { escenas } = CAPITULOS[juego.capitulo]!;
+  const { escenas } = capituloEn(juego.capitulo)!;
   const mision = misionDe(juego);
   let i = indice;
   while (i < escenas.length && !corresponde(juego, escenas[i]!.si)) i++;
@@ -111,6 +112,12 @@ function entrar(juego: Juego, indice: number): Juego {
       if (partida.tick >= mision.tickTormenta) {
         partida = { ...partida, iaBase: "danada", equipos: { ...partida.equipos, ia_base: "averiado" } };
       }
+    } else if (escena.antes === "micrometeorito" && modulosColocados(partida).includes("panel_solar")) {
+      // Extra Luna: la mala suerte del micrometeorito avería el panel, si ya está colocado (extras-reglas.ts).
+      partida = { ...partida, equipos: { ...partida.equipos, panel_solar: "averiado" } };
+    } else if (escena.antes === "antena" && modulosColocados(partida).includes("antena")) {
+      // Extra Luna lado visible: la mala suerte avería la antena, si ya está colocada (AVERIA_ANTENA_LUNA_VISIBLE).
+      partida = { ...partida, equipos: { ...partida.equipos, antena: "averiado" } };
     }
   }
   if (partida.resultado !== "en_curso") return { ...juego, partida, fase: "resultado", escena: Math.min(i, escenas.length - 1) };
@@ -139,6 +146,9 @@ function corresponde(juego: Juego, si: Escena["si"]): boolean {
     case "aplazo-energia": return colonia?.final?.aplazo === "energia";
     case "aplazo-reservas": return colonia?.final?.aplazo === "soporte_vital";
     case "con-luna": return tarjetaLunaDelFinal(juego.semilla ?? SEMILLA_DORADA) !== null;
+    case "con-panel": return modulosColocados(juego.partida).includes("panel_solar");
+    case "sin-panel": return !modulosColocados(juego.partida).includes("panel_solar");
+    case "con-antena-luna": return modulosColocados(juego.partida).includes("antena");
     default: return true;
   }
 }
@@ -208,11 +218,14 @@ function aplicar(juego: Juego, hace: Hecho): { partida: GameState; plan: Plan | 
     return { ...hecho(resultado.partida, false), colonia: { ...colonia, cultivo: resultado.cultivo, ampliaciones, ...(luz && { luz }) } };
   }
   const turno = (s: GameState) => (s === antes ? s : avanzarTick(s, mision));
+  // Extra Luna lado visible: con la antena averiada no se puede llamar a la Tierra (extras-reglas.ts).
+  if ((hace.tipo === "telemetria" || (hace.tipo === "dilema" && hace.opcion === "preguntar_tierra")) && antenaBloquea(antes, mision)) return hecho(antes);
   switch (hace.tipo) {
     case "cultivo":
     case "polvo":
     case "silencio":
     case "final": return hecho(antes);
+    case "extra": return hecho(turno(aplicarExtra(antes, hace.accion, mision)));
     case "elegir-plan": return { partida: antes, plan: hace.opcion as Plan, rechazada: false };
     case "aplicar-plan": {
       // Sin energía para el plan, la tormenta llega igual.
@@ -236,7 +249,13 @@ const otroTurno: Respuesta = { id: "otro-turno", texto: "juego.envio.otroTurno",
 function escenaEnvio(juego: Juego, escena: Escena, mision: Mision): Escena {
   const enviado = juego.partida.causas.some(causa => causa.accion?.tipo === "enviar_telemetria");
   if (escena.id.endsWith("-espera") && enviado) return escena;
-  const base = CAPITULOS[juego.capitulo]!.escenas.find(e => e.id.endsWith("-telemetria"))!;
+  const base = capituloEn(juego.capitulo)!.escenas.find(e => e.id.endsWith("-telemetria"))!;
+  if (antenaBloquea(juego.partida, mision)) {
+    // La antena averiada bloquea el informe: se arregla (y se vuelve a esta escena) o se espera un turno.
+    const arreglo: Respuesta = { id: "reparar-antena", texto: "extra.visible.antena.reparar", icono: "wrench", hace: { tipo: "reparar", equipo: "antena" }, irA: base.id };
+    const sePuede = puedeAplicar(juego.partida, { tipo: "reparar", equipo: "antena" }, mision).ok;
+    return { ...base, sala: escena.sala, linea: "extra.visible.antena.bloqueo", respuestas: [sePuede ? arreglo : otroTurno] };
+  }
   const permiso = puedeAplicar(juego.partida, { tipo: "enviar_telemetria" }, mision);
   if (!permiso.ok && permiso.motivo === "recursos_insuficientes") {
     const linea = permiso.recurso === "soporte_vital" ? "juego.envio.aire" : "juego.envio.energia";
@@ -269,12 +288,16 @@ function conComparacion(respuesta: Respuesta, mision: Mision, partida: GameState
 
 /** La escena en pantalla, solo con las respuestas que hoy se pueden cumplir. */
 export function escenaActual(juego: Juego): Escena {
-  const base = CAPITULOS[juego.capitulo]!.escenas[juego.escena]!;
+  const base = capituloEn(juego.capitulo)!.escenas[juego.escena]!;
   const sala = salaActual(juego, base);
   const mision = misionDe(juego);
   // Final: la línea de cada recuerdo sale de lo que de verdad está guardado (final-familias.ts).
   const recuerdo = esMisionFinal(mision) ? /^final-recuerdo-(\d)$/.exec(base.id)?.[1] : undefined;
-  const escena = { ...base, sala, ...(recuerdo && { linea: recuerdosDelFinal(juego)[Number(recuerdo) - 1]!.lineaKey }) };
+  // Extras: el satélite resalta un sitio distinto según la semilla (extras-reglas.ts, lineaPorSemilla).
+  const lineaSemilla = esIndiceExtra(juego.capitulo) ? lineaPorSemilla(base.id, juego.semilla ?? SEMILLA_DORADA) : undefined;
+  // «Puesto sorpresa»: la fuente de las escenas de la tormenta es la de la tormenta de esta partida (extras-reglas.ts).
+  const fuenteTormenta = esIndiceExtra(juego.capitulo) ? fuenteDeEscenaOutpost(base.id, juego.partida.tormenta?.id) : undefined;
+  const escena = { ...base, sala, ...(recuerdo && { linea: recuerdosDelFinal(juego)[Number(recuerdo) - 1]!.lineaKey }), ...(lineaSemilla && { linea: lineaSemilla }), ...fuenteTormenta };
   // La espera de la Tierra de C2 (c2-viaje, c2-tarea, c2-respuesta) es historia propia: solo el envío y su espera final se recalculan.
   if (!esMisionCultivo(mision) && escena.paso === 7 && /-(telemetria|espera)$/.test(escena.id)) return escenaEnvio(juego, escena, mision);
   const pendiente = escena.respuestas.find(r => r.id === juego.confirmacion)?.hace;
@@ -329,7 +352,7 @@ export function responder(juego: Juego, respuestaId: string): Paso {
     const { confirmacion, ...sinAviso } = juego;
     return { juego: sinAviso, sonidos: ["clic"], rechazada: false };
   }
-  const escenas = CAPITULOS[juego.capitulo]!.escenas;
+  const escenas = capituloEn(juego.capitulo)!.escenas;
   const respuesta = juego.confirmacion
     ? escenas[juego.escena]!.respuestas.find(r => r.id === juego.confirmacion)
     : escena.respuestas.find(r => r.id === respuestaId);
@@ -347,7 +370,7 @@ export function responder(juego: Juego, respuestaId: string): Paso {
     ...sinAviso, partida, plan, ...(cultivada && { colonia: cultivada }), ...(verificar && { lecturaEscudo: true }),
     ...(corrige && hace.correcta ? { corrigioIris: true } : {}),
   };
-  if (CAPITULOS[juego.capitulo]!.capitulo === 2) {
+  if (capituloEn(juego.capitulo)!.capitulo === 2) {
     const colonia = { ...(juego.colonia ?? coloniaVacia()), irisC2: estadoIris(partida) };
     if (hace.tipo === "aterrizar") colonia.sitio = hace.sitio;
     if (hace.tipo === "modulo") colonia.modulos = [...colonia.modulos, hace.modulo];
@@ -363,7 +386,7 @@ export function responder(juego: Juego, respuestaId: string): Paso {
       : hace.tipo === "telemetria" ? despuesDelEnvio(escenas, juego.escena)
         : respuesta.irA ? escenas.findIndex(e => e.id === respuesta.irA) : juego.escena + 1;
   const llego = partida.resultado !== "en_curso" ? { ...siguiente, fase: "resultado" as const } : entrar(siguiente, destino);
-  if (CAPITULOS[juego.capitulo]!.capitulo === 2 && llego.colonia) {
+  if (capituloEn(juego.capitulo)!.capitulo === 2 && llego.colonia) {
     llego.colonia.irisC2 = estadoIris(llego.partida);
   }
   const sonido: Efecto = corrige ? (hace.correcta ? "confirmar" : "clic") : sonidoAlAvanzar(juego, llego, respuesta.id === "sin-recursos");
@@ -375,9 +398,10 @@ export function continuar(juego: Juego, ajustes: SettingsState): Juego {
   if (juego.fase !== "resultado") return juego;
   const logrado = juego.partida.resultado === "exito";
   const capitulo = logrado ? juego.capitulo + 1 : juego.capitulo;
-  if (capitulo >= CAPITULOS.length) return { ...juego, fase: "terminado" };
+  // Tras el Final, y tras cualquier misión extra, el flujo termina (las extras no encadenan con otras).
+  if (logrado && (esIndiceExtra(juego.capitulo) || capitulo >= CAPITULOS.length)) return { ...juego, fase: "terminado" };
   const intento = logrado ? 0 : juego.intento + 1;
-  const siguiente = CAPITULOS[capitulo]!;
+  const siguiente = capituloEn(capitulo)!;
   // C4 hereda la bandeja de C3 (cultivo) y empieza con sus decisiones en blanco, también al reintentar.
   // Lo que C1 dejó se fija al ganar C1 (el plan aplicado consta en las causas) y se arrastra hasta el Final.
   const viaje: Viaje | undefined = logrado && juego.capitulo === 0 && !juego.viaje
@@ -396,7 +420,7 @@ export function continuar(juego: Juego, ajustes: SettingsState): Juego {
 
 /** Lo que el adaptador necesita para pintar el HUD, la pausa y las tarjetas. */
 export function vistaDe(juego: Juego): EstadoJuego {
-  const { escenas, capitulo } = CAPITULOS[juego.capitulo]!;
+  const { escenas, capitulo } = capituloEn(juego.capitulo)!;
   const escena = escenas[juego.escena] ?? escenas.at(-1)!;
   const mision = misionDe(juego);
   const sala = salaActual(juego, escena);
