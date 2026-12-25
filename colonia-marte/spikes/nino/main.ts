@@ -2,7 +2,7 @@
 import { Color, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { cargarPersona } from "../../src/scenes/personas/persona";
 import { DIBUJO } from "../../src/scenes/personas/piel";
-const q = new URLSearchParams(location.search); DIBUJO.value = +(q.get("dibujo") ?? 1); const W = +(q.get("w") ?? 450), H = +(q.get("h") ?? 800), V = (q.get("vistas") ?? "frente,tres,lado,atras").split(",");
+const q = new URLSearchParams(location.search); DIBUJO.value = +(q.get("dibujo") ?? 2); const W = +(q.get("w") ?? 450), H = +(q.get("h") ?? 800), V = (q.get("vistas") ?? "frente,tres,lado,atras").split(",");
 const p = await cargarPersona((q.get("quien") as "nino" | null) ?? "exploradora"), r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W * V.length, H); r.setScissorTest(true); document.body.append(r.domElement); const s = new Scene(); s.background = q.get("fondo") === "no" ? null : new Color("#6d5580"); if (q.get("fondo") === "no") { document.documentElement.style.background = document.body.style.background = "transparent"; r.setClearColor(0, 0); } s.add(p.raiz); if (q.get("luz") !== "atras") { p.luz.uSol.value.set(-.62, .62, -.48).normalize(); p.luz.sol.value.multiplyScalar(.74); }
 for (const n of (q.get("sin") ?? "").split(",")) for (const m of p.mallas) if (m.name === n) m.visible = false;
 if (q.get("reposo") !== "si") { for (let i = 0; i < 90; i++) { p.c.avanzar(1 / 60, new Vector3()); p.aplicar(1 / 60); } }

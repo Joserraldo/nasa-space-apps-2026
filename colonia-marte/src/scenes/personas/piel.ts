@@ -9,8 +9,8 @@ import { DEFORMA, type Cuerpo } from "./cuerpo";
  * Illustrated finish of the people, the same recipe as the places (llegada/ilustracion.ts) and softer: washes with an uneven edge, violet shade, paper, and a
  * thin line of the colour itself where the body turns away, cut here and there. Stains belong to the body at rest, so they move with it and never swim.
  */
-/** 1 is the finish in the game. Towards 2 it goes to that of Wish: smooth cloth with an open, coloured shade, no stains nor steps, paper that is barely there and a thin line. Sample, waiting for approval. */
-export const DIBUJO = { value: 1 };
+/** Finish of the people. 2, as in Wish: smooth cloth with an open, coloured shade, no stains nor steps, paper that is barely there and a thin line. 1 is the older one, with washes of a marked edge; 0 is plain 3D. The bench compares them with `?dibujo=`. */
+export const DIBUJO = { value: 2 };
 export const DIBUJA = /* glsl */`
   uniform float uDibujo; uniform vec3 uTrazo;
   float hd(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
