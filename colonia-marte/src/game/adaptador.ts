@@ -224,7 +224,7 @@ export function estadoTarjeta(juego: EstadoJuego, idioma: Idioma): EstadoTarjeta
   const capitulo = nombreCapitulo(juego, idioma);
   const motivo = motivoDe(juego.partida);
   const clave = `juego.capitulo.c${juego.capitulo}.${tipo}`;
-  const texto = juego.capitulo === 3 && tipo === "fallo"
+  const texto = juego.capitulo >= 3 && juego.capitulo <= 5 && tipo === "fallo"
     ? traducir(idioma, `${clave}.${juego.partida.recursos.energia === 0 ? "energia" : "soporte_vital"}`)
     : motivo ? `${traducir(idioma, motivo)} ${traducir(idioma, clave)}` : traducir(idioma, clave);
   const label = traducir(idioma, `juego.accion.${id}`);

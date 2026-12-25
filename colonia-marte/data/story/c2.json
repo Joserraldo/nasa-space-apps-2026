@@ -169,7 +169,7 @@
     {
       "id": "c2-nia",
       "paso": 6,
-      "sala": "colonia-exterior",
+      "sala": "colonia-refugio",
       "hablante": "nia",
       "linea": "c2.nia",
       "respuestas": [
@@ -186,7 +186,7 @@
     {
       "id": "c2-tess",
       "paso": 6,
-      "sala": "colonia-exterior",
+      "sala": "colonia-refugio",
       "hablante": "tess",
       "linea": "c2.tess",
       "respuestas": [
@@ -203,7 +203,7 @@
     {
       "id": "c2-iris",
       "paso": 6,
-      "sala": "colonia-exterior",
+      "sala": "colonia-refugio",
       "hablante": "iris",
       "linea": "c2.iris",
       "respuestas": [
@@ -229,7 +229,7 @@
     {
       "id": "c2-dilema",
       "paso": 6,
-      "sala": "colonia-exterior",
+      "sala": "colonia-refugio",
       "hablante": "vera",
       "linea": "c2.dilema",
       "respuestas": [
@@ -265,7 +265,7 @@
     {
       "id": "c2-telemetria",
       "paso": 7,
-      "sala": "colonia-exterior",
+      "sala": "colonia-comunicaciones",
       "hablante": "control",
       "linea": "c2.telemetria",
       "respuestas": [
@@ -282,7 +282,7 @@
     {
       "id": "c2-viaje",
       "paso": 7,
-      "sala": "colonia-exterior",
+      "sala": "colonia-comunicaciones",
       "hablante": "vera",
       "linea": "c2.viaje",
       "respuestas": [
@@ -300,7 +300,7 @@
     {
       "id": "c2-tarea",
       "paso": 7,
-      "sala": "colonia-exterior",
+      "sala": "colonia-comunicaciones",
       "hablante": "tess",
       "linea": "c2.tarea",
       "respuestas": [
@@ -325,7 +325,7 @@
     {
       "id": "c2-respuesta",
       "paso": 7,
-      "sala": "colonia-exterior",
+      "sala": "colonia-comunicaciones",
       "hablante": "control",
       "linea": "c2.respuesta",
       "respuestas": [

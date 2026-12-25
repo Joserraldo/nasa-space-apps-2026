@@ -13,6 +13,7 @@
 import textosEn from "../../data/story/i18n/tarjetas-en.json";
 import textosEs from "../../data/story/i18n/tarjetas-es.json";
 import { traducir, type Idioma, type Vars } from "./i18n";
+import { tormentasCuradas } from "./puente-datos";
 import { artemis, luna, radiacion, referenciaDosis, tarjetasCsa, tarjetasOsdr, type MedicionLuna } from "./puente-ciencia";
 
 export type MomentoTarjeta =
@@ -34,6 +35,8 @@ export interface TarjetaDato {
   textoKey: string;
   valores: ValorDato[];
   fuente: FuenteDato;
+  /** Segunda fuente, si el dato viene de dos instrumentos (la tarjeta Luna y Marte). */
+  fuenteAparte?: FuenteDato;
   /** Solo CSA ("datos.credito.csa" = "© Canadian Space Agency"): es obligatorio mostrarlo junto a la tarjeta. */
   creditoKey?: string;
 }
@@ -132,6 +135,57 @@ export function tarjetaLunaDe(tormentaId: string | undefined): TarjetaDato | nul
   return m ? tarjetaLuna(m) : null;
 }
 
+/** Tormenta de la misión extra «Polo sur de la Luna» (MISION_LUNA_POLO_SUR.tormentaId): la de CRaTER más alta de luna.json. */
+export const TORMENTA_EXTRA_LUNA = "2017-09-10-x82";
+
+/**
+ * Pieza 11, tarjeta de la misión extra «Polo sur de la Luna»: la misma tormenta medida por CRaTER en órbita lunar
+ * (data/ciencia/luna.json) y por el RAD de Curiosity en Marte (data/curated/<id>.json, `medicionMarte`).
+ * null si la tormenta no tiene las dos medidas. No entra en `catalogoTarjetas` ni en `MOMENTOS`: la dispara la escena
+ * `luna-nia` (ver `tarjetaDeEscenaExtra` en extras.ts).
+ */
+export function tarjetaLunaMarte(tormentaId: string = TORMENTA_EXTRA_LUNA): TarjetaDato | null {
+  const m = luna.mediciones.find((x) => x.id === tormentaId);
+  const tormenta = tormentasCuradas.find((t) => t.id === tormentaId);
+  const marte = tormenta?.medicionMarte;
+  if (!m || !tormenta || !marte) return null;
+  return {
+    id: `luna-marte-${tormentaId}`, tema: "luna", tituloKey: "tarjetas.lunaMarte.titulo", textoKey: "tarjetas.lunaMarte.texto",
+    valores: [
+      { nombre: "lunaFondo", valor: m.fondo, unidad: m.unidad }, { nombre: "lunaPico", valor: m.pico, unidad: m.unidad },
+      { nombre: "lunaFactor", valor: m.factor }, { nombre: "marteFactor", valor: marte.factor },
+    ],
+    fuente: { nombreKey: "fuente.crater", url: m.url, dueno: "NASA (LRO/CRaTER) vía OSDR RadLab", consultadoEl: luna.consultadoEl },
+    fuenteAparte: { nombreKey: "fuente.radlab", url: marte.url, dueno: "NASA (MSL Curiosity/RAD) vía OSDR RadLab", consultadoEl: tormenta.fuente.consultadoEl },
+  };
+}
+
+/** Tormenta de la misión extra «Base lunar: la noche larga» (MISION_LUNA_VISIBLE.tormentaId): Gannon, la única con CRaTER sobre un fondo tranquilo. */
+export const TORMENTA_EXTRA_VISIBLE = "2024-05-10-gannon";
+
+/**
+ * Pieza 11, tarjeta de la misión extra «Base lunar: la noche larga»: una tormenta, tres lugares. CRaTER en órbita lunar
+ * (data/ciencia/luna.json, con el fondo tranquilo, así que el factor es real), el Kp máximo en la Tierra (fase GST de
+ * data/curated) y Curiosity en Marte (`medicionMarte`). null si falta cualquiera de las tres o si el fondo no era tranquilo.
+ * No entra en `catalogoTarjetas` ni en `MOMENTOS`: la dispara la escena `vis-respuesta` (ver `tarjetaDeEscenaExtra`).
+ */
+export function tarjetaTresLugares(tormentaId: string = TORMENTA_EXTRA_VISIBLE): TarjetaDato | null {
+  const m = luna.mediciones.find((x) => x.id === tormentaId);
+  const tormenta = tormentasCuradas.find((t) => t.id === tormentaId);
+  const marte = tormenta?.medicionMarte;
+  const kp = tormenta?.fases.find((f) => f.tipo === "GST")?.kpMax;
+  if (!m || !m.fondoTranquilo || !tormenta || !marte || kp === undefined) return null;
+  return {
+    id: `tres-lugares-${tormentaId}`, tema: "luna", tituloKey: "tarjetas.tresLugares.titulo", textoKey: "tarjetas.tresLugares.texto",
+    valores: [
+      { nombre: "lunaFondo", valor: m.fondo, unidad: m.unidad }, { nombre: "lunaPico", valor: m.pico, unidad: m.unidad },
+      { nombre: "lunaFactor", valor: m.factor }, { nombre: "kp", valor: kp }, { nombre: "marteFactor", valor: marte.factor },
+    ],
+    fuente: { nombreKey: "fuente.crater", url: m.url, dueno: "NASA (LRO/CRaTER) vía OSDR RadLab", consultadoEl: luna.consultadoEl },
+    fuenteAparte: { nombreKey: "fuente.radlab", url: marte.url, dueno: "NASA (MSL Curiosity/RAD) vía OSDR RadLab", consultadoEl: tormenta.fuente.consultadoEl },
+  };
+}
+
 /** Tarjetas lunares de las tormentas jugadas, en el orden jugado y sin repetir; omite las `sinDatos`. */
 export function tarjetasLunaDe(tormentasJugadas: readonly string[]): TarjetaDato[] {
   return [...new Set(tormentasJugadas)].map(tarjetaLunaDe).filter((t): t is TarjetaDato => t !== null);
@@ -200,10 +254,13 @@ export function listaColeccion(coleccion: Coleccion): { vistas: TarjetaDato[]; t
 export function momentoDeEscena(escenaId: string): MomentoTarjeta | null {
   if (["c1-nia", "c1-iris", "c1-dilema"].includes(escenaId)) return "c1-refugio";
   if (escenaId === "c1-espera") return "c1-cierre";
+  // c2-nia ocurre en colonia-refugio (la tormenta). Aún no hay escena de después de la tormenta en colonia-enfermeria.
   if (escenaId === "c2-nia") return "c2-enfermeria";
   if (escenaId === "c3-despensa") return "c3-despensa";
   if (escenaId.startsWith("c3-invernadero-")) return "c3-invernadero";
   if (escenaId === "c3-cosecha") return "c3-cultivo";
+  // Final: la escena solo existe si CRaTER tiene datos de la tormenta jugada (`si: "con-luna"`).
+  if (escenaId === "final-luna") return "final-luna";
   return null;
 }
 
@@ -225,12 +282,13 @@ function traducirPropio(idioma: Idioma, clave: string, vars?: Vars): string {
 }
 
 /** Lo que la pieza 11 pinta: título, texto, fuente y, si es de la CSA, el crédito. Todo ya traducido. */
-export function textosDeTarjeta(tarjeta: TarjetaDato, idioma: Idioma): { titulo: string; texto: string; fuente: string; url: string; credito?: string } {
+export function textosDeTarjeta(tarjeta: TarjetaDato, idioma: Idioma): { titulo: string; texto: string; fuente: string; url: string; credito?: string; fuenteAparte?: { fuente: string; url: string } } {
   return {
     titulo: traducirPropio(idioma, tarjeta.tituloKey),
     texto: traducirPropio(idioma, tarjeta.textoKey, varsDeTarjeta(tarjeta, idioma)),
     fuente: traducir(idioma, tarjeta.fuente.nombreKey),
     url: tarjeta.fuente.url,
     ...(tarjeta.creditoKey ? { credito: traducir(idioma, tarjeta.creditoKey) } : {}),
+    ...(tarjeta.fuenteAparte ? { fuenteAparte: { fuente: traducir(idioma, tarjeta.fuenteAparte.nombreKey), url: tarjeta.fuenteAparte.url } } : {}),
   };
 }

@@ -1,9 +1,13 @@
 /** Partida guardada en `colonia.progress.*` (Ajustes la borra con «Reset progress»). */
 import { GameStateSchema } from "../../../contracts/src/index";
 import { ColoniaSchema, recuperarColonia } from "./colonia";
-import { CAPITULOS } from "./historia";
-import { irisAntesDeTormenta, type Juego } from "./flujo";
-import { avisoCultivo, esMisionCultivo } from "./motor";
+import { CAPITULOS, capituloEn } from "./historia";
+import { avisoDeHecho, irisAntesDeTormenta, type Juego } from "./flujo";
+import { esMisionCultivo } from "./motor";
+import { esMisionPolvo } from "./polvo-c4";
+import { esMisionFinal } from "./final-familias";
+import { esMisionSilencio } from "./silencio-c5";
+import { MEMORIA_TRIPULACION_INICIAL, type MemoriaTripulacion } from "./tripulacion";
 
 export const CLAVE_PARTIDA = "colonia.progress.partida";
 
@@ -18,7 +22,7 @@ export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
   try {
     const j = JSON.parse(almacen.getItem(CLAVE_PARTIDA) ?? "null") as Juego | null;
     if (!j || j.version !== 1 || !["tarjeta", "escena", "resultado", "terminado"].includes(j.fase)) return null;
-    const capitulo = CAPITULOS[j.capitulo];
+    const capitulo = capituloEn(j.capitulo);
     if (!capitulo || !Number.isInteger(j.escena) || !capitulo.escenas[j.escena]) return null;
     if (![null, "refugio", "escudo"].includes(j.plan) || !Number.isInteger(j.intento)) return null;
     if (j.semilla !== undefined && typeof j.semilla !== "string") return null;
@@ -30,16 +34,31 @@ export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
       ? recuperarColonia(partida.data, j.escena > capitulo.escenas.findIndex(e => e.id === "c2-iris"))
       : undefined);
     if (esMisionCultivo(capitulo.mision) && !datos?.cultivo) return null;
+    if (esMisionPolvo(capitulo.mision) && !datos?.polvo) return null;
+    if (esMisionSilencio(capitulo.mision) && !datos?.silencio) return null;
+    if (esMisionFinal(capitulo.mision) && !datos?.final) return null;
+    if (j.viaje !== undefined && !(typeof j.viaje === "object" && j.viaje !== null && [null, "refugio", "escudo"].includes(j.viaje.plan) && [null, "refugio", "escudo"].includes(j.viaje.aplicado))) return null;
+    if (j.reservas !== undefined && ![j.reservas?.energia, j.reservas?.soporte_vital].every(n => typeof n === "number" && n >= 0 && n <= 100)) return null;
     if (j.confirmacion !== undefined) {
       const hace = capitulo.escenas[j.escena]!.respuestas.find(r => r.id === j.confirmacion)?.hace;
-      if (j.fase !== "escena" || hace?.tipo !== "cultivo" || !avisoCultivo(partida.data, hace.accion)) return null;
+      if (j.fase !== "escena" || !hace || !avisoDeHecho(partida.data, hace, datos?.silencio)) return null;
     }
-    const fase = j.fase === "terminado" && capitulo.capitulo === 2 && partida.data.resultado === "exito" ? "resultado" : j.fase;
+    // Una partida que terminó cuando había menos capítulos sigue con el siguiente.
+    const fase = j.fase === "terminado" && j.capitulo < CAPITULOS.length - 1 && partida.data.resultado === "exito" ? "resultado" : j.fase;
     const estado = esMisionCultivo(capitulo.mision) ? partida.data : irisAntesDeTormenta(partida.data, capitulo.mision, capitulo.capitulo);
-    return { ...j, fase, partida: estado, ...(datos && { colonia: datos }) };
+    return { ...j, fase, tripulacion: memoriaValida(j.tripulacion), partida: estado, ...(datos && { colonia: datos }) };
   } catch {
     return null;
   }
+}
+
+/** Memoria de la tripulación de un guardado: si falta o no tiene la forma esperada (partidas viejas), vacía. */
+export function memoriaValida(m: unknown): MemoriaTripulacion {
+  const t = m as Partial<MemoriaTripulacion> | null | undefined;
+  const ok = t && typeof t === "object" && Array.isArray(t.dichas) && t.dichas.every((d) => typeof d === "string")
+    && Array.isArray(t.decisiones) && t.decisiones.every((d) => d && typeof (d as { tipo?: unknown }).tipo === "string")
+    && typeof t.vecesFallaIris === "number" && (t.ultimaMs === null || typeof t.ultimaMs === "number");
+  return ok ? (t as MemoriaTripulacion) : MEMORIA_TRIPULACION_INICIAL;
 }
 
 export function borrar(almacen: Pick<Storage, "removeItem">): void {

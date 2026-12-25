@@ -1,0 +1,496 @@
+{
+  "capitulo": 5,
+  "mision": "jezero-silencio",
+  "escenas": [
+    {
+      "id": "c5-control",
+      "paso": 1,
+      "sala": "colonia-comunicaciones",
+      "hablante": "control",
+      "linea": "c5.control",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "c5-antena-tess"
+        },
+        {
+          "id": "nasa",
+          "texto": "c5.accion.nasa",
+          "icono": "objective",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-nasa-demora",
+      "paso": 1,
+      "sala": "colonia-comunicaciones",
+      "hablante": "control",
+      "linea": "c5.nasa.demora",
+      "fuente": "c5.nasa.fuente.demora",
+      "urlFuente": "https://www.nasa.gov/centers-and-facilities/jpl/the-mars-relay-network-connects-us-to-nasas-martian-explorers/",
+      "respuestas": [
+        {
+          "id": "cerrar",
+          "texto": "c3.accion.cerrar",
+          "icono": "back",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "c5-control"
+        }
+      ]
+    },
+    {
+      "id": "c5-antena-tess",
+      "paso": 1,
+      "sala": "colonia-comunicaciones",
+      "hablante": "tess",
+      "linea": "c5.antena.c2",
+      "si": "con-antena",
+      "respuestas": [
+        {
+          "id": "enviar",
+          "texto": "c5.accion.enviar",
+          "icono": "tap",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "enviar"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-antena-nueva",
+      "paso": 1,
+      "sala": "colonia-comunicaciones",
+      "hablante": "tess",
+      "linea": "c5.antena.nueva",
+      "si": "sin-antena",
+      "respuestas": [
+        {
+          "id": "enviar",
+          "texto": "c5.accion.enviar",
+          "icono": "tap",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "enviar"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-plan-vera",
+      "paso": 2,
+      "sala": "colonia-mapa",
+      "hablante": "vera",
+      "linea": "c5.plan.vera",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "c5-plan"
+        },
+        {
+          "id": "nasa",
+          "texto": "c5.accion.nasa",
+          "icono": "objective",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-nasa-conjuncion",
+      "paso": 2,
+      "sala": "colonia-mapa",
+      "hablante": "vera",
+      "linea": "c5.nasa.conjuncion",
+      "fuente": "c5.nasa.fuente.conjuncion",
+      "urlFuente": "https://www.nasa.gov/solar-system/nasas-mars-fleet-will-still-conduct-science-while-lying-low/",
+      "respuestas": [
+        {
+          "id": "cerrar",
+          "texto": "c3.accion.cerrar",
+          "icono": "back",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "c5-plan"
+        }
+      ]
+    },
+    {
+      "id": "c5-plan",
+      "paso": 2,
+      "sala": "colonia-mapa",
+      "hablante": "tess",
+      "linea": "c5.plan",
+      "respuestas": [
+        {
+          "id": "plan",
+          "texto": "c5.accion.plan",
+          "icono": "tap",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "plan"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-traje",
+      "paso": 3,
+      "sala": "colonia-trajes",
+      "hablante": "nia",
+      "linea": "c5.traje",
+      "respuestas": [
+        {
+          "id": "traje",
+          "texto": "c5.accion.traje",
+          "icono": "tap",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "traje"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-vuelo-louth",
+      "paso": 3,
+      "sala": "colonia-exterior",
+      "hablante": "nia",
+      "linea": "c5.destino.louth",
+      "si": "destino-louth",
+      "respuestas": [
+        {
+          "id": "volar",
+          "texto": "c5.accion.volar",
+          "icono": "next",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "volar"
+          },
+          "irA": "c5-equipo"
+        },
+        {
+          "id": "nosabemos",
+          "texto": "c5.accion.nosabemos",
+          "icono": "objective",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "c5-nosabemos"
+        }
+      ]
+    },
+    {
+      "id": "c5-vuelo-escorial",
+      "paso": 3,
+      "sala": "colonia-exterior",
+      "hablante": "nia",
+      "linea": "c5.destino.escorial",
+      "si": "destino-escorial",
+      "respuestas": [
+        {
+          "id": "volar",
+          "texto": "c5.accion.volar",
+          "icono": "next",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "volar"
+          },
+          "irA": "c5-equipo"
+        },
+        {
+          "id": "nosabemos",
+          "texto": "c5.accion.nosabemos",
+          "icono": "objective",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "c5-nosabemos"
+        }
+      ]
+    },
+    {
+      "id": "c5-vuelo-chasma",
+      "paso": 3,
+      "sala": "colonia-exterior",
+      "hablante": "nia",
+      "linea": "c5.destino.chasma",
+      "si": "destino-chasma",
+      "respuestas": [
+        {
+          "id": "volar",
+          "texto": "c5.accion.volar",
+          "icono": "next",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "volar"
+          },
+          "irA": "c5-equipo"
+        },
+        {
+          "id": "nosabemos",
+          "texto": "c5.accion.nosabemos",
+          "icono": "objective",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "c5-nosabemos"
+        }
+      ]
+    },
+    {
+      "id": "c5-nosabemos",
+      "paso": 3,
+      "sala": "colonia-exterior",
+      "hablante": "teo",
+      "linea": "c5.nosabemos",
+      "respuestas": [
+        {
+          "id": "cerrar",
+          "texto": "c3.accion.cerrar",
+          "icono": "back",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "c5-vuelo-louth"
+        }
+      ]
+    },
+    {
+      "id": "c5-equipo",
+      "paso": 4,
+      "sala": "colonia-hielo",
+      "hablante": "tess",
+      "linea": "c5.equipo",
+      "respuestas": [
+        {
+          "id": "cargar",
+          "texto": "c5.accion.cargar",
+          "icono": "battery",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "cargar"
+          }
+        },
+        {
+          "id": "baterias",
+          "texto": "c5.accion.baterias",
+          "icono": "battery",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "baterias"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-ruta",
+      "paso": 4,
+      "sala": "colonia-hielo",
+      "hablante": "tess",
+      "linea": "c5.ruta",
+      "respuestas": [
+        {
+          "id": "cerca",
+          "texto": "c5.accion.cerca",
+          "icono": "map",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "cerca"
+          }
+        },
+        {
+          "id": "lejos",
+          "texto": "c5.accion.lejos",
+          "icono": "map",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "lejos"
+          }
+        },
+        {
+          "id": "retirada",
+          "texto": "c5.accion.retirada",
+          "icono": "back",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "retirada"
+          },
+          "irA": "c5-equipo"
+        }
+      ]
+    },
+    {
+      "id": "c5-carga",
+      "paso": 5,
+      "sala": "colonia-hielo",
+      "hablante": "tess",
+      "linea": "c5.carga",
+      "respuestas": [
+        {
+          "id": "cargar",
+          "texto": "c5.accion.cargarHielo",
+          "icono": "tap",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "cargar-hielo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-vuelta",
+      "paso": 5,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "c5.vuelta",
+      "respuestas": [
+        {
+          "id": "volver",
+          "texto": "c5.accion.volver",
+          "icono": "next",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "volver"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-muestra",
+      "paso": 6,
+      "sala": "colonia-laboratorio",
+      "hablante": "teo",
+      "linea": "c5.muestra",
+      "respuestas": [
+        {
+          "id": "muestra",
+          "texto": "c5.accion.muestra",
+          "icono": "objective",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "muestra"
+          },
+          "irA": "c5-tanque"
+        },
+        {
+          "id": "nasa",
+          "texto": "c5.accion.nasa",
+          "icono": "objective",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-nasa-hielo",
+      "paso": 6,
+      "sala": "colonia-laboratorio",
+      "hablante": "teo",
+      "linea": "c5.nasa.hielo",
+      "fuente": "c5.nasa.fuente.hielo",
+      "urlFuente": "https://science.nasa.gov/photojournal/north-polar-cap/",
+      "respuestas": [
+        {
+          "id": "cerrar",
+          "texto": "c3.accion.cerrar",
+          "icono": "back",
+          "hace": {
+            "tipo": "seguir"
+          },
+          "irA": "c5-muestra"
+        }
+      ]
+    },
+    {
+      "id": "c5-tanque",
+      "paso": 6,
+      "sala": "colonia-reciclador",
+      "hablante": "nia",
+      "linea": "c5.tanque",
+      "respuestas": [
+        {
+          "id": "tanque",
+          "texto": "c5.accion.tanque",
+          "icono": "tap",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "tanque"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-radio",
+      "paso": 7,
+      "sala": "colonia-comunicaciones",
+      "hablante": "control",
+      "linea": "c5.radio",
+      "respuestas": [
+        {
+          "id": "radio",
+          "texto": "c5.accion.radio",
+          "icono": "tap",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "radio"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-iris-pieza",
+      "paso": 8,
+      "sala": "colonia-servidores",
+      "hablante": "tess",
+      "linea": "c5.iris.pieza",
+      "respuestas": [
+        {
+          "id": "conectar",
+          "texto": "c5.accion.conectar",
+          "icono": "tap",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "iris"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5-iris-vuelve",
+      "paso": 8,
+      "sala": "colonia-servidores",
+      "hablante": "iris",
+      "linea": "c5.iris.vuelve",
+      "respuestas": [
+        {
+          "id": "seguir",
+          "texto": "juego.accion.seguir",
+          "icono": "next",
+          "hace": {
+            "tipo": "silencio",
+            "accion": "cierre"
+          }
+        }
+      ]
+    }
+  ]
+}
