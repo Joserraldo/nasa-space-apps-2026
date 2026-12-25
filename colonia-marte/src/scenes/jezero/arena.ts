@@ -14,6 +14,9 @@ export interface Grano { x: number; y: number; z: number; vx: number; vy: number
 /** Seconds until a grain thrown from the ground is back at the same height. */
 export const vuelo = (vy: number): number => 2 * vy / GRAVEDAD;
 
+/** The foot that has just touched the ground: it was in the air before this step of the walk and no longer is. */
+export const queCae = <P extends { vuela: boolean }>(volaban: readonly boolean[], pies: readonly P[]): P | undefined => pies.find((p, i) => volaban[i] && !p.vuela);
+
 /** Grains of one step: most go back and to the sides, low, as the sole pushes the sand. `rumbo` is where she looks (0 is -z). */
 export function levantar(x: number, y: number, z: number, rumbo: number, azar: () => number): Grano[] {
   return Array.from({ length: GRANOS }, () => {
@@ -48,7 +51,8 @@ export class Arena {
     this.malla.visible = false;
   }
   pisar(x: number, y: number, z: number, rumbo: number): void {
-    levantar(x, y, z, rumbo, this.azar).forEach((g, i) => { this.granos[this.tanda * GRANOS + i] = g; });
+    // How long each one falls depends on the ground it meets, which may be lower or higher than the foot.
+    levantar(x, Math.max(y, this.suelo(x, z)), z, rumbo, this.azar).forEach((g, i) => { this.granos[this.tanda * GRANOS + i] = { ...g, cae: Infinity }; });
     this.tanda = (this.tanda + 1) % TANDAS;
     this.malla.visible = true;
   }
@@ -59,8 +63,7 @@ export class Arena {
       if (!g) return;
       g.t += dt;
       const p = lugar(g), piso = this.suelo(p.x, p.z);
-      // The ground may rise or fall away from the foot: it lands where it meets it.
-      if (g.t < g.cae && p.y < piso && g.t * GRAVEDAD > g.vy) g.cae = g.t;
+      if (g.cae === Infinity && p.y <= piso && g.t * GRAVEDAD > g.vy) g.cae = g.t;
       if (g.t > g.cae + QUEDA) { this.granos[i] = null; this.malla.setMatrixAt(i, this.nada); return; }
       quedan++;
       const s = g.talla * (1 - Math.max(0, g.t - g.cae) / QUEDA);

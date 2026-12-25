@@ -10,8 +10,8 @@ import { grano } from "../llegada/recursos";
 import { cargarPersona } from "../personas/persona";
 import { Seguidora } from "../personas/seguir";
 import { CLIMA_JEZERO, COLOR, crearCielo, crearLuz, crearPintura, SOL } from "./acuarela";
-import { Arena } from "./arena";
-import { losas } from "./losas";
+import { Arena, queCae } from "./arena";
+import { losas, sobreLosas } from "./losas";
 import { chocar, INICIO, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
 import { borde, leer, rejilla, rocas } from "./terreno";
 import { campo, lejania, pedregal, rover } from "./volumenes";
@@ -57,7 +57,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   const polvo = pintura(COLOR.polvo, "suelo");
   escena.add(...[campo(y, polvo, guardar), lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), losas(suelo, pintura(COLOR.losa, "losa"), guardar), rover(suelo, pintura(COLOR.rover), guardar)].map(alLugar));
 
-  const arena = new Arena(pintura("#ffffff"), suelo, guardar);
+  const arena = new Arena(pintura("#ffffff"), sobreLosas(suelo), guardar);
   escena.add(alLugar(arena.malla));
 
   // --- the child --------------------------------------------------------------------------------------------------
@@ -65,11 +65,11 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   quien.suelo = suelo;
   quien.pos.y = suelo(...INICIO);
   quien.plantar(...INICIO, RUMBO_INICIO);
+  let volaban: boolean[] = [];
   quien.ocurre = (s) => {
     if (s !== "paso") return;
-    // The foot that has just landed is the one that gives in the most.
-    const [a, b] = quien.pies, pie = a.cede > b.cede ? a : b;
-    if (!reducir) arena.pisar(pie.ancla.x, pie.ancla.y, pie.ancla.z, quien.rumbo);
+    const pie = queCae(volaban, quien.pies);
+    if (pie && !reducir) arena.pisar(pie.ancla.x, pie.ancla.y, pie.ancla.z, quien.rumbo);
     ocurre("paso");
   };
   l.uSol.value.copy(SOL);
@@ -132,6 +132,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   function paso(dt: number) {
     tiempo += dt;
     quien.mira.set(0, -.03, -1);
+    volaban = quien.pies.map((p) => p.vuela);
     quien.avanzar(dt, quiere);
     chocar(quien.pos, solidas, borde);
     persona.aplicar(dt);

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MeshBasicMaterial, type InstancedMesh } from "three";
-import { Arena, GRANOS, GRAVEDAD, levantar, lugar } from "../../src/scenes/jezero/arena";
-import { losas, SALE, trazarLosas } from "../../src/scenes/jezero/losas";
+import { Matrix4, MeshBasicMaterial, Vector3, type InstancedMesh } from "three";
+import { Arena, GRAVEDAD, levantar, lugar, queCae } from "../../src/scenes/jezero/arena";
+import { losas, SALE, sobreLosas, trazarLosas } from "../../src/scenes/jezero/losas";
 import { CAMPO, hondura, leer, quebradas, rejilla } from "../../src/scenes/jezero/terreno";
 
 const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z);
@@ -24,9 +24,38 @@ describe("Jezero landscape", () => {
     expect(m.visible).toBe(false);
     for (let i = 0; i < 9; i++) { arena.pisar(1, suelo(1, 1), 1, 0); for (let k = 0; k < 20; k++) arena.paso(1 / 60); }
     expect(m.visible).toBe(true);
-    expect(m.count).toBeGreaterThan(GRANOS);
     for (let k = 0; k < 60; k++) arena.paso(1 / 60);
     expect(m.visible).toBe(false);
+  });
+  it("lands every grain on the ground or the stone it has below, also downhill", () => {
+    const piso = sobreLosas(suelo), m4 = new Matrix4(), p = new Vector3();
+    for (const [x, z] of [[6, 46], [14, -14], [5.5, 36], [0, 0]] as const) {
+      const arena = new Arena(new MeshBasicMaterial(), piso, (o) => o), antes = new Map<number, Vector3>();
+      arena.pisar(x, suelo(x, z), z, 0);
+      let quietos = 0;
+      for (let k = 0; k < 120; k++) {
+        arena.paso(1 / 60);
+        for (let i = 0; i < arena.malla.count; i++) {
+          arena.malla.getMatrixAt(i, m4);
+          if (m4.elements[0] === 0) { antes.delete(i); continue; }
+          p.setFromMatrixPosition(m4);
+          const a = antes.get(i);
+          expect(p.y - piso(p.x, p.z)).toBeGreaterThan(-1e-3);
+          // Still means landed: at the top of its arc a grain still moves sideways.
+          if (a && a.distanceTo(p) < 1e-5) { quietos++; expect(p.y - piso(p.x, p.z), `${x}, ${z}`).toBeLessThan(2e-3); }
+          antes.set(i, p.clone());
+        }
+      }
+      expect(quietos).toBeGreaterThan(100);
+      expect(arena.malla.visible).toBe(false);
+    }
+  });
+  it("throws the sand from the foot that lands, left or right", () => {
+    const i = { vuela: false }, d = { vuela: false };
+    expect(queCae([true, false], [i, d])).toBe(i);
+    expect(queCae([false, true], [i, d])).toBe(d);
+    expect(queCae([true, true], [{ vuela: true }, d])).toBe(d);
+    expect(queCae([false, false], [i, d])).toBeUndefined();
   });
   it("paves the plain with uneven stones that hardly stand out and do not overlap", () => {
     const l = trazarLosas(), p = losas(suelo, new MeshBasicMaterial(), (x) => x).geometry.getAttribute("position");

@@ -23,8 +23,8 @@ Capturas `paisaje-inicio.jpg`, `paisaje-pared.jpg`, `paisaje-llanura.jpg` y `pai
 - **Pared:** capas de grosor desigual que siguen la altura, con polvo en las repisas.
 - **Borde del cráter:** crestas y quebradas **nuestras** sobre el relieve de NASA, que tiene un punto cada 289 m y no las muestra. Cambian la altura menos del 2 % de la distancia.
 - **Suelo:** ondas de viento y polvo en lo hondo. Las ondas son dibujo, no relieve: no cambian la pendiente de cada sitio.
-- **Losas** (`losas.ts`): un solo lecho partido en trozos desiguales, con arena en las grietas. Sobresalen 2,2 cm como mucho.
-- **Arena al pisar** (`arena.ts`): cada grano hace un arco con 3,71 m/s² y se queda donde cae. Se apaga con «reducir movimiento».
+- **Losas** (`losas.ts`): un solo lecho partido en trozos desiguales, con arena en las grietas. Sobresalen unos 3 cm como mucho y algunas tienen un lado ya enterrado.
+- **Arena al pisar** (`arena.ts`): cada grano hace un arco con 3,71 m/s² hasta tocar el suelo o la losa que tenga debajo, y ahí se queda. Sale del pie que acaba de apoyar. Se apaga con «reducir movimiento».
 - **Fluidez:** 38 a 44 cuadros por segundo a 1280 × 720 en la AMD 610M, contra 38 a 41 antes del cambio, medido igual en cuatro puntos.
 - **Falta:** ponerlo dentro del capítulo 2.
 

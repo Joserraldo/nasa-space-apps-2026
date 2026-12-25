@@ -6,7 +6,7 @@ import { BufferAttribute, BufferGeometry, Mesh, type Material } from "three";
 import { noise } from "../../environment/noise";
 import { SITIOS, type Punto2 } from "./recorrido";
 
-/** Highest a stone stands over the ground: she walks over them as over the ground itself. */
+/** Highest the edge of a stone stands over the ground (a little more in its middle, where the ground bends under it): she walks over them as over the ground itself. */
 export const SALE = .022;
 const RADIO = 8.5, CELDA = .82;
 export interface Losa { centro: Punto2; borde: Punto2[]; inclina: Punto2; alto: number }
@@ -44,10 +44,25 @@ export function trazarLosas(): Losa[] {
   return losas;
 }
 
+/** Height of a stone over the ground, before it is cut by `SALE`. */
+const cuanto = ({ centro: [cx, cz], inclina, alto }: Losa, x: number, z: number) => Math.min(SALE, alto + (x - cx) * inclina[0] + (z - cz) * inclina[1]);
+
+/** The ground with the stones on it. */
+export function sobreLosas(suelo: (x: number, z: number) => number): (x: number, z: number) => number {
+  const l = trazarLosas().map((o) => ({ ...o, r: Math.max(...o.borde.map(([x, z]) => Math.hypot(x - o.centro[0], z - o.centro[1]))) }));
+  return (x, z) => {
+    const y = suelo(x, z), o = l.find(({ centro, borde, r }) => Math.hypot(x - centro[0], z - centro[1]) < r && borde.reduce((dentro, q, i) => {
+      const s = borde[(i + 1) % borde.length]!;
+      return (q[1] > z) !== (s[1] > z) && x < (s[0] - q[0]) * (z - q[1]) / (s[1] - q[1]) + q[0] ? !dentro : dentro;
+    }, false));
+    return o ? Math.max(y, y + cuanto(o, x, z)) : y;
+  };
+}
+
 export function losas(suelo: (x: number, z: number) => number, material: Material, guardar: <T extends { dispose(): void }>(x: T) => T): Mesh {
   const p: number[] = [];
-  for (const { centro: [cx, cz], borde, inclina, alto } of trazarLosas()) {
-    const cota = (x: number, z: number) => suelo(x, z) + Math.min(SALE, alto + (x - cx) * inclina[0] + (z - cz) * inclina[1]);
+  for (const losa of trazarLosas()) {
+    const { centro: [cx, cz], borde } = losa, cota = (x: number, z: number) => suelo(x, z) + cuanto(losa, x, z);
     const c = [cx, cota(cx, cz), cz], arriba = borde.map(([x, z]) => [x, cota(x, z), z]);
     const abajo = borde.map(([x, z]) => { const a = cx + (x - cx) * 1.07, b = cz + (z - cz) * 1.07; return [a, suelo(a, b) - .05, b]; });
     borde.forEach((_, i) => {
