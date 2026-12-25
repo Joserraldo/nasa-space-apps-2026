@@ -10,6 +10,8 @@ import { crearAmbiente, materialDe, materialTextura, type Ambiente, type Parte, 
 /** `exploradora`: "Space Adventure" by LowPolyBoy (CC BY 4.0), with a skeleton of our own. */
 export type Quien = "nino" | "exploradora";
 const RAIZ = "/models/personas/";
+/** Too small, or inside the head: everything else throws a shadow, also what is added later. */
+const SIN_SOMBRA = new Set(["NOjo", "Ojo", "Lid", "Borde", "Pestana", "Ceja", "CejaViva", "Diente", "Lengua", "Luz", "Luna", "Punto"]);
 const PLIEGAN = new Set(["Campera", "Cargo", "Correa", "Cano", "Refuerzo", "Luna", "Punto"]);
 
 export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; huesos: Map<string, Bone>; luz: Ambiente; /** Where the eyes look, in fractions of the iris. */ ojos: Vector3; aplicar(dt: number): void; /** Holds the lids at a share of the blink, 0 open and 1 closed; for pictures. */ parpadear(k: number): void; /** What the mouth does: `abre` from 0 to 1, `ancho` from -1 (an O) to 1 (a smile). It goes there by itself, as lips do. */ boca: { abre: number; ancho: number; ceja: number }; /** The body as one flat colour, to be pressed on the ground; the curls are a ball, which casts the same shape. */ sombra(material: Material): { malla: Mesh; de: Mesh | null }[]; dispose(): void }
@@ -118,7 +120,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
       pelo.visible = false;
       porNombre.get("cabeza")!.add(pelo);
       const s = new Mesh(bola, material);
-      return [{ malla: s, de: pelo }, ...mallas.filter((x) => ["Piel", "Tela", "Pantalon", "Bota", "NPiel", "NTela", "NZapato", "Mano", "Campera", "Cargo", "Mochila"].includes(x.name)).map((x) => {
+      return [{ malla: s, de: pelo }, ...mallas.filter((x) => !SIN_SOMBRA.has(x.name)).map((x) => {
         const k = new SkinnedMesh(x.geometry, material);
         k.bindMode = DetachedBindMode;
         k.bind(x.skeleton, x.bindMatrix);

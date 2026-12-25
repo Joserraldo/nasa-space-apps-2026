@@ -41,6 +41,11 @@ export const PINTA = /* glsl */`
 
 /** Draws the scenery, inks it, and leaves its depth ready for whoever stands in front. */
 export class Tinta {
+  /** Her feet: she is drawn afterwards, so the ground has to be told where she presses it. */
+  readonly pieA = new Vector3(0, -99, 0);
+  readonly pieB = new Vector3(0, -99, 0);
+  /** Strength of the shade in corners and under things; only for places whose light is not already in their pictures. */
+  readonly rincon = { value: 0 };
   private destino: WebGLRenderTarget;
   private hoja = new Scene();
   private plana: Camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -52,16 +57,29 @@ export class Tinta {
     this.destino.texture.colorSpace = SRGBColorSpace;
     this.material = new ShaderMaterial({
       depthFunc: AlwaysDepth, toneMapped: false,
-      uniforms: { tColor: { value: this.destino.texture }, tFondo: { value: this.destino.depthTexture }, uGrano: { value: grano }, uPaso: { value: new Vector2() }, uCerca: { value: .05 }, uLejos: { value: 900 }, uAire: { value: new Vector2(10, 70) }, uInversa: { value: null as Matrix4 | null }, uMundo: { value: null as Matrix4 | null }, uTinta: { value: new Color("#2a1024") }, uFuerza: { value: 1 } },
+      uniforms: { uPieA: { value: this.pieA }, uPieB: { value: this.pieB }, uRincon: this.rincon, uVer: { value: null }, tColor: { value: this.destino.texture }, tFondo: { value: this.destino.depthTexture }, uGrano: { value: grano }, uPaso: { value: new Vector2() }, uCerca: { value: .05 }, uLejos: { value: 900 }, uAire: { value: new Vector2(10, 70) }, uInversa: { value: null as Matrix4 | null }, uMundo: { value: null as Matrix4 | null }, uTinta: { value: new Color("#2a1024") }, uFuerza: { value: 1 } },
       vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
       fragmentShader: /* glsl */`
-        varying vec2 vUv; uniform sampler2D tColor, tFondo, uGrano; uniform vec2 uPaso, uAire; uniform float uCerca, uLejos, uFuerza; uniform mat4 uInversa, uMundo; uniform vec3 uTinta;
+        varying vec2 vUv; uniform vec3 uPieA, uPieB; uniform float uRincon; uniform mat4 uVer; uniform sampler2D tColor, tFondo, uGrano; uniform vec2 uPaso, uAire; uniform float uCerca, uLejos, uFuerza; uniform mat4 uInversa, uMundo; uniform vec3 uTinta;
         // One over the distance changes in a straight line across a flat wall, so its second difference is zero there and jumps only at corners and outlines.
         float inv(vec2 p) { float z = texture2D(tFondo, p).x; return (uLejos - z * (uLejos - uCerca)) / (uCerca * uLejos); }
         float salto(vec2 d, float c) { return max(abs(inv(vUv + vec2(d.x, 0.0)) + inv(vUv - vec2(d.x, 0.0)) - 2.0 * c), abs(inv(vUv + vec2(0.0, d.y)) + inv(vUv - vec2(0.0, d.y)) - 2.0 * c)) / c; }
         void main() {
           vec3 color = texture2D(tColor, vUv).rgb; float z = texture2D(tFondo, vUv).x, c = inv(vUv), lejos = 1.0 / c;
           vec4 p = uMundo * (uInversa * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0)); p.xyz /= p.w;
+          if (uRincon > 0.0 && lejos < 30.0) {
+            // How much of the sky the things around hide, asked of the depth itself.
+            vec3 N = normalize(cross(dFdx(p.xyz), dFdy(p.xyz))); float tapa = 0.0, g0 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+            for (int i = 0; i < 9; i++) {
+              float r = (float(i) + 0.6) / 9.0, a = float(i) * 2.399963 + g0; r = 0.04 + 0.55 * r * r;
+              vec2 q = vUv + vec2(cos(a), sin(a)) * r * vec2(uVer[0][0], uVer[1][1]) * 0.5 * c; float zq = textureLod(tFondo, q, 0.0).x;
+              vec4 w = uMundo * (uInversa * vec4(vec3(q, zq) * 2.0 - 1.0, 1.0)); vec3 h = w.xyz / w.w - p.xyz; float d = length(h);
+              tapa += max(0.0, dot(N, h) / (d + 1e-4) - 0.05 - 0.004 * lejos) * smoothstep(1.1, 0.25, d);
+            }
+            vec2 e = vec2(length((p.xyz - uPieA) * vec3(1.0, 1.6, 1.0)), length((p.xyz - uPieB) * vec3(1.0, 1.6, 1.0)));
+            float ocl = clamp(tapa / 9.0 * 3.8 * smoothstep(30.0, 14.0, lejos), 0.0, 0.85); ocl = 1.0 - (1.0 - ocl) * (1.0 - 0.78 * exp(-e.x * e.x / 0.024)) * (1.0 - 0.78 * exp(-e.y * e.y / 0.024));
+            color *= mix(vec3(1.0), vec3(0.34, 0.22, 0.27), ocl * uRincon);
+          }
           float pulso = texture2D(uGrano, (p.xz + p.y * vec2(0.61, 0.79)) * 0.13).r, aire = smoothstep(uAire.x, uAire.y, lejos);
           float fino = smoothstep(0.006, 0.030, salto(uPaso * 0.9, c)), ancho = smoothstep(0.03, 0.22, salto(uPaso * 4.0, c));
           float trazo = fino * smoothstep(0.10, 0.52, pulso) * mix(0.78, 0.16, aire) * step(lejos, 150.0) * uFuerza;
@@ -88,7 +106,7 @@ export class Tinta {
 
   pintar(r: WebGLRenderer, escena: Scene, camara: PerspectiveCamera): void {
     const u = this.material.uniforms, fondo = escena.background, solo = r.autoClear;
-    u.uCerca!.value = camara.near; u.uLejos!.value = camara.far; u.uInversa!.value = camara.projectionMatrixInverse; u.uMundo!.value = camara.matrixWorld;
+    u.uCerca!.value = camara.near; u.uLejos!.value = camara.far; u.uInversa!.value = camara.projectionMatrixInverse; u.uMundo!.value = camara.matrixWorld; u.uVer!.value = camara.projectionMatrix;
     camara.layers.set(CAPA_LUGAR);
     r.setRenderTarget(this.destino);
     r.render(escena, camara);

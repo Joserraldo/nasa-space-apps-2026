@@ -2,7 +2,7 @@
  * The exterior of Jezero, to be walked freely (chapter 2). Volumes are still plain; colour, sky and finish are in acuarela.ts.
  * Three places can be seen from the start: the flat plain, the rover and the south wall.
  */
-import { DirectionalLight, FogExp2, FrontSide, HemisphereLight, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SphereGeometry, Vector3, WebGLRenderer } from "three";
+import { FogExp2, FrontSide, HemisphereLight, Mesh, MeshBasicMaterial, NoToneMapping, BasicShadowMap, PerspectiveCamera, Scene, SphereGeometry, Vector3, WebGLRenderer } from "three";
 import demURL from "../../../data/terrain/jezero-elevation.bin?url";
 import { decodeJezeroDEM } from "../../environment/dem";
 import { alLugar, Ritmo, Tinta } from "../llegada/ilustracion";
@@ -11,6 +11,9 @@ import { cargarPersona } from "../personas/persona";
 import { Seguidora } from "../personas/seguir";
 import { CLIMA_JEZERO, COLOR, crearCielo, crearLuz, crearPintura, SOL } from "./acuarela";
 import { Arena, queCae } from "./arena";
+import { SolDeJezero } from "./sombra";
+import { Huellas } from "./huellas";
+import { Grava } from "./grava";
 import { losas, sobreLosas } from "./losas";
 import { chocar, INICIO, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
 import { borde, leer, rejilla, rocas } from "./terreno";
@@ -28,26 +31,20 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = NoToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.type = BasicShadowMap;
+  renderer.shadowMap.autoUpdate = true;
   renderer.domElement.setAttribute("aria-hidden", "true");
   contenedor.append(renderer.domElement);
   const escena = new Scene(), camara = new PerspectiveCamera(44, 1, .08, 1400), propios: { dispose(): void }[] = [];
   const guardar = <T extends { dispose(): void }>(x: T): T => { propios.push(x); return x; };
-  const luz = crearLuz(guardar(grano())), pintura = crearPintura(guardar, luz), tinta = guardar(new Tinta(luz.uGrano.value)), ritmo = new Ritmo();
+  const sol = new SolDeJezero(SOL), huellas = guardar(new Huellas(...SITIOS["llanura-central"].en, 26)), grava = guardar(new Grava(renderer)), luz = { ...crearLuz(guardar(grano())), ...sol.uniformes, ...huellas.uniformes, ...grava.uniformes, uHaciaSolG: { value: SOL } }, pintura = crearPintura(guardar, luz), tinta = guardar(new Tinta(luz.uGrano.value)), ritmo = new Ritmo();
   tinta.clima(CLIMA_JEZERO);
+  tinta.rincon.value = 1;
   escena.fog = new FogExp2(COLOR.aire, .0021);
 
   // --- light: a warm key and a cold fill; shade is violet, never black ---------------------------------------
-  const sol = new DirectionalLight("#ffe3c2", 8);
-  sol.position.copy(SOL).multiplyScalar(110).add(new Vector3(-6, 0, 8));
-  sol.target.position.set(-6, 0, 8);
-  sol.castShadow = true;
-  sol.shadow.mapSize.set(4096, 4096);
-  Object.assign(sol.shadow.camera, { left: -58, right: 58, top: 27, bottom: -13, near: 30, far: 200 });
-  sol.shadow.bias = -.00035;
-  sol.shadow.normalBias = .008;
-  escena.add(alLugar(sol), sol.target, alLugar(new HemisphereLight("#b4aad0", "#8a5c48", 1.8)));
+  sol.poner(escena, alLugar);
+  escena.add(alLugar(new HemisphereLight("#b4aad0", "#8a5c48", 1.8)));
   const cielo = new Mesh(guardar(new SphereGeometry(1200, 32, 20)), guardar(crearCielo(luz)));
   cielo.renderOrder = -1;
   escena.add(alLugar(cielo));
@@ -69,6 +66,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   quien.ocurre = (s) => {
     if (s !== "paso") return;
     const pie = queCae(volaban, quien.pies);
+    if (pie) huellas.bota(pie.ancla.x, pie.ancla.z, quien.rumbo);
     if (pie && !reducir) arena.pisar(pie.ancla.x, pie.ancla.y, pie.ancla.z, quien.rumbo);
     ocurre("paso");
   };
@@ -86,7 +84,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   // --- camera ------------------------------------------------------------------------------------------------------
   const vista = new Seguidora(), ojo = new Vector3(), mira = new Vector3(), ojoMeta = new Vector3(), miraMeta = new Vector3(), atras = new Vector3(), aux = new Vector3(), quiere = new Vector3();
   vista.poner(RUMBO_INICIO);
-  let cuadros = 0, corte = true, anda = false, tiempo = 0, paneo = 0, ancho = 44;
+  let corte = true, anda = false, tiempo = 0, paneo = 0, ancho = 44;
   function encuadrar() {
     const w = contenedor.clientWidth || 1, h = contenedor.clientHeight || 1;
     const densidad = Math.min(devicePixelRatio, ritmo.nivel === 2 ? 2 : 1.25);
@@ -140,6 +138,14 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     filmar(dt);
   }
 
+  /** The light goes with her, and she knows when something stands between her and the Sun. */
+  function alumbrar() {
+    sol.seguir(quien.pos);
+    const s = sol.paraElla();
+    if (s.mapa) { l.tSombra.value = s.mapa as never; l.uSombraM.value.copy(s.matriz); l.uSombra.value = 1; }
+    quien.pies.forEach((p, i) => (i ? tinta.pieB : tinta.pieA).set(p.tobillo.x, p.tobillo.y - .06, p.tobillo.z));
+  }
+
   return {
     /** `x` to the right and `y` ahead, from -1 to 1. */
     caminar(x: number, y: number) {
@@ -156,8 +162,8 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       persona.raiz.updateMatrixWorld(true);
       for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; }
       if (ritmo.paso(dt)) encuadrar();
-      // Shadows are the dearest part, and nothing here moves fast: every other picture is enough.
-      renderer.shadowMap.needsUpdate = (cuadros++ & 1) === 0;
+      alumbrar();
+      huellas.estampar(renderer);
       if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara);
     },
     /** Stands her somewhere else at once, for tests and pictures. */
@@ -182,7 +188,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     }),
     dispose() {
       observador.disconnect();
-      sol.dispose();
+      sol.lejos.dispose(); sol.cerca.dispose();
       for (const x of propios) x.dispose();
       persona.dispose();
       renderer.dispose();
