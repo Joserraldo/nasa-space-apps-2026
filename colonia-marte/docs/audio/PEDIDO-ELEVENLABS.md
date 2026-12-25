@@ -17,12 +17,12 @@ Revisado el 30 nov (páginas de ElevenLabs actualizadas el 09 oct 2026). Falta c
 - **No incluye** los comentarios de la tripulación (`tripulacion.ts`, el juego aún no los muestra), las tarjetas de ciencia, otros textos que dependan de la partida, ni efectos o sonidos de la UI v2.
 - Los PR de #482 en adelante pueden cambiar textos: **generar cada capítulo solo cuando esté fusionado**.
 - Capítulo 3: no le falta ninguna.
+- **Capítulo 1: no grabar por ahora.** Con la unión S0 la escena donde Iris se equivoca ya no aparece, así que esos 11 audios no se usan (revisión de Jose en #488).
 
 ## Costo estimado
 
 | Parte | Audios | Caracteres |
 |---|---|---|
-| Capítulo 1: El viaje | 11 | 474 |
 | Capítulo 2: Llegada a Jezero | 14 | 493 |
 | Capítulo 4: tormenta de polvo (#482) | 65 | 2 335 |
 | Capítulo 5: silencio con la Tierra (#483) | 84 | 3 338 |
@@ -30,11 +30,19 @@ Revisado el 30 nov (páginas de ElevenLabs actualizadas el 09 oct 2026). Falta c
 | Extra: polo sur de la Luna (#485) | 70 | 3 376 |
 | Extra: lado visible de la Luna (#486) | 62 | 3 195 |
 | Extra: puesto sorpresa (#487) | 54 | 3 084 |
-| **Total** | **414** | **18 616** |
+| **Total** | **403** | **18 142** |
 
-Estimando 1 crédito por carácter: la cuenta tenía **16 875 créditos libres** el 30 nov (plan Starter, 40 000 al mes). **El total no cabe.** La historia (capítulos 1 a 6) suma 8 961; las misiones extra, 9 655.
+Estimando 1 crédito por carácter: la cuenta tenía **16 875 créditos libres** el 30 nov (plan Starter, 40 000 al mes). **El total no cabe.** La historia (capítulos 1 a 6) suma 8 487; las misiones extra, 9 655.
 
-Orden propuesto: 1) capítulos 1 y 2 (ya están en la base), 2) capítulos 4, 5 y Final según se fusionen, 3) extras.
+Orden propuesto: 1) capítulo 2 (ya está en la base), 2) capítulos 4, 5 y Final según se fusionen, 3) extras.
+
+## Cambios del 25 dic (a revisar con la rama `feat/capitulos-4-a-final`)
+
+- **Mensaje de cierre:** ahora dice «¡Terminaste la historia!» y no tiene grabación; falta agregarlo a esta lista cuando esa rama se una.
+- **Derrotas de los capítulos 4 y 5:** son las claves `juego.capitulo.c4.fallo.*` y `juego.capitulo.c5.fallo.*`. Las filas de «tarjeta de capítulo» de esos dos capítulos que aparecen abajo son las anteriores: **no grabarlas**.
+- **Extra polo sur / lado visible (`extra-luna-vera`), en inglés:** el texto dice «2.3 times» y al paginar el juego lo corta en «2.» y «3 times», por el punto decimal. Hay que arreglar `paginateLine` (`src/ui/organisms/crew-dialogue.ts`, de Paula) o escribir «2 point 3»; recién entonces grabar esa línea.
+- **Voz `jezero-call`:** queda fuera de esta lista.
+- Los totales ya descuentan el capítulo 1.
 
 ## Común a todas las fichas
 
@@ -44,17 +52,6 @@ Orden propuesto: 1) capítulos 1 y 2 (ya están en la base), 2) capítulos 4, 5 
 - **Voces:** las mismas de `assets/LICENCIAS.md` (narrador Ingrid, Iris Daniela Valentina, Tess Diana, Nia Luz Dary, Vera Azul, Control Lucciano, Teo Agustín). Modelo `eleven_v4`.
 - **Prompt (en inglés):** `Read this line for a children's science game, ages 7 to 10: warm, clear, unhurried.` seguido del estilo de la voz en `docs/GUION-AUDIO.md`.
 - Al agregar un archivo, registrar el texto exacto en `src/audio/archivos.json` y actualizar `tests/unit/game-recordings.test.ts`.
-
-## Capítulo 1: El viaje
-
-| id (`voz/{idioma}/<id>.m4a`) | voz | dónde suena | inglés | español |
-|---|---|---|---|---|
-| `c1-iriserror` | iris | diálogo `c1.irisError` | I checked again. The safest spot is far from the water. | Revisé de nuevo. El lugar más seguro está lejos del agua. |
-| `historia-iris-agua` | narrador | opción `historia.iris.agua` | Tell her: water blocks rays | Dile: el agua frena los rayos |
-| `historia-iris-lejos` | narrador | opción `historia.iris.lejos` | Agree: stay far from water | Dile: sí, lejos del agua |
-| `c1-irispista` | tess | diálogo `c1.irisPista` | Let's look again. Water and supplies block the Sun's rays. | Miremos otra vez. El agua y los víveres frenan los rayos. |
-| `c1-irisgracias` | iris | diálogo `c1.irisGracias` | Thanks! NASA's Orion shelter plan uses dense supplies too. | ¡Gracias! El refugio de Orion de la NASA también usa víveres densos. |
-| `historia-iris-seguir` | narrador | opción `historia.iris.seguir` | (ya grabado) | Seguir adelante |
 
 ## Capítulo 2: Llegada a Jezero
 
