@@ -10,6 +10,7 @@ import type { SettingsState } from "../ui/state/settings";
 import { MISIONES_EXTRA, misionesExtraDesbloqueadas } from "./final-familias";
 import { partidaNueva, type Juego } from "./flujo";
 import { CAPITULOS, CAPITULOS_EXTRA } from "./historia";
+import { MEMORIA_TRIPULACION_INICIAL } from "./tripulacion";
 import { tarjetaDelMomento, tarjetaLunaMarte, tarjetaTresLugares, type Coleccion, type TarjetaDato } from "./tarjetas";
 
 export interface ExtraDeLista {
@@ -50,13 +51,14 @@ export function listaDeExtras(guardado: Parameters<typeof misionesExtraDesbloque
  * el viaje y la semilla. Desde aquí se juega con `empezarCapitulo`, `responder` y `continuar`, como cualquier capítulo;
  * al ganarla `continuar` termina el juego (fase `terminado`) y no encadena otro capítulo.
  */
-export function empezarExtra(guardado: Pick<Juego, "colonia" | "viaje" | "semilla"> | null | undefined, id: string, ajustes: SettingsState): Juego | null {
+export function empezarExtra(guardado: Pick<Juego, "colonia" | "viaje" | "semilla"> & Partial<Pick<Juego, "tripulacion">> | null | undefined, id: string, ajustes: SettingsState): Juego | null {
   if (!guardado || !misionesExtraDesbloqueadas(guardado).includes(id)) return null;
   const capitulo = indiceDeExtra(id);
   if (capitulo < 0) return null;
   const semilla = guardado.semilla ?? SEMILLA_DORADA;
   return {
     version: 1, fase: "tarjeta", capitulo, escena: 0, plan: null, intento: 0, semilla,
+    tripulacion: guardado.tripulacion ?? MEMORIA_TRIPULACION_INICIAL,
     partida: partidaNueva(capitulo, 0, ajustes, semilla),
     ...(guardado.viaje && { viaje: guardado.viaje }),
     ...(guardado.colonia && { colonia: guardado.colonia }),

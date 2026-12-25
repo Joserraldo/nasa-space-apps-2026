@@ -23,6 +23,8 @@ import { actuarSilencio, avisoSilencio, costoRelativoSilencio, esMisionSilencio,
 import { antenaBloquea, aplicarExtra, fuenteDeEscenaOutpost, lineaPorSemilla } from "./extras-reglas";
 import type { SalaId } from "./salas";
 import type { Viaje as ViajeNave } from "../scenes/nave/viaje";
+import { abrirCapitulo, reaccionDeDecision } from "./orquesta";
+import { decisionDePlan, MEMORIA_TRIPULACION_INICIAL, recordarDecision, type MemoriaTripulacion, type Voz } from "./tripulacion";
 
 export type Fase = "intro" | "tarjeta" | "escena" | "resultado" | "terminado";
 export type Plan = "refugio" | "escudo";
@@ -47,6 +49,10 @@ export interface Juego {
   /** Reservas con que se llegó al Final (las de la salida de C5), para poder reiniciarlo igual. */
   reservas?: Reservas;
   partida: GameState;
+  /** Memoria de la tripulación (tripulacion.ts): decisiones y líneas ya dichas. Los guardados viejos no la tienen (guardado.ts la rellena). */
+  tripulacion: MemoriaTripulacion;
+  /** Recuerdo con el que abrió el capítulo (C2 y C3); se borra al primer `responder`. */
+  apertura?: Voz;
   colonia?: Colonia;
   confirmacion?: string;
   lecturaEscudo?: true;
@@ -58,6 +64,8 @@ export interface Paso {
   sonidos: Efecto[];
   /** El motor no permitió la acción: el juego no cambia. */
   rechazada: boolean;
+  /** Un miembro de la tripulación comenta la decisión recién tomada (propone, nunca aplica). Ninguna clave se repite en la partida. */
+  reaccion?: Voz;
 }
 
 /** Tope de turnos al esperar: ninguna misión dura tanto. */
@@ -84,11 +92,11 @@ export function irisAntesDeTormenta(partida: GameState, mision: Mision, capitulo
 
 /** `semilla` (opcional) cambia la tormenta de C1 y C2; sin ella es la dorada, como siempre. */
 export function nuevoJuego(ajustes: SettingsState, semilla: string = SEMILLA_DORADA): Juego {
-  return { version: 1, fase: "intro", capitulo: 0, escena: 0, plan: null, intento: 0, semilla, partida: partidaNueva(0, 0, ajustes, semilla) };
+  return { version: 1, fase: "intro", capitulo: 0, escena: 0, plan: null, intento: 0, semilla, tripulacion: MEMORIA_TRIPULACION_INICIAL, partida: partidaNueva(0, 0, ajustes, semilla) };
 }
 
 export function decidirEnIntro(juego: Juego, plan: Plan): Juego {
-  return { ...juego, plan, fase: "tarjeta" };
+  return { ...juego, plan, fase: "tarjeta", tripulacion: recordarDecision(juego.tripulacion, decisionDePlan(plan)) };
 }
 
 function esperar(partida: GameState, mision: Mision, hasta: (s: GameState) => boolean): GameState {
@@ -163,16 +171,23 @@ export function cerrarViaje(juego: Juego, viaje: Pick<ViajeNave, "bolsas">, ajus
   const refugio = viaje.bolsas.some(Boolean);
   // What the last chapter will remember: only the shelter she really built.
   const hecho = refugio ? "refugio" as const : null;
-  return continuar({ ...juego, capitulo: 0, fase: "resultado", plan: refugio ? "refugio" : "escudo", viaje: { plan: hecho, aplicado: hecho }, partida }, ajustes);
+  // The crew talks about it when the next chapter opens.
+  const tripulacion = refugio ? recordarDecision(juego.tripulacion, decisionDePlan("refugio")) : juego.tripulacion;
+  return continuar({ ...juego, capitulo: 0, fase: "resultado", plan: refugio ? "refugio" : "escudo", viaje: { plan: hecho, aplicado: hecho }, tripulacion, partida }, ajustes);
 }
 /** The same chapter from its beginning, with what came from the ones before. */
 export function reiniciar(juego: Juego, ajustes: SettingsState): Juego {
   // Same storm as before: it belongs to the whole game, not to one try.
   const base = nuevoJuego(ajustes, juego.semilla);
   if (juego.capitulo === 0) return base;
+  // An extra mission does not come after another chapter: it begins again by itself.
+  if (esIndiceExtra(juego.capitulo)) {
+    const partida = { ...juego.partida, resultado: "fallo" as const };
+    return { ...continuar({ ...juego, fase: "resultado", partida }, ajustes), intento: 0, partida: partidaNueva(juego.capitulo, 0, ajustes, juego.semilla ?? SEMILLA_DORADA) };
+  }
   const partida = { ...base.partida, resultado: "exito" as const, recursos: { ...base.partida.recursos, ...juego.reservas } };
   // The second chapter is the one that founds the colony, so it starts without one.
-  return continuar({ ...base, capitulo: juego.capitulo - 1, fase: "resultado", partida, ...(juego.viaje && { viaje: juego.viaje }), ...(juego.capitulo > 1 && juego.colonia && { colonia: juego.colonia }) }, ajustes);
+  return continuar({ ...base, capitulo: juego.capitulo - 1, fase: "resultado", partida, tripulacion: juego.tripulacion, ...(juego.viaje && { viaje: juego.viaje }), ...(juego.capitulo > 1 && juego.colonia && { colonia: juego.colonia }) }, ajustes);
 }
 
 /** El medidor que esta respuesta dejaría en cero, para avisar antes (C3: cultivo; C4: polvo; C5: silencio). */
@@ -181,8 +196,10 @@ export function avisoDeHecho(partida: GameState, hace: Hecho, silencio?: Colonia
     : hace.tipo === "silencio" ? avisoSilencio(partida, silencio ?? silencioVacio(), hace.accion) : undefined;
 }
 
+/** Entra al capítulo. En C2 y C3 un comentarista recuerda una decisión anterior (`apertura`, ya anotada en la memoria). */
 export function empezarCapitulo(juego: Juego): Juego {
-  return entrar(juego, 0);
+  const { memoria, apertura } = abrirCapitulo({ tripulacion: juego.tripulacion, ...(juego.semilla !== undefined && { semilla: juego.semilla }), capitulo: juego.capitulo, intento: juego.intento });
+  return entrar({ ...juego, tripulacion: memoria, ...(apertura && { apertura }) }, 0);
 }
 
 /** Aplica lo que dice una respuesta. Devuelve la misma partida si el motor no lo permite. */
@@ -362,12 +379,13 @@ export function responder(juego: Juego, respuestaId: string): Paso {
   }
   const { partida, plan, rechazada, colonia: cultivada } = aplicar(juego, respuesta.hace);
   if (rechazada) return nada;
-  const { confirmacion, lecturaEscudo, ...sinAviso } = juego;
+  const { confirmacion, lecturaEscudo, apertura, ...sinAviso } = juego;
   const verificar = respuestaId === "revisar" && escena.id.endsWith("-iris");
   const hace = respuesta.hace;
   const corrige = hace.tipo === "corregir-iris";
+  const { memoria, reaccion } = reaccionDeDecision(juego, hace, misionDe(juego));
   const siguiente: Juego = {
-    ...sinAviso, partida, plan, ...(cultivada && { colonia: cultivada }), ...(verificar && { lecturaEscudo: true }),
+    ...sinAviso, partida, plan, tripulacion: memoria, ...(cultivada && { colonia: cultivada }), ...(verificar && { lecturaEscudo: true }),
     ...(corrige && hace.correcta ? { corrigioIris: true } : {}),
   };
   if (capituloEn(juego.capitulo)!.capitulo === 2) {
@@ -390,7 +408,7 @@ export function responder(juego: Juego, respuestaId: string): Paso {
     llego.colonia.irisC2 = estadoIris(llego.partida);
   }
   const sonido: Efecto = corrige ? (hace.correcta ? "confirmar" : "clic") : sonidoAlAvanzar(juego, llego, respuesta.id === "sin-recursos");
-  return { juego: llego, sonidos: [sonido], rechazada: false };
+  return { juego: llego, sonidos: [sonido], rechazada: false, ...(reaccion && { reaccion }) };
 }
 
 /** Desde el resultado: al capítulo siguiente si se logró; si no, se repite con otra semilla. */
@@ -415,7 +433,7 @@ export function continuar(juego: Juego, ajustes: SettingsState): Juego {
     : !logrado && siguiente.capitulo === 2 ? undefined : juego.colonia;
   const { energia, soporte_vital } = juego.partida.recursos;
   const reservas: Reservas | undefined = !esMisionFinal(siguiente.mision) ? undefined : logrado ? { energia, soporte_vital } : juego.reservas;
-  return { version: 1, fase: "tarjeta", capitulo, escena: 0, plan: null, intento, semilla: juego.semilla ?? SEMILLA_DORADA, partida: partidaNueva(capitulo, intento, ajustes, juego.semilla ?? SEMILLA_DORADA, reservas), ...(reservas && { reservas }), ...(viaje && { viaje }), ...(colonia && { colonia }) };
+  return { version: 1, fase: "tarjeta", capitulo, escena: 0, plan: null, intento, semilla: juego.semilla ?? SEMILLA_DORADA, tripulacion: juego.tripulacion, partida: partidaNueva(capitulo, intento, ajustes, juego.semilla ?? SEMILLA_DORADA, reservas), ...(reservas && { reservas }), ...(viaje && { viaje }), ...(colonia && { colonia }) };
 }
 
 /** Lo que el adaptador necesita para pintar el HUD, la pausa y las tarjetas. */

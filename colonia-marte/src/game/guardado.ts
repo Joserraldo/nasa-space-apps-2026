@@ -1,12 +1,13 @@
 /** Partida guardada en `colonia.progress.*` (Ajustes la borra con «Reset progress»). */
 import { GameStateSchema } from "../../../contracts/src/index";
 import { ColoniaSchema, recuperarColonia } from "./colonia";
-import { capituloEn } from "./historia";
+import { CAPITULOS, capituloEn } from "./historia";
 import { avisoDeHecho, irisAntesDeTormenta, type Juego } from "./flujo";
 import { esMisionCultivo } from "./motor";
 import { esMisionPolvo } from "./polvo-c4";
 import { esMisionFinal } from "./final-familias";
 import { esMisionSilencio } from "./silencio-c5";
+import { MEMORIA_TRIPULACION_INICIAL, type MemoriaTripulacion } from "./tripulacion";
 
 export const CLAVE_PARTIDA = "colonia.progress.partida";
 
@@ -45,10 +46,19 @@ export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
     // Una partida que terminó cuando había menos capítulos sigue con el siguiente.
     const fase = j.fase === "terminado" && j.capitulo < CAPITULOS.length - 1 && partida.data.resultado === "exito" ? "resultado" : j.fase;
     const estado = esMisionCultivo(capitulo.mision) ? partida.data : irisAntesDeTormenta(partida.data, capitulo.mision, capitulo.capitulo);
-    return { ...j, fase, partida: estado, ...(datos && { colonia: datos }) };
+    return { ...j, fase, tripulacion: memoriaValida(j.tripulacion), partida: estado, ...(datos && { colonia: datos }) };
   } catch {
     return null;
   }
+}
+
+/** Memoria de la tripulación de un guardado: si falta o no tiene la forma esperada (partidas viejas), vacía. */
+export function memoriaValida(m: unknown): MemoriaTripulacion {
+  const t = m as Partial<MemoriaTripulacion> | null | undefined;
+  const ok = t && typeof t === "object" && Array.isArray(t.dichas) && t.dichas.every((d) => typeof d === "string")
+    && Array.isArray(t.decisiones) && t.decisiones.every((d) => d && typeof (d as { tipo?: unknown }).tipo === "string")
+    && typeof t.vecesFallaIris === "number" && (t.ultimaMs === null || typeof t.ultimaMs === "number");
+  return ok ? (t as MemoriaTripulacion) : MEMORIA_TRIPULACION_INICIAL;
 }
 
 export function borrar(almacen: Pick<Storage, "removeItem">): void {
