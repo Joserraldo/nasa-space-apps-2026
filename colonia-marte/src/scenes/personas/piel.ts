@@ -9,32 +9,34 @@ import { DEFORMA, type Cuerpo } from "./cuerpo";
  * Illustrated finish of the people, the same recipe as the places (llegada/ilustracion.ts) and softer: washes with an uneven edge, violet shade, paper, and a
  * thin line of the colour itself where the body turns away, cut here and there. Stains belong to the body at rest, so they move with it and never swim.
  */
+/** 1 is the finish in the game. Towards 2 it goes to that of Wish: smooth cloth with an open, coloured shade, no stains nor steps, paper that is barely there and a thin line. Sample, waiting for approval. */
 export const DIBUJO = { value: 1 };
 export const DIBUJA = /* glsl */`
   uniform float uDibujo; uniform vec3 uTrazo;
   float hd(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   float nube(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hd(i), hd(i + vec3(1,0,0)), f.x), mix(hd(i + vec3(0,1,0)), hd(i + vec3(1,1,0)), f.x), f.y), mix(mix(hd(i + vec3(0,0,1)), hd(i + vec3(1,0,1)), f.x), mix(hd(i + vec3(0,1,1)), hd(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float acuarela() { return clamp(uDibujo - 1.0, 0.0, 1.0); }
   vec3 dibujar(vec3 c, vec3 forma, vec3 V, vec3 P, float vLuz) {
-    float k = uTrazo.x * uDibujo; if (k <= 0.0) return c;
+    float k = uTrazo.x * min(uDibujo, 1.0), w = acuarela(); if (k <= 0.0) return c;
     vec3 v = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); float g = dot(v, vec3(0.299, 0.587, 0.114));
     float agua = nube(P * 13.0) - 0.5, borde = nube(P * 60.0) - 0.5;
     // Two clean washes, light and shade, that meet in a soft and slightly wavering edge; inside each one the tone hardly changes.
     // On skin (z) the edge opens until it is only a warm turn of the form: a hard shadow across a child's face reads as a mask or a beard.
-    float cara = uTrazo.z, corte = 0.5 * (vLuz + 1.0) + (agua * 0.10 + borde * 0.035) * (1.0 - cara), luzL = smoothstep(mix(0.40, 0.02, cara), mix(0.50, 0.62, cara), corte), medio = smoothstep(0.66, 0.78, corte) * (1.0 - cara);
+    float cara = uTrazo.z, abre = max(cara, w * 0.85), corte = 0.5 * (vLuz + 1.0) + (agua * 0.10 + borde * 0.035) * (1.0 - abre), luzL = smoothstep(mix(0.40, 0.02, abre), mix(0.50, 0.62, abre), corte), medio = smoothstep(0.66, 0.78, corte) * (1.0 - abre);
     vec3 lavado = v * mix(mix(vec3(0.86, 0.80, 0.98), vec3(0.95, 0.84, 0.90), cara), vec3(1.0), luzL) * mix(1.0, 1.055, medio);
     // Pigment gathers where a wash ends: a thin darker rim on the shaded side of the edge.
-    lavado *= 1.0 - 0.10 * (1.0 - cara) * smoothstep(0.31, 0.40, corte) * (1.0 - smoothstep(0.40, 0.46, corte));
-    lavado *= 1.0 + agua * 0.07 * (1.0 - 0.6 * cara);
+    lavado *= 1.0 - 0.10 * (1.0 - abre) * (1.0 - w) * smoothstep(0.31, 0.40, corte) * (1.0 - smoothstep(0.40, 0.46, corte));
+    lavado *= 1.0 + agua * 0.07 * (1.0 - 0.6 * cara) * (1.0 - 0.8 * w);
     v = mix(v, lavado, k);
     // The colour of the shade is violet, and light keeps its own.
     v = mix(v, v * vec3(0.97, 0.95, 1.06), k * (1.0 - smoothstep(0.10, 0.50, g)));
     // Paper keeps its size on the screen: two grains one octave apart, chosen by how many metres a pixel covers.
     float px = max(length(fwidth(P)), 1e-6), e = log2(px * 2.0), o = floor(e), f = exp2(-o);
     float papel = mix(nube(P * f), nube(P * f * 0.5), e - o) - 0.5;
-    v *= 1.0 + papel * mix(0.17, 0.10, cara) * k * (1.15 - g);
+    v *= 1.0 + papel * mix(0.17, 0.10, cara) * (1.0 - 0.55 * w) * k * (1.15 - g);
     // The line: the same colour, darker, where the body turns away; as wide as a pencil whatever the distance, and lifted from the paper now and then.
     // It follows the form without its pores: a fine relief would spread it all over the skin.
-    float canto = 1.0 - max(dot(forma, V), 0.0), fino = clamp(fwidth(canto) * 2.6, 0.02, 0.075), t = smoothstep(0.985 - fino * 2.6, 0.985 - fino, canto) * smoothstep(0.22, 0.46, nube(P * 17.0)) * uTrazo.y * uDibujo;
+    float canto = 1.0 - max(dot(forma, V), 0.0), fino = clamp(fwidth(canto) * 2.6, 0.02, 0.075), t = smoothstep(0.985 - fino * 2.6, 0.985 - fino, canto) * smoothstep(0.22, 0.46, nube(P * 17.0)) * uTrazo.y * min(uDibujo, 1.0) * (1.0 - 0.25 * w);
     v = mix(v, v * vec3(0.36, 0.26, 0.42), t * 0.85);
     return pow(max(v, 0.0), vec3(2.2));
   }`;
@@ -152,7 +154,7 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
           a = mix(a, mix(vec3(0.66, 0.215, 0.150) * (0.55 + 0.60 * arriba), vec3(0.070, 0.016, 0.013), hondo), clamp(vT.z, 0.0, 1.0));
         }
         // Cheeks with a touch of colour, as a brush would leave it. Places of her face at rest, in metres.
-        if (uPiel > 0.5 && uDibujo > 0.0) { vec3 k0 = vec3(abs(vP.x) - 0.056, vP.y - 0.944, vP.z + 0.076) / vec3(0.024, 0.015, 0.045); a = mix(a, a * vec3(1.12, 0.70, 0.66), 0.42 * uDibujo * exp(-dot(k0, k0))); }
+        if (uPiel > 0.5 && uDibujo > 0.0) { vec3 k0 = vec3(abs(vP.x) - 0.056, vP.y - 0.944, vP.z + 0.076) / vec3(0.024, 0.015, 0.045); a = mix(a, a * vec3(1.12, 0.70, 0.66), 0.42 * min(uDibujo, 1.0) * exp(-dot(k0, k0))); }
         vec3 N = normalize(gl_FrontFacing || uPelo > 0.5 ? vN : -vN), V = normalize(cameraPosition - vW);
         #ifdef RELIEVE
           vec3 q0 = dFdx(vW), q1 = dFdy(vW), p1 = cross(q1, N), p0 = cross(N, q0); vec2 s0 = dFdx(vU), s1 = dFdy(vU);
@@ -160,12 +162,12 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
           vec3 n = texture2D(relieve, vU).xyz * 2.0 - 1.0; n.y = -n.y;   // the image counts its rows downwards
           if (l > 0.0) N = normalize((T * n.x + B * n.y) * inversesqrt(l) + N * n.z);
         #endif
-        float occ = mix(vT.w, max(vT.w, 0.94), uPiel * vT.y), d = dot(N, uSol), lisa = uPiel * uDibujo * mix(0.65, 1.0, vT.y);
+        float occ = mix(vT.w, max(vT.w, 0.94), uPiel * vT.y), d = dot(N, uSol), lisa = uPiel * min(uDibujo, 1.0) * mix(0.65, 1.0, vT.y);
         N = normalize(mix(N, normalize(gl_FrontFacing ? vN : -vN), lisa)); d = dot(N, uSol);
         float e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
         vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
         c += a * vec3(0.95, 0.16, 0.10) * uPiel * exp(-pow((d - 0.02) / 0.26, 2.0)) * 0.07 * occ;
-        float claro = clamp(dot(a, vec3(0.5)) * 2.2, 0.0, 1.0); vec3 H = normalize(uSol + V); c += sol * mix(vec3(claro * claro), a * 6.0, uPelo) * uBr * pow(max(dot(N, H), 0.0), mix(14.0, 28.0, uPelo)) * e * (1.0 - uOjo);
+        float claro = clamp(dot(a, vec3(0.5)) * 2.2, 0.0, 1.0); vec3 H = normalize(uSol + V); c += sol * mix(vec3(claro * claro), a * 6.0, uPelo) * uBr * pow(max(dot(N, H), 0.0), mix(14.0, 28.0, uPelo)) * e * (1.0 - uOjo) * (1.0 - 0.5 * acuarela());
         // A window of light in each eye, and its echo below: without them a look is dead.
         if (uOjo > 0.5) {
           vec2 q = vec2(vP.x - (vP.x > 0.0 ? 0.0402 : -0.0424), vP.y - 0.9822) / IRIS; float f = clamp(fwidth(q.x) * 1.2, 0.02, 0.2);
@@ -234,7 +236,7 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
             // Each strand is round: its light turns with it.
             N = normalize(N + B * ((cos(f1) * 0.24 * lejos + (cos(f2) * 0.26 + cos(f3) * 0.22) * cerca)));
             d = dot(N, uSol); e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
-            a *= (1.0 + 0.30 * hebra) * (0.80 + 0.42 * m); a = mix(a, a * vec3(1.22, 1.05, 0.88), smoothstep(0.50, 0.95, vT.x) * 0.55);
+            a *= (1.0 + 0.30 * hebra * (1.0 - 0.25 * acuarela())) * (0.80 + 0.42 * m); a = mix(a, a * vec3(1.22, 1.05, 0.88), smoothstep(0.50, 0.95, vT.x) * 0.55);
           }
         }
         if (uCorte > 0.5) {
@@ -245,11 +247,11 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
         a *= 1.0 + (h3(floor(vP * 900.0)) - 0.5) * uGr;
         vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
         c += a * vec3(0.95, 0.16, 0.10) * uPiel * exp(-pow((d - 0.02) / 0.26, 2.0)) * 0.17 * occ;
-        vec3 H = normalize(uSol + V); if (corre < 0.5) c += sol * uBr * pow(max(dot(N, H), 0.0), mix(14.0, 20.0, uPelo)) * e;
+        vec3 H = normalize(uSol + V); if (corre < 0.5) c += sol * (1.0 - 0.5 * acuarela()) * uBr * pow(max(dot(N, H), 0.0), mix(14.0, 20.0, uPelo)) * e;
         // The shine of hair is a band across the strands, not a spot (Kajiya and Kay): a clear one, and under it another with the colour of the hair.
         else {
           float s1 = dot(normalize(L + N * (0.10 + 0.16 * hebra)), H), s2 = dot(normalize(L - N * (0.16 - 0.14 * hebra)), H), luzP = smoothstep(-0.10, 0.65, d) * occ;
-          c += sol * luzP * (vec3(1.0, 0.84, 0.64) * 0.085 * pow(sqrt(max(0.0, 1.0 - s1 * s1)), 90.0) + a * 1.15 * pow(sqrt(max(0.0, 1.0 - s2 * s2)), 26.0));
+          c += sol * luzP * (1.0 - 0.35 * acuarela()) * (vec3(1.0, 0.84, 0.64) * 0.085 * (1.0 - 0.7 * acuarela()) * pow(sqrt(max(0.0, 1.0 - s1 * s1)), 90.0) + a * 1.15 * pow(sqrt(max(0.0, 1.0 - s2 * s2)), 26.0));
         }
         float fr = pow(1.0 - max(dot(N, V), 0.0), 2.8); c += contra * fr * smoothstep(-0.05, 0.6, dot(N, uTras)) * mix(0.55, 0.20, step(0.05, uGr)) * occ;
         #if defined(PARPADO) || defined(CEJAS)
