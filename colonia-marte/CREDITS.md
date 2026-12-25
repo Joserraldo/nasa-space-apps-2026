@@ -5,6 +5,7 @@
 - **Space Adventure** by LowPolyBoy [CC BY 4.0]
   (https://sketchfab.com/3d-models/space-adventure-2c1541b4d8084bef95417bca7702eb7b).
   Used for the explorer, the girl you play as: her face and boots. Changed: skeleton, neck, eyes, curls, hands and clothes.
+- **Rain Rig** (CC BY 4.0) Blender Foundation | studio.blender.org (https://studio.blender.org/characters/rain/): the way her face moves when she is surprised was taken from Rain's facial rig and fitted to the explorer. Changes: only the movement is used, bent to another face; no part of Rain's model is included.
 - **Human Base Meshes** by Blender Studio (CC0): hands of the explorer. **MakeHuman** (CC0): the body her clothes were fitted on.
 - **Ultimate Modular Women Pack** by Quaternius [CC-BY] via Poly Pizza
   (https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN).

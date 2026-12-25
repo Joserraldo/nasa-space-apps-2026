@@ -8,8 +8,22 @@ export interface Volumen { dato: Uint8Array; paso: number; origen: readonly [num
 /** Something that drifts. `puntos` are small balls, in its own frame, that together have its shape. */
 export interface Suelta { pos: Vector3; vel: Vector3; giro: Quaternion; spin: Vector3; radio: number; puntos?: readonly Vector3[]; grosor?: number; masa?: number }
 export interface Gota extends Suelta { /** Wobble of the drop: how flat it is and how fast that changes. */ onda: { x: number; v: number } }
+/** A door on a hinge above the opening: it swings away from the crew, towards +z, and rests under the ceiling. */
+export interface Batiente { /** Height of the hinge. */ y: number; largo: number; /** Half its width. */ ancho: number; /** Turn once open, in radians. */ giro: number; /** From 0 (shut) to 1 (open). */ abre: number; /** The wheel on its near side: along the door, half its size and how far it stands out. */ rueda: { a: number; medio: number; sale: number } }
 /** A round opening that can be shut. */
-export interface Paso { z: number; radio: number; cerrado: boolean; /** Where the door rests once open, in boxes: middle and half sizes. */ abierta?: readonly (readonly [Vector3, Vector3])[] }
+export interface Paso { z: number; radio: number; cerrado: boolean; hoja?: Batiente }
+const GRUESO = .07;
+/**
+ * The door is solid while it swings, and so is all it has ahead: what floats there is moved out into the room before the door arrives. A plain slab
+ * under the ceiling left a pocket above it, and a bag caught there was pushed through the ceiling. Negative inside.
+ */
+function batiente(h: Batiente, z: number, p: Vector3): number {
+  if (h.abre <= 0) return Infinity;
+  const g = h.giro * h.abre, c = Math.cos(g), s = Math.sin(g), dz = p.z - z, dy = p.y - h.y, delante = dz * c + dy * s, largo = dz * s - dy * c, x = Math.abs(p.x);
+  const barre = Math.max(Math.hypot(dz, dy) - h.largo * Math.min(1, h.abre / .45), x - h.ancho, -(delante + GRUESO));
+  const { a, medio, sale } = h.rueda, rueda = Math.max(Math.abs(largo - a) - medio, x - medio, -(delante + GRUESO + sale), delante);
+  return Math.min(barre, rueda);
+}
 
 const _p = new Vector3(), _n = new Vector3(), _r = new Vector3(), _v = new Vector3(), _c = new Vector3(), _q = new Quaternion();
 
@@ -32,10 +46,7 @@ export class Solido {
     let d = ((plano(k) * (1 - c) + plano(k + 1) * c) / 255) * 2 * tope - tope;
     const q = this.puerta;
     if (q?.cerrado) d = Math.min(d, Math.max(Math.abs(p.z - q.z) - .06, Math.hypot(p.x, p.y - 1.12) - q.radio));
-    else if (q?.abierta && Math.abs(p.z - q.z) < 2.4) for (const [c, h] of q.abierta) {
-      const a = Math.abs(p.x - c.x) - h.x, b = Math.abs(p.y - c.y) - h.y, e = Math.abs(p.z - c.z) - h.z;
-      d = Math.min(d, Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(e, 0)) + Math.min(0, Math.max(a, b, e)));
-    }
+    if (q?.hoja) d = Math.min(d, batiente(q.hoja, q.z, p));
     return d;
   }
   /** Way out of the nearest surface. */

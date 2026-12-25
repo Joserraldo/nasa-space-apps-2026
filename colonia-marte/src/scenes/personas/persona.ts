@@ -4,19 +4,20 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { Caminante } from "./andar";
 import { Ropa } from "./cuerpo";
+import { alzar, Gestos, type Animo, type Ceja } from "./expresion";
 import { Esqueleto } from "./esqueleto";
-import { crearAmbiente, materialDe, materialTextura, type Ambiente, type Parte, type ParteTextura } from "./piel";
+import { crearAmbiente, materialDe, materialTextura, type Ambiente, type Cejas, type Parte, type ParteTextura } from "./piel";
 
 /** `exploradora`: "Space Adventure" by LowPolyBoy (CC BY 4.0), with a skeleton of our own. */
 export type Quien = "nino" | "exploradora";
 const RAIZ = "/models/personas/";
 const PLIEGAN = new Set(["Campera", "Cargo", "Correa", "Cano", "Refuerzo", "Luna", "Punto"]);
 
-export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; huesos: Map<string, Bone>; luz: Ambiente; /** Where the eyes look, in fractions of the iris. */ ojos: Vector3; aplicar(dt: number): void; /** Holds the lids at a share of the blink, 0 open and 1 closed; for pictures. */ parpadear(k: number): void; /** What the mouth does: `abre` from 0 to 1, `ancho` from -1 (an O) to 1 (a smile). It goes there by itself, as lips do. */ boca: { abre: number; ancho: number; ceja: number }; /** The body as one flat colour, to be pressed on the ground; the curls are a ball, which casts the same shape. */ sombra(material: Material): { malla: Mesh; de: Mesh | null }[]; dispose(): void }
+export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; huesos: Map<string, Bone>; luz: Ambiente; /** Where the eyes look, in fractions of the iris. */ ojos: Vector3; aplicar(dt: number): void; /** The mood of the whole face; `yaMismo` for pictures. */ animar(a: Animo, yaMismo?: boolean): void; /** Holds the lids at a share of the blink, 0 open and 1 closed; for pictures. */ parpadear(k: number): void; /** What the mouth does: `abre` from 0 to 1, `ancho` from -1 (an O) to 1 (a smile). It goes there by itself, as lips do. */ boca: { abre: number; ancho: number; ceja: number }; /** The body as one flat colour, to be pressed on the ground; the curls are a ball, which casts the same shape. */ sombra(material: Material): { malla: Mesh; de: Mesh | null }[]; dispose(): void }
 
 export async function cargarPersona(quien: Quien): Promise<Persona> {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${RAIZ}${quien}.glb`);
-  const mallas: SkinnedMesh[] = [], luz = crearAmbiente(), ojos = new Vector3(), cierra = { value: new Vector2() }, materiales: ShaderMaterial[] = [];
+  const mallas: SkinnedMesh[] = [], luz = crearAmbiente(), ojos = new Vector3(), cierra = { value: new Vector2() }, labios = { value: new Vector3() }, asombro = { value: 0 }, cejasVivas: Cejas = { uCejaI: { value: new Vector3() }, uCejaD: { value: new Vector3() }, uFrunce: { value: 0 } }, gestos = new Gestos(), materiales: ShaderMaterial[] = [];
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => { if (o instanceof SkinnedMesh) mallas.push(o); else if (o instanceof Mesh) o.visible = false; });
   if (!mallas.length) throw new Error(`person without skin: ${quien}`);
@@ -37,8 +38,9 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
     // Only cloth folds: skin, curls and shoes give back the memory of folds they do not have.
     const pliegues = PLIEGAN.has((p.material as Material).name);
     const sigue = p.name === "NPiel" || (p.material as MeshStandardMaterial).name === "NPiel";
-    if (!pliegues && !sigue) for (const n of ["_da", "_db", "_dc", "_na", "_nb", "_nc", "_suelto"]) p.geometry.deleteAttribute(n);
-    const original = p.material as MeshStandardMaterial, parte = original.name as Parte, material = parte === "Lid" ? materialTextura("NPiel", null, luz, ropa.u, null, cierra, true) : /^N[A-Z]/.test(parte) ? materialTextura(original.name as ParteTextura, original.map, luz, ropa.u, original.normalMap, sigue && p.geometry.hasAttribute("_da") ? cierra : null) : materialDe(parte, luz, ropa.u, pliegues && p.geometry.hasAttribute("_suelto"), ["Pestana", "Borde", "Agua"].includes(parte) ? cierra : null);
+    if (!pliegues && !sigue && (p.material as Material).name !== "CejaViva") for (const n of ["_da", "_db", "_dc", "_na", "_nb", "_nc", "_suelto", "_pena"]) p.geometry.deleteAttribute(n);
+    if (!sigue) for (const n of ["_pena", "_sor", "_nsor"]) p.geometry.deleteAttribute(n);
+    const original = p.material as MeshStandardMaterial, parte = original.name as Parte, material = parte === "Lid" ? materialTextura("NPiel", null, luz, ropa.u, null, cierra, true, labios, asombro) : /^N[A-Z]/.test(parte) ? materialTextura(original.name as ParteTextura, original.map, luz, ropa.u, original.normalMap, sigue && p.geometry.hasAttribute("_da") ? cierra : null, false, labios, asombro) : materialDe(parte, luz, ropa.u, pliegues && p.geometry.hasAttribute("_suelto"), ["Pestana", "Borde", "Agua"].includes(parte) ? cierra : null, parte === "CejaViva" ? cejasVivas : null, labios, asombro);
     if (parte === "Ojo") material.uniforms.uMira!.value = ojos;
     p.material = material;
     p.name = parte;
@@ -60,32 +62,46 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
   const bolas = (["ojoI", "ojoD"] as const).filter((n) => porNombre.has(n)), gira = new Euler(0, 0, 0, "YXZ"), qg = new Quaternion();
   const mundo = orden.map(() => new Quaternion());
   // The jaw turns on its hinge, in front of the ear; the corners of the mouth slide with what is being said.
-  const boca = { abre: 0, ancho: 0, ceja: 0 }, labio = { abre: 0, ancho: 0, ceja: 0 }, habla = porNombre.has("mandibula"), comisuras = (["comiI", "comiD"] as const).filter((n) => porNombre.has(n)).map((n) => ({ b: porNombre.get(n)!, s: n.endsWith("D") ? 1 : -1, p0: porNombre.get(n)!.position.clone(), q: q0.get("cabeza")!.clone().invert() }));
+  const boca = { abre: 0, ancho: 0, ceja: 0 }, labio = { abre: 0, ancho: 0, ceja: 0 }, habla = porNombre.has("mandibula");
   const cejas = (["cejaI", "cejaD"] as const).filter((n) => porNombre.has(n)).map((n) => ({ b: porNombre.get(n)!, s: n.endsWith("D") ? 1 : -1, p0: porNombre.get(n)!.position.clone(), q: q0.get("cabeza")!.clone().invert() }));
   const persona: Persona = {
     raiz, mallas, c, huesos: porNombre, luz, ojos, boca,
     aplicar(dt) {
       if (habla) {
         const k = 1 - Math.exp(-dt * 22), cabeza = e.Q("cabeza");
-        labio.abre += (boca.abre - labio.abre) * k;
-        labio.ancho += (boca.ancho - labio.ancho) * k;
+        gestos.paso(dt);
+        // Speaking, the words give the shape of the lips and the mood only colours it.
+        const dice = Math.min(1, boca.abre * 4 + Math.abs(boca.ancho) * 2);
+        labio.abre += (Math.max(boca.abre, gestos.abre * (1 - dice)) - labio.abre) * k;
+        labio.ancho += (boca.ancho + gestos.sonrie * (1 - .65 * dice) - labio.ancho) * k;
         labio.ceja += (boca.ceja - labio.ceja) * k * .6;
+        // The word that matters lifts the brows, and a blink takes them down a hair.
+        const alza = labio.ceja, guino = caida(cerrado) * .10;
+        const pon = (u: Vector3, c: Ceja) => u.fromArray(alzar(c, alza)).subScalar(guino);
+        pon(cejasVivas.uCejaI.value, gestos.izquierda);
+        pon(cejasVivas.uCejaD.value, gestos.derecha);
+        cejasVivas.uFrunce.value = gestos.frunce;
         for (const { b, s, p0, q: inv } of cejas) {
           e.Q(b.name).copy(cabeza).multiply(qg.setFromEuler(gira.set(0, 0, -s * labio.ceja * .10)));
           b.position.copy(v.set(0, labio.ceja * .0085, 0).applyQuaternion(inv)).add(p0);
         }
         e.Q("mandibula").copy(cabeza).multiply(qg.setFromEuler(gira.set(-labio.abre * .20, 0, 0)));
-        for (const { b, s, p0, q: inv } of comisuras) {
-          e.Q(b.name).copy(cabeza);
-          b.position.copy(v.set(s * labio.ancho * .0045, labio.ancho > 0 ? labio.ancho * .0022 : 0, labio.ancho < 0 ? labio.ancho * .0035 : 0).applyQuaternion(inv)).add(p0);
-        }
+        // A smile and an `o`: the lips have a shape of their own for each, and between them all the vowels.
+        // A mood below zero takes the corners down; an `o` is another thing, and only words ask for it.
+        const pena = Math.min(0, gestos.sonrie) * (1 - dice);
+        const oh = gestos.redonda * (1 - dice);
+        asombro.value = gestos.asombro * (1 - dice);
+        const redonda = Math.min(1.1, Math.max(0, -(labio.ancho - pena)) + oh);
+        // The wider an O opens, the lower its corners: half as much as the lip, spoken or surprised. That makes it an oval, and not a smile.
+        labios.value.set(Math.max(0, labio.ancho), redonda, -pena + .52 * labio.abre * Math.min(1, redonda));
+        for (const n of ["comiI", "comiD"]) if (porNombre.has(n)) e.Q(n).copy(cabeza);
       }
       if (bolas.length) {
         const cabeza = e.Q("cabeza");
         qg.setFromEuler(gira.set(ojos.y * .75, -ojos.x * .75, 0));
         for (const n of bolas) e.Q(n).copy(cabeza).multiply(qg);
         // Lids go with the eyes: looking down they come down too.
-        const kc = Math.max(fijo ?? caida(cerrado), Math.min(.42, Math.max(0, -ojos.y * 1.5)));
+        const kc = Math.max((fijo ?? caida(cerrado)) || -.22, Math.min(.42, Math.max(0, -ojos.y * 1.5) + Math.max(0, labio.ancho) * .13 + gestos.parpado));
         cierra.value.set(kc, kc);
         for (const n of ["parpadoI", "parpadoD"]) e.Q(n).copy(cabeza);
       }
@@ -110,6 +126,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
       raiz.position.copy(c.pos);
       raiz.rotation.y = c.rumbo;
     },
+    animar(a, yaMismo) { gestos.poner(a, yaMismo); },
     parpadear(k) { fijo = k; persona.aplicar(0); fijo = null; parpadeo = 9; },
     sombra(material) {
       const pelo = new Mesh(bola, material);

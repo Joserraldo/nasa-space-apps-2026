@@ -11,6 +11,7 @@ import { mezcla } from "../llegada/recorrido";
 import { crearSuperficie } from "../llegada/superficie";
 import { Flotador } from "../personas/flotar";
 import { dureDe, gestoEn } from "../personas/habla";
+import type { Animo } from "../personas/expresion";
 import { cargarPersona } from "../personas/persona";
 import { Piso } from "./piso";
 import { Orbita } from "../personas/orbita";
@@ -49,7 +50,11 @@ const CASAS: Record<Exclude<LugarBrote, "mano" | "suelto" | "mochila">, { base: 
 /** Water bags that float around before anybody needs them. */
 const BOLSAS = [[.30, .62, 5.2], [-.42, 1.66, 3.1], [.38, 1.60, 8.3], [-.30, .55, 9.9], [.34, 1.70, 11.9], [-.45, .95, 12.2]] as const;
 
-export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje: Viaje, ocurre: (s: SucesoNave) => void = () => {}, hallar: (h: Hallazgo) => void = () => {}) {
+export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje: Viaje, avisar: (s: SucesoNave) => void = () => {}, alHallar: (h: Hallazgo) => void = () => {}) {
+  /** Until when she is amazed, and until when glad: what happens in the ship is seen in her face. */
+  let asombro = -1, gusto = -1;
+  const ocurre = (s: SucesoNave) => { if (s === "bota" || s === "abre") asombrar(.7, 2.4); else if (s === "vuelta") asombrar(0, 1.8); avisar(s); };
+  const hallar = (h: Hallazgo) => { if (!viaje.hallazgos.includes(h)) asombrar(.9, 3.6); alHallar(h); };
   const [[nave, dato], persona] = await Promise.all([cargarNave(), cargarPersona("exploradora")]);
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = NoToneMapping;
@@ -100,7 +105,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   let rumboNave = viaje.hallazgos.includes("rumbo") ? 1 : 0, metaRumbo = rumboNave;
 
   // --- the hatch -----------------------------------------------------------------------------------------------
-  const paso = { z: PUERTA.z, radio: .72, cerrado: !abrio(viaje), abierta: [[V(0, 1.98, 7.92), V(.62, .13, .70)], [V(0, 1.78, 7.90), V(.19, .10, .19)]] as const }, solido = new Solido(dato, paso);
+  const paso = { z: PUERTA.z, radio: .72, cerrado: !abrio(viaje), hoja: { y: GOZNE.y, largo: 1.46, ancho: .66, giro: 1.74, abre: abrio(viaje) ? 1 : 0, rueda: { a: .70, medio: .19, sale: .20 } } }, solido = new Solido(dato, paso);
   const puerta = new Group(), volante = new Group();
   puerta.position.copy(GOZNE);
   for (const [g, nombre, eje] of [[puerta, "Puerta", GOZNE], [volante, "Volante", VOLANTE]] as const) { const { m, lugar } = parte(nave, nombre, mPieza); m.position.copy(lugar).sub(eje); g.add(m); }
@@ -532,7 +537,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     if (vivienda) hoja.paso(dt, empuja >= 0);
     abre = hoja.x;
     // It swings up and rests under the ceiling of the other room, out of the way.
-    puerta.rotation.x = -1.74 * abre;
+    puerta.rotation.x = -paso.hoja.giro * abre;
+    paso.hoja.abre = abre;
     paso.cerrado = abre < .55;
     const tira = usa === "rumbo" ? mano.avance : metaRumbo;
     palanca.rotation.x += (-.62 * tira - palanca.rotation.x) * Math.min(1, dt * 6);
@@ -658,6 +664,20 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     if (botas === "pisa") { nino.despegar(); ocurre("despega"); }
     botas = "no";
   }
+  function asombrar(boca: number, luego: number) { asombro = tiempo + boca; gusto = tiempo + luego; }
+  /** The mood of her face now: first what she does with her hands, then what has just happened, then what she says. */
+  function animo(): Animo {
+    if (corriendo > .7) return "risa";
+    if (tiempo < asombro) return "sorprendida";
+    if (metaAlarma) return mano.activo ? "concentrada" : "preocupada";
+    if ((mano.activo && foco && corriendo <= 0) || empuja >= 0) return "concentrada";
+    if (nino.girando) return "risa";
+    if (tiempo < gusto) return "alegre";
+    if (frase && frase.t < dureDe(frase.texto)) return frase.texto.startsWith("¿") ? "curiosa" : "alegre";
+    if (libre && quieta > .6 && foco) return "curiosa";
+    return "neutra";
+  }
+  let humor: Animo = "neutra", posada: Animo | null = null;
   let cabeza = 0, frase: { texto: string; t: number } | null = null, habla = 0, late = 0;
 
   /** The body meets a thing: both take their share. `sin` leaves out the parts that are holding it. */
@@ -672,11 +692,12 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     }
     return golpe;
   }
-  /** A bag already in its frame does not move: it is she who gives way. */
-  function apartar(s: Suelta) {
-    const m = s.masa;
+  /** A bag already in its frame does not move: it is she who gives way. `quieta` is false for one that only a wall holds: it keeps its own speed. */
+  function apartar(s: Suelta, quieta = true, sin: (de: string) => boolean = () => false) {
+    const m = s.masa, v = s.vel.clone(), w = s.spin.clone();
     s.masa = 50;
     for (const q of partes) {
+      if (sin(q.de)) continue;
       aux2.copy(s.pos);
       if (tropezar(s, q, MASA, nino.vel, toqueN) > .12) nino.golpear(aux.copy(toqueN).negate(), .3);
       aux2.sub(s.pos);
@@ -684,8 +705,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       nino.pos.addScaledVector(aux2, /^(tronco|cabeza|mochila)/.test(q.de) ? 1 : .4);
     }
     s.masa = m;
-    s.vel.set(0, 0, 0);
-    s.spin.set(0, 0, 0);
+    if (quieta) { s.vel.set(0, 0, 0); s.spin.set(0, 0, 0); } else { s.vel.copy(v); s.spin.copy(w); }
   }
   const toqueN = new Vector3(), esMano = (de: string) => /^(mano|ante)/.test(de);
 
@@ -702,6 +722,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
         if (bolsa ? bolsa.entra === 1 : casaLista) { s.pos.copy(pos); s.giro.copy(giro); s.vel.set(0, 0, 0); s.spin.set(0, 0, 0); if (bolsa && s.pos.distanceTo(nino.pos) < 1.2) { apartar(s); s.pos.copy(pos); } continue; }
         sostener(s, pos, nadie, marco ? cercana(giro, s.giro) : giro, 0, dt, Infinity, null, 5.5);
         if (s.vel.length() > .8) s.vel.setLength(.8);
+        // On its way to the frame it is as solid as once there: she gives way to it.
+        if (bolsa && s.pos.distanceTo(nino.pos) < 1.4) { aux2.copy(s.pos); const donde = aux2.clone(); apartar(s, false); s.pos.copy(donde); }
         if (s.pos.distanceTo(pos) < .004 && s.vel.length() < .03 && s.spin.length() < .1) { if (bolsa) bolsa.entra = 1; else casaLista = true; }
         continue;
       }
@@ -738,6 +760,11 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
         const golpe = cuerpoContra(s, alcanza === id || id === "brote" ? esMano : undefined);
         if (golpe > .16 && id !== "brote") ocurre("toca");
         // While both hands are closing on it, it stops tumbling between them.
+        // Whoever reaches for something slows down as it comes near: without it her hands went into the bag before they could close on it.
+        if (alcanza === id && bolsa) {
+          const hacia = aux.copy(s.pos).sub(nino.alMundo(aux2.set(0, ABRAZO.y, 0))), l = hacia.length(), junta = aux2.copy(nino.vel).sub(s.vel).dot(hacia.divideScalar(Math.max(l, 1e-3))), tope = Math.max(.04, (l - Math.abs(ABRAZO.z) - .06) * 1.6);
+          if (junta > tope) { nino.vel.addScaledVector(hacia, -(junta - tope) * .8); s.vel.addScaledVector(hacia, (junta - tope) * .2); }
+        }
         if (alcanza === id && pesoB > .3) { s.vel.lerp(nino.vel, Math.min(1, dt * 2.5 * pesoB)); s.spin.multiplyScalar(Math.exp(-dt * 3 * pesoB)); }
       }
       for (const b of cosas) {
@@ -754,8 +781,11 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       const n = id.startsWith("agua") ? Number(id.slice(4)) : -1, quieto = n >= 0 ? agua[n]!.marco >= 0 : id === "brote" && viaje.brote !== "suelto" && viaje.brote !== "mochila", llevada = n >= 0 && carga === n;
       if (!quieto) {
         let t = 0;
+        const antes = n >= 0 && !llevada ? s.pos.clone() : null;
         for (let k = 0; k < 3; k++) t = Math.max(t, solido.cuerpo(s, k ? 0 : llevada ? .1 : .45));
         if (t > .10 && id !== "brote") ocurre("toca");
+        // Pressed between her and a wall, the bag has nowhere to go: the wall stops her through it. Without this it ended inside her chest.
+        if (antes && antes.distanceToSquared(s.pos) > 1e-8) apartar(s, false, alcanza === id ? esMano : undefined);
         // What stops the bag stops her too: her arms are not longer than they are.
         if (llevada) { aux.copy(s.pos).sub(agarreP); const l = aux.length(); if (l > .075) { aux.multiplyScalar((l - .075) / l); nino.pos.add(aux); agarreP.add(aux); aux.normalize(); const v = nino.vel.dot(aux); if (v < 0) nino.vel.addScaledVector(aux, -v); } }
       }
@@ -893,6 +923,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     maquinas(dt);
     manos(dt);
     const anda = mover(dt);
+    const siente = posada ?? animo();
+    if (siente !== humor) persona.animar(humor = siente);
     persona.aplicar(dt);
     nino.colocar(persona.raiz);
     persona.c.pies.forEach((p, i) => {
@@ -982,7 +1014,9 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
     poner(x: number, y: number, z: number, rumbo = 0) { botas = "no"; trepa = 0; nino.pisando = false; nino.planta = 0; nino.pos.set(x, y, z); nino.vel.set(0, 0, 0); nino.rumbo = rumbo; nino.encara = null; vista.poner(rumbo); corte = true; conocidas = false; nuevoAgarre = true; },
     /** For pictures: holds the camera at a place told in the frame of her body; null lets it go. */
     retratar(ojo: readonly number[] | null, hacia: readonly number[] = [0, .6, 0], angulo = 30) { fija = ojo ? { ojo: V(ojo[0]!, ojo[1]!, ojo[2]!), hacia: V(hacia[0]!, hacia[1]!, hacia[2]!), angulo } : null; },
-    medidas: () => ({ botas, planta: persona.c.pies.map((p) => ({ vuela: p.vuela, x: +p.ancla.x.toFixed(3), y: +p.ancla.y.toFixed(3), z: +p.ancla.z.toFixed(3) })), piso: +piso.alto(nino.pos.x, nino.pos.z).toFixed(3), triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, palma: nino.alMundo(persona.c.palma(zurda(foco) ? "I" : "D")).distanceTo(foco.id === "rumbo" ? palanca.localToWorld(V(0, .16, 0)) : foco.pos), activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position), cabeza: nino.alMundo(aux.copy(persona.c.e.P("cabeza")).add(aux2.set(0, .08, 0))).distanceTo(camara.position),
+    /** For tests: her face, by name. */
+    animar(a: Animo | null) { posada = a; },
+    medidas: () => ({ humor, botas, planta: persona.c.pies.map((p) => ({ vuela: p.vuela, x: +p.ancla.x.toFixed(3), y: +p.ancla.y.toFixed(3), z: +p.ancla.z.toFixed(3) })), piso: +piso.alto(nino.pos.x, nino.pos.z).toFixed(3), triangulos: renderer.info.render.triangles, rumbo: nino.rumbo, vista: vista.rumbo, cara: persona.c.mira.toArray(), z: nino.pos.z, x: nino.pos.x, y: nino.pos.y, vel: nino.vel.length(), tomado: carga === "brote", gotas: gotas.length, nivel: ritmo.nivel, forzadas, haciendo: foco ? { id: foco.id, palma: nino.alMundo(persona.c.palma(zurda(foco) ? "I" : "D")).distanceTo(foco.id === "rumbo" ? palanca.localToWorld(V(0, .16, 0)) : foco.pos), activo: mano.activo, va: mano.va, avance: mano.avance, peso, pesoB, manos: (["I", "D"] as const).map((l) => nino.alMundo(persona.c.palma(l)).distanceTo(nudos[l])) } : null, aire: solido.distancia(nino.pos), camara: solido.distancia(camara.position), cabeza: nino.alMundo(aux.copy(persona.c.e.P("cabeza")).add(aux2.set(0, .08, 0))).distanceTo(camara.position),
       hundidas: cosas.filter((o) => !(o.id === "brote" && viaje.brote !== "suelto") && !(o.id.startsWith("agua") && agua[Number(o.id.slice(4))]!.marco >= 0)).map((o) => Math.max(...o.s.puntos!.map((c) => (o.s.grosor ?? 0) - solido.distancia(aux.copy(c).applyQuaternion(o.s.giro).add(o.s.pos))))) }),
     /** For tests: how deep the drawn body gets into each thing (its real box), how far each palm is from the bag it carries, and the boxes themselves. */
     cruces() {
