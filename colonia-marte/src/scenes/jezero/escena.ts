@@ -10,9 +10,11 @@ import { grano } from "../llegada/recursos";
 import { cargarPersona } from "../personas/persona";
 import { Seguidora } from "../personas/seguir";
 import { CLIMA_JEZERO, COLOR, crearCielo, crearLuz, crearPintura, SOL } from "./acuarela";
+import { Arena } from "./arena";
+import { losas } from "./losas";
 import { chocar, INICIO, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
 import { borde, leer, rejilla, rocas } from "./terreno";
-import { campo, lejania, losas, pedregal, rover } from "./volumenes";
+import { campo, lejania, pedregal, rover } from "./volumenes";
 
 /** Metres behind her, and across so she does not hide what is ahead. */
 const DETRAS = 3.7, AL_LADO = .85;
@@ -53,14 +55,23 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   // --- volumes -------------------------------------------------------------------------------------------------
   const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas(), solidas = piedras.filter((r) => r.choca);
   const polvo = pintura(COLOR.polvo, "suelo");
-  escena.add(...[campo(y, polvo, guardar), lejania(dem, polvo, guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), losas(suelo, pintura(COLOR.losa), guardar), rover(suelo, pintura(COLOR.rover), guardar)].map(alLugar));
+  escena.add(...[campo(y, polvo, guardar), lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), losas(suelo, pintura(COLOR.losa, "losa"), guardar), rover(suelo, pintura(COLOR.rover), guardar)].map(alLugar));
+
+  const arena = new Arena(pintura("#ffffff"), suelo, guardar);
+  escena.add(alLugar(arena.malla));
 
   // --- the child --------------------------------------------------------------------------------------------------
   const quien = persona.c, l = persona.luz;
   quien.suelo = suelo;
   quien.pos.y = suelo(...INICIO);
   quien.plantar(...INICIO, RUMBO_INICIO);
-  quien.ocurre = (s) => { if (s === "paso") ocurre("paso"); };
+  quien.ocurre = (s) => {
+    if (s !== "paso") return;
+    // The foot that has just landed is the one that gives in the most.
+    const [a, b] = quien.pies, pie = a.cede > b.cede ? a : b;
+    if (!reducir) arena.pisar(pie.ancla.x, pie.ancla.y, pie.ancla.z, quien.rumbo);
+    ocurre("paso");
+  };
   l.uSol.value.copy(SOL);
   l.uTras.value.set(-SOL.x, .3, -SOL.z).normalize();
   l.sol.value.setRGB(1.45, 1.02, .76);
@@ -124,6 +135,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     quien.avanzar(dt, quiere);
     chocar(quien.pos, solidas, borde);
     persona.aplicar(dt);
+    arena.paso(dt);
     filmar(dt);
   }
 

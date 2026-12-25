@@ -16,8 +16,17 @@ Primera entrega con acabado: `estilo-inicio.jpg` y `estilo.mp4` (13 s). Las dem�
 - **Acuarela:** la misma aguada, papel y tinta del hangar y la nave (`llegada/ilustracion.ts`), con los valores del issue #471. Va en cada superficie (`Tinta`) y no como pasada encima (`TintaSobre`): así el cielo no recibe manchas y la niña se dibuja después, limpia.
 - **Sol:** 0,35° de ancho, a unos 10° de altura, con el azul solo a su alrededor. Se movió al oeste-suroeste para que se vea desde el inicio.
 - **Tamaño del sol y color del cielo:** [NASA, tamaño](https://science.nasa.gov/photojournal/a-moment-frozen-in-time/) y [NASA, atardecer](https://science.nasa.gov/photojournal/mastcam-zs-first-martian-sunset/).
-- **Falta:** capas de roca, quebradas, ondas de viento, losas hundidas, arena al pisar y ponerlo dentro del capítulo 2.
 - El video se arma cuadro a cuadro: muestra el movimiento, no la fluidez.
+
+## Paisaje (25 dic 2026)
+Capturas `paisaje-inicio.jpg`, `paisaje-pared.jpg`, `paisaje-llanura.jpg` y `paisaje.mp4` (13 s).
+- **Pared:** capas de grosor desigual que siguen la altura, con polvo en las repisas.
+- **Borde del cráter:** crestas y quebradas **nuestras** sobre el relieve de NASA, que tiene un punto cada 289 m y no las muestra. Cambian la altura menos del 2 % de la distancia.
+- **Suelo:** ondas de viento y polvo en lo hondo. Las ondas son dibujo, no relieve: no cambian la pendiente de cada sitio.
+- **Losas** (`losas.ts`): un solo lecho partido en trozos desiguales, con arena en las grietas. Sobresalen 2,2 cm como mucho.
+- **Arena al pisar** (`arena.ts`): cada grano hace un arco con 3,71 m/s² y se queda donde cae. Se apaga con «reducir movimiento».
+- **Fluidez:** 38 a 44 cuadros por segundo a 1280 × 720 en la AMD 610M, contra 38 a 41 antes del cambio, medido igual en cuatro puntos.
+- **Falta:** ponerlo dentro del capítulo 2.
 
 ## Escala
 - Las distancias reales se dividen entre **530** y se conserva la orientación: rover 18,0 km → 34 m; pared sur 19,3 km → 36 m.

@@ -1,9 +1,9 @@
 /** Grey volumes of the exterior: ground, far rim, rocks, slabs and the rover. No final materials yet (step 2 of GUIA-ESCENARIOS). */
-import { BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material } from "three";
 import type { DEM } from "../../environment/dem";
 import { noise } from "../../environment/noise";
-import { ROVER, SITIOS } from "./recorrido";
-import { alturaLejos, CAMPO, leer, LEJOS, type Roca } from "./terreno";
+import { ROVER } from "./recorrido";
+import { alturaLejos, CAMPO, hondura, LEJOS, quebradas, type Roca } from "./terreno";
 
 type Guardar = <T extends { dispose(): void }>(x: T) => T;
 
@@ -16,6 +16,7 @@ export function campo(y: Float32Array, material: Material, guardar: Guardar): Me
   }
   const g = guardar(new BufferGeometry());
   g.setAttribute("position", new BufferAttribute(p, 3));
+  g.setAttribute("aHondo", new BufferAttribute(hondura(y), 1));
   g.setIndex(indices);
   g.computeVertexNormals();
   const m = new Mesh(g, material);
@@ -24,17 +25,19 @@ export function campo(y: Float32Array, material: Material, guardar: Guardar): Me
 }
 
 export function lejania(dem: DEM, material: Material, guardar: Guardar): Mesh {
-  const vueltas = 256, anillos = 64, p: number[] = [], indices: number[] = [];
+  const vueltas = 768, anillos = 80, p: number[] = [], hondo: number[] = [], indices: number[] = [];
   for (let j = 0; j <= anillos; j++) {
     const d = LEJOS.desde * (LEJOS.hasta / LEJOS.desde) ** (j / anillos);
     for (let i = 0; i <= vueltas; i++) {
       const a = (i % vueltas) / vueltas * Math.PI * 2;
-      p.push(Math.sin(a) * d, alturaLejos(dem, a, d), -Math.cos(a) * d);
+      p.push(Math.sin(a) * d, alturaLejos(dem, a, d) + quebradas(a, d), -Math.cos(a) * d);
+      hondo.push(Math.min(1, Math.max(0, .5 - quebradas(a, d) / (d * .018))));
       if (i < vueltas && j < anillos) { const k = j * (vueltas + 1) + i; indices.push(k, k + 1, k + vueltas + 1, k + 1, k + vueltas + 2, k + vueltas + 1); }
     }
   }
   const g = guardar(new BufferGeometry());
   g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3));
+  g.setAttribute("aHondo", new BufferAttribute(new Float32Array(hondo), 1));
   g.setIndex(indices);
   g.computeVertexNormals();
   return new Mesh(g, material);
@@ -66,25 +69,6 @@ export function pedregal(lista: readonly Roca[], suelo: (x: number, z: number) =
     grupo.add(malla);
   }
   return grupo;
-}
-
-/** Pale paving stones of the plain, as in the pictures of the crater floor. They lie flat: she walks over them. */
-export function losas(suelo: (x: number, z: number) => number, material: Material, guardar: Guardar): InstancedMesh {
-  const g = guardar(new CircleGeometry(1, 6)), m4 = new Matrix4(), q = new Quaternion(), arriba = new Vector3(0, 0, 1), normal = new Vector3(), v = new Vector3(), t = new Vector3(), lista: Matrix4[] = [];
-  let s = 91;
-  const azar = () => (s = (s * 16807) % 2147483647) / 2147483647, [cx, cz] = SITIOS["llanura-central"].en;
-  for (let i = 0; i < 520; i++) {
-    const a = azar() * Math.PI * 2, d = 7.5 * Math.sqrt(azar()), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, r = (.12 + .34 * azar()) * (1 - .4 * d / 7.5), e = .4;
-    if (lista.some((o) => Math.hypot(o.elements[12]! - x, o.elements[14]! - z) < r * 1.9)) continue;
-    normal.set(suelo(x - e, z) - suelo(x + e, z), 2 * e, suelo(x, z - e) - suelo(x, z + e)).normalize();
-    q.setFromUnitVectors(arriba, normal).multiply(new Quaternion().setFromAxisAngle(arriba, azar() * 6.3));
-    lista.push(m4.clone().compose(v.set(x, suelo(x, z) + .012, z), q, t.set(r, r * (.65 + .35 * azar()), 1)));
-  }
-  const malla = new InstancedMesh(g, material, lista.length);
-  lista.forEach((m, i) => malla.setMatrixAt(i, m));
-  malla.receiveShadow = true;
-  malla.frustumCulled = false;
-  return malla;
 }
 
 /** Perseverance as volumes. NASA gives about 3 x 2.7 x 2.2 m and wheels of 0.526 m; the rest is placed by eye from pictures. Its front looks to -z. */

@@ -25,9 +25,9 @@ function pared(x: number, z: number): number {
   const pie = PARED.pie + n(x, 0, 17, 3) * 3 + n(x, z, 6, 4) * 1.2, t = (z - pie) / PARED.fondo;
   if (t <= 0) return 0;
   const lados = suave((x + 46) / 26) * (1 - suave((x - 30) / 34)), h = PARED.alto * (1 + .16 * n(x, 0, 13, 5)) * suave(t);
-  // Hard layers stand out as ledges.
-  const capa = 2.1, k = h / capa + n(x, z, 9, 6) * .25, f = k - Math.floor(k);
-  return Math.max(0, mezcla(h, h + (suave((f - .5) / .3) - f) * capa, .55 * suave(h / 2))) * lados;
+  // Hard layers stand out as ledges: some thick, some thin, broken here and there, each a little further back than the one below.
+  const capa = 2.3, k = h / capa + n(x, z, 9, 6) * .22 + n(h, 0, 3.1, 12) * .35, f = k - Math.floor(k), dura = .62 + .33 * n(x, h, 7, 13);
+  return Math.max(0, mezcla(h, h + (suave((f - .45) / .28) - f) * capa, dura * suave(h / 2))) * lados;
 }
 
 /** Relief without the clearings. */
@@ -60,6 +60,16 @@ export function rejilla(): Float32Array {
   }
   return y;
 }
+/** How sunken each point of the grid is against the 3 m around it, from 0 to 1: that is where the dust gathers. */
+export function hondura(y: Float32Array): Float32Array {
+  const { nx, nz } = CAMPO, r = 6, o = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    let s = 0;
+    for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [4, 4], [-4, 4], [4, -4], [-4, -4]] as const) s += y[Math.min(nz - 1, Math.max(0, j + b)) * nx + Math.min(nx - 1, Math.max(0, i + a))]!;
+    o[j * nx + i] = Math.min(1, Math.max(0, (s / 8 - y[j * nx + i]!) / .16));
+  }
+  return o;
+}
 export function leer(y: Float32Array, x: number, z: number): number {
   const { x0, z0, paso, nx, nz } = CAMPO, u = Math.min(nx - 1.001, Math.max(0, (x - x0) / paso)), v = Math.min(nz - 1.001, Math.max(0, (z - z0) / paso));
   const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * nx + i, y00 = y[k]!, y10 = y[k + 1]!, y01 = y[k + nx]!, y11 = y[k + nx + 1]!;
@@ -72,6 +82,19 @@ export function alturaLejos(dem: DEM, rumbo: number, d: number): number {
   const real = 1500 + Math.max(0, d - 60) / (LEJOS.hasta - 60) * 28500, x = Math.sin(rumbo) * real, z = -Math.cos(rumbo) * real;
   const sube = sampleDEM(dem, x, z) - sampleDEM(dem, 0, 0) - real * real / (2 * 3389500);
   return d * Math.tan(EXAGERA * Math.atan(sube / real)) * suave((d - 60) / 70) - 1.2 * (1 - suave((d - 48) / 40));
+}
+
+/**
+ * Crests and gullies of the rim. The elevation data (one point each 289 m) has them smoothed away, so these are ours: they run down the
+ * slope, begin past the plain and stay small beside the real skyline.
+ */
+export function quebradas(rumbo: number, d: number): number {
+  const u = rumbo / (Math.PI * 2), onda = (k: number, s: number) => {
+    // Noise that closes on itself after one turn.
+    const w = (noise(d / 45, s, SEMILLA) - .5) * 1.5 + d / 160, a = noise(u * k + w, d / 75, SEMILLA + s), b = noise((u - 1) * k + w, d / 75, SEMILLA + s), t = suave((u - .9) / .1);
+    return 1 - Math.abs(mezcla(a, b, t) * 2 - 1);
+  };
+  return (onda(64, 20) ** 2 * .6 + onda(158, 21) ** 2 * .4 - .42) * d * .032 * suave((d - 110) / 130);
 }
 
 export interface Roca extends Redondo { /** Shape, turn and how flat it is. */ forma: number; giro: number; chata: number; choca: boolean }
