@@ -2,7 +2,7 @@
  * Look of the people: clean, detailed 3D. Soft light that wraps, blood under the skin where light ends, shade gathered in the model (`_tono.w`),
  * and the colours of the place on top. Works on a skinned body.
  */
-import { Color, DoubleSide, ShaderMaterial, Vector3, type Texture, type Vector2 } from "three";
+import { Matrix4, Color, DoubleSide, ShaderMaterial, Vector3, type Texture, type Vector2 } from "three";
 import { DEFORMA, type Cuerpo } from "./cuerpo";
 
 /**
@@ -45,7 +45,16 @@ const TRAZO: Partial<Record<Parte | ParteTextura, readonly [number, number, numb
 const trazo = (p: Parte | ParteTextura) => ({ uDibujo: DIBUJO, uTrazo: { value: new Vector3(...(TRAZO[p] ?? [1, 1, 0])) } });
 
 /** Light of a place as people receive it. */
-export const crearAmbiente = () => ({ uSol: { value: new Vector3(-.55, .62, .55).normalize() }, uTras: { value: new Vector3(.62, .30, -.72).normalize() }, sol: { value: new Color(1.75, 1.32, .98) }, cielo: { value: new Color(.50, .40, .74) }, suelo: { value: new Color(.52, .30, .38) }, contra: { value: new Color(1.25, .78, .52) } });
+export const crearAmbiente = () => ({ uSol: { value: new Vector3(-.55, .62, .55).normalize() }, uTras: { value: new Vector3(.62, .30, -.72).normalize() }, sol: { value: new Color(1.75, 1.32, .98) }, cielo: { value: new Color(.50, .40, .74) }, suelo: { value: new Color(.52, .30, .38) }, contra: { value: new Color(1.25, .78, .52) }, /** Map of what stands before the Sun, where the place has one. */ tSombra: { value: null as Texture | null }, uSombraM: { value: new Matrix4() }, uSombra: { value: 0 } });
+/** Share of the Sun that reaches her. It asks half a metre towards the light, so her own body does not count. */
+const LUMBRE = /* glsl */`
+uniform sampler2D tSombra; uniform mat4 uSombraM; uniform float uSombra;
+float lumbre(vec3 p, vec3 haciaSol) {
+  if (uSombra < 0.5) return 1.0;
+  vec4 c = uSombraM * vec4(p + haciaSol * 0.55, 1.0); vec3 q = c.xyz / c.w; if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) return 1.0;
+  float luz = 0.0; for (int i = 0; i < 9; i++) { float r = sqrt((float(i) + 0.5) / 9.0), a = float(i) * 2.399963; luz += step(q.z - 0.0006, textureLod(tSombra, q.xy + vec2(cos(a), sin(a)) * r * vec2(0.0035, 0.0070), 0.0).r); }
+  return luz / 9.0;
+}`;
 export type Ambiente = ReturnType<typeof crearAmbiente>;
 export type Parte = "Piel" | "Pelo" | "Ceja" | "Parpado" | "Ojo" | "Tela" | "Punto" | "Ribete" | "Pantalon" | "Bota" | "Suela" | "Luna" | "Mano" | "Mono" | "Mono2" | "Chaleco" | "Refuerzo" | "Aro" | "Velcro" | "Luz" | "Campera" | "Cargo" | "Cano" | "Mochila" | "Correa" | "Diente" | "Lengua" | "Lid" | "Pestana" | "Borde" | "Agua" | "CejaViva";
 const TELA: Record<Exclude<Parte, "Ojo">, { color: string; brillo: number; piel?: boolean; grano?: number; /** Second cloth of a garment, cut along the seams kept in `_tono.xyz` (centimetres). */ corte?: string }> = {
@@ -105,9 +114,9 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * q;
 }`;
 /** Parts painted by the artist of the model: their colour comes from an image. */
-export type ParteTextura = "NPiel" | "NTela" | "NZapato" | "NOjo" | "NPelo" | "NMedia" | "NCuero";
+export type ParteTextura = "NPiel" | "NTela" | "NZapato" | "NOjo" | "NPelo" | "NMedia" | "NCuero" | "NTraje";
 const PINTADA: Record<ParteTextura, { brillo: number; piel?: number; pelo?: number; tinte?: string }> = {
-  NPiel: { brillo: .10, piel: 1 }, NTela: { brillo: .015 }, NZapato: { brillo: .07 }, NOjo: { brillo: .9 }, NPelo: { brillo: .07, pelo: 1 }, NMedia: { brillo: .01 }, NCuero: { brillo: .02, tinte: "#3c2114", pelo: 1 },
+  NPiel: { brillo: .10, piel: 1 }, NTela: { brillo: .015 }, NZapato: { brillo: .07 }, NOjo: { brillo: .9 }, NPelo: { brillo: .07, pelo: 1 }, NMedia: { brillo: .01 }, NCuero: { brillo: .02, tinte: "#3c2114", pelo: 1 }, NTraje: { brillo: .10 },
 };
 export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: Ambiente, cuerpo: Cuerpo, relieve: Texture | null = null, cierra: Cierre | null = null, parpado = false, /** How much of the smile and of the `o` the lips take. */ labios: Labios | null = null, /** The surprise: a shape of the whole face, taken from Rain. */ asombro: { value: number } = { value: 0 }): ShaderMaterial {
   const t = PINTADA[parte];
@@ -116,7 +125,7 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
     uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...(labios ? { uBoca: labios, uAsombro: asombro } : {}), ...luz, ...cuerpo, mapa: { value: mapa }, relieve: { value: relieve }, tinte: { value: new Color(parpado ? "#cb9171" : t.tinte ?? "#ffffff") }, uBr: { value: t.brillo }, uPiel: { value: t.piel ?? 0 }, uPelo: { value: t.pelo ?? 0 }, uOjo: { value: parte === "NOjo" ? 1 : 0 }, ...trazo(parte) },
     vertexShader: VERTICE.replace("varying vec4 vT;", "varying vec4 vT; varying vec2 vU;").replace("vT = _tono;", "vT = _tono; vU = uv;"),
     fragmentShader: /* glsl */`
-      uniform sampler2D mapa, relieve; uniform vec3 uSol, uTras, sol, cielo, suelo, contra, tinte; uniform float uBr, uPiel, uPelo, uOjo; varying vec4 vT; varying vec2 vU;
+      uniform sampler2D mapa, relieve; ${LUMBRE} uniform vec3 uSol, uTras, sol, cielo, suelo, contra, tinte; uniform float uBr, uPiel, uPelo, uOjo; varying vec4 vT; varying vec2 vU;
       #ifdef SIGUE
         uniform vec3 uBoca;
       #endif
@@ -165,7 +174,7 @@ export function materialTextura(parte: ParteTextura, mapa: Texture | null, luz: 
         float occ = mix(vT.w, max(vT.w, 0.94), uPiel * vT.y), d = dot(N, uSol), lisa = uPiel * min(uDibujo, 1.0) * mix(0.65, 1.0, vT.y);
         N = normalize(mix(N, normalize(gl_FrontFacing ? vN : -vN), lisa)); d = dot(N, uSol);
         float e = smoothstep(-0.34, 0.95, d) * mix(0.35, 1.0, smoothstep(0.15, 0.85, occ));
-        vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
+        e *= lumbre(vW, uSol); vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
         c += a * vec3(0.95, 0.16, 0.10) * uPiel * exp(-pow((d - 0.02) / 0.26, 2.0)) * 0.07 * occ;
         float claro = clamp(dot(a, vec3(0.5)) * 2.2, 0.0, 1.0); vec3 H = normalize(uSol + V); c += sol * mix(vec3(claro * claro), a * 6.0, uPelo) * uBr * pow(max(dot(N, H), 0.0), mix(14.0, 28.0, uPelo)) * e * (1.0 - uOjo) * (1.0 - 0.5 * acuarela());
         // A window of light in each eye, and its echo below: without them a look is dead.
@@ -213,7 +222,7 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
   return new ShaderMaterial({
     side: DoubleSide, defines: { ...(pliegues ? { PLIEGUES: "" } : {}), ...(parte === "Diente" ? { DIENTE: "" } : {}), ...(cierra ? { PARPADO: "" } : {}), ...(cejas ? { CEJAS: "" } : {}) }, uniforms: { ...(cierra ? { uCierra: cierra } : {}), ...(cejas ?? {}), ...(parte === "Diente" || cierra ? { uBoca: labios, uAsombro: asombro } : {}), ...luz, ...cuerpo, alb: { value: new Color(t.color) }, uBr: { value: t.brillo }, uPiel: { value: t.piel ? 1 : 0 }, uGr: { value: t.grano ?? 0 }, uCorte: { value: t.corte ? (parte === "Campera" ? 2 : 1) : 0 }, alb3: { value: new Color(TELA.Cano.color) }, alb2: { value: new Color(t.corte ?? "#ffffff") }, uPelo: { value: parte === "Pelo" ? 1 : 0 }, ...trazo(parte) }, vertexShader: VERTICE,
     fragmentShader: /* glsl */`
-      uniform vec3 uSol, uTras, sol, cielo, suelo, contra, alb, alb2, alb3; uniform float uBr, uPiel, uGr, uPelo, uCorte; varying vec4 vT; varying vec3 vN, vW, vP; ${RUIDO}${DIBUJA}
+      ${LUMBRE} uniform vec3 uSol, uTras, sol, cielo, suelo, contra, alb, alb2, alb3; uniform float uBr, uPiel, uGr, uPelo, uCorte; varying vec4 vT; varying vec3 vN, vW, vP; ${RUIDO}${DIBUJA}
       void main() {
         vec3 N = normalize(gl_FrontFacing ? vN : -vN), V = normalize(cameraPosition - vW); float occ = vT.w, d = dot(N, uSol);
         #ifdef DIENTE
@@ -245,7 +254,7 @@ export function materialDe(parte: Parte, luz: Ambiente, cuerpo: Cuerpo, pliegues
           a *= 1.0 - 0.42 * exp(-pow(q / max(0.10, f), 2.0)); a *= 1.0 - 0.16 * exp(-pow((abs(q) - 0.42) / max(0.05, f), 2.0)) * step(0.5, fract(vP.x * 160.0 + vP.y * 90.0));
         }
         a *= 1.0 + (h3(floor(vP * 900.0)) - 0.5) * uGr;
-        vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
+        e *= lumbre(vW, uSol); vec3 amb = mix(suelo, cielo, N.y * 0.5 + 0.5) * mix(0.25, 1.0, occ), c = a * (sol * e + amb);
         c += a * vec3(0.95, 0.16, 0.10) * uPiel * exp(-pow((d - 0.02) / 0.26, 2.0)) * 0.17 * occ;
         vec3 H = normalize(uSol + V); if (corre < 0.5) c += sol * (1.0 - 0.5 * acuarela()) * uBr * pow(max(dot(N, H), 0.0), mix(14.0, 20.0, uPelo)) * e;
         // The shine of hair is a band across the strands, not a spot (Kajiya and Kay): a clear one, and under it another with the colour of the hair.

@@ -6,16 +6,20 @@ import { Caminante } from "./andar";
 import { Ropa } from "./cuerpo";
 import { alzar, Gestos, type Animo, type Ceja } from "./expresion";
 import { Esqueleto } from "./esqueleto";
+import { CONTRA_EL_VIDRIO, crearCasco, vestir, type Traje } from "./traje";
 import { crearAmbiente, materialDe, materialTextura, type Ambiente, type Cejas, type Parte, type ParteTextura } from "./piel";
 
 /** `exploradora`: "Space Adventure" by LowPolyBoy (CC BY 4.0), with a skeleton of our own. */
 export type Quien = "nino" | "exploradora";
 const RAIZ = "/models/personas/";
+/** Too small, or inside the head: everything else throws a shadow, also what is added later. */
+const SIN_SOMBRA = new Set(["NOjo", "Ojo", "Lid", "Borde", "Pestana", "Ceja", "CejaViva", "Diente", "Lengua", "Luz", "Luna", "Punto"]);
 const PLIEGAN = new Set(["Campera", "Cargo", "Correa", "Cano", "Refuerzo", "Luna", "Punto"]);
 
 export interface Persona { raiz: Group; mallas: SkinnedMesh[]; c: Caminante; huesos: Map<string, Bone>; luz: Ambiente; /** Where the eyes look, in fractions of the iris. */ ojos: Vector3; aplicar(dt: number): void; /** The mood of the whole face; `yaMismo` for pictures. */ animar(a: Animo, yaMismo?: boolean): void; /** Holds the lids at a share of the blink, 0 open and 1 closed; for pictures. */ parpadear(k: number): void; /** What the mouth does: `abre` from 0 to 1, `ancho` from -1 (an O) to 1 (a smile). It goes there by itself, as lips do. */ boca: { abre: number; ancho: number; ceja: number }; /** The body as one flat colour, to be pressed on the ground; the curls are a ball, which casts the same shape. */ sombra(material: Material): { malla: Mesh; de: Mesh | null }[]; dispose(): void }
 
-export async function cargarPersona(quien: Quien): Promise<Persona> {
+/** `traje`: with helmet and gloves, to go outside. */
+export async function cargarPersona(quien: Quien, { traje = false } = {}): Promise<Persona> {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${RAIZ}${quien}.glb`);
   const mallas: SkinnedMesh[] = [], luz = crearAmbiente(), ojos = new Vector3(), cierra = { value: new Vector2() }, labios = { value: new Vector3() }, asombro = { value: 0 }, cejasVivas: Cejas = { uCejaI: { value: new Vector3() }, uCejaD: { value: new Vector3() }, uFrunce: { value: 0 } }, gestos = new Gestos(), materiales: ShaderMaterial[] = [];
   gltf.scene.updateMatrixWorld(true);
@@ -48,6 +52,13 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
     materiales.push(material);
   }
   raiz.add(gltf.scene);
+  let puesto: Traje | null = null;
+  if (traje) {
+    const casco = crearCasco();
+    for (const p of mallas) if (p.name === "Pelo") { const h = p.material as ShaderMaterial; Object.assign(h.uniforms, casco); h.vertexShader = h.vertexShader.replace("void main() {", "uniform vec3 uCascoC; uniform vec4 uCascoQ;\nvoid main() {").replace("  vN = normalize(mat3(modelMatrix) * cN);", `${CONTRA_EL_VIDRIO}\n  vN = normalize(mat3(modelMatrix) * cN);`); }
+    puesto = await vestir(m, mallas, e, luz, ropa.u, casco, raiz);
+    mallas.push(...puesto.mallas);
+  }
   const cadera = porNombre.get("cadera")!, padreQ = new Quaternion(), padreInv = new Quaternion(), q = new Quaternion(), v = new Vector3();
   cadera.parent!.updateWorldMatrix(true, false);
   cadera.parent!.getWorldQuaternion(padreQ);
@@ -106,6 +117,7 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
         for (const n of ["parpadoI", "parpadoD"]) e.Q(n).copy(cabeza);
       }
       ropa.seguir(dt);
+      puesto?.seguir();
       orden.forEach((b, i) => {
         const k = e.padre[i]!;
         mundo[i]!.copy(e.giro[i]!).multiply(q0.get(b.name)!);
@@ -135,14 +147,14 @@ export async function cargarPersona(quien: Quien): Promise<Persona> {
       pelo.visible = false;
       porNombre.get("cabeza")!.add(pelo);
       const s = new Mesh(bola, material);
-      return [{ malla: s, de: pelo }, ...mallas.filter((x) => ["Piel", "Tela", "Pantalon", "Bota", "NPiel", "NTela", "NZapato", "Mano", "Campera", "Cargo", "Mochila"].includes(x.name)).map((x) => {
+      return [{ malla: s, de: pelo }, ...mallas.filter((x) => x.visible && !SIN_SOMBRA.has(x.name)).map((x) => {
         const k = new SkinnedMesh(x.geometry, material);
         k.bindMode = DetachedBindMode;
         k.bind(x.skeleton, x.bindMatrix);
         return { malla: k as Mesh, de: null };
       })];
     },
-    dispose() { bola.dispose(); for (const p of mallas) p.geometry.dispose(); for (const x of materiales) x.dispose(); m.skeleton.dispose(); },
+    dispose() { bola.dispose(); puesto?.dispose(); for (const p of mallas) p.geometry.dispose(); for (const x of materiales) x.dispose(); m.skeleton.dispose(); },
   };
   return persona;
 }

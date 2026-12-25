@@ -17,7 +17,8 @@ const tope = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export interface Zancada { periodo: number; apoyo: number; vuelo: number; despegue: number; hundida: number }
 /** Rhythm of a stride at speed `v`: period, share of it each foot is down, time in the air, and how far the legs give. */
 export function zancada(v: number, pierna: number, cadera: number, g = G_MARTE): Zancada {
-  const fr = (v * v) / (g * cadera), pasos = Math.sqrt(g / cadera) * (.50 + .50 * Math.sqrt(fr)), periodo = 2 / pasos;
+  // Past a walk nobody runs on Mars as on Earth: with little weight the step is held back and turns into a long, low flight.
+  const fr = (v * v) / (g * cadera), flota = 1 - .36 * suave((fr - .5) / 1.7), pasos = Math.sqrt(g / cadera) * (.50 + .50 * Math.sqrt(fr)) * flota, periodo = 2 / pasos;
   // A foot can only stay down while the leg reaches it: longer strides must fly.
   const apoyo = Math.min(.62 - .10 * Math.min(1, fr), (.86 * pierna) / Math.max(.05, v * periodo));
   const vuelo = Math.max(0, .5 - apoyo) * periodo, despegue = (g * vuelo) / 2;
@@ -153,6 +154,7 @@ export class Caminante {
   private casa(p: Pie, salida: Vector3, ancho = 1): Vector3 {
     return this.apoyar(salida.set(this.e.R(`pie${p.lado}`).x * ancho, 0, this.e.R(`pie${p.lado}`).z).applyAxisAngle(Y, this.rumbo).add(this.pos));
   }
+  private piso(x: number, z: number): number { return this.suelo ? this.suelo(x, z) : 0; }
   private apoyar(v: Vector3): Vector3 { return v.setY(this.suelo ? this.suelo(v.x, v.z) : 0); }
   get rapidez(): number { return Math.hypot(this.vel.x, this.vel.z); }
   get apoyada(): boolean { return !this.aire; }
@@ -189,12 +191,14 @@ export class Caminante {
     if (this.aire) {
       this.vy -= this.g * dt;
       this.alto += this.vy * dt;
-      if (this.alto <= 0) {
+      const piso = this.piso(this.pos.x, this.pos.z);
+      if (this.pos.y + this.alto <= piso && this.vy < 0) {
         this.aire = false;
+        this.pos.y = piso;
         this.amortigua.v += Math.max(-1.5, this.vy);
         this.alto = this.vy = 0;
         this.fase = this.marcha ? 0 : this.fase;
-        for (const p of this.pies) { p.vuela = false; p.rumbo = this.rumbo; p.ancla.copy(p.aire).setY(0); p.cede = 1; }
+        for (const p of this.pies) { p.vuela = false; p.rumbo = this.rumbo; this.apoyar(p.ancla.copy(p.aire)); p.cede = 1; }
         this.fase = z.apoyo - .5 + 1;
         this.ocurre("cae");
       }
@@ -242,12 +246,12 @@ export class Caminante {
       }
     } else {
       // In the air: one knee leads, the other trails, and both look for the ground before landing.
-      const cae = (this.vy + Math.sqrt(this.vy * this.vy + 2 * this.g * Math.max(0, this.alto))) / this.g;
+      const cae = (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * this.g * (this.pos.y + this.alto - this.piso(this.pos.x, this.pos.z))))) / this.g;
       for (const p of this.pies) {
         const guia = p.lado === "D" ? 1 : -1, cerca = suave(1 - cae / .42);
         this.casa(p, p.aire, .85).addScaledVector(this.vel, cae).add(_h.set(0, 0, -(guia > 0 ? .13 : -.07)).applyAxisAngle(Y, this.rumbo));
         _h.set(this.e.R(`pie${p.lado}`).x, this.tobillo + (guia > 0 ? .20 : .10), guia > 0 ? -.17 : .20).applyAxisAngle(Y, this.rumbo).add(this.pos).setY(0);
-        const libre = _k.set(_h.x, this.alto + this.tobillo + (guia > 0 ? .17 : .09), _h.z), abajo = _j.copy(p.aire).setY(this.tobillo);
+        const libre = _k.set(_h.x, this.pos.y + this.alto + this.tobillo + (guia > 0 ? .17 : .09), _h.z), abajo = _j.copy(p.aire); abajo.y += this.tobillo;
         p.u = Math.min(1, p.u + dt / .30);
         p.tobillo.lerpVectors(p.de, libre, suave(p.u)).lerp(abajo, cerca);
         p.cabeceo = entre(entre(.7, guia > 0 ? .15 : .85, suave(p.u)), -.12, cerca);
