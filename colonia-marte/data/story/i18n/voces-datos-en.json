@@ -1,0 +1,18 @@
+{
+  "voces.vera.cuenta.flrCme": "On {fecha} the Sun let out a flare of class {clase} and threw a cloud at {velocidad} km/s.",
+  "voces.vera.cuenta.flr": "On {fecha} the Sun let out a flare of class {clase}.",
+  "voces.vera.cuenta.cme": "On {fecha} the Sun threw a big cloud at {velocidad} km/s.",
+  "voces.vera.cuenta.simple": "On {fecha} the Sun had a strong storm.",
+  "voces.vera.marte.observado": "This one reached Mars, and a real detector there measured it.",
+  "voces.vera.marte.modelado": "For Mars we only have a prediction from a computer model, not a measurement.",
+  "voces.vera.marte.escenario": "This storm passed near Earth. In our game, we imagine it reaching the base.",
+  "voces.vera.predice": "The model says the cloud reaches Mars around {hora} UTC on {fecha}. Let's wait and check!",
+  "voces.nia.alto": "The detector on Mars went from {fondo} to {pico} µGy/h: {factor} times more! Let's go to the shelter.",
+  "voces.nia.bajo": "The detector on Mars barely moved: {fondo} to {pico} µGy/h. Staying at work can be fine. I will keep watching.",
+  "voces.nia.sinMedicion": "No detector measured this storm on Mars. Better safe than sorry: the shelter.",
+  "voces.nia.dosis": "The highest dose in the crew so far is {dosis} mSv.",
+  "voces.control.kp": "Here on Earth the storm reached Kp {kp} out of 9. Magnetic storms like this make auroras!",
+  "voces.control.sinKp": "I have no magnetic-storm reading from Earth for this one.",
+  "voces.control.retraso": "A message takes about {min} to {max} minutes to cross between Earth and Mars, one way.",
+  "voces.teo.valoresDeJuego": "These costs are game rules, not NASA data."
+}
