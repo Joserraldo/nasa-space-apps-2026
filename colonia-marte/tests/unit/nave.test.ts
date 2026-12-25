@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
 import { juntar, temblar } from "../../src/scenes/nave/cosas";
-import { cajaDe, chocar, atar, derivar, sostener, Solido, tropezar, type Gota, type Parte, type Suelta, type Volumen } from "../../src/scenes/nave/solido";
+import { cajaDe, chocar, atar, derivar, sostener, Solido, tropezar, type Gota, type Parte, type Paso, type Suelta, type Volumen } from "../../src/scenes/nave/solido";
 import { elegir, Mano, type Uso } from "../../src/scenes/nave/usos";
 import { AVISO, descubrir, guardarViaje, HALLAZGOS, leerViaje, nuevoViaje, pasa, TORMENTA, transcurrir } from "../../src/scenes/nave/viaje";
+import { Hoja } from "../../src/scenes/nave/volante";
 import { avanzarNave, vuelaEn, type PasoNave } from "../../src/scenes/nave/recorrido";
 import { arrastre } from "../../src/ui/organisms/mando";
 
@@ -28,6 +29,22 @@ describe("the opening in the ship", () => {
     expect(vuelaEn("libre")).toBe(true);
     expect(avanzarNave("libre", "seguir")).toBe("libre");
     expect(avanzarNave("libre", "cuenta")).toBe("cierre");
+  });
+  it("the door that swings up clears its way: no bag is left between it and the ceiling", () => {
+    let k = 11; const al = () => (k = (k * 48271) % 2147483647) / 2147483647, ent = (a: number, b: number) => a + (b - a) * al(), puntos = cajaDe(.16, .13, .10, .07);
+    for (let n = 0; n < 150; n++) {
+      const p: Paso = { z: .8, radio: .4, cerrado: true, hoja: { y: 1.5, largo: .95, ancho: .5, giro: 1.74, abre: 0, rueda: { a: .45, medio: .12, sale: .1 } } }, s = new Solido(volumen, p), puerta = new Hoja(false);
+      const b: Suelta = { ...cosa(), pos: new Vector3(ent(-.6, .6), ent(1.3, 1.95), ent(1.0, 1.7)), giro: new Quaternion(ent(-1, 1), ent(-1, 1), ent(-1, 1), ent(-1, 1)).normalize(), radio: .24, puntos, grosor: .07 };
+      for (let i = 0; i < 280; i++) {
+        if (i > 20) puerta.paso(1 / 60, i < 78);
+        p.hoja!.abre = puerta.x; p.cerrado = puerta.x < .55;
+        derivar(b, 1 / 60);
+        for (let q = 0; q < 3; q++) s.cuerpo(b, q ? 0 : .45);
+        if (i > 20) for (const c of puntos) expect(.07 - s.distancia(c.clone().applyQuaternion(b.giro).add(b.pos)), `bag ${n}, frame ${i}`).toBeLessThan(.07);
+      }
+      expect(b.pos.y, `bag ${n} stays under the ceiling`).toBeLessThan(2.12);
+      expect(s.distancia(new Vector3(0, 1.0, .9)), "the way is free once it is open").toBeGreaterThan(.25);
+    }
   });
   it("nothing ends up inside a wall or a crate, however it is thrown", () => {
     const s = new Solido(volumen), semilla = (() => { let k = 7; return () => (k = (k * 48271) % 2147483647) / 2147483647 - .5; })();
