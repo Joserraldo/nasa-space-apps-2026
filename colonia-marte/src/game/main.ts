@@ -8,6 +8,7 @@ import { llegada } from "../ui/organisms/llegada";
 import { cargarNave, nave } from "../ui/organisms/nave";
 import { crearPausa } from "../ui/organisms/pausa";
 import { CLAVE_BROTE, guardarBrote, leerBrote } from "../scenes/llegada/recorrido";
+import type { Efecto } from "../audio/efectos";
 import { grabacionDe } from "../audio/grabados";
 import { crearMezclador } from "../audio/mezclador";
 import { conectarVoz, leerRespuesta } from "../audio/voz";
@@ -281,6 +282,9 @@ export function mountJuego(): void {
     return { pausar };
   }
 
+  /** Avisos de la nave que tienen su propio efecto (`src/audio/efectos.ts`); el resto reutiliza uno de la interfaz. */
+  const SONIDOS_NAVE: ReadonlySet<string> = new Set(["toca", "vuelta", "atrapa", "gota", "junta", "suelta"]);
+
   /** First chapter: she wakes up floating and the ship is hers. It keeps what she did, and goes on where she left it. */
   function verNave(): void {
     limpiar();
@@ -290,7 +294,7 @@ export function mountJuego(): void {
     const vista = nave({
       t, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo, viaje: leerViaje(almacen),
       guardar: viaje => { guardarViaje(almacen, viaje); juego = enViaje(juego!); guardar(almacen, juego); },
-      ocurre: s => { if (s === "atrapa" || s === "pone" || s === "rumbo") mezclador.efecto("confirmar"); else if (s === "agarra" || s === "suelta" || s === "gota" || s === "despega") mezclador.efecto("clic"); else if (s === "bota") mezclador.efecto("confirmar"); else if (s === "abre") mezclador.efecto("moduloOperativo"); else if (s === "corre" || s === "paso") mezclador.efecto("paso"); else if (s === "mensaje") mezclador.efecto("telemetriaEnviada"); },
+      ocurre: s => { if (SONIDOS_NAVE.has(s)) mezclador.efecto(s as Efecto); else if (s === "pone" || s === "rumbo") mezclador.efecto("confirmar"); else if (s === "agarra" || s === "despega") mezclador.efecto("clic"); else if (s === "bota") mezclador.efecto("confirmar"); else if (s === "abre") mezclador.efecto("moduloOperativo"); else if (s === "corre" || s === "paso") mezclador.efecto("paso"); else if (s === "mensaje") mezclador.efecto("telemetriaEnviada"); },
       clima: c => { mezclador.musica(c === "aviso" ? "tension" : "curiosa"); if (c === "aviso") mezclador.efecto("alerta"); },
       nombre: quien => hablante(quien as HablanteId, idiomaDe(ajustes)).name,
       pausar: () => mundo.pausar(),
@@ -309,6 +313,7 @@ export function mountJuego(): void {
     const seguir = () => { llegadaVista = true; mostrar(); };
     const vista = llegada({
       t, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo,
+      ocurre: suceso => mezclador.efecto(suceso),
       elegir: lugar => guardarBrote(almacen, lugar),
       pausar: () => mundo.pausar(),
       terminar: seguir,

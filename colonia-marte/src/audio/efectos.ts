@@ -4,7 +4,9 @@ import { nota, ruido } from "./sintesis";
 export type Efecto =
   | "boton" | "aceptada" | "rechazada" | "gasto" | "beneficio" | "dano" | "recursoBajo" | "alerta"
   | "irisDanada" | "moduloInstalado" | "moduloOperativo" | "telemetriaEnviada" | "telemetriaRecibida" | "paso"
-  | "motor" | "pulso" | "iris" | "clic" | "mapa" | "confirmar";
+  | "motor" | "pulso" | "iris" | "clic" | "mapa" | "confirmar"
+  /** La nave (sin peso) y la llegada al hangar: los avisa la escena de Paula con `ocurre(suceso)`. */
+  | "toca" | "vuelta" | "atrapa" | "gota" | "junta" | "faros" | "tambores" | "grua" | "compuerta" | "suelta" | "tierra" | "llave";
 
 type Receta = (ctx: BaseAudioContext, destino: AudioNode, en: number) => void;
 
@@ -32,6 +34,19 @@ export const EFECTOS: Record<Efecto, { dura: number; receta: Receta }> = {
   pulso: { dura: 0.8, receta: (c, d, en) => [0, 0.4].forEach((t) => nota(c, d, { hz: 523, en: en + t, dura: 0.35, volumen: 0.09, onda: "sine" })) },
   iris: { dura: 0.6, receta: notas([[659, 0, 0.14], [880, 0.12, 0.14], [1319, 0.26, 0.3]], 0.12, "sine") },
   mapa: { dura: 0.7, receta: (c, d, en) => [523, 659, 784, 1047, 1319].forEach((f, i) => nota(c, d, { hz: f, en: en + i * 0.1, dura: 0.25, volumen: 0.08, onda: "sine" })) },
+  toca: { dura: 0.12, receta: (c, d, en) => nota(c, d, { hz: 300, hasta: 200, en, dura: 0.12, volumen: 0.07, onda: "sine" }) },
+  vuelta: { dura: 0.5, receta: (c, d, en) => { ruido(c, d, { en, dura: 0.45, volumen: 0.07, corte: 700, hasta: 1800, ataque: 0.2 }); nota(c, d, { hz: 330, hasta: 660, en, dura: 0.45, volumen: 0.07, onda: "sine" }); } },
+  atrapa: { dura: 0.4, receta: notas([[660, 0, 0.1], [880, 0.08, 0.1], [1175, 0.16, 0.22]], 0.12, "sine") },
+  /** Suena varias veces por segundo: `crearEfectos` no deja que se encime sobre sí misma. */
+  gota: { dura: 0.09, receta: (c, d, en) => nota(c, d, { hz: 1500, hasta: 900, en, dura: 0.09, volumen: 0.05, onda: "sine" }) },
+  junta: { dura: 0.35, receta: notas([[523, 0, 0.12], [659, 0.1, 0.22]], 0.1, "sine") },
+  faros: { dura: 0.35, receta: (c, d, en) => { ruido(c, d, { en, dura: 0.08, volumen: 0.12, corte: 1800 }); nota(c, d, { hz: 110, hasta: 220, en: en + 0.05, dura: 0.3, volumen: 0.12, onda: "sawtooth" }); } },
+  tambores: { dura: 0.6, receta: (c, d, en) => [0, 0.25].forEach((t) => nota(c, d, { hz: 70, hasta: 45, en: en + t, dura: 0.3, volumen: 0.22, onda: "sine" })) },
+  grua: { dura: 0.9, receta: (c, d, en) => { ruido(c, d, { en, dura: 0.85, volumen: 0.1, corte: 260, hasta: 500, ataque: 0.2 }); nota(c, d, { hz: 90, hasta: 130, en, dura: 0.85, volumen: 0.1, onda: "triangle" }); } },
+  compuerta: { dura: 0.8, receta: (c, d, en) => { ruido(c, d, { en, dura: 0.7, volumen: 0.16, corte: 400, hasta: 150 }); nota(c, d, { hz: 60, hasta: 40, en: en + 0.05, dura: 0.7, volumen: 0.16, onda: "sine" }); } },
+  suelta: { dura: 0.25, receta: (c, d, en) => { ruido(c, d, { en, dura: 0.1, volumen: 0.14, corte: 1200 }); nota(c, d, { hz: 200, hasta: 120, en, dura: 0.2, volumen: 0.1, onda: "sine" }); } },
+  tierra: { dura: 0.3, receta: (c, d, en) => ruido(c, d, { en, dura: 0.3, volumen: 0.1, corte: 350, hasta: 120 }) },
+  llave: { dura: 0.3, receta: (c, d, en) => { nota(c, d, { hz: 1568, en, dura: 0.05, volumen: 0.09, onda: "square" }); nota(c, d, { hz: 1175, en: en + 0.07, dura: 0.12, volumen: 0.09, onda: "square" }); } },
   confirmar: { dura: 0.35, receta: notas([[440, 0, 0.12], [659, 0.1, 0.22]], 0.18) },
 };
 
