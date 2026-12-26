@@ -1,5 +1,5 @@
 /** What cleans her on the airlock side: the dust brush on its peg and the vacuum bolted to the wall, with its corrugated hose and nozzle. */
-import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CubicBezierCurve3, CylinderGeometry, ExtrudeGeometry, Group, Matrix4, Mesh, Quaternion, Shape, TorusGeometry, TubeGeometry, Vector3, type Material } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Group, Matrix4, Mesh, Quaternion, Shape, TorusGeometry, TubeGeometry, Vector3, type Material } from "three";
 import { LIMPIEZA, R } from "./medidas";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { en, enMuro, HECHOS, Obra, torno, varilla, type Hecho } from "./obra";
@@ -125,7 +125,19 @@ function soportes(): Obra {
   return o;
 }
 
-const ANILLOS = 80, LADOS = 7, RADIO = .019;
+/** Rings of the hose, one crest and one groove by turns, and their sides. */
+const ANILLOS = 100, LADOS = 6, RADIO = .020;
+/** Narrowest the loop is in plan: a corrugated hose does not fold on itself. */
+const VUELTA = .24;
+const PUNTOS = 48;
+/** How high a hose of length `l` hangs at `x` of the `h` it spans, rising `d` from end to end: a catenary. */
+function colgada(h: number, d: number, l: number): (x: number) => number {
+  const r = Math.sqrt(l * l - d * d) / h; let bajo = 1e-4, alto = 40;
+  // sinh(k) / k = r, with k = h / 2a.
+  for (let i = 0; i < 30; i++) { const k = (bajo + alto) / 2; if (Math.sinh(k) / k > r) alto = k; else bajo = k; }
+  const a = h / (2 * bajo), x0 = h / 2 - a * Math.atanh(d / l), c = -a * Math.cosh(-x0 / a);
+  return (x) => a * Math.cosh((x - x0) / a) + c;
+}
 export class Limpieza {
   readonly raiz = new Group(); readonly cepillo = new Group(); readonly boquilla = new Group(); readonly tubo: Mesh;
   readonly reposoCepillo = reposo(A_CEP, LIMPIEZA.cepillo.y, FUERA_CEP); readonly reposoBoquilla = reposo(A_BOQ, Y_BOQ, FUERA_BOQ);
@@ -133,7 +145,6 @@ export class Limpieza {
   readonly salida = SALIDA.clone().applyMatrix4(enMuro(R, A_ASP, Y_ASP));
   private frente = new Vector3(-Math.sin(A_ASP), 0, -Math.cos(A_ASP));
   readonly fija = new Obra();
-  private curva = new CubicBezierCurve3();
   private ultima = new Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
   private largoActual = 0;
   constructor(material: Material, guardar: Guardar) {
@@ -143,7 +154,7 @@ export class Limpieza {
     this.devolver(this.cepillo); this.devolver(this.boquilla);
     // Hose: one strip of rings that is only moved, never rebuilt.
     const n = ANILLOS * LADOS, g = guardar(new BufferGeometry()), ind: number[] = [], col = new Float32Array(n * 3), hecho = new Float32Array(n * 3), c = new Color(MANGUERA.color);
-    for (let i = 0; i < n; i++) { const junta = Math.floor(i / LADOS) % 2 ? 1 : .72; col.set([c.r * junta, c.g * junta, c.b * junta], i * 3); hecho.set([0, MANGUERA.gasto!, MANGUERA.brillo!], i * 3); }
+    for (let i = 0; i < n; i++) { const junta = Math.floor(i / LADOS) % 2 ? 1.08 : .58; col.set([c.r * junta, c.g * junta, c.b * junta], i * 3); hecho.set([0, MANGUERA.gasto!, MANGUERA.brillo!], i * 3); }
     for (let i = 0; i + 1 < ANILLOS; i++) for (let k = 0; k < LADOS; k++) { const a = i * LADOS + k, b = i * LADOS + (k + 1) % LADOS; ind.push(a, b, a + LADOS, b, b + LADOS, a + LADOS); }
     for (const [k, v] of [["position", new Float32Array(n * 3)], ["normal", new Float32Array(n * 3)], ["color", col], ["aHecho", hecho]] as const) g.setAttribute(k, new BufferAttribute(v, 3));
     g.setIndex(ind); this.tubo = new Mesh(g, material); this.tubo.name = "manguera"; this.tubo.castShadow = this.tubo.receiveShadow = true; this.tubo.frustumCulled = false;
@@ -162,33 +173,45 @@ export class Limpieza {
     const fin = new Vector3(0, .086, 0).applyMatrix4(m), eje = new Vector3(0, 1, 0).transformDirection(m), lejos = fin.distanceTo(this.salida);
     if (lejos > ALCANCE && b.parent === this.raiz) { const vuelve = fin.clone().sub(this.salida).multiplyScalar(ALCANCE / lejos - 1); b.position.add(vuelve); return this.manguera(); }
     this.ultima.copy(m);
-    const c = this.curva; c.v0.copy(this.salida); c.v3.copy(fin);
-    // The loop opens sideways, away from the straight line between the ends, so that its bottom stays round.
-    const lado = new Vector3(fin.x - this.salida.x, 0, fin.z - this.salida.z).normalize();
-    const p = Array.from({ length: ANILLOS }, () => new Vector3());
-    const trazar = (k: number): number => {
-      c.v1.copy(this.salida).addScaledVector(this.frente, .02 + .10 * k); c.v1.y -= .10 + .60 * k; c.v1.addScaledVector(lado, -.16 * k);
-      c.v2.copy(fin).addScaledVector(eje, .06 + .22 * k).addScaledVector(this.frente, .12 * k).addScaledVector(lado, .30 * k); c.v2.y -= .20 * k;
-      let largo = 0;
-      for (let i = 0; i < ANILLOS; i++) {
-        const q = c.getPoint(i / (ANILLOS - 1), p[i]!), lado = Math.hypot(q.x, q.z), tope = R - RADIO * 1.2 - .012;
-        if (q.y < RADIO * 1.15) q.y = RADIO * 1.15; if (lado > tope) { q.x *= tope / lado; q.z *= tope / lado; }
-        if (i) largo += q.distanceTo(p[i - 1]!);
-      }
-      return largo;
-    };
-    // The hose keeps its length: find the slack that gives it.
-    let bajo = 0, alto = 1.6; for (let i = 0; i < 12; i++) { const k = (bajo + alto) / 2; if (trazar(k) > MANGUERA_LARGO) alto = k; else bajo = k; }
-    this.largoActual = trazar(bajo);
+    const p = this.colgar(fin, eje);
+    this.largoActual = p.reduce((t, q, i) => i ? t + q.distanceTo(p[i - 1]!) : 0, 0);
     const pos = this.tubo.geometry.getAttribute("position") as BufferAttribute, nor = this.tubo.geometry.getAttribute("normal") as BufferAttribute;
     const antes = new Vector3(0, 1, 0), dir = new Vector3(), giro = new Quaternion(), paso = new Quaternion(), v = new Vector3();
     for (let i = 0; i < ANILLOS; i++) {
       dir.copy(p[Math.min(i + 1, ANILLOS - 1)]!).sub(p[Math.max(0, i - 1)]!).normalize(); paso.setFromUnitVectors(antes, dir); giro.premultiply(paso); antes.copy(dir);
-      const q = i % 2 ? RADIO : RADIO * .80;
+      const q = i % 2 ? RADIO : RADIO * .78;
       for (let k = 0; k < LADOS; k++) { const a = k / LADOS * Math.PI * 2; v.set(Math.cos(a), 0, Math.sin(a)).applyQuaternion(giro); nor.setXYZ(i * LADOS + k, v.x, v.y, v.z); pos.setXYZ(i * LADOS + k, p[i]!.x + v.x * q, p[i]!.y + v.y * q, p[i]!.z + v.z * q); }
     }
     pos.needsUpdate = nor.needsUpdate = true; this.tubo.geometry.computeBoundingSphere();
     return this.largoActual;
+  }
+  /**
+   * Where the hose runs, at even steps: down out of the outlet, hanging by its own weight (on the floor if it is long enough to reach it) and up into the top of the nozzle.
+   * In plan its loop bows to one side when the ends are close, and its bends are eased, as a corrugated hose does.
+   */
+  private colgar(fin: Vector3, eje: Vector3): Vector3[] {
+    const a = this.salida.clone().addScaledVector(this.frente, .035); a.y -= .07;
+    // It comes up beside the nozzle, on the side of the outlet, and turns over into its top.
+    const costado = a.clone().sub(fin); costado.addScaledVector(eje, -costado.dot(eje)); if (costado.lengthSq() < 1e-6) costado.copy(this.frente); costado.normalize();
+    const b = fin.clone().addScaledVector(eje, .06).addScaledVector(costado, .09);
+    const dx = b.x - a.x, dz = b.z - a.z, llano = Math.hypot(dx, dz), comba = Math.max(.11, (VUELTA - llano) * .8);
+    // To the side that is not the wall.
+    let lx = -dz / (llano || 1), lz = dx / (llano || 1); if (lx * this.frente.x + lz * this.frente.z < 0) { lx = -lx; lz = -lz; }
+    if (llano < 1e-3) { lx = this.frente.x; lz = this.frente.z; }
+    const planta = (t: number): [number, number] => { const s = Math.sin(Math.PI * t) * comba; return [a.x + dx * t + lx * s, a.z + dz * t + lz * s]; };
+    const vuelo = [0]; let antes = planta(0);
+    for (let i = 1; i <= PUNTOS; i++) { const q = planta(i / PUNTOS); vuelo.push(vuelo[i - 1]! + Math.hypot(q[0] - antes[0], q[1] - antes[1])); antes = q; }
+    const h = Math.max(.02, vuelo[PUNTOS]!), d = b.y - a.y, largo = Math.max(MANGUERA_LARGO - .17, Math.hypot(h, d) * 1.02), y = colgada(h, d, largo), suelo = RADIO * 1.15;
+    const via = [this.salida.clone(), a.clone().lerp(this.salida, .5).addScaledVector(this.frente, .01)];
+    for (let i = 0; i <= PUNTOS; i++) { const [x, z] = planta(i / PUNTOS); via.push(new Vector3(x, Math.max(suelo, a.y + y(vuelo[i]!)), z)); }
+    via.push(fin.clone().addScaledVector(eje, .10).addScaledVector(costado, .075), fin.clone().addScaledVector(eje, .11).addScaledVector(costado, .03), fin.clone().addScaledVector(eje, .055), fin.clone());
+    const tope = R - RADIO * 1.2 - .012, dentro = (q: Vector3) => { const r = Math.hypot(q.x, q.z); if (q.y < suelo) q.y = suelo; if (r > tope) { q.x *= tope / r; q.z *= tope / r; } };
+    const medio = new Vector3();
+    for (let k = 0; k < 14; k++) for (let i = 2; i < via.length - 2; i++) { via[i]!.lerp(medio.addVectors(via[i - 1]!, via[i + 1]!).multiplyScalar(.5), .5); dentro(via[i]!); }
+    via.forEach(dentro);
+    // Even steps along it, so that the corrugation is the same all the way.
+    const hasta = [0]; for (let i = 1; i < via.length; i++) hasta.push(hasta[i - 1]! + via[i]!.distanceTo(via[i - 1]!));
+    let j = 0; return Array.from({ length: ANILLOS }, (_, i) => { const s = hasta[hasta.length - 1]! * i / (ANILLOS - 1); while (j + 2 < via.length && hasta[j + 1]! < s) j++; const q = via[j]!.clone().lerp(via[j + 1]!, Math.min(1, (s - hasta[j]!) / ((hasta[j + 1]! - hasta[j]!) || 1))); dentro(q); return q; });
   }
   /** Obstacle of the wall unit. */
   caja() { const q = R - .14; return { x: q * Math.sin(A_ASP), z: q * Math.cos(A_ASP), rumbo: A_ASP + Math.PI, medioX: .13, medioZ: .14 }; }
