@@ -282,6 +282,13 @@ export function mountJuego(): void {
   }
 
   /** First chapter: she wakes up floating and the ship is hers. It keeps what she did, and goes on where she left it. */
+  /** Pisadas grabadas: alternan cuatro tomas para que no suenen siempre igual. */
+  let numeroPaso = 0;
+  function siguientePaso(suelo: "Arena" | "Metal"): Efecto {
+    numeroPaso = (numeroPaso + 1) % 4;
+    return `paso${suelo}${numeroPaso + 1}` as Efecto;
+  }
+
   function verNave(): void {
     limpiar();
     escenario.ocultar();
@@ -290,7 +297,7 @@ export function mountJuego(): void {
     const vista = nave({
       t, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo, viaje: leerViaje(almacen),
       guardar: viaje => { guardarViaje(almacen, viaje); juego = enViaje(juego!); guardar(almacen, juego); },
-      ocurre: s => { if (s === "atrapa" || s === "pone" || s === "rumbo") mezclador.efecto("confirmar"); else if (s === "agarra" || s === "suelta" || s === "gota" || s === "despega") mezclador.efecto("clic"); else if (s === "bota") mezclador.efecto("confirmar"); else if (s === "abre") mezclador.efecto("moduloOperativo"); else if (s === "corre" || s === "paso") mezclador.efecto("paso"); else if (s === "mensaje") mezclador.efecto("telemetriaEnviada"); },
+      ocurre: s => { if (s === "atrapa" || s === "pone" || s === "rumbo") mezclador.efecto("confirmar"); else if (s === "agarra" || s === "suelta" || s === "gota" || s === "despega") mezclador.efecto("clic"); else if (s === "bota") mezclador.efecto("confirmar"); else if (s === "abre") mezclador.efecto("moduloOperativo"); else if (s === "corre" || s === "paso") mezclador.efecto(siguientePaso("Metal")); else if (s === "mensaje") mezclador.efecto("telemetriaEnviada"); },
       clima: c => { mezclador.musica(c === "aviso" ? "tension" : "curiosa"); if (c === "aviso") mezclador.efecto("alerta"); },
       nombre: quien => hablante(quien as HablanteId, idiomaDe(ajustes)).name,
       pausar: () => mundo.pausar(),
