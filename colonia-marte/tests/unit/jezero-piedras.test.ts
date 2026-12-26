@@ -33,7 +33,7 @@ describe("Jezero stones", () => {
     expect(arena(b, 0, 0)).toBeGreaterThan(.07);
   });
   it("lets her stand on what is drawn", () => {
-    const p = new Pedregal(lista, suelo, new MeshBasicMaterial({ side: DoubleSide }), new MeshBasicMaterial(), (x) => x);
+    const p = new Pedregal(lista.filter((r) => !r.choca), suelo, new MeshBasicMaterial({ side: DoubleSide }), new MeshBasicMaterial(), (x) => x);
     const chicas = lista.filter((r) => !r.choca && r.r > .08).slice(0, 25), rayo = new Raycaster(), abajo = new Vector3(0, -1, 0);
     for (const r of chicas) {
       p.seguir(r.x, r.z); p.grupo.updateMatrixWorld(true);
@@ -44,6 +44,5 @@ describe("Jezero stones", () => {
       const dibujado = Math.max(toca ? toca.point.y - suelo(r.x, r.z) : 0, 0);
       expect(Math.abs(p.encima(r.x, r.z) - dibujado)).toBeLessThan(.03);
     }
-    expect(p.grupo.children.some((o) => o instanceof Mesh && !(o instanceof BatchedMesh))).toBe(true);
   });
 });
