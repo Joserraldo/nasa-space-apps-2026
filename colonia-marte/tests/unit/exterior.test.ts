@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { continuar, empezarCapitulo, escenaActual, nuevoJuego, plantarColonia, responder, type Juego } from "../../src/game/flujo";
 import { DEFAULT_SETTINGS } from "../../src/ui/state/settings";
 import { CORRE, G, nuevaRueda, rodar } from "../../src/scenes/jezero/plato";
-import { SITIO_IDS, SITIOS } from "../../src/scenes/jezero/recorrido";
+import { ROVER, SITIO_IDS, SITIOS } from "../../src/scenes/jezero/recorrido";
+import { lugarDeCasa } from "../../src/scenes/jezero/solar";
+import { rocas } from "../../src/scenes/jezero/terreno";
 import { G_MARTE, zancada } from "../../src/scenes/personas/andar";
 
 /** Seconds the ball takes to the rim on a slope of `grados`. */
@@ -24,6 +26,14 @@ describe("level plate", () => {
     const b = nuevaRueda(); for (let i = 0; i < 900; i++) { rodar(b, .05, 0, 1 / 60); expect(Math.hypot(b.x, b.z)).toBeLessThanOrEqual(CORRE + 1e-6); }
     expect(b.x).toBeCloseTo(CORRE, 3); expect(Math.hypot(b.vx, b.vz)).toBeLessThan(.01);
     expect(tarda(0)).toBe(Infinity);
+  });
+});
+describe("where the house stands", () => {
+  it.each(SITIO_IDS)("%s: near the place, clear of rocks and of the old rover, and inside the ground she can walk", (id) => {
+    const l = lugarDeCasa(SITIOS[id].en, rocas().filter((r) => r.choca));
+    expect(l.estorbos).toBe(0);
+    expect(Math.hypot(l.x - SITIOS[id].en[0], l.z - SITIOS[id].en[1])).toBeLessThan(12.1);
+    expect(Math.hypot(l.x - ROVER.en[0], l.z - ROVER.en[1])).toBeGreaterThan(5);
   });
 });
 describe("running on Mars", () => {

@@ -18,6 +18,7 @@ import { Chinas } from "./chinas";
 import { conFoto } from "./obra";
 import { Iris } from "./rover";
 import { Compania } from "./compania";
+import { EXPLANADA, lugarDeCasa } from "./solar";
 import { Estaca } from "./estaca";
 import { Plato, RADIO, type SucesoPlato } from "./plato";
 import { Casa, type SucesoCasa } from "./casa";
@@ -242,13 +243,8 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
      */
     async traerCasa(id: SitioId): Promise<void> {
       await casaLista;
-      const [cx, cz] = SITIOS[id].en, base0 = suelo(cx, cz); let mejor = -Infinity, rumbo = 0;
-      for (let k = 0; k < 36; k++) {
-        const g = k / 36 * Math.PI * 2, e: Explanada = { x: cx, z: cz, rumbo: g, medioX: 3.0, medioZ: 5.1, y: base0 }, luz0 = (Math.cos(g) * SOL.x - Math.sin(g) * SOL.z) / Math.hypot(SOL.x, SOL.z), deFrente = Math.sin(g) * SOL.x + Math.cos(g) * SOL.z > 0 ? 0 : .35;
-        const rocas0 = solidas.reduce((n, o) => n + (enExplanada(e, o.x, o.z) > .15 ? 1 : 0), 0), lejosDelBorde = [[-3, -5], [3, -5], [-3, 5], [3, 5], [0, 6.4]].reduce((n, [u, w]) => n + (borde(cx + u! * Math.cos(g) + w! * Math.sin(g), cz - u! * Math.sin(g) + w! * Math.cos(g)) > -.4 ? 1 : 0), 0), nota = -rocas0 * 2 - lejosDelBorde * 3 - Math.abs(luz0 - .80) - deFrente;
-        if (nota > mejor) { mejor = nota; rumbo = g; }
-      }
-      explanada = { x: cx, z: cz, rumbo, medioX: 3.0, medioZ: 5.1, y: base0 }; emparejar(y, explanada);
+      const { x: cx, z: cz, rumbo } = lugarDeCasa(SITIOS[id].en, solidas), base0 = suelo(cx, cz);
+      explanada = { x: cx, z: cz, rumbo, ...EXPLANADA, y: base0 }; emparejar(y, explanada);
       const p = llano.geometry.getAttribute("position"); for (let i = 0; i < CAMPO.nx * CAMPO.nz; i++) p.setY(i, y[i]!); p.needsUpdate = true; llano.geometry.computeVertexNormals();
       trazarEn(pavimento.geometry, suelo, quitada); chinas.olvidar();
       casa.poner(cx - 1.2 * Math.sin(rumbo), base0, cz - 1.2 * Math.cos(rumbo), rumbo); if (!casa.raiz.parent) escena.add(alLugar(casa.raiz)); compania.duros.push(...casa.bultos());
