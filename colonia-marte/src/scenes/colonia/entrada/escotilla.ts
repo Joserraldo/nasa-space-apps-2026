@@ -19,7 +19,7 @@ const EJE = .07, U = Math.abs(ESCOTILLA.afuera.gozne), Y = new Vector3(0, 1, 0);
 const SEGUROS = [0, 52, 115, 152, 208, 308].map((g) => g * Math.PI / 180);
 /** Crank radius, rod length, travel of a bolt and the radius where its inner end rests when holding. */
 const LEVA = .11, VARILLA = .5822, CARRERA = .055, FUERA = .68, PERNO = .158, ZV = -.046;
-const VIDRIO: Hecho = { color: "#22364a", metal: .35, gasto: 0, brillo: 1 }, AMARILLO: Hecho = { color: "#d8a92e", metal: 0, gasto: .5, brillo: .3 }, HOJA_PINTADA: Hecho = { color: "#c9c4b8", metal: .1, gasto: .7, brillo: .3 };
+const VIDRIO: Hecho = { color: "#22364a", metal: .35, gasto: 0, brillo: 1 }, AMARILLO: Hecho = { color: "#d8a92e", metal: 0, gasto: .5, brillo: .3 }, HOJA_PINTADA: Hecho = { color: "#c9c4b8", metal: .1, gasto: .7, brillo: .3 }, HOJA_CHAPA: Hecho = { ...HOJA_PINTADA, chapa: 3 };
 
 /** A box with one flat chamfer on every edge (44 triangles): for the many small parts. */
 export function bloque(x: number, y: number, z: number, canto = .006): BufferGeometry {
@@ -73,7 +73,7 @@ export class Escotilla {
     for (let i = 0; i <= 5; i++) { const r = .7 * i / 5; perfil.push([r, comba(r)]); }
     perfil.push([.72, -.025], [.788, -.025], [.8, -.013], [.8, .028], [.788, .04], [.7, .04]);
     for (let i = 4; i >= 0; i--) { const r = .7 * i / 5; perfil.push([r, comba(r) + .04]); }
-    o.pon(plano(disco(perfil), bajo), HOJA_PINTADA, centro);
+    o.pon(plano(disco(perfil), bajo), HOJA_CHAPA, centro);
     // Ribs on the hollow face, following the dome, and a ring that ties them.
     for (const g of [26, 154, 206, 270, 334]) {
       const a = g * Math.PI / 180, fin = g === 270 ? .66 : .7, r = new BoxGeometry(fin - .13, .034, .024, 6, 1, 1).translate((fin + .13) / 2, 0, -.009), p = r.getAttribute("position");

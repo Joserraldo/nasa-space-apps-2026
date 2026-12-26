@@ -1,6 +1,6 @@
 /** The shell of the entrance: ribbed wall, parting wall with its opening, floor with the grate, ceiling with its lamps. Nothing here moves. Pipes, handrails and blind mouths are in `tuberia.ts`. */
 import { BufferAttribute, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector3, type Material } from "three";
-import { cabeza, cara, disco, losa, Malla, muro, nervio, piso, type Sobre } from "./forma";
+import { cabeza, cara, disco, losa, Malla, muro, nervio, piso, remache, type Sobre } from "./forma";
 import { ALTO, MAMPARO, PASO, R, REJILLA } from "./medidas";
 import { caja, en, HECHOS, Obra, type Hecho } from "./obra";
 import { instalaciones } from "./tuberia";
@@ -14,13 +14,13 @@ export const CUELLO = { z: 1.98, medio: .93, a: Math.asin(.93 / R) } as const;
 const HUECO = PASO.radio + .10;
 /** The bare hull stands this far behind the panels: room for ribs and pipes. */
 const FONDO = -.05;
-const PANEL_BAJO: Hecho = { color: "#aa9f92", gasto: 1, brillo: .2 }, CASCO: Hecho = { color: "#7d7b80", metal: .75, gasto: .5, brillo: .35 }, ROCE: Hecho = { color: "#877b70", gasto: .2 }, POZO: Hecho = { color: "#2b2628", metal: .2, gasto: .1 }, PIEDRA: Hecho = { color: "#5c3f3a" }, POLVO: Hecho = { color: "#8a5a47" }, TECHO: Hecho = { color: "#e6e4de", gasto: .3, brillo: .15 };
+const PANEL_BAJO: Hecho = { color: "#aa9f92", gasto: 1, brillo: .2, chapa: 1 }, PANEL: Hecho = { ...HECHOS.blanca, chapa: 1 }, TABIQUE: Hecho = { ...HECHOS.blanca, chapa: 2 }, CASCO: Hecho = { color: "#7d7b80", metal: .75, gasto: .5, brillo: .35 }, POZO: Hecho = { color: "#2b2628", metal: .2, gasto: .1 }, PIEDRA: Hecho = { color: "#5c3f3a" }, POLVO: Hecho = { color: "#8a5a47" }, TECHO: Hecho = { color: "#e6e4de", gasto: .3, brillo: .15 };
 const grados = Math.PI / 180;
 /** Upright frames, in degrees round the wall. Those at 100.5 and 259.5 are inside the parting wall. */
-const CUADERNAS = [CUELLO.a / grados, 50, 75, 100.5, 125, 150, 180, 210, 235, 259.5, 285, 310, 360 - CUELLO.a / grados];
+export const CUADERNAS = [CUELLO.a / grados, 50, 75, 100.5, 125, 150, 180, 210, 235, 259.5, 285, 310, 360 - CUELLO.a / grados];
 /** Stretches left without their middle panels: ribbed hull and pipes show. The first one is in the airlock. */
 export const ABIERTOS = [[CUELLO.a / grados, 50], [125, 150], [310, 360 - CUELLO.a / grados]] as const;
-const FILAS = [[.075, .535], [.575, 1.29], [1.31, 2.02], [2.06, 2.54]] as const;
+export const FILAS = [[.075, .535], [.575, 1.29], [1.31, 2.02], [2.06, 2.54]] as const;
 /** Height of the ceiling over (x, z): a shallow dome. */
 export const techoY = (x: number, z: number): number => ALTO + .12 * Math.max(0, 1 - (x * x + z * z) / (R * R));
 
@@ -40,10 +40,8 @@ function pared(o: Obra): void {
     const d0 = CUADERNAS[i]!, d1 = CUADERNAS[i + 1]!, ua = U(d1) + .032, ub = U(d0) - .032, abierto = ABIERTOS.some(([a, b]) => Math.abs(a - d0) < 1 && Math.abs(b - d1) < 1);
     FILAS.forEach(([v0, v1], f) => {
       if (abierto && (f === 1 || f === 2)) return;
-      o.pon(losa(S, ua, ub, v0, v1, .008, .016, .007, Math.max(3, Math.round((ub - ua) / .21)), 1), f === 0 ? PANEL_BAJO : HECHOS.blanca);
-      for (const u of [ua + .035, ub - .035]) for (const v of [v0 + .035, v1 - .035]) o.pon(cabeza(S, u, v, .008, .009, .006, 5), HECHOS.acero);
-      // Scuffs of boots on the low row: short dark strokes, the same every time.
-      if (f === 0) for (let k = 0; k < 2; k++) { const u = ua + .08 + (ub - ua - .2) * ((i * .37 + k * .29) % 1), v = .11 + .17 * ((i * .61 + k * .43) % 1); o.pon(nervio(S, [u, v], [u + .03 + .02 * (k % 2), v + .012 - .008 * k], .008, .006, .0008), ROCE); }
+      o.pon(losa(S, ua, ub, v0, v1, .008, .016, .007, Math.max(3, Math.round((ub - ua) / .21)), 1), f === 0 ? PANEL_BAJO : PANEL);
+      for (const u of [ua + .035, ub - .035]) for (const v of [v0 + .035, v1 - .035]) o.pon(remache(S, u, v, .008), HECHOS.acero);
     });
     if (abierto) isogrid(o, ua, ub, FILAS[1][0], FILAS[2][1]);
   }
@@ -74,11 +72,11 @@ function corona(o: Obra, S: Sobre, r: number, n: number, medio: number): void {
 }
 function cuello(o: Obra): void {
   const g = new ShapeGeometry(conHueco(CUELLO.medio + .01, () => ALTO + .03), 24);
-  o.pon(g, HECHOS.aluminio, en(0, 0, CUELLO.z, 0, Math.PI));
+  o.pon(g, { ...HECHOS.aluminio, chapa: 2 }, en(0, 0, CUELLO.z, 0, Math.PI));
   const S = cara(CUELLO.z, -1);
   corona(o, S, .895, 18, CUELLO.medio);
   // A doubler plate over the opening.
-  o.pon(losa(S, -.62, .62, 1.74, 2.3, .006, .008), HECHOS.blanca);
+  o.pon(losa(S, -.62, .62, 1.74, 2.3, .006, .008), TABIQUE);
   for (const x of [-.57, -.19, .19, .57]) for (const y of [1.79, 2.25]) o.pon(cabeza(S, x, y, .006), HECHOS.acero);
   for (const x of [-.31, .31]) o.pon(losa(S, x - .022, x + .022, 1.78, 2.26, .02, .016), HECHOS.aluminio);
 }
@@ -87,7 +85,7 @@ function cuello(o: Obra): void {
 export const TAPAS = { x: [-1.23, -1.84], ancho: .58, y0: .28, y1: 1.33 } as const;
 function mamparo(o: Obra): void {
   const z0 = MAMPARO.z - MAMPARO.grueso / 2, g = new ExtrudeGeometry(conHueco(2.19, (x) => techoY(x, MAMPARO.z) + .02), { depth: MAMPARO.grueso, bevelEnabled: false, curveSegments: 24 });
-  o.pon(g, HECHOS.blanca, en(0, 0, z0));
+  o.pon(g, TABIQUE, en(0, 0, z0));
   for (const s of [1, -1] as const) {
     const z = s > 0 ? MAMPARO.z + MAMPARO.grueso / 2 : z0, S = cara(z, s), X = (x: number) => x * s;
     // Flange round the opening and its screws.
@@ -107,7 +105,7 @@ function mamparo(o: Obra): void {
   for (const x of TAPAS.x) {
     const h = TAPAS.ancho / 2;
     o.pon(losa(S, x - h, x + h, TAPAS.y0, TAPAS.y1, .018, .018, .009), HECHOS.aluminio);
-    o.pon(losa(S, x - h + .075, x + h - .075, TAPAS.y0 + .075, TAPAS.y1 - .075, .032, .016, .012), PANEL_BAJO);
+    o.pon(losa(S, x - h + .075, x + h - .075, TAPAS.y0 + .075, TAPAS.y1 - .075, .032, .016, .012), { ...PANEL_BAJO, chapa: 2 });
     for (const u of [x - h + .035, x, x + h - .035]) for (const v of [TAPAS.y0 + .035, TAPAS.y1 - .035]) o.pon(cabeza(S, u, v, .018, .012, .008), HECHOS.acero);
     for (const v of [.56, .805, 1.05]) for (const u of [x - h + .035, x + h - .035]) o.pon(cabeza(S, u, v, .018, .012, .008), HECHOS.acero);
     // Where the backpack will latch: a lever across two keepers.
@@ -148,7 +146,7 @@ function suelo(o: Obra): void {
       const s = (a + b) % 2 ? 1 : -1, c = Math.SQRT1_2, E = (u: number, v: number, y: number): [Vector3, Vector3] => V(x + (u - v * s) * c, y, z + (u * s + v) * c);
       const L = .048, h = .010, t = [E(-L + h, -h * .4, 0), E(L - h, -h * .4, 0), E(L - h, h * .4, 0), E(-L + h, h * .4, 0)] as const, q = [E(-L, -h, -.003), E(L, -h, -.003), E(L, h, -.003), E(-L, h, -.003)] as const;
       huellas.cuad(...t);
-      for (let k = 0; k < 4; k++) { const n = q[k]![0].clone().add(q[(k + 1) % 4]![0]).multiplyScalar(.5).sub(new Vector3(x, -.003, z)).setY(0).normalize().setY(.8).normalize(); huellas.cuad([t[k]![0], n], [t[(k + 1) % 4]![0], n], [q[(k + 1) % 4]![0], n], [q[k]![0], n]); }
+      for (const k of [0, 2]) { const n = q[k]![0].clone().add(q[(k + 1) % 4]![0]).multiplyScalar(.5).sub(new Vector3(x, -.003, z)).setY(0).normalize().setY(.8).normalize(); huellas.cuad([t[k]![0], n], [t[(k + 1) % 4]![0], n], [q[(k + 1) % 4]![0], n], [q[k]![0], n]); }
     }
     // Sunk screws at the corners: a dark countersink and the head inside it.
     for (const [x, z] of [[x0 + .028, z0 + .028], [x1 - .028, z1 - .028]] as const) if (dentro(x, z)) {

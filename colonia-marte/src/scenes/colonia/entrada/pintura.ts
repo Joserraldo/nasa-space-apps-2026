@@ -1,11 +1,13 @@
 /** Finish of what is built: paint, bare metal, rubber and cloth from the numbers each point carries, with dust where it falls, and the washes of `ilustracion.ts` on top. */
 import { Color, FrontSide, MeshLambertMaterial, ShaderChunk, Vector3, type Material, type Texture } from "three";
 import { crearUniformes, DECLARA, PINTA, ponerClima, type Clima } from "../../llegada/ilustracion";
-import { MAMPARO, PASO } from "./medidas";
+import { ESCOTILLA, MAMPARO, PASO, R } from "./medidas";
 import type { Polvo } from "./polvo";
+import { CHAPA, crearChapa, HOJAS_CHAPA } from "./chapa";
+import { CUADERNAS, FILAS } from "./estructura";
 export const CLIMA_ENTRADA: Clima = { tinte: [1.02, .97, 1.10], saturacion: 1.04, luz: .88, lejos: [6, 26] };
 export const crearLuz = (grano: Texture) => {
-  const u = { ...crearUniformes(), uGrano: { value: grano }, uPolvo: { value: new Color("#b4602c") }, /** How dusty the airlock is, 0 to 1. */ uSucio: { value: .55 }, /** Lamp over each side. */ /** Outer hatch, 0 shut to 1 open: how much of the day comes in. */ uDia: { value: 0 }, uLampA: { value: new Vector3(.2, 2.5, .9) }, uLampB: { value: new Vector3(0, 2.5, -1.2) } };
+  const u = { ...crearUniformes(), uGrano: { value: grano }, uChapa: { value: crearChapa({ cuadernas: CUADERNAS, filas: FILAS }) }, uPolvo: { value: new Color("#b4602c") }, /** How dusty the airlock is, 0 to 1. */ uSucio: { value: .55 }, /** Lamp over each side. */ /** Outer hatch, 0 shut to 1 open: how much of the day comes in. */ uDia: { value: 0 }, uLampA: { value: new Vector3(.2, 2.5, .9) }, uLampB: { value: new Vector3(0, 2.5, -1.2) } };
   ponerClima(u, CLIMA_ENTRADA); return u;
 };
 export type LuzEntrada = ReturnType<typeof crearLuz>;
@@ -13,13 +15,26 @@ export type LuzEntrada = ReturnType<typeof crearLuz>;
 const LUCES = ShaderChunk.lights_fragment_begin.replace(/(getSpotLightInfo\( spotLight, geometryPosition, directLight \);)/, `$1
 		{ vec3 deL = UNROLLED_LOOP_INDEX == 0 ? uLampA : uLampB; if ((deL.z - ${MAMPARO.z.toFixed(2)}) * (vMundo.z - ${MAMPARO.z.toFixed(2)}) < 0.0) { vec3 cruza = mix(deL, vMundo, (${MAMPARO.z.toFixed(2)} - deL.z) / (vMundo.z - deL.z)); if (distance(cruza.xy, vec2(0.0, ${PASO.centro})) > ${(PASO.radio + .10).toFixed(2)}) { directLight.visible = false; directLight.color = vec3(0.0); } } }`);
 if (!LUCES.includes("deL")) throw new Error("three changed its spot lights: see LUCES");
+/** Where in the picture of `chapa.ts` a piece is: from metres to its coordinates. */
+const enChapa = (p: (typeof HOJAS_CHAPA)[keyof typeof HOJAS_CHAPA], u: string, v: string): string => `vec2(${(p.x / CHAPA.ancho).toFixed(5)} + clamp((${u} - ${p.u0.toFixed(4)}) * ${(p.w / CHAPA.ancho / (p.u1 - p.u0)).toFixed(6)}, 0.0, ${(p.w / CHAPA.ancho).toFixed(5)}), ${(p.y / CHAPA.alto).toFixed(5)} + clamp((${v} - ${p.v0.toFixed(4)}) * ${(p.h / CHAPA.alto / (p.v1 - p.v0)).toFixed(6)}, 0.0, ${(p.h / CHAPA.alto).toFixed(5)}))`;
+/** Joints, rivets, dents and wear, only on what is sheet; the look is taken always so that the picture is filtered well. */
+const DE_CHAPA = `
+      { float giro = atan(vMundo.x, vMundo.z) * ${R.toFixed(2)}; if (giro < 0.0) giro += ${(2 * Math.PI * R).toFixed(5)};
+        float adelante = step(${MAMPARO.z.toFixed(2)}, vMundo.z), deHoja = abs(vPropio.x) - ${Math.abs(ESCOTILLA.afuera.gozne).toFixed(2)};
+        vec2 uvC = vChapa < 1.5 ? ${enChapa(HOJAS_CHAPA.muro, "giro", "vMundo.y")} : vChapa < 2.5 ? mix(${enChapa(HOJAS_CHAPA.taller, "vMundo.x", "vMundo.y")}, ${enChapa(HOJAS_CHAPA.esclusa, "vMundo.x", "vMundo.y")}, adelante) : ${enChapa(HOJAS_CHAPA.hoja, "deHoja", "vPropio.y")};
+        vec3 ch = texture2D(uChapa, uvC).rgb;
+        // Only the faces that were painted: not the sides of a plate nor the lining of the opening.
+        float vale = step(0.5, vChapa) * step(vChapa, 3.5) * (vChapa < 1.5 ? 1.0 : vChapa < 2.5 ? step(0.9, abs(vNP.z)) : step(0.6, vNP.z));
+        diffuseColor.rgb *= 1.0 + (ch.r - 0.502) * 1.15 * vale;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.46, 0.37, 0.31), ch.g * vale);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.77, 0.72), ch.b * 0.8 * vale); }`;
 export function crearPintura(luz: LuzEntrada, guardar: <T extends { dispose(): void }>(x: T) => T): MeshLambertMaterial {
-  const m = guardar(new MeshLambertMaterial({ vertexColors: true })); m.shadowSide = FrontSide;
+  const m = guardar(new MeshLambertMaterial({ vertexColors: true })); m.shadowSide = FrontSide; guardar(luz.uChapa.value);
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, luz);
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aHecho; varying vec3 vHecho, vMundo, vPropio, vNP;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\n vHecho = aHecho; vPropio = position; vNP = normal; vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vHecho, vMundo, vPropio, vNP; uniform sampler2D uGrano; uniform vec3 uPolvo, uLampA, uLampB; uniform float uSucio, uDia;${DECLARA}`)
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aHecho; varying vec3 vHecho, vMundo, vPropio, vNP; varying float vChapa;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\n vChapa = floor(aHecho.z * 0.5 + 0.001); vHecho = vec3(aHecho.xy, aHecho.z - 2.0 * vChapa); vPropio = position; vNP = normal; vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vHecho, vMundo, vPropio, vNP; varying float vChapa; uniform sampler2D uGrano, uChapa; uniform vec3 uPolvo, uLampA, uLampB; uniform float uSucio, uDia;${DECLARA}`)
       .replace("#include <lights_fragment_begin>", LUCES)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       vec3 nW = inverseTransformDirection(normal, viewMatrix), ejes = abs(vNP); float arriba = nW.y;
@@ -28,6 +43,7 @@ export function crearPintura(luz: LuzEntrada, guardar: <T extends { dispose(): v
       float g1 = texture2D(uGrano, cara * 0.9).r, g2 = texture2D(uGrano, cara * 4.3 + 0.37).r, cerca = 1.0 - smoothstep(2.5, 6.0, length(vMundo - cameraPosition));
       float cepillado = texture2D(uGrano, vec2(cara.x * 0.6, cara.y * 22.0)).r;
       diffuseColor.rgb *= 1.0 + (g1 - 0.5) * 0.22 + (g2 - 0.5) * 0.10 * cerca + (cepillado - 0.5) * 0.34 * vHecho.x * cerca;
+      ${DE_CHAPA}
       // Where a surface bends sharply it is an edge: hands and tools rub it bright.
       float dobla = length(fwidth(vNP)) / max(length(fwidth(vPropio)), 1e-5), canto = smoothstep(45.0, 150.0, dobla) * cerca * vHecho.y * smoothstep(0.34, 0.58, g2 * 0.6 + g1 * 0.4);
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.42, 0.41, 0.42), diffuseColor.rgb * 1.5 + 0.03, vHecho.x), 0.75 * canto);
@@ -51,7 +67,7 @@ export function crearPintura(luz: LuzEntrada, guardar: <T extends { dispose(): v
       gl_FragColor.rgb = pow(clamp(v, 0.0, 1.0), vec3(2.2));
       #include <tonemapping_fragment>`);
   };
-  m.customProgramCacheKey = () => "entrada3"; return m;
+  m.customProgramCacheKey = () => "entrada4"; return m;
 }
 
 /** Dust over the suit she already wears, zone by zone. It is added to the finish of her materials from outside: nothing of the person is changed. */
