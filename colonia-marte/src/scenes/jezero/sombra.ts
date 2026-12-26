@@ -11,7 +11,7 @@ const CERCA = { ancho: 9, abajo: -4, arriba: 5.5, fondo: 60 } as const;
 
 export const LUZ_DOS_MAPAS = /* glsl */`
 #if NUM_DIR_LIGHT_SHADOWS > 1
-  uniform vec3 uLuzX, uLuzY, uHaciaSol;
+  uniform vec3 uLuzX, uLuzY, uHaciaSol; float solVisto = 1.0;
   float ruidoPantalla(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
   /** Share of the Sun that reaches a point. \`mide\`: width, height and depth of what the map covers, in metres. */
   float solEn(sampler2D m, vec4 c, vec3 mide, vec2 px, float bias, vec3 n0) {
@@ -39,6 +39,7 @@ export const LUZ_DOS_MAPAS = /* glsl */`
   }
   uniform vec3 uMideLejos, uMideCerca;
   float solAqui(vec3 n0) {
+    if (dot(n0, uHaciaSol) <= -0.02) return 0.0; // turned away: the last line would give 0 anyway
     vec4 c = vDirectionalShadowCoord[1], l = vDirectionalShadowCoord[0]; vec2 b = min(c.xy, 1.0 - c.xy); float dentro = smoothstep(0.0, 0.06, min(b.x, b.y)) * step(c.z, 1.0), s = 1.0;
     if (dentro < 1.0 && all(greaterThan(l.xy, vec2(0.0))) && all(lessThan(l.xyz, vec3(1.0)))) s = solLejos(directionalShadowMap[0], l, uMideLejos, 1.0 / directionalLightShadows[0].shadowMapSize, 0.05 / uMideLejos.z, n0);
     if (dentro > 0.0) s = mix(s, solEn(directionalShadowMap[1], c, uMideCerca, 1.0 / directionalLightShadows[1].shadowMapSize, 0.020 / uMideCerca.z, n0), dentro);
@@ -46,8 +47,8 @@ export const LUZ_DOS_MAPAS = /* glsl */`
     return s * smoothstep(-0.02, 0.13, dot(n0, uHaciaSol));
   }
 #endif`;
-/** The light loop of three, asking \`solAqui\` instead of its own filter. */
-export const BUCLE_LUZ = (ShaderChunk as typeof Trozos).lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]+;/, "directLight.color *= receiveShadow ? solAqui(inverseTransformDirection(geometryNormal, viewMatrix)) : 1.0;");
+/** The light loop of three, asking \`solAqui\` instead of its own filter. Once: the second light only lends its map. */
+export const BUCLE_LUZ = (ShaderChunk as typeof Trozos).lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]+;/, "#if UNROLLED_LOOP_INDEX == 0\n\t\tif (receiveShadow) directLight.color *= (solVisto = solAqui(inverseTransformDirection(geometryNormal, viewMatrix)));\n\t\t#endif");
 
 export class SolDeJezero {
   readonly lejos = new DirectionalLight("#ffe3c2", 8);
