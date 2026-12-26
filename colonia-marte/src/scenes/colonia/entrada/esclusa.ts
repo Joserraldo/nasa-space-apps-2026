@@ -29,7 +29,7 @@ export const HOLGURA = .06;
 export const GIRO_VALVULA = .75 * Math.PI;
 const VEL_VALVULA = 2;
 /** The leaf is heavy (about 60 kg [S]): top speed and pick up, in openings per second. */
-const HOJA_VEL = .7, HOJA_ACEL = 1.1, HOJA_FRENO = .85;
+const HOJA_VEL = .36, HOJA_ACEL = .9, HOJA_FRENO = .85;
 /** Needle of the gauge: a damped spring behind the true pressure. */
 const AGUJA_W = 9, AGUJA_AMORTIGUA = .3;
 /** The flow dies so gently that the needle would not bounce: the valve gives it this tap, kPa/s, as the two sides meet [D]. */
