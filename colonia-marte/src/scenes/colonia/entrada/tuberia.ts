@@ -156,11 +156,11 @@ function pasamanos(o: Obra): void {
 export const MEDIDA_BOCA = { tunel: { r: .72, y: PASO.centro }, taller: { r: .56, y: .70 }, rover: { r: .40, y: .76 } } as const;
 function bocas(o: Obra): void {
   for (const { a, a_que } of BOCAS) {
-    const { r, y } = MEDIDA_BOCA[a_que], S: Sobre = muro(a, y), lados = Math.round(16 + r * 18);
+    const { r, y } = MEDIDA_BOCA[a_que], S: Sobre = muro(a, y), lados = Math.round(24 + r * 32);
     // Bolted ring, deep enough to swallow the frames that pass behind.
     o.pon(disco(S, [[r + .008, -.01], [r + .006, .032], [r - .012, .046], [r - .068, .046], [r - .082, .03], [r - .086, -.01]], lados), HECHOS.acero);
     const n = Math.round(r * 24);
-    for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; o.pon(cabeza(S, (r - .042) * Math.cos(t), (r - .042) * Math.sin(t), .046, .013, .009), HECHOS.aluminio); }
+    for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; o.pon(cabeza(S, (r - .042) * Math.cos(t), (r - .042) * Math.sin(t), .046, .013, .009, 8), HECHOS.aluminio); }
     const i = r - .084;
     if (a_que !== "tunel") {
       o.pon(disco(S, [[i + .006, .026], [i * .93, .036], [i * .72, .056], [i * .56, .064], [i * .4, .07], [i * .2, .073], [i * .19, .085], [0, .086]], lados), HECHOS.blanca);

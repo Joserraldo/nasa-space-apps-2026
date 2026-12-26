@@ -68,10 +68,10 @@ function conHueco(medio: number, arriba: (x: number) => number): Shape {
 }
 /** Screws on a circle round the opening, on a flat face. */
 function corona(o: Obra, S: Sobre, r: number, n: number, medio: number): void {
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + .1, x = r * Math.cos(a), y = PASO.centro + r * Math.sin(a); if (y > .1 && Math.abs(x) < medio - .012) o.pon(cabeza(S, x, y, 0, .011, .007), HECHOS.acero); }
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + .1, x = r * Math.cos(a), y = PASO.centro + r * Math.sin(a); if (y > .1 && Math.abs(x) < medio - .012) o.pon(cabeza(S, x, y, 0, .011, .007, 9), HECHOS.acero); }
 }
 function cuello(o: Obra): void {
-  const g = new ShapeGeometry(conHueco(CUELLO.medio + .01, () => ALTO + .03), 24);
+  const g = new ShapeGeometry(conHueco(CUELLO.medio + .01, () => ALTO + .03), 36);
   o.pon(g, { ...HECHOS.aluminio, chapa: 2 }, en(0, 0, CUELLO.z, 0, Math.PI));
   const S = cara(CUELLO.z, -1);
   corona(o, S, .895, 18, CUELLO.medio);
@@ -84,13 +84,13 @@ function cuello(o: Obra): void {
 /** Suit port covers, centres in x on the airlock face. */
 export const TAPAS = { x: [-1.23, -1.84], ancho: .58, y0: .28, y1: 1.33 } as const;
 function mamparo(o: Obra): void {
-  const z0 = MAMPARO.z - MAMPARO.grueso / 2, g = new ExtrudeGeometry(conHueco(2.19, (x) => techoY(x, MAMPARO.z) + .02), { depth: MAMPARO.grueso, bevelEnabled: false, curveSegments: 24 });
+  const z0 = MAMPARO.z - MAMPARO.grueso / 2, g = new ExtrudeGeometry(conHueco(2.19, (x) => techoY(x, MAMPARO.z) + .02), { depth: MAMPARO.grueso, bevelEnabled: false, curveSegments: 36 });
   o.pon(g, TABIQUE, en(0, 0, z0));
   for (const s of [1, -1] as const) {
     const z = s > 0 ? MAMPARO.z + MAMPARO.grueso / 2 : z0, S = cara(z, s), X = (x: number) => x * s;
     // Flange round the opening and its screws.
     const a = Math.asin(PASO.centro / HUECO);
-    for (let i = 0; i < 28; i++) { const t0 = -a + (Math.PI + 2 * a) * i / 28, t1 = -a + (Math.PI + 2 * a) * (i + 1) / 28; o.pon(nervio(S, [.858 * Math.cos(t0), PASO.centro + .858 * Math.sin(t0)], [.858 * Math.cos(t1), PASO.centro + .858 * Math.sin(t1)], 0, .036, .012), HECHOS.acero); }
+    for (let i = 0; i < 48; i++) { const t0 = -a + (Math.PI + 2 * a) * i / 48, t1 = -a + (Math.PI + 2 * a) * (i + 1) / 48; o.pon(nervio(S, [.858 * Math.cos(t0), PASO.centro + .858 * Math.sin(t0)], [.858 * Math.cos(t1), PASO.centro + .858 * Math.sin(t1)], 0, .036, .012), HECHOS.acero); }
     corona(o, S, .905, 20, 2);
     // Upright stiffeners, where nothing else is mounted.
     const rectos: [number, number, number][] = s > 0 ? [[-.45, 1.68, 2.66], [0, 1.68, 2.68], [.45, 1.68, 2.66], [1.56, .08, 2.5], [1.98, .08, 2.45]] : [[-.45, 1.68, 2.66], [0, 1.68, 2.68], [.45, 1.68, 2.66], [1.12, .08, 2.55], [1.66, .08, 2.45], [-1.12, .08, 2.55], [-1.9, .08, 2.4]];
