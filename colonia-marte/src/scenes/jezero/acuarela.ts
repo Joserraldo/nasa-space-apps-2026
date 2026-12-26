@@ -27,7 +27,7 @@ export const crearLuz = (grano: Texture) => {
 };
 type Luz = ReturnType<typeof crearLuz>;
 
-/** `suelo` mixes the three dusts, `lejos` is the same without small detail; `roca` keeps dust on what looks up; `losa` has sand blown over it; `pared` is the bedded rock of the south wall; `liso` is one colour. */
+/** `suelo` mixes the three dusts, `lejos` is the same without small detail; `roca` is stone (worn edges, shade in its hollows and at its foot, dust on what looks up); `losa` has sand blown over it; `pared` is the bedded rock of the south wall; `liso` is one colour. */
 type Acabado = "suelo" | "monton" | "lejos" | "roca" | "losa" | "pared" | "liso";
 const POLVOS = `float ancha = texture2D(uGrano, vMundo.xz * 0.0045).r + 0.5 * texture2D(uGrano, vMundo.zx * 0.017).r - 0.25;
     diffuseColor.rgb = mix(diffuseColor.rgb, uClaro, 0.60 * smoothstep(0.48, 0.66, ancha));
@@ -92,7 +92,32 @@ const TONO: Record<Acabado, string> = {
   // Gullies keep the shade and crests the dust: against the light, relief alone would not show.
   lejos: POLVOS + "diffuseColor.rgb = mix(diffuseColor.rgb, mix(uClaro, uSombra * 0.5, smoothstep(0.15, 0.85, vHondo)), 0.62 * smoothstep(110.0, 240.0, length(vMundo.xz)));",
   losa: "diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo, 0.75 * smoothstep(0.47, 0.60, 0.6 * texture2D(uGrano, vMundo.xz * 0.021).r + 0.4 * texture2D(uGrano, vMundo.zx * 0.09).r));",
-  roca: "diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo, 0.72 * smoothstep(0.55, 0.92, arriba));",
+  roca: /* glsl */`
+    vec3 nR = inverseTransformDirection(normal, viewMatrix), peso = nR * nR; peso *= peso; peso /= peso.x + peso.y + peso.z; float cercaR = 1.0 - smoothstep(5.0, 14.0, length(vMundo - cameraPosition));
+    // Seen from the side it falls on, so nothing is stretched into streaks.
+    #define PIEL(k) (texture2D(uGrano, vMundo.zy * k).r * peso.x + texture2D(uGrano, vMundo.xz * k + 0.3).r * peso.y + texture2D(uGrano, vMundo.xy * k + 0.6).r * peso.z)
+    float mota = PIEL(0.37), pinta = PIEL(1.3);
+    // Patches of another mineral and coarse grain.
+    diffuseColor.rgb *= 1.0 + (mota - 0.5) * 0.30 + (pinta - 0.5) * 0.08 * cercaR;
+    // Edges rubbed bright, dark in the hollows and where it goes into the sand.
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.28 + 0.012, vRoca.x * smoothstep(0.28, 0.62, pinta));
+    diffuseColor.rgb *= (1.0 - 0.55 * vRoca.y) * mix(0.60, 1.0, smoothstep(0.0, 0.22, vRoca.z));
+    // Pale dust on what looks up, and a film of it splashed round the foot.
+    float encima = smoothstep(0.58, 0.98, arriba + (mota - 0.5) * 0.7) * (1.0 - 0.6 * vRoca.x);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(uPolvo, uClaro, 0.55), 0.72 * encima * (1.0 - 0.7 * vRoca.y));
+    diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo, 0.55 * (1.0 - smoothstep(0.02, 0.14, vRoca.z + (pinta - 0.5) * 0.12)));
+    // Far off, the small ones take the colour of the ground: no rows of dark dots.
+    float perdida = smoothstep(4.0, 17.0, length(vMundo - cameraPosition)) * (1.0 - smoothstep(0.14, 0.5, vTam));
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(uPolvo, uClaro, 0.3), 0.7 * perdida);
+    // And the light of the ground: they stop turning a dark side to her.
+    normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.5 * perdida));
+    // Rough to the light only in patches, of one size or another; the rest of each face is smooth.
+    if (cercaR > 0.0) {
+      float zona = PIEL(0.11), aspera = smoothstep(0.52, 0.66, zona), escala = mix(0.35, 1.0, step(0.5, PIEL(0.05))); vec2 e = vec2(0.012, 0.0); float h0 = PIEL(escala);
+      #define SUBE(d) (texture2D(uGrano, (vMundo.zy + d.zy) * escala).r * peso.x + texture2D(uGrano, (vMundo.xz + d.xz) * escala + 0.3).r * peso.y + texture2D(uGrano, (vMundo.xy + d.xy) * escala + 0.6).r * peso.z - h0)
+      vec3 g = vec3(SUBE(e.xyy), SUBE(e.yxy), SUBE(e.yyx)); g -= nR * dot(g, nR);
+      normal = normalize((viewMatrix * vec4(normalize(nR - g * (0.15 + 1.1 * aspera) * cercaR), 0.0)).xyz);
+    }`,
   pared: ESTRATOS,
   liso: "",
 };
@@ -101,19 +126,26 @@ export function crearPintura(guardar: <T extends { dispose(): void }>(x: T) => T
   const polvos: Record<string, IUniform> = { uPolvo: { value: new Color(COLOR.polvo) }, uSombra: { value: new Color(COLOR.sombra) }, uClaro: { value: new Color(COLOR.claro) } };
   return (color: string, acabado: Acabado = "liso", flatShading = false): MeshLambertMaterial => {
     // The ground bends without corners, so it takes one plane for all of it: choosing one per triangle would show the triangles.
-    const hondo = acabado === "suelo" || acabado === "monton" || acabado === "lejos";
+    const hondo = acabado === "suelo" || acabado === "monton" || acabado === "lejos", arena = acabado === "suelo" || acabado === "monton";
+    const [atributo, pasa, varia] = acabado === "roca" ? ["attribute vec3 aRoca; varying vec3 vRoca; varying float vTam;", ` vRoca = aRoca; vTam = 1.0;
+        #ifdef USE_BATCHING
+          vTam = length(batchingMatrix[0].xyz);
+        #endif`, " varying vec3 vRoca; varying float vTam;"] : ["", "", ""];
     const m = guardar(new MeshLambertMaterial({ color, flatShading }));
-    if (acabado !== "suelo" && acabado !== "monton") m.shadowSide = FrontSide;           // the shadow begins where the thing touches the ground
+    if (!arena) m.shadowSide = FrontSide;           // the shadow begins where the thing touches the ground
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, luz, polvos);
-      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vMundo;${hondo ? " attribute float aHondo; varying float vHondo;" : ""}${acabado === "pared" ? " attribute float aCapa, aOculto; varying float vCapa, vOculto;" : ""}`)
+      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vMundo;${hondo ? " attribute float aHondo; varying float vHondo;" : ""} ${atributo}${acabado === "pared" ? " attribute float aCapa, aOculto; varying float vCapa, vOculto;" : ""}`)
         .replace("#include <project_vertex>", `#include <project_vertex>
         vec4 enMundo = vec4(transformed, 1.0);
+        #ifdef USE_BATCHING
+          enMundo = batchingMatrix * enMundo;
+        #endif
         #ifdef USE_INSTANCING
           enMundo = instanceMatrix * enMundo;
         #endif
-        vMundo = (modelMatrix * enMundo).xyz;${hondo ? " vHondo = aHondo;" : ""}${acabado === "pared" ? " vCapa = aCapa; vOculto = aOculto;" : ""}`);
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vMundo;${hondo ? " varying float vHondo;" : ""}${acabado === "pared" ? " varying float vCapa, vOculto;" : ""} uniform sampler2D uGrano; uniform vec3 uPolvo, uSombra, uClaro;${DECLARA}${acabado === "suelo" || acabado === "monton" ? DECLARA_GRAVA : ""}`)
+        vMundo = (modelMatrix * enMundo).xyz;${hondo ? " vHondo = aHondo;" : ""}${pasa}${acabado === "pared" ? " vCapa = aCapa; vOculto = aOculto;" : ""}`);
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vMundo;${hondo ? " varying float vHondo;" : ""} uniform sampler2D uGrano; uniform vec3 uPolvo, uSombra, uClaro;${varia}${acabado === "pared" ? " varying float vCapa, vOculto;" : ""}${DECLARA}${arena ? DECLARA_GRAVA : ""}`)
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\nfloat arriba = inverseTransformDirection(normal, viewMatrix).y;\n${TONO[acabado]}`)
         .replace("#include <shadowmap_pars_fragment>", `#include <shadowmap_pars_fragment>\n${LUZ_DOS_MAPAS}`)
         .replace("#include <lights_fragment_begin>", BUCLE_LUZ)
