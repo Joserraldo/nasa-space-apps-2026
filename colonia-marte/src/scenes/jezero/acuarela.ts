@@ -27,16 +27,36 @@ export const crearLuz = (grano: Texture) => {
 };
 type Luz = ReturnType<typeof crearLuz>;
 
-/** `suelo` mixes the three dusts, `lejos` is the same without small detail; `roca` keeps dust on what looks up; `losa` has sand blown over it; `liso` is one colour. */
-type Acabado = "suelo" | "monton" | "lejos" | "roca" | "losa" | "liso";
+/** `suelo` mixes the three dusts, `lejos` is the same without small detail; `roca` keeps dust on what looks up; `losa` has sand blown over it; `pared` is the bedded rock of the south wall; `liso` is one colour. */
+type Acabado = "suelo" | "monton" | "lejos" | "roca" | "losa" | "pared" | "liso";
 const POLVOS = `float ancha = texture2D(uGrano, vMundo.xz * 0.0045).r + 0.5 * texture2D(uGrano, vMundo.zx * 0.017).r - 0.25;
     diffuseColor.rgb = mix(diffuseColor.rgb, uClaro, 0.60 * smoothstep(0.48, 0.66, ancha));
     diffuseColor.rgb = mix(diffuseColor.rgb, uSombra, max(0.55 * (1.0 - smoothstep(0.32, 0.46, ancha)), 0.85 * (1.0 - smoothstep(0.80, 0.97, arriba))));`;
 /** Beds of rock where the ground is steep: uneven bands that follow the height, with dust left on the ledges. */
-const CAPAS = `float cota = vMundo.y + 0.9 * (texture2D(uGrano, vMundo.xz * 0.006).r - 0.5), empina = (1.0 - smoothstep(0.76, 0.93, arriba));
+const CAPAS = `float cota = vMundo.y + 0.9 * (texture2D(uGrano, vMundo.xz * 0.006).r - 0.5), empina = (1.0 - smoothstep(0.76, 0.93, arriba)) * (1.0 - smoothstep(39.0, 43.0, vMundo.z) * (1.0 - smoothstep(52.0, 56.0, vMundo.z)) * step(abs(vMundo.x), 46.0));
     float banda = texture2D(uGrano, vec2(cota * 0.021, 0.31)).r, junta = texture2D(uGrano, vec2(cota * 0.083, 0.77) + vMundo.xz * 0.0007).r;
     vec3 capa = mix(uSombra * 0.72, uClaro * 0.94, smoothstep(0.36, 0.64, banda)) * mix(0.70, 1.06, smoothstep(0.34, 0.50, junta));
     diffuseColor.rgb = mix(diffuseColor.rgb, capa, 0.86 * empina);`;
+/** Rock of the wall: each bed its own tone, fine laminae inside it, grain that catches the light, dust on what looks up and violet shade under what hangs. */
+const ESTRATOS = `vec3 nm = normalize(cross(dFdx(vMundo), dFdy(vMundo))), an = abs(nm);
+    vec2 q = an.y > 0.65 ? vMundo.xz : an.x > an.z ? vMundo.zy : vMundo.xy;
+    float lejosP = length(vMundo - cameraPosition), t = vCapa;
+    vec3 roca = t < 0.34 ? mix(uSombra * 0.92, uPolvo * 0.92, t * 3.0) : t < 0.68 ? mix(uPolvo, uClaro * 0.98, (t - 0.34) * 3.0) : mix(vec3(0.20, 0.135, 0.12), vec3(0.40, 0.29, 0.22), (t - 0.68) * 3.1);
+    float ladeo = vCapa > 0.45 && vCapa < 0.62 ? 0.28 : 0.012;
+    float cotaP = vMundo.y + ladeo * vMundo.x + 0.10 * texture2D(uGrano, q * 0.05).r;
+    float lamina = texture2D(uGrano, vec2(cotaP * 0.19, t + 0.13)).r, hoja = texture2D(uGrano, vec2(cotaP * 0.43 + 0.05 * texture2D(uGrano, q * 0.2).r, q.x * 0.011 + t)).r;
+    roca *= mix(0.80, 1.13, smoothstep(0.36, 0.64, lamina)) * mix(1.0, mix(0.91, 1.05, smoothstep(0.38, 0.62, hoja)), 1.0 - smoothstep(9.0, 30.0, lejosP));
+    float manchas = texture2D(uGrano, q * 0.037 + t).r;
+    roca = mix(roca, uClaro * 0.92, 0.35 * smoothstep(0.50, 0.70, manchas));
+    float g1 = texture2D(uGrano, q * 0.31).r, g2 = texture2D(uGrano, q * 1.3).r, cercaP = 1.0 - smoothstep(4.0, 16.0, lejosP);
+    roca *= 1.0 + (g1 - 0.5) * 0.30 + (g2 - 0.5) * 0.34 * cercaP;
+    float polvoP = smoothstep(0.30, 0.98, arriba + (g1 - 0.5) * 0.7);
+    roca = mix(roca, mix(uPolvo, uClaro, 0.45), 0.85 * polvoP);
+    roca *= mix(vec3(1.0), vec3(0.40, 0.29, 0.37), vOculto * (1.0 - 0.6 * polvoP));
+    diffuseColor.rgb = roca;
+    float relieveP = (g1 * 0.022 + g2 * 0.003 * cercaP + smoothstep(0.40, 0.60, hoja) * 0.005) * (1.0 - smoothstep(12.0, 40.0, lejosP));
+    vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+    normal = normalize(abs(det) * normal - sign(det) * (dFdx(relieveP) * r1 + dFdy(relieveP) * r2));`;
 const TONO: Record<Acabado, string> = {
   // Steep ground keeps its beds of rock, drawn over the sand.
   suelo: SUELO_REAL + CAPAS,
@@ -45,6 +65,7 @@ const TONO: Record<Acabado, string> = {
   lejos: POLVOS + "diffuseColor.rgb = mix(diffuseColor.rgb, mix(uClaro, uSombra * 0.5, smoothstep(0.15, 0.85, vHondo)), 0.62 * smoothstep(110.0, 240.0, length(vMundo.xz)));",
   losa: "diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo, 0.75 * smoothstep(0.47, 0.60, 0.6 * texture2D(uGrano, vMundo.xz * 0.021).r + 0.4 * texture2D(uGrano, vMundo.zx * 0.09).r));",
   roca: "diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo, 0.72 * smoothstep(0.55, 0.92, arriba));",
+  pared: ESTRATOS,
   liso: "",
 };
 
@@ -57,14 +78,14 @@ export function crearPintura(guardar: <T extends { dispose(): void }>(x: T) => T
     if (acabado !== "suelo" && acabado !== "monton") m.shadowSide = FrontSide;           // the shadow begins where the thing touches the ground
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, luz, polvos);
-      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vMundo;${hondo ? " attribute float aHondo; varying float vHondo;" : ""}`)
+      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vMundo;${hondo ? " attribute float aHondo; varying float vHondo;" : ""}${acabado === "pared" ? " attribute float aCapa, aOculto; varying float vCapa, vOculto;" : ""}`)
         .replace("#include <project_vertex>", `#include <project_vertex>
         vec4 enMundo = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           enMundo = instanceMatrix * enMundo;
         #endif
-        vMundo = (modelMatrix * enMundo).xyz;${hondo ? " vHondo = aHondo;" : ""}`);
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vMundo;${hondo ? " varying float vHondo;" : ""} uniform sampler2D uGrano; uniform vec3 uPolvo, uSombra, uClaro;${DECLARA}${acabado === "suelo" || acabado === "monton" ? DECLARA_GRAVA : ""}`)
+        vMundo = (modelMatrix * enMundo).xyz;${hondo ? " vHondo = aHondo;" : ""}${acabado === "pared" ? " vCapa = aCapa; vOculto = aOculto;" : ""}`);
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vMundo;${hondo ? " varying float vHondo;" : ""}${acabado === "pared" ? " varying float vCapa, vOculto;" : ""} uniform sampler2D uGrano; uniform vec3 uPolvo, uSombra, uClaro;${DECLARA}${acabado === "suelo" || acabado === "monton" ? DECLARA_GRAVA : ""}`)
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\nfloat arriba = inverseTransformDirection(normal, viewMatrix).y;\n${TONO[acabado]}`)
         .replace("#include <shadowmap_pars_fragment>", `#include <shadowmap_pars_fragment>\n${LUZ_DOS_MAPAS}`)
         .replace("#include <lights_fragment_begin>", BUCLE_LUZ)

@@ -24,7 +24,8 @@ import { losas, sobreLosas } from "./losas";
 import { Perseverance, lecho } from "./perseverance";
 import { bajoRueda, Rodada } from "./rodada";
 import { CAJA_BRAZO, chocar, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
-import { borde, leer, rejilla, rocas } from "./terreno";
+import { crearPared, solidosPared } from "./pared";
+import { borde, frente, leer, rejilla, rocas } from "./terreno";
 import { campo, lejania, pedregal } from "./volumenes";
 
 /** Metres behind her, and across so she does not hide what is ahead. */
@@ -61,9 +62,11 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   escena.add(alLugar(cielo));
 
   // --- volumes -------------------------------------------------------------------------------------------------
-  const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas().filter((r) => r.r < .035 || !bajoRueda(r.x, r.z)), solidas = piedras.filter((r) => r.choca);
+  const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas().filter((r) => r.r < .035 || !bajoRueda(r.x, r.z)), solidas = [...piedras.filter((r) => r.choca), ...solidosPared()];
   const polvo = pintura(COLOR.polvo, "suelo");
   escena.add(...[campo(y, polvo, guardar), lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), losas(suelo, pintura(COLOR.losa, "losa"), guardar)].map(alLugar));
+  const pared = crearPared(suelo, pintura("#ffffff", "pared", true), pintura(COLOR.polvo, "monton"), guardar);
+  escena.add(alLugar(pared));
 
   const piso = sobreLosas(suelo), arena = new Arena(pintura("#ffffff"), piso, guardar);
   escena.add(alLugar(arena.malla));
@@ -143,12 +146,16 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     const lado = (camara.aspect < 1 ? AL_LADO * .45 : AL_LADO) ;
     ojoMeta.copy(p).addScaledVector(atras, DETRAS + .75 * lejos).add(aux.set(atras.z, 0, -atras.x).multiplyScalar(lado));
     ojoMeta.y = p.y + quien.alto * .45 + 1.75;
+    // Nor does it go into the rock of the south wall.
+    const sobra = Math.abs(ojoMeta.x) < 46 ? Math.max(0, ojoMeta.z - (frente(ojoMeta.x) - .6)) : 0;
+    ojoMeta.z -= sobra; ojoMeta.y += sobra * .25;
     // The camera has a body too: it goes over ground and rocks.
     let piso = suelo(ojoMeta.x, ojoMeta.z) + .55;
     for (const o of solidas) if (Math.hypot(o.x - ojoMeta.x, o.z - ojoMeta.z) < o.r + .35) piso = Math.max(piso, suelo(o.x, o.z) + o.r * 1.15 + .3);
     ojoMeta.y = Math.max(ojoMeta.y, piso);
     miraMeta.copy(p).addScaledVector(atras, -7).add(aux.set(atras.z, 0, -atras.x).multiplyScalar(lado * .8));
     miraMeta.y = p.y + quien.alto * .45 + .80;
+    if (sobra > 0) miraMeta.lerp(aux.copy(p).setY(p.y + quien.alto * .6).addScaledVector(atras, -1.2), Math.min(1, sobra / 1.2));   // held close, it looks down to keep her in
     if (cerca > .01) {
       // From her side, low: she, the plate and the ball in one picture.
       // The side is the one nearer to where the camera already is.
@@ -184,6 +191,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     { // Iris is solid too.
       const ix = quien.pos.x - iris.pos.x, iz = quien.pos.z - iris.pos.z, d = Math.hypot(ix, iz), hasta = .72; if (d < hasta && d > .01) { quien.pos.x = iris.pos.x + ix / d * hasta; quien.pos.z = iris.pos.z + iz / d * hasta; } }
     compania.paso(dt, quien.pos, vista.rumbo); iris.paso(dt); rover.paso(dt, quien.pos);
+    if (Math.abs(iris.pos.x) < 46) iris.pos.z = Math.min(iris.pos.z, frente(iris.pos.x) - 1.2);
     for (const r of iris.ruedas) { const h = (rodado.get(r) ?? 0) + Math.abs(r.v) * dt; if (h > .032) { huellas.rueda(r.x, r.z, iris.rumbo); rodado.set(r, 0); } else rodado.set(r, h); }
     chinas.seguir(quien.pos.x, quien.pos.z); huellas.seguir(quien.pos.x, quien.pos.z);
     persona.aplicar(dt);
