@@ -19,15 +19,33 @@ export function borde(x: number, z: number): number {
   return d + n(x, z, 11, 1) * 2 + n(x, z, 4, 2) * .5;
 }
 
-/** The south wall: 14 m of layered slope, as high from the start as the real one is from its foot (13 degrees). */
-const PARED = { pie: 45, fondo: 24, alto: 14 };
+/** The south wall: an apron of sand, two scarps of bare beds (pared.ts draws the rock) and the ground that rises inside them. */
+export const PARED = { talud: 4.2, escarpe: 9, arriba: 14, repisa: 10 } as const;
+/** How much of the wall there is at each x: it dies out to both sides. */
+export const lados = (x: number) => suave((x + 47) / 24) * (1 - suave((x - 30) / 26));
+/** Farthest z she can reach at each x, so the rock always starts beyond it. */
+const HASTA = (() => {
+  const v: number[] = [];
+  for (let i = 0; i <= 240; i++) { let z = 60; while (z > 38 && borde(-66 + i * .5, z) >= 0) z -= .2; v.push(z); }
+  return v.map((_, i) => Math.max(...v.slice(Math.max(0, i - 3), i + 4)));
+})();
+/** Where the lower scarp stands (its foot), at each x. */
+export function frente(x: number): number {
+  const u = Math.min(239.999, Math.max(0, (x + 66) * 2)), i = Math.floor(u), hasta = mezcla(HASTA[i]!, HASTA[i + 1]!, u - i);
+  return Math.max(49 + n(x, 0, 17, 3) * 1.6 + n(x, 0, 6, 4) * 1.4 + n(x, 0, 2.4, 16) * .45, hasta + 1.2 + Math.abs(n(x, 0, 3.1, 17)) * .9);
+}
 function pared(x: number, z: number): number {
-  const pie = PARED.pie + n(x, 0, 17, 3) * 3 + n(x, z, 6, 4) * 1.2, t = (z - pie) / PARED.fondo;
-  if (t <= 0) return 0;
-  const lados = suave((x + 46) / 26) * (1 - suave((x - 30) / 34)), h = PARED.alto * (1 + .16 * n(x, 0, 13, 5)) * suave(t);
-  // Hard layers stand out as ledges: some thick, some thin, broken here and there, each a little further back than the one below.
-  const capa = 2.3, k = h / capa + n(x, z, 9, 6) * .22 + n(h, 0, 3.1, 12) * .35, f = k - Math.floor(k), dura = .62 + .33 * n(x, h, 7, 13);
-  return Math.max(0, mezcla(h, h + (suave((f - .45) / .28) - f) * capa, dura * suave(h / 2))) * lados;
+  const t = z - frente(x), l = lados(x);
+  if (t <= -PARED.talud || l <= 0) return 0;
+  // Fallen sand lies at about 33 degrees against the rock, higher in some places than in others.
+  const talud = (1.8 + .8 * n(x, 0, 6, 14) + .35 * n(x, 0, 2.4, 18)) * l;
+  if (t <= 0) return talud * ((t + PARED.talud) / PARED.talud) ** 1.5;
+  // Behind the rock the ground climbs out of sight, one step for each scarp.
+  // The crest is bitten: notches and sunken stretches, different on each scarp.
+  const muesca = (s: number) => suave((n(x, s, 7, 19) - .15) / .5) * 1.3 + suave((n(x, s, 2.2, 20) - .35) / .3) * .35;
+  const a = (PARED.escarpe * (1 + .13 * n(x, 0, 13, 5)) - muesca(1)) * l, b = (PARED.arriba * (1 + .12 * n(x, 0, 19, 15)) - muesca(9) + n(x, 0, 3.2, 21) * .25) * l, sube = (de: number) => Math.min(1, Math.max(0, (t - de) / 3.6));
+  const repisa = Math.min(1, Math.max(0, (t - 5.6) / (PARED.repisa - 5.6))) * .9 * l;
+  return mezcla(talud, a, sube(2)) + repisa + (b - a - repisa) * sube(PARED.repisa + 1.4) + suave((t - 16) / 20) * 2 * l;
 }
 
 /** Relief without the clearings. */

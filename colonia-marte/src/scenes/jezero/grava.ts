@@ -56,12 +56,19 @@ export const SUELO_REAL = /* glsl */`
     float arenosa = smoothstep(0.46, 0.66, texture2D(uGrano, vMundo.zx * 0.0083 + 0.4).r + 0.30 * vHondo) * smoothstep(0.93, 0.985, arriba) * (1.0 - pisado);
     cae += vec2(0.83, 0.56) * cos(dot(vMundo.xz, vec2(0.83, 0.56)) * 68.0 + texture2D(uGrano, vMundo.xz * 0.013).r * 56.0) * 0.085 * arenosa * (1.0 - smoothstep(4.0, 11.0, lejosDe));
     // Grain of the sand.
+    vec3 nm0 = inverseTransformDirection(normal, viewMatrix), dx0 = dFdx(vMundo), dy0 = dFdy(vMundo);
+    // A picture laid from above is stretched down a slope. There it is laid on a plane tilted 35 degrees that way, and on a cliff from the side.
+    float cuesta = arriba + (texture2D(uGrano, vMundo.xz * 0.37 + vMundo.y * 0.23).r - 0.5) * 0.06; bool deLado = cuesta < 0.62, porX = abs(nm0.x) > abs(nm0.z);
+    mat3 plano3 = deLado ? (porX ? mat3(0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0) : mat3(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0))
+      : cuesta > 0.90 ? mat3(1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+      : porX ? mat3(0.82, 0.0, 0.0, -0.57 * sign(nm0.x), 0.0, 0.0, 0.0, 1.0, 0.0) : mat3(1.0, 0.0, 0.0, 0.0, -0.57 * sign(nm0.z), 0.0, 0.0, 0.82, 0.0);
+    vec2 sp = (plano3 * vMundo).xy, spx = (plano3 * dx0).xy, spy = (plano3 * dy0).xy;
     float fino = 1.0 - smoothstep(1.6, 5.0, lejosDe);
-    if (fino > 0.0) { float g0 = textureGrad(uGrano, vMundo.xz * 1.9, vec2(0.002), vec2(0.002)).r; vec2 e = vec2(0.0016, 0.0); cae += vec2(textureGrad(uGrano, (vMundo.xz + e.xy) * 1.9, vec2(0.002), vec2(0.002)).r - g0, textureGrad(uGrano, (vMundo.xz + e.yx) * 1.9, vec2(0.002), vec2(0.002)).r - g0) * 0.9 * fino; diffuseColor.rgb *= 1.0 + (g0 - 0.5) * 0.30 * fino; }
+    if (fino > 0.0) { float g0 = textureGrad(uGrano, sp * 1.9, vec2(0.002), vec2(0.002)).r; vec2 e = vec2(0.0016, 0.0); cae += vec2(textureGrad(uGrano, (sp + e.xy) * 1.9, vec2(0.002), vec2(0.002)).r - g0, textureGrad(uGrano, (sp + e.yx) * 1.9, vec2(0.002), vec2(0.002)).r - g0) * 0.9 * fino * (deLado ? 0.4 : 1.0); diffuseColor.rgb *= 1.0 + (g0 - 0.5) * 0.30 * fino; }
     // Gravel gathers in patches. Each stone hides a little light from the sand next to it, away from the Sun.
     float cuantas = (0.10 + 0.90 * smoothstep(0.30, 0.62, texture2D(uGrano, vMundo.xz * 0.027 + 0.2).r)) * (1.0 - 0.9 * pisado), ve = 1.0 - smoothstep(9.0, 38.0, lejosDe);
-    vec2 uvG = vMundo.xz / ${BALDOSA.toFixed(1)}, gx = dFdx(vMundo.xz) / ${BALDOSA.toFixed(1)}, gy = dFdy(vMundo.xz) / ${BALDOSA.toFixed(1)}; vec4 o = textureGrad(tGrava, uvG, gx, gy), s = textureGrad(tGrava, uvG + normalize(uHaciaSolG.xz) * 0.0042, gx, gy);
-    float hay = o.z * smoothstep(cuantas + 0.06, cuantas - 0.06, o.w) * ve; cae = mix(cae, -(o.xy - 0.5) * 2.4, hay * 0.92);
+    vec2 uvG = sp / ${BALDOSA.toFixed(1)}, gx = spx / ${BALDOSA.toFixed(1)}, gy = spy / ${BALDOSA.toFixed(1)}; vec4 o = textureGrad(tGrava, uvG, gx, gy), s = textureGrad(tGrava, uvG + normalize(uHaciaSolG.xz) * 0.0042, gx, gy);
+    float hay = o.z * smoothstep(cuantas + 0.06, cuantas - 0.06, o.w) * ve; cae = mix(cae, -(o.xy - 0.5) * (deLado ? 0.6 : 2.4), hay * 0.92);
     vec3 piedra = mix(vec3(0.165, 0.110, 0.108), vec3(0.42, 0.27, 0.20), fract(o.w * 27.7)); piedra = mix(piedra, uClaro * 0.90, 0.38 * smoothstep(0.35, 0.95, 1.0 - length(o.xy - 0.5) * 2.5));
     diffuseColor.rgb = mix(diffuseColor.rgb, piedra, hay); tapado = s.z * smoothstep(cuantas + 0.06, cuantas - 0.06, s.w) * (1.0 - hay) * ve;
   }
