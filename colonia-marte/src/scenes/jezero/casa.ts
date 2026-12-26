@@ -85,9 +85,9 @@ export class Casa {
   get abierta(): boolean { return this.giro > 1.3; }
   /** Height of the steps, of the porch and of the floor of the chamber at a place of the world; -Infinity where there are none. */
   encima(x: number, z: number): number {
-    if (!this.puesta) return -Infinity; const p = this.aCasa(_a.set(x, 0, z)); if (Math.abs(p.x) > .74 || p.z < 2.6 || p.z > 6) return -Infinity;
-    if (p.z < CARA + (Math.abs(p.x) < .58 ? .115 : 0)) return this.raiz.position.y + UMBRAL; if (p.z < 4.82) return this.raiz.position.y + REJA + .018; if (Math.abs(p.x) > .55) return -Infinity;
-    const k = Math.round((p.z - CARA - 1.22) / .235); return k > 3 ? -Infinity : this.raiz.position.y + REJA - (Math.max(0, k) + 1) * REJA / 5 + .026;
+    if (!this.puesta) return -Infinity; const p = this.aCasa(_a.set(x, 0, z)); if (Math.abs(p.x) > .74 || p.z < 2.6 || p.z > 6.05) return -Infinity;
+    if (p.z < CARA + (Math.abs(p.x) < .58 ? .115 : 0)) return this.raiz.position.y + UMBRAL; if (p.z < 4.813) return this.raiz.position.y + REJA + .018; if (Math.abs(p.x) > .55) return -Infinity;
+    const k = Math.round((p.z - CARA - 1.28) / .235); return k > 3 ? -Infinity : this.raiz.position.y + REJA - (Math.max(0, k) + 1) * REJA / 5 + .026;
   }
   /** Edge of the steps and of the porch: no foot is set there, nor under the rails. */
   canto(x: number, z: number): boolean { if (!this.puesta) return false; const p = this.aCasa(_a.set(x, 0, z)), a = Math.abs(p.x); if (Math.hypot(p.x - POSTE.x, p.z - POSTE.z) < .215) return true; return p.z > CARA + .05 && p.z < 5.99 && a > (p.z < 4.82 ? .70 : .535) && a < .86; }
