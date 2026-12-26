@@ -1,4 +1,5 @@
 /** The house of the colony from inside, played with the body: she draws the curtain of her bunk, changes the light, shuts the window and feels for the air. */
+import { LITERAS } from "./medidas";
 import { Color, CylinderGeometry, DoubleSide, FrontSide, Group, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera, Scene, ShaderMaterial, SpotLight, Vector3, WebGLRenderer } from "three";
 import { chocar, VELOCIDAD } from "../../jezero/recorrido";
 import { alLugar, Ritmo, Tinta } from "../../llegada/ilustracion";
@@ -19,7 +20,7 @@ import { crearLuz, crearPintura } from "./pintura";
 
 export type SucesoCasa = SucesoAccion | "paso";
 const DIA = { tinte: [.98, 1.0, 1.08], luz: .86, foco: "#f0f4ff", fuerza: 7.5, cielo: "#dfe6f2", suelo: "#8a7a70", ambiente: 1.55, tubo: "#f4f8ff" } as const;
-const TARDE = { tinte: [1.14, .94, .84], luz: .94, foco: "#ffa24e", fuerza: 5.2, cielo: "#9a6048", suelo: "#3c2420", ambiente: .85, tubo: "#ffb45e" } as const;
+const TARDE = { tinte: [1.14, .94, .84], luz: .94, foco: "#ffb46c", fuerza: 7.2, cielo: "#c98a62", suelo: "#5a382c", ambiente: 1.30, tubo: "#ffb45e" } as const;
 
 /** `ocurre` tells what is heard and what is done: a curtain, the louvres, a step. */
 export async function crearCasa(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoCasa) => void = () => {}) {
@@ -85,6 +86,7 @@ export async function crearCasa(contenedor: HTMLElement, reducir: boolean, ocurr
   // --- walking and camera ---------------------------------------------------------------------------------------------
   const vista = new Seguidora(), quiere = new Vector3(), pide = new Vector3(), pecho = new Vector3(), ojo = new Vector3(), sitio = new Vector3(), mira = new Vector3(0, 0, -1), atras = new Vector3(), aux = new Vector3();
   const orbita = new Orbita((p, q, r) => camino(p, q, r, aire), aire, 1.95), detras = (r: number) => orbita.hay(pecho, r, 1.7);
+  const pasilloOjo = new Vector3(), pasilloMira = new Vector3(); let enPasillo = 0;
   let anda = false, corte = true, rodea = 0, lado = 1, antes: Cosa | null = null, vuelta2 = 0;
   function filmar(dt: number) {
     pecho.copy(quien.pos).setY(quien.pos.y + .20).lerp(quien.alMundo(aux.copy(quien.e.P("cabeza"))), .66);
@@ -94,7 +96,12 @@ export async function crearCasa(contenedor: HTMLElement, reducir: boolean, ocurr
     rodea += ((uso ? (uso === "rejilla" ? .75 : uso.startsWith("cortina") ? 1.3 : .95) * lado : 0) - rodea) * Math.min(1, dt * 1.8);
     const r = vista.rumbo + rodea, largo = camara.aspect < 1 ? 2.0 : 1.7, cerca = orbita.paso(dt, pecho, r, vista.velocidad, largo, sitio); atras.set(Math.sin(r), 0, Math.cos(r)); ojo.copy(sitio);
     aux.copy(pecho).setY(pecho.y - .10).addScaledVector(atras, -(uso ? .25 : 1.0) * (1 - cerca * .6)).sub(ojo).normalize(); mira.lerp(aux, corte || reducir ? 1 : 1 - Math.exp(-dt * 9)).normalize(); corte = false;
-    camara.position.copy(ojo); camara.lookAt(aux.copy(ojo).add(mira));
+    // At a bunk there is no room behind her: it is seen along the aisle, from her own height.
+    const i = uso?.startsWith("cortina") ? +uso.slice(7) : uso === "lectura" ? 0 : -1, l = LITERAS[i];
+    if (l) { const c = (l.z0 + l.z1) / 2, s = c > 0 ? -1 : 1; pasilloOjo.set(-l.lado * .52, 1.42, c + s * 1.72); pasilloMira.set(l.lado * .62, .80, c); }
+    enPasillo += ((l ? 1 : 0) - enPasillo) * (reducir ? 1 : Math.min(1, dt * 2.6)); if (enPasillo < .002) enPasillo = 0;
+    aux.copy(ojo).add(mira); if (enPasillo > 0) { const k = suave(enPasillo); ojo.lerp(pasilloOjo, k); aux.lerp(pasilloMira, k); }
+    camara.position.copy(ojo); camara.lookAt(aux);
   }
   function paso(dt: number) {
     acciones.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada) pide.set(0, 0, 0); const encara = acciones.antes(dt, pide);

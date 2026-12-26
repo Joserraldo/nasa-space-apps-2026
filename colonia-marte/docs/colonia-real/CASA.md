@@ -6,9 +6,13 @@ El lugar 3 de `COLONIA-REAL.md`: el cuerpo de tela que se infla en Jezero, visto
 - **Código:** `src/scenes/colonia/casa/`. `crearCasa(contenedor, reducir, ocurre)` tiene la misma forma que `crearEntrada`, de la que reusa las formas, el exterior y la cuenta de aire de la cámara. No se tocó `entrada/` ni `src/scenes/personas/`.
 - **Todavía no está conectada al capítulo 2:** solo se abre en la página de prueba.
 
-Capturas a 1 y 2 m (las dos de abajo a la derecha, con la luz cálida):
+Capturas a 1 y 2 m (las dos de abajo a la derecha, con la luz cálida, que después se subió un poco):
 
 ![Nueve vistas](casa-1m.jpg)
+
+Con la cámara del juego, mientras usa cada cosa. En las literas la mira desde el pasillo:
+
+![Usando cortinas, lámpara y luz](casa-usos.jpg)
 
 ## Qué se hace
 1. Corre la cortina de cualquiera de las cinco literas; la tela se pliega en acordeón sin estirarse. La suya (abajo, naranja) tiene su dibujo, el conejo de tela, las piedras en una red, un libro y estrellas.
@@ -63,7 +67,6 @@ Con otros procesos usando la gráfica se vieron corridas de 55 a 65 ms; la tabla
 
 ## Provisional o flojo
 - La niña lleva adentro el mismo traje con mochila: es el modelo de `personas/`, que no se tocó.
-- Para literas de cortina la cámara mira casi desde arriba: el pasillo es angosto.
 - Para usar algo tarda: camina despacio los últimos centímetros.
 - Las literas son cortas para un adulto alto, y las de arriba tienen unos 65 cm de alto libre.
 - La segunda ventana (lado izquierdo) está siempre tapada.
