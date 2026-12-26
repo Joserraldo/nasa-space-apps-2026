@@ -128,29 +128,31 @@ export function rocas(): Roca[] {
   };
   const forma = () => Math.floor(azar() * 8);
   // Families. The blocks of one of them often come from the same rock, so they share their shape.
-  for (let i = 0, familias = 0; i < 4000 && familias < 140; i++) {
+  for (let i = 0, familias = 0; i < 4000 && familias < 130; i++) {
     const x = -58 + azar() * 104, z = -46 + azar() * 104;
     if (azar() > hay(x, z)) continue;
-    const orilla = borde(x, z) > -1 || pieDe(z) > .5, grande = (orilla ? .3 + .75 * azar() ** 2.2 : .2 + .3 * azar() ** 2), suya = forma();
+    // Away from the ways there is room for landmarks: blocks up to her chest, two or three together.
+    const orilla = borde(x, z) > -1 || pieDe(z) > .5, hito = aSenda(x, z) > 3.5 && azar() < .6;
+    const grande = hito ? .6 + .45 * azar() ** 1.5 : orilla ? .3 + .6 * azar() ** 2 : .22 + .3 * azar() ** 2, suya = forma();
     const jefa = poner(x, z, grande, suya);
     if (!jefa) continue;
     familias++;
     // Broken off it, a little further.
-    for (let n = 1 + Math.floor(azar() * 3); n > 0; n--) {
-      const a = azar() * Math.PI * 2, d = grande * (1.5 + 1.4 * azar()) + .5;
-      poner(x + Math.cos(a) * d, z + Math.sin(a) * d, grande * (.22 + .3 * azar()), azar() < .55 ? suya : forma());
+    for (let n = 1 + Math.floor(azar() * 2) + (hito ? 1 : 0); n > 0; n--) {
+      const a = azar() * Math.PI * 2, d = grande * (1.5 + 1.2 * azar()) + .7;
+      poner(x + Math.cos(a) * d, z + Math.sin(a) * d, grande * (hito ? .4 + .35 * azar() : .22 + .3 * azar()), azar() < .55 ? suya : forma());
     }
     // And its gravel, against its foot: most of it downwind.
-    for (let n = 4 + Math.floor(azar() * 9 * grande + azar() * 5); n > 0; n--) {
-      const a = azar() < .5 ? .593 + (azar() - .5) * 2.2 : azar() * Math.PI * 2, d = grande * (.95 + .9 * azar() ** 1.5) + .03;
+    for (let n = 4 + Math.floor(azar() * 7 * grande + azar() * 5); n > 0; n--) {
+      const a = azar() < .5 ? .593 + (azar() - .5) * 2.2 : azar() * Math.PI * 2, d = grande * (.95 + .7 * azar() ** 1.5) + .03;
       poner(x + Math.cos(a) * d, z + Math.sin(a) * d, .03 + .085 * azar() ** 2, azar() < .5 ? suya : forma());
     }
   }
-  // Some on their own.
-  for (let i = 0, sueltas = 0; i < 3000 && sueltas < 150; i++) {
+  // A few on their own.
+  for (let i = 0, sueltas = 0; i < 3000 && sueltas < 50; i++) {
     const x = -58 + azar() * 104, z = -46 + azar() * 104;
     if (azar() > hay(x, z) + .08) continue;
-    if (poner(x, z, .05 + .25 * azar() ** 3, forma())) sueltas++;
+    if (poner(x, z, .08 + .25 * azar() ** 2, forma())) sueltas++;
   }
   return r;
 }

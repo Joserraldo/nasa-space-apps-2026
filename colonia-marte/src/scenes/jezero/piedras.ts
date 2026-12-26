@@ -3,9 +3,10 @@
  * the wind and layered beds. Each shape is a ball cut by seeded planes, with worn edges, sunk between a quarter and a half, with sand
  * banked against it. Every shape keeps y = 0 at the ground and measures 1 across its widest half, as the collision does.
  */
-import { BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material } from "three";
+import { BatchedMesh, BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, Matrix4, Mesh, Quaternion, Vector3, type Material } from "three";
 import { mergeVertices, toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { noise } from "../../environment/noise";
+import { trazarLosas } from "./losas";
 import type { Roca } from "./terreno";
 
 type Guardar = <T extends { dispose(): void }>(x: T) => T;
@@ -29,17 +30,19 @@ interface Molde {
   hundida: number;
   /** Fixed planes (normal and distance). */
   fijos?: [number, number, number, number][];
+  /** Cracks across it, and steps where a piece has come off. */
+  grietas?: number; escalones?: number;
   poros?: number; capas?: boolean; estrias?: boolean;
 }
 export const FORMAS: readonly Molde[] = [
-  { eje: [1.15, .55, .85], cortes: 7, cerca: .62, lejos: .95, gastado: .05, grano: .10, hundida: .38, fijos: [[0, 1, .08, .62], [0, -1, 0, .6]] },   // slab
-  { eje: [1.05, .82, .95], cortes: 14, cerca: .72, lejos: .98, gastado: .22, grano: .10, hundida: .45 },                                            // worn boulder
-  { eje: [1.0, .95, .85], cortes: 9, cerca: .48, lejos: .95, gastado: .025, grano: .09, hundida: .36, fijos: [[.78, .42, .1, .5]] },                 // split, angular
-  { eje: [1.2, .78, .85], cortes: 8, cerca: .66, lejos: .94, gastado: .045, grano: .12, hundida: .40, fijos: [[1, .3, .15, .68], [-1, -.05, .3, .72], [.2, .15, 1, .62], [-.15, .1, -1, .66], [.25, 1, -.1, .56]] },   // block
-  { eje: [1.05, .80, .95], cortes: 11, cerca: .66, lejos: .94, gastado: .09, grano: .09, hundida: .41, poros: 64 },                                 // vesicular
-  { eje: [1.25, .70, .80], cortes: 5, cerca: .7, lejos: .98, gastado: .03, grano: .06, hundida: .34, estrias: true, fijos: [[-.62, .66, .42, .50], [-.62, .66, -.42, .50], [-.2, .98, 0, .60]] },   // ventifact
-  { eje: [1.1, .80, .75], cortes: 8, cerca: .55, lejos: .92, gastado: .03, grano: .09, hundida: .37, fijos: [[-.45, .89, .05, .40], [.1, -1, 0, .5]] },   // wedge
-  { eje: [1.15, .72, .90], cortes: 9, cerca: .66, lejos: .96, gastado: .035, grano: .07, hundida: .37, capas: true, fijos: [[0, 1, 0, .6]] },        // layered bed
+  { eje: [1.3, .40, .95], cortes: 3, cerca: .72, lejos: .95, gastado: .03, grano: .035, hundida: .42, grietas: 1, fijos: [[0, 1, .07, .60], [0, -1, 0, .6], [1, 0, .2, .70], [-.8, 0, .6, .66], [-.5, 0, -.85, .72], [.6, 0, -.8, .64]] },   // slab
+  { eje: [1.05, .82, .95], cortes: 13, cerca: .72, lejos: .96, gastado: .20, grano: .06, hundida: .45 },                                                  // worn boulder
+  { eje: [1.0, .98, .85], cortes: 6, cerca: .50, lejos: .92, gastado: .018, grano: .04, hundida: .34, grietas: 1, escalones: 1, fijos: [[.78, .42, .1, .48], [-.3, .5, .82, .55]] },   // split, angular
+  { eje: [1.2, .80, .85], cortes: 4, cerca: .70, lejos: .95, gastado: .035, grano: .045, hundida: .38, grietas: 2, escalones: 1, fijos: [[1, .3, .15, .66], [-1, -.05, .3, .72], [.2, .15, 1, .60], [-.15, .1, -1, .64], [.22, 1, -.1, .54]] },   // block
+  { eje: [1.05, .80, .95], cortes: 11, cerca: .66, lejos: .94, gastado: .09, grano: .06, hundida: .40, poros: 38 },                                        // vesicular
+  { eje: [1.5, .78, .72], cortes: 3, cerca: .78, lejos: .98, gastado: .016, grano: .025, hundida: .30, estrias: true, fijos: [[-.08, .70, .71, .42], [-.08, .70, -.71, .42], [-.80, .60, 0, .60], [.85, .5, .1, .66]] },   // ventifact
+  { eje: [1.15, .85, .75], cortes: 5, cerca: .60, lejos: .92, gastado: .02, grano: .04, hundida: .34, grietas: 1, fijos: [[-.45, .89, .05, .38], [.1, -1, 0, .5], [.92, .38, 0, .55]] },   // wedge
+  { eje: [1.2, .85, .95], cortes: 5, cerca: .68, lejos: .94, gastado: .025, grano: .03, hundida: .27, capas: true, fijos: [[.06, 1, 0, .58], [0, -1, 0, .6]] },        // layered beds
 ];
 
 const azarDe = (semilla: number) => { let s = semilla; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
@@ -52,8 +55,10 @@ export function tallar(f: number, detalle: number): BufferGeometry {
     const y = 1 - 2 * (i + .5) / m.cortes, a = i * 2.4 + azar() * 1.2, c = Math.sqrt(1 - y * y);
     return { n: new Vector3(Math.cos(a) * c + (azar() - .5) * .5, y * .8 + (azar() - .5) * .5, Math.sin(a) * c + (azar() - .5) * .5).normalize(), d: m.cerca + (m.lejos - m.cerca) * azar() };
   }).concat((m.fijos ?? []).map(([x, y, z, d]) => ({ n: new Vector3(x, y, z).normalize(), d })));
-  const poros = Array.from({ length: m.poros ?? 0 }, () => ({ n: new Vector3(azar() - .5, azar() * .8 - .2, azar() - .5).normalize(), a: .08 + .13 * azar() ** 2 }));
-  const base = new IcosahedronGeometry(1, detalle); base.deleteAttribute("uv"); base.deleteAttribute("normal");
+  const poros = Array.from({ length: m.poros ?? 0 }, () => ({ n: new Vector3(azar() - .5, azar() * .8 - .2, azar() - .5).normalize(), a: .11 + .09 * azar() ** 2 }));
+  const corte = () => ({ n: new Vector3(azar() - .5, (azar() - .5) * .6, azar() - .5).normalize(), d: (azar() - .5) * .5 });
+  const grietas = Array.from({ length: m.grietas ?? 0 }, corte), escalones = Array.from({ length: m.escalones ?? 0 }, corte);
+  const base = new IcosahedronGeometry(1, m.capas && detalle > 8 ? detalle + 5 : detalle); base.deleteAttribute("uv"); base.deleteAttribute("normal");
   const g = mergeVertices(base), p = g.getAttribute("position"), dato = new Float32Array(p.count * 3);
   base.dispose();
   for (let i = 0; i < p.count; i++) {
@@ -67,23 +72,29 @@ export function tallar(f: number, detalle: number): BufferGeometry {
     }
     const borde = Math.max(0, 1 - (otra - menor) / (m.gastado * .8 + .035)), r3 = (e: number, s: number) => noise(v.x * e + v.y * e * .7 + 7, v.z * e - v.y * e * .6, s) - .5;
     let hueco = 0;
-    k += r3(2.3, f) * m.grano * 1.5 + r3(5.5, f + 20) * m.grano * .8 + r3(12, f + 40) * m.grano * .3 - Math.max(0, .12 - Math.abs(r3(4, f + 80))) * m.grano * 1.6;
+    // Broad swelling everywhere; fine roughness only in patches, so the broken faces stay smooth and flat.
+    k += r3(2.3, f) * m.grano + r3(5.5, f + 20) * m.grano * .45 + r3(13, f + 40) * m.grano * .7 * Math.max(0, r3(1.7, f + 41) * 5);
     // Chips along the edges.
     k -= borde * Math.max(0, r3(8, f + 60)) * .10;
+    for (const { n, d } of escalones) k -= .085 * Math.min(1, Math.max(0, (v.dot(n) - d) / .14 + .5));
+    for (const { n, d } of grietas) {
+      const t = Math.max(0, 1 - Math.abs(v.dot(n) - d + r3(3, f + 70) * .10) / .11);
+      k -= t * .055; hueco = Math.max(hueco, t * t);
+    }
     for (const { n, a } of poros) {
       const ang = Math.acos(Math.min(1, v.dot(n))); if (ang >= a * 1.25) continue;
       const t = Math.max(0, 1 - (ang / a) ** 2), labio = Math.max(0, 1 - Math.abs(ang / a - 1.05) * 5);
-      k += labio * a * .06 - t * a * .42; hueco = Math.max(hueco, t);
+      k += labio * a * .03 - t * a * .22; hueco = Math.max(hueco, t);
     }
     if (m.estrias) {
       // Grooves that run along the wind, on the side that faces it.
-      const barlovento = Math.min(1, Math.max(0, .35 - v.x)), onda = Math.abs(Math.sin((v.z * 11 + v.y * 5) + r3(3, 91) * 7));
-      k -= barlovento * .03 * (1 - onda); hueco = Math.max(hueco, barlovento * (1 - onda) ** 3 * .35);
+      const barlovento = Math.min(1, Math.max(0, .35 - v.x)), onda = Math.abs(Math.sin((v.z * 13 + v.y * 4) + r3(3, 91) * 3));
+      k -= barlovento * .025 * (1 - onda); hueco = Math.max(hueco, barlovento * (1 - onda) ** 3 * .3);
     }
     if (m.capas) {
-      // Hard beds stick out and soft ones are eaten away.
-      const h = v.y * k * m.eje[1] * 9.5 + r3(2.5, 97) * 1.6 + v.x * .9, onda = Math.sin(h) + .5 * Math.sin(h * 2.3 + 1), lados = 1 - Math.abs(v.y) ** 3;
-      k += Math.tanh(onda * 2.5) * .055 * lados; hueco = Math.max(hueco, Math.max(0, -onda - .3) * .8 * lados);
+      // Hard beds stick out as ledges and soft ones are eaten away.
+      const onda = Math.max(-1, Math.min(1, Math.sin(v.y * k * m.eje[1] * 12 + v.x * .8 + r3(2, 97) * .8) * 1.7)), lados = 1 - Math.abs(v.y) ** 4;
+      k += onda * .085 * lados; hueco = Math.max(hueco, Math.max(0, -onda) * .65 * lados);
     }
     p.setXYZ(i, v.x * k * m.eje[0], v.y * k * m.eje[1], v.z * k * m.eje[2]);
     dato[i * 3] = borde; dato[i * 3 + 1] = Math.min(1, hueco);
@@ -96,7 +107,7 @@ export function tallar(f: number, detalle: number): BufferGeometry {
     p.setXYZ(i, p.getX(i) / ancho, y, p.getZ(i) / ancho); dato[i * 3 + 2] = y;
   }
   g.setAttribute("aRoca", new BufferAttribute(dato, 3));
-  const fina = toCreasedNormals(g, .66);
+  const fina = toCreasedNormals(g, m.capas ? .85 : .52);
   g.dispose(); fina.computeBoundingSphere();
   return fina;
 }
@@ -150,42 +161,55 @@ export function tono(a: number, b: number): Color {
   return new Color(TONOS[Math.floor(a * TONOS.length) % TONOS.length]!).multiplyScalar(.88 + .22 * b);
 }
 
-/** Sand banked against one stone: `h` high where they touch, gone `largo` further out. It never falls steeper than 33 degrees. */
-export interface Banco { x: number; z: number; r: number; giro: number; h: number; largo: number; p: Perfil }
+/** Sand banked against one stone: `h` high where they touch, gone about `largo` further out. It never falls steeper than 33 degrees. */
+export interface Banco { x: number; z: number; r: number; giro: number; h: number; largo: number; fase: number; p: Perfil }
 /** Where the bank begins to fall, as part of the reach of the stone. */
 const INICIA = .86;
-/** Longest tail downwind, as a multiple of the width of the bank. */
-const COLA = 1.7;
+/** Furthest the sand gets, as a multiple of `largo`, with its tail downwind. */
+const ALARGA = 3.8;
 const vuelve = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** How far the sand runs in each direction: short where the wind hits, a long tail behind, and never a clean circle. */
+function corre(b: Banco, a: number): number {
+  const c = Math.cos(vuelve(a - VIENTO));
+  return b.largo * (1 - .4 * Math.max(0, -c) ** 2) * (1 + 1.8 * Math.max(0, c) ** 4) * (1 + .2 * Math.sin(3 * a + b.fase) + .12 * Math.sin(5 * a + b.fase * 2.3));
+}
 export function arena(b: Banco, x: number, z: number): number {
   const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz);
-  if (d > b.r * 1.1 + b.largo * (1 + COLA)) return 0;
-  const a = Math.atan2(dz, dx), sigue = Math.max(0, Math.cos(vuelve(a - VIENTO))) ** 3, contra = Math.max(0, -Math.cos(vuelve(a - VIENTO))) ** 2;
+  if (d > b.r * 1.1 + b.largo * ALARGA) return 0;
+  const a = Math.atan2(dz, dx);
   // The turn of an instance takes local angles to the world ones minus it. It starts to fall a little under the stone, so no shelf shows.
-  const fuera = Math.max(0, d - orillaDe(b.p, a + b.giro) * b.r * INICIA), t = fuera / (b.largo * (1 + COLA * sigue));
-  // Higher on the side the wind hits; that fades under the stone, where every direction meets.
-  return t >= 1 ? 0 : b.h * (1 + .35 * contra * Math.min(1, d / (b.r * .6))) * (1 - t) ** 1.6;
+  const fuera = Math.max(0, d - orillaDe(b.p, a + b.giro) * b.r * INICIA), t = fuera / corre(b, a);
+  return t >= 1 ? 0 : b.h * (1 - t) ** 2;
 }
 
-interface Puesta { r: Roca; m: Matrix4; tono: Color; y: number; banco: Banco | null }
-/** Levels of detail: cuts on each edge and how far each one is used (metres). */
+interface Puesta { r: Roca; m: Matrix4; tono: Color; y: number; banco: Banco | null; i: number }
+/** Levels of detail: cuts on each edge and how far each one is used (metres). Stones she steps over skip the first. */
 const NIVELES = [{ detalle: 11, hasta: 9 }, { detalle: 6, hasta: 24 }, { detalle: 3, hasta: Infinity }] as const;
 /** Stones she steps over are only drawn this near. */
 const CHICAS = 28;
 const CUADRO = 2;
 
+/** Many stones of several shapes drawn in one call. Returns the mesh and the number of each shape in it. */
+export function lote(geos: readonly BufferGeometry[], cuantas: number, material: Material, guardar: Guardar): { malla: BatchedMesh; ids: number[] } {
+  const malla = guardar(new BatchedMesh(Math.max(1, cuantas), geos.reduce((s, g) => s + g.getAttribute("position").count, 0), 0, material));
+  const ids = geos.map((g) => malla.addGeometry(g));
+  malla.sortObjects = false; malla.frustumCulled = false; malla.receiveShadow = true;
+  return { malla, ids };
+}
+
 export class Pedregal {
   readonly grupo = new Group();
-  private mallas: InstancedMesh[] = []; private puestas: Puesta[]; private cuadros = new Map<string, Puesta[]>(); private perfiles: Perfil[] = [];
+  private lotes: { malla: BatchedMesh; ids: number[] }[]; private puestas: Puesta[]; private cuadros = new Map<string, Puesta[]>(); private perfiles: Perfil[] = [];
   private x = NaN; private z = NaN;
   constructor(lista: readonly Roca[], private suelo: Suelo, material: Material, arenaMaterial: Material, guardar: Guardar) {
-    const geos = FORMAS.map((_, f) => NIVELES.map((n) => guardar(tallar(f, n.detalle))));
+    const geos = FORMAS.map((_, f) => NIVELES.map((n) => tallar(f, n.detalle)));
     this.perfiles = geos.map((g) => perfil(g[1]!));
     const azar = azarDe(4099), q = new Quaternion(), qn = new Quaternion(), eje = new Vector3(0, 1, 0), arribaV = new Vector3(), v = new Vector3(), t = new Vector3();
+    const enLosa = trazarLosas().flatMap((o) => [o.centro, ...o.borde]);
     this.puestas = lista.map((r) => {
       const p = this.perfiles[r.forma]!, e = Math.max(.25, r.r);
       arribaV.set(suelo(r.x - e, r.z) - suelo(r.x + e, r.z), 2 * e, suelo(r.x, r.z - e) - suelo(r.x, r.z + e)).normalize();
-      // Small ones lie on the slope; big ones only lean with it, and sink a little to hide their low side.
+      // Small ones lie on the slope; big ones only lean with it.
       qn.setFromUnitVectors(eje, arribaV); if (r.choca) qn.slerp(new Quaternion(), .3);
       q.setFromAxisAngle(eje, r.giro).premultiply(qn);
       // Where the ground falls away, a big one sinks until its low side is buried; sand does not stay on a steep slope.
@@ -195,44 +219,48 @@ export class Pedregal {
         for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, dx = Math.cos(a) * r.r * .8, dz = Math.sin(a) * r.r * .8; y = Math.min(y, suelo(r.x + dx, r.z + dz) + (dx * v.x + dz * v.z) / v.y + r.r * r.chata * .08); }
         y -= r.r * .04;
       }
-      const llano = Math.min(1, Math.max(0, (arribaV.y - .9) / .07));
-      const banco: Banco | null = r.r > .085 && llano > 0 ? { x: r.x, z: r.z, r: r.r, giro: r.giro, p, h: llano * Math.min(.13, r.r * r.chata * p.cima * (.19 + .12 * azar())), largo: 0 } : null;
-      if (banco) banco.largo = Math.max(.07, banco.h * 3.5);
-      return { r, y, banco, tono: tono(azar(), azar()), m: new Matrix4().compose(v.set(r.x, y, r.z), q, t.set(r.r, r.r * r.chata, r.r)) };
+      const llano = Math.min(1, Math.max(0, (arribaV.y - .9) / .07)), h = llano * Math.min(.09, r.r * r.chata * p.cima * (.11 + .04 * azar()));
+      const banco: Banco | null = r.r > .085 && h > .004 ? { x: r.x, z: r.z, r: r.r, giro: r.giro, p, h, largo: Math.max(.1, h * 10), fase: azar() * 6.283 } : null;
+      // None on the paving: sand and slabs would cut through each other.
+      const alcance = banco ? r.r * 1.1 + banco.largo * ALARGA : 0, limpio = !banco || !enLosa.some(([x, z]) => Math.hypot(x - r.x, z - r.z) < alcance);
+      return { r, y, banco: limpio ? banco : null, i: 0, tono: tono(azar(), azar()), m: new Matrix4().compose(v.set(r.x, y, r.z), q, t.set(r.r, r.r * r.chata, r.r)) };
     });
     for (const o of this.puestas) {
-      const alcance = o.banco ? o.r.r * 1.1 + o.banco.largo * (1 + COLA) : o.r.r;
+      const alcance = o.banco ? o.r.r * 1.1 + o.banco.largo * ALARGA : o.r.r;
       for (let i = Math.floor((o.r.x - alcance) / CUADRO); i <= Math.floor((o.r.x + alcance) / CUADRO); i++)
         for (let j = Math.floor((o.r.z - alcance) / CUADRO); j <= Math.floor((o.r.z + alcance) / CUADRO); j++) {
           const k = `${i},${j}`, l = this.cuadros.get(k); if (l) l.push(o); else this.cuadros.set(k, [o]);
         }
     }
-    FORMAS.forEach((_, f) => NIVELES.forEach((_n, n) => {
-      const cuantas = this.puestas.filter((o) => o.r.forma === f).length, malla = guardar(new InstancedMesh(geos[f]![n]!, material, Math.max(1, cuantas)));
-      malla.setColorAt(0, new Color()); malla.count = 0; malla.castShadow = malla.receiveShadow = true; malla.frustumCulled = false;
-      this.mallas.push(malla); this.grupo.add(malla);
-    }));
+    // Two calls in all: the ones that stop her, which throw shadows, and the ones she steps over.
+    this.lotes = [true, false].map((grande) => {
+      const suyas = this.puestas.filter((o) => o.r.choca === grande), l = lote(geos.flatMap((g) => grande ? g : g.slice(1)), suyas.length, material, guardar);
+      for (const o of suyas) { o.i = l.malla.addInstance(l.ids[o.r.forma * (grande ? 3 : 2)]!); l.malla.setMatrixAt(o.i, o.m); l.malla.setColorAt(o.i, o.tono); }
+      l.malla.castShadow = grande; this.grupo.add(l.malla);
+      return l;
+    });
+    geos.flat().forEach((g) => g.dispose());
     this.faldas(arenaMaterial, guardar);
   }
-  /** The banks of sand, over the ground, in squares so that what is out of sight is not drawn. */
+  /** The banks of sand, over the ground and in its own paint, in squares so that what is out of sight is not drawn. */
   private faldas(material: Material, guardar: Guardar): void {
-    const trozos = new Map<string, Banco[]>(), PASO = .4, suelo = this.suelo;
-    for (const { banco: b } of this.puestas) if (b) { const k = `${Math.floor(b.x / 24)},${Math.floor(b.z / 24)}`; const l = trozos.get(k); if (l) l.push(b); else trozos.set(k, [b]); }
+    const trozos = new Map<string, Banco[]>(), PASO = .5, suelo = this.suelo;
+    for (const { banco: b } of this.puestas) if (b) { const k = `${Math.floor(b.x / 32)},${Math.floor(b.z / 32)}`; const l = trozos.get(k); if (l) l.push(b); else trozos.set(k, [b]); }
     for (const lista of trozos.values()) {
-      const pos: number[] = [], nor: number[] = [], rincon: number[] = [], hondo: number[] = [], indices: number[] = [];
+      const pos: number[] = [], nor: number[] = [], hondo: number[] = [], indices: number[] = [];
       for (const b of lista) {
         const lados = b.r > .3 ? 40 : 20, inicio = pos.length / 3;
         // Rings: under the stone, its foot, and out to where the sand ends.
-        const ANILLOS = [-1, 0, .12, .32, .58, 1];
+        const ANILLOS = [-1, 0, .2, .45, .72, 1];
         for (let i = 0; i < lados; i++) {
-          const a = i / lados * Math.PI * 2, orilla = orillaDe(b.p, a + b.giro) * b.r * INICIA, largo = b.largo * (1 + COLA * Math.max(0, Math.cos(vuelve(a - VIENTO))) ** 3);
+          const a = i / lados * Math.PI * 2, orilla = orillaDe(b.p, a + b.giro) * b.r * INICIA, largo = corre(b, a);
           ANILLOS.forEach((t, j) => {
-            const d = t < 0 ? orilla * .6 : orilla + largo * t * (1 + .7 * (noise(i * .45, b.x * 3, 71) - .5) * (j > 2 ? 1 : 0)), x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d;
-            pos.push(x, suelo(x, z) + (j === ANILLOS.length - 1 ? -.006 : .004 + arena(b, x, z)), z);
-            const e = .025, gx = (suelo(x + PASO, z) - suelo(x - PASO, z)) / (2 * PASO) + (t > 0 && t < 1 ? (arena(b, x + e, z) - arena(b, x - e, z)) / (2 * e) : 0);
-            const gz = (suelo(x, z + PASO) - suelo(x, z - PASO)) / (2 * PASO) + (t > 0 && t < 1 ? (arena(b, x, z + e) - arena(b, x, z - e)) / (2 * e) : 0), l = Math.hypot(gx, 1, gz);
+            const d = t < 0 ? orilla * .6 : orilla + largo * t, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d;
+            pos.push(x, suelo(x, z) + (j === ANILLOS.length - 1 ? -.006 : .003 + arena(b, x, z)), z);
+            // Lit almost as the ground round it: at this low Sun the whole slope would show as a pale disc.
+            const e = .03, gx = (suelo(x + PASO, z) - suelo(x - PASO, z)) / (2 * PASO) + .5 * (t > 0 && t < 1 ? (arena(b, x + e, z) - arena(b, x - e, z)) / (2 * e) : 0);
+            const gz = (suelo(x, z + PASO) - suelo(x, z - PASO)) / (2 * PASO) + .5 * (t > 0 && t < 1 ? (arena(b, x, z + e) - arena(b, x, z - e)) / (2 * e) : 0), l = Math.hypot(gx, 1, gz);
             nor.push(-gx / l, 1 / l, -gz / l);
-            rincon.push(j < 2 ? 1 : j === 2 ? .35 : 0);
             // How sunken the ground is here, as `hondura` tells the ground: so that both take the same dust.
             const alrededor = [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]].reduce((s, [u, w]) => s + suelo(x + u!, z + w!), 0) / 8;
             hondo.push(Math.min(1, Math.max(0, (alrededor - suelo(x, z)) / .16)));
@@ -246,7 +274,7 @@ export class Pedregal {
       }
       const g = guardar(new BufferGeometry());
       g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3));
-      g.setAttribute("aHondo", new BufferAttribute(new Float32Array(hondo), 1)); g.setAttribute("aRincon", new BufferAttribute(new Float32Array(rincon), 1));
+      g.setAttribute("aHondo", new BufferAttribute(new Float32Array(hondo), 1));
       g.setIndex(indices); g.computeBoundingSphere();
       const malla = new Mesh(g, material); malla.receiveShadow = true; this.grupo.add(malla);
     }
@@ -255,15 +283,13 @@ export class Pedregal {
   seguir(x: number, z: number): void {
     if (Math.hypot(x - this.x, z - this.z) < 1.5) return;
     this.x = x; this.z = z;
-    const n = this.mallas.map(() => 0);
     for (const o of this.puestas) {
-      const d = Math.hypot(o.r.x - x, o.r.z - z);
-      if (!o.r.choca && d > CHICAS) continue;
+      const grande = o.r.choca, { malla, ids } = this.lotes[grande ? 0 : 1]!, d = Math.hypot(o.r.x - x, o.r.z - z);
+      if (!grande) { const se = d < CHICAS; malla.setVisibleAt(o.i, se); if (!se) continue; }
       // A small one needs fewer cuts than a big one seen from the same place.
-      const visto = d / Math.min(1, .35 + o.r.r * 1.8), k = o.r.forma * NIVELES.length + NIVELES.findIndex((l) => visto < l.hasta), i = n[k]!++;
-      this.mallas[k]!.setMatrixAt(i, o.m); this.mallas[k]!.setColorAt(i, o.tono);
+      const visto = d / Math.min(1, .35 + o.r.r * 1.8), n = NIVELES.findIndex((l) => visto < l.hasta);
+      malla.setGeometryIdAt(o.i, ids[grande ? o.r.forma * 3 + n : o.r.forma * 2 + Math.max(0, n - 1)]!);
     }
-    this.mallas.forEach((m, k) => { m.count = n[k]!; m.visible = n[k]! > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor!.needsUpdate = true; });
   }
   /** How much higher than the bare ground one stands here: on a bank of sand, or on a stone small enough to step on. */
   encima = (x: number, z: number): number => {

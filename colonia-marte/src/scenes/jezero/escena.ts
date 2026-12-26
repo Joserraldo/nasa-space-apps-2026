@@ -64,14 +64,14 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   // --- volumes -------------------------------------------------------------------------------------------------
   const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas().filter((r) => r.r < .035 || !bajoRueda(r.x, r.z)), solidas = piedras.filter((r) => r.choca);
   const polvo = pintura(COLOR.polvo, "suelo");
-  const roca = pintura("#ffffff", "roca"), pedregal = new Pedregal(piedras, suelo, roca, pintura(COLOR.polvo, "falda"), guardar);
+  const roca = pintura("#ffffff", "roca"), pedregal = new Pedregal(piedras, suelo, roca, polvo, guardar);
   escena.add(...[campo(y, polvo, guardar), lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal.grupo, losas(suelo, pintura(COLOR.losa, "losa"), guardar)].map(alLugar));
 
   const piso = sobreLosas(suelo), arena = new Arena(pintura("#ffffff"), piso, guardar);
   escena.add(alLugar(arena.malla));
   // Loose stones everywhere but where the plate must lie flat.
   const chinas = new Chinas(piso, roca, (x, z, r) => r < .035 || (!bajoRueda(x, z) && Math.hypot(x - INICIO[0], z - INICIO[1]) > 1.2 && SITIO_IDS.every((id) => Math.hypot(x - SITIOS[id].en[0], z - SITIOS[id].en[1]) > 2.6) && !piedras.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + r)), guardar);
-  for (const m of chinas.mallas) escena.add(alLugar(m));
+  escena.add(alLugar(chinas.malla));
 
   // --- the child --------------------------------------------------------------------------------------------------
   const quien = persona.c, l = persona.luz;
