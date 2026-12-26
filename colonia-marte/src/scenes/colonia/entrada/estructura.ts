@@ -168,6 +168,8 @@ function suelo(o: Obra): void {
   for (const [s, medio] of [[cara(rz0, 1), rx0], [cara(rz1, -1), -rx1]] as const) o.pon(losa(s, medio, medio + rx1 - rx0, -.115, -.012, 0, 0, 0), POZO);
   for (const [x, giro] of [[rx0, Math.PI / 2], [rx1, -Math.PI / 2]] as const) { const q = new ShapeGeometry(new Shape().moveTo(-REJILLA.medioZ, -.115).lineTo(REJILLA.medioZ, -.115).lineTo(REJILLA.medioZ, -.012).lineTo(-REJILLA.medioZ, -.012)); o.pon(q, POZO, en(x, 0, REJILLA.z, 0, giro)); }
   const B = BANDEJA, T = piso(B.y, B.x, B.z);
+  // The pit has a bottom: the tray is narrower, and round it one would see out of the room.
+  o.pon(losa(piso(-.115, B.x, B.z), -REJILLA.medioX, REJILLA.medioX, -REJILLA.medioZ, REJILLA.medioZ, 0, 0, 0), POZO);
   o.pon(losa(T, -B.medioX, B.medioX, -B.medioZ, B.medioZ, 0, .012, 0), HECHOS.aluminio);
   for (const s of [-1, 1]) { o.pon(losa(T, -B.medioX, B.medioX, s * B.medioZ - .01, s * B.medioZ + .01, .035, .035, .004), HECHOS.aluminio); o.pon(losa(T, s * B.medioX - .01, s * B.medioX + .01, -B.medioZ, B.medioZ, .036, .036, .004), HECHOS.aluminio); }
   // Dust heaped under the grate: thicker towards the hatch she comes in by.
