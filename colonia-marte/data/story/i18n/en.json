@@ -572,10 +572,13 @@
   "exterior.puerta": "The door",
   "exterior.valvula.abrir": "Let air in",
   "exterior.valvula.manten": "Hold to let air in. Let go to wait.",
-  "exterior.valvula.suelta": "Too much pressure! Let go.",
+  "exterior.valvula.suelta": "It is stuck! Let go and wait.",
   "exterior.puerta.abrir": "Open the door",
-  "exterior.casa.llega": "It came folded like an accordion, to fit in the ship. Will you help me fill it with air?",
-  "exterior.casa.sopla": "Pssst! Some air got out. The cloth needs time to stretch: give it short puffs.",
-  "exterior.casa.dato": "A room on the Space Station was filled like this: they opened the valve 25 times, little by little.",
-  "exterior.casa.llena": "Our first house on Mars! The gold cloth reflects the Sun. Shall we go in?"
+  "exterior.casa.llega": "The capsule comes finished from the Earth. The gold bag is the rest of the house. Shall we give it air?",
+  "exterior.casa.sopla": "It is stuck! The same happened to NASA with their inflatable room. Let go and wait for the cloth to loosen.",
+  "exterior.casa.dato": "See how little air lifts it? Here cloth weighs just over a third of what it would on Earth.",
+  "exterior.casa.llena": "Our first house on Mars! The gold layer reflects the Sun and keeps the heat in. Shall we go in?",
+  "exterior.valvula.verde": "Hold until the green zone.",
+  "exterior.casa.tendida": "It has its shape! Now we fill it with air to breathe.",
+  "exterior.casa.vacia": "First we empty the entrance chamber. With air behind it, this door would push with eight tonnes."
 }

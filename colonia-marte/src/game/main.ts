@@ -325,7 +325,7 @@ export function mountJuego(): void {
 
   /** Second chapter: the place for the colony is chosen outside, by testing the ground. Skipping it leaves the same choice on the old screens. */
   let exteriorSaltado = false;
-  const SONIDOS_EXTERIOR: Partial<Record<SucesoJezero, Efecto>> = { paso: "paso", cae: "tierra", apoya: "suelta", abre: "llave", borde: "junta", clava: "tierra", abreAire: "vuelta", cruje: "toca", sopla: "suelta", llena: "moduloOperativo", gira: "llave", entra: "compuerta" };
+  const SONIDOS_EXTERIOR: Partial<Record<SucesoJezero, Efecto>> = { paso: "paso", cae: "tierra", apoya: "suelta", abre: "llave", borde: "junta", clava: "tierra", abreAire: "vuelta", cruje: "toca", sopla: "suelta", tendida: "junta", llena: "moduloOperativo", gira: "llave", vacia: "vuelta", puerta: "compuerta" };
   function verExterior(): void {
     limpiar();
     escenario.ocultar();

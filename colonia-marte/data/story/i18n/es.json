@@ -572,10 +572,13 @@
   "exterior.puerta": "La puerta",
   "exterior.valvula.abrir": "Dar aire",
   "exterior.valvula.manten": "Mantén para dar aire. Suelta para esperar.",
-  "exterior.valvula.suelta": "¡Mucha presión! Suelta.",
+  "exterior.valvula.suelta": "¡Se trabó! Suelta y espera.",
   "exterior.puerta.abrir": "Abrir la puerta",
-  "exterior.casa.llega": "Llegó plegada como un acordeón, para que entrara en la nave. ¿Me ayudas a llenarla de aire?",
-  "exterior.casa.sopla": "¡Pssst! Se escapó aire. La tela necesita tiempo para estirarse: dale soplos cortos.",
-  "exterior.casa.dato": "Así inflaron un cuarto en la Estación Espacial: abrieron la válvula 25 veces, de a poquito.",
-  "exterior.casa.llena": "¡Nuestra primera casa en Marte! La tela dorada refleja el Sol. ¿Entramos?"
+  "exterior.casa.llega": "La cápsula viene armada desde la Tierra. La bolsa dorada es el resto de la casa. ¿Le damos aire?",
+  "exterior.casa.sopla": "¡Se trabó! A la NASA le pasó igual con su cuarto inflable. Suelta y espera a que la tela se afloje.",
+  "exterior.casa.dato": "¿Ves qué poco aire la levanta? Aquí la tela pesa poco más de un tercio que en la Tierra.",
+  "exterior.casa.llena": "¡Nuestra primera casa en Marte! La capa dorada refleja el Sol y guarda el calor. ¿Entramos?",
+  "exterior.valvula.verde": "Mantén hasta la zona verde.",
+  "exterior.casa.tendida": "¡Ya tiene su forma! Ahora la llenamos de aire para respirar.",
+  "exterior.casa.vacia": "Primero vaciamos la cámara de entrada. Con aire detrás, esta puerta empujaría como ocho toneladas."
 }

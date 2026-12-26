@@ -38,7 +38,7 @@ export function exterior(op: {
   const visto = new Map<SitioId, number>();
   let elegido: SitioId | null = null, avisada = false, dicha = false, turno = 0;
   /** Looking for the place, filling the house, and at its door. */
-  let etapa: "suelo" | "viene" | "casa" | "puerta" = "suelo", conto = false;
+  let etapa: "suelo" | "viene" | "casa" | "puerta" = "suelo", conto = false, yendo = false;
 
   // --- the key at hand ---------------------------------------------------------------------------------------------
   const alcance = crear("button", "alcance leap exterior__alcance"), tecla = crear("span", "alcance__tecla"), que = crear("span", "leap-pista alcance__que"), sigue = crear("p", "leap-pista exterior__sigue");
@@ -76,11 +76,11 @@ export function exterior(op: {
     tecla.style.setProperty("--avance", String(avance)); alcance.classList.toggle("exterior__alcance--alta", alta);
   }
   function mirarCasa() {
-    const c = escena!.casa(), mano = escena!.aMano(), alta = c.aguja > .78;
+    const c = escena!.casa(), mano = escena!.aMano(), alta = c.sopla;
     if (etapa === "casa") {
-      decirTecla(mano === 1, "valvula.abrir", c.aguja, c.uso ? (c.sopla || alta ? "valvula.suelta" : "valvula.manten") : null, alta);
+      decirTecla(mano === 1, "valvula.abrir", c.aguja, c.uso ? (alta ? "valvula.suelta" : c.tendida ? "valvula.verde" : "valvula.manten") : null, alta);
       if (!conto && c.estirada > .55) { conto = true; hablar("casa.dato", undefined, 9000); }
-    } else if (etapa === "puerta") decirTecla(mano === 2, "puerta.abrir", 0, null);
+    } else if (etapa === "puerta") decirTecla(mano === 2 && !yendo, "puerta.abrir", 0, null);
   }
   /** Iris works while the picture is dark: levelling the ground takes her hours, and nobody should have to watch them. */
   async function traer(id: SitioId) {
@@ -120,12 +120,15 @@ export function exterior(op: {
     const dt = Math.max(0, Math.min(.05, (ahora - previo) / 1000)); previo = ahora;
     if (quieto) return;
     const { x, y } = mando.leer(); escena.caminar(x, y); escena.pintar(dt); if (etapa === "suelo") mirarPrueba(); else if (etapa !== "viene") mirarCasa();
-    const libre = escena.prueba().estado === "mano"; m.colocar((id) => { if (id === "valvula" || id === "puerta") { const c = escena!.enPantalla(id); return c && !escena!.aMano() && c.x > -.05 && c.x < 1.05 ? c : null; } const s = id as SitioId, c = escena!.enPantalla(s), q = escena!.medidas(); return c && c.x > -.05 && c.x < 1.05 && Math.hypot(q.x - SITIOS[s].en[0], q.z - SITIOS[s].en[1]) > 6 && !elegido && libre ? c : null; });
+    const libre = escena.prueba().estado === "mano"; m.colocar((id) => { if (id === "valvula" || id === "puerta") { const c = escena!.enPantalla(id); return c && !escena!.aMano() && !yendo && c.x > -.05 && c.x < 1.05 ? c : null; } const s = id as SitioId, c = escena!.enPantalla(s), q = escena!.medidas(); return c && c.x > -.05 && c.x < 1.05 && Math.hypot(q.x - SITIOS[s].en[0], q.z - SITIOS[s].en[1]) > 6 && !elegido && libre ? c : null; });
   }
   const ocurre = (s: SucesoJezero) => {
     op.ocurre?.(s);
     if (s === "clava" && escena?.clavada() && elegido) { const id = elegido; hablar(`casa.${id}`, { s: segundos(visto.get(id)!) }, 60000); luego(5600, () => void traer(id)); }
-    else if (s === "sopla") hablar("casa.sopla", undefined, 6000);
+    else if (s === "sopla") hablar("casa.sopla", undefined, 7000);
+    else if (s === "tendida") hablar("casa.tendida", undefined, 8000);
+    else if (s === "gira") yendo = true;
+    else if (s === "vacia") hablar("casa.vacia", undefined, 8000);
     else if (s === "llena") { etapa = "puerta"; m.root.dataset.etapa = "puerta"; m.capa.querySelectorAll(".llegada__aro").forEach((n) => n.remove()); m.aro("puerta", t("puerta")); hablar("casa.llena", undefined, 10000); }
     else if (s === "entra" && elegido) { const id = elegido; etapa = "viene"; m.velo.classList.add("llegada__velo--cerrado"); luego(900, () => fin(id)); }
   };
