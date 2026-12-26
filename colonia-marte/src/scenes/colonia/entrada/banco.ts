@@ -9,6 +9,8 @@ type P3 = [number, number, number];
 export interface Obstaculo { x: number; z: number; rumbo: number; medioX: number; medioZ: number }
 
 const SUELA: Hecho = { color: "#37302f", gasto: .2, brillo: .1 }, LONA: Hecho = { color: "#d6cfc0" }, REFUERZO: Hecho = { color: "#7f7a78", brillo: .1 }, TABLA: Hecho = { color: "#b4b2ae", metal: .7, gasto: .9, brillo: .45 };
+/** The neck ring she wears, as it is seen in the game: pale lilac metal. */
+const ARO_SUYO: Hecho = { color: "#c3bccd", metal: .5, gasto: .35, brillo: .6 }, LABIO_SUYO: Hecho = { color: "#8f89a4", metal: .4, gasto: .4, brillo: .5 };
 const FONDO = R - BANCO.hondo;
 /** A point at wall angle `a`, `q` metres from the middle of the room. */
 const punto = (a: number, q: number, y: number): P3 => [q * Math.sin(a), y, q * Math.cos(a)];
@@ -210,14 +212,14 @@ function soporte(o: Obra): void {
 function crearCopia(material: Material, guardar: Guardar): Group {
   const g = new Group(); g.name = "casco";
   const o = new Obra(), y = -BAJO;
-  o.pon(elipse(anillo(BOCA_X, ARO, Math.PI * 2).rotateX(Math.PI / 2), en(0, y, 0)), HECHOS.aluminio);
-  o.pon(elipse(anillo(BOCA_X + .010, .0045, Math.PI * 2).rotateX(Math.PI / 2), en(0, y + .006, 0)), HECHOS.roja);
-  for (const s of [-1, 1]) { o.pon(caja(.020, .040, .044, .005), HECHOS.acero, en(s * (BOCA_X + .016), y + .006, 0)).pon(caja(.008, .030, .018, .003), HECHOS.roja, en(s * (BOCA_X + .029), y + .010, 0)).pon(varilla(.005, .050, 8), HECHOS.oscuro, en(s * (BOCA_X + .024), y - .006, 0, Math.PI / 2)); }
+  o.pon(elipse(anillo(BOCA_X, ARO, Math.PI * 2).rotateX(Math.PI / 2), en(0, y, 0)), ARO_SUYO);
+  o.pon(elipse(anillo(BOCA_X + .010, .0045, Math.PI * 2).rotateX(Math.PI / 2), en(0, y + .006, 0)), LABIO_SUYO);
+  for (const s of [-1, 1]) { o.pon(caja(.020, .040, .044, .005), ARO_SUYO, en(s * (BOCA_X + .016), y + .006, 0)).pon(caja(.008, .030, .018, .003), HECHOS.acero, en(s * (BOCA_X + .029), y + .010, 0)).pon(varilla(.005, .050, 8), HECHOS.oscuro, en(s * (BOCA_X + .024), y - .006, 0, Math.PI / 2)); }
   g.add(o.malla(material, guardar));
   const bola = guardar(new SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, CORTE)), p = bola.getAttribute("position");
   for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * BURBUJA.ancho, p.getY(i) * (p.getY(i) > 0 ? BURBUJA.arriba : BURBUJA.abajo), p.getZ(i) * BURBUJA.fondo);
   bola.computeVertexNormals();
-  const cristal = guardar(new MeshLambertMaterial({ color: "#a9c8d4", emissive: "#22333c", transparent: true, opacity: 1, depthWrite: false, side: DoubleSide }));
+  const cristal = guardar(new MeshLambertMaterial({ color: "#d2a58a", emissive: "#3a2a26", transparent: true, opacity: 1, depthWrite: false, side: DoubleSide }));
   // Clear face on, milky and bright towards the rim, as a bubble of glass is.
   cristal.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float borde = 1.0 - abs(dot(normal, normalize(vViewPosition)));\n diffuseColor.a = 0.07 + 0.70 * borde * borde * borde;\n#include <opaque_fragment>"); };
   cristal.customProgramCacheKey = () => "cascoColgado";
