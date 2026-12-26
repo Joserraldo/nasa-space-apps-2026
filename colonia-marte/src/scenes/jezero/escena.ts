@@ -112,7 +112,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
 
   // --- what moves by itself: a far dust devil and dust running with the wind, neither of them when motion is reduced ----------
   // Left in the layer drawn after the ink, so nothing outlines them.
-  const remolino = reducir ? null : guardar(new Remolino(dem, SOL, COLOR.aire, .0021)), polvoBajo = reducir ? null : guardar(new PolvoBajo(y, luz.uGrano.value));
+  const remolino = reducir ? null : guardar(new Remolino(dem, SOL, COLOR.aire, .0021)), polvoBajo = reducir ? null : guardar(new PolvoBajo(y, luz.uGrano.value, sol));
   if (remolino && polvoBajo) escena.add(remolino.malla, ...polvoBajo.mallas);
   let reloj = 0;
 
