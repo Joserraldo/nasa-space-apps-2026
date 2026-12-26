@@ -22,6 +22,7 @@ function tabique(o: Obra, lado: number, z: number, y0: number, y1: number): void
 }
 /** A soft lumpy surface between two z, from the front of the bed to the wall. */
 function mullido(z0: number, z1: number, x0: number, x1: number, y: number, alto: number, semilla: number): BufferGeometry {
+  if (z1 < z0) [z0, z1] = [z1, z0];
   const NX = 10, NZ = 22, pos = new Float32Array((NX + 1) * (NZ + 1) * 3), ind: number[] = [];
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
     const u = i / NX, v = j / NZ, orilla = Math.pow(Math.sin(Math.PI * u) * Math.sin(Math.PI * v), .35) || 0;

@@ -40,7 +40,7 @@ export class Acciones {
     const i = this.cortina(c), p = this.asidero(c);
     // Facing +x her right is +z, so she stands a little short of it in z; and the other way round.
     if (i >= 0) { const s = LITERAS[i]!.lado; return { x: s * .555, z: Math.min(1.80, p.z - s * AL_LADO), rumbo: hacia(s) }; }
-    if (c === "tapa") return { x: p.x - .31, z: p.z - AL_LADO, rumbo: hacia(1) };
+    if (c === "tapa") return { x: Math.min(1.15, p.x - .31), z: p.z - AL_LADO, rumbo: hacia(1) };
     return c === "luz" ? SITIOS.luz : c === "lectura" ? SITIOS.lectura : SITIOS.rejilla;
   }
   /** The nearest thing at hand, what is in front of her first. */

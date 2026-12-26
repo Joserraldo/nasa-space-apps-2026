@@ -23,11 +23,11 @@ export function avanzar(e: Estado, dt: number): void {
 /** z of the leading edge of a curtain: where the hand takes it. */
 export function borde(l: Litera, a: number): number { const w = ancho(a, l.z1 - l.z0); return l.junta === "z0" ? l.z0 + w : l.z1 - w; }
 /** Where her hand takes it: a tab near the lower end for the upper bunks, at waist height for the low ones. */
-export const altoTirador = (l: Litera): number => (l.base > 1 ? 1.18 : .80);
+export const altoTirador = (l: Litera): number => (l.base > 1 ? 1.07 : .80);
 export const xRiel = (l: Litera, u = 1): number => l.lado * (FRENTE - .055 - .022 * Math.sin(Math.PI * Math.min(1, Math.max(0, u))));
 /** The handle of the window cover when it is open `a`: on the far half of the disc, under its middle. */
 export function manija(a: number): { x: number; y: number; z: number } {
-  const t = a * TAPA.abre, c = Math.cos(SUBE_VENTANA), s = Math.sin(SUBE_VENTANA), hz = VENTANA_EN.z - TAPA.radio - .02, largo = .43, baja = .15, fuera = .09;
+  const t = a * TAPA.abre, c = Math.cos(SUBE_VENTANA), s = Math.sin(SUBE_VENTANA), hz = VENTANA_EN.z - TAPA.radio - .02, largo = .43, baja = .21, fuera = .09;
   // Hinge on the wall, turned about the up tangent of the window; `dentro` is how far the handle has come into the room.
   const dentro = largo * Math.sin(t) + fuera * Math.cos(t), z = hz + largo * Math.cos(t) - fuera * Math.sin(t);
   return { x: VENTANA_EN.x - c * dentro + s * baja, y: VENTANA_EN.y - s * dentro - c * baja, z };

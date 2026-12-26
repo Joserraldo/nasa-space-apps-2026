@@ -37,14 +37,14 @@ export function tapa(material: Material, guardar: Guardar): Group {
   for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; o.pon(cabeza(S, (r - .045) * Math.cos(a), (r - .045) * Math.sin(a), .013, .009, .006), HECHOS.acero); }
   for (const v of [-.12, .12]) o.pon(new CylinderGeometry(.016, .016, .055, 10), HECHOS.acero, en(.004, v, 0));
   // Handle: a bar on two feet, below the middle.
-  o.pon(tubo([[.015, -.15, .36], [.09, -.15, .375], [.09, -.15, .485], [.015, -.15, .50]], .012, 7, .15), HECHOS.roja);
+  o.pon(tubo([[.015, .19, .36], [.09, .21, .375], [.09, .21, .485], [.015, .19, .50]], .012, 7, .15), HECHOS.roja);
   const g = new Group(); g.add(o.malla(material, guardar)); return g;
 }
 /** Turns a cover to `a` (0 shut, 1 open) on the +x or -x window. */
 export function ponerTapa(g: Group, lado: 1 | -1, a: number): void {
-  const c = Math.cos(SUBE_VENTANA), s = Math.sin(SUBE_VENTANA), dentro = new Vector3(-lado * c, -s, 0), alto = new Vector3(-lado * s, c, 0), largo = new Vector3(0, 0, 1);
+  const c = Math.cos(SUBE_VENTANA), s = Math.sin(SUBE_VENTANA), dentro = new Vector3(-lado * c, -s, 0), largo = new Vector3(0, 0, 1);
   const t = a * TAPA.abre, x = dentro.clone().multiplyScalar(Math.cos(t)).addScaledVector(largo, -Math.sin(t)), z = largo.clone().multiplyScalar(Math.cos(t)).addScaledVector(dentro, Math.sin(t)), y = z.clone().cross(x);
-  g.matrixAutoUpdate = false; g.matrix.makeBasis(x, y, z).setPosition(new Vector3(lado * VENTANA_EN.x, VENTANA_EN.y, VENTANA_EN.z - TAPA.radio - .02).addScaledVector(dentro, .075)); g.matrixWorldNeedsUpdate = true; void alto;
+  g.matrixAutoUpdate = false; g.matrix.makeBasis(x, y, z).setPosition(new Vector3(lado * VENTANA_EN.x, VENTANA_EN.y, VENTANA_EN.z - TAPA.radio - .02).addScaledVector(dentro, .075)); g.matrixWorldNeedsUpdate = true;
 }
 
 /** The grille at the end of the dome; its louvres turn and the lever moves them with a rod. */

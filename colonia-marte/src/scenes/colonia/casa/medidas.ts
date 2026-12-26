@@ -46,7 +46,7 @@ export const hacia = (lado: 1 | -1): number => -lado * Math.PI / 2;
 /** Post with the knob of the general light, in the gap on the -x side. */
 export const LLAVE = { x: -1.06, z: -.13, y: .84 } as const;
 /** Her reading lamp, with its button, at the head of her bunk. */
-export const LECTURA = { x: .97, z: 1.80, y: .66 } as const;
+export const LECTURA = { x: .92, z: 1.80, y: .66 } as const;
 /** Air grille in the dome, with the lever that shuts its louvres. */
 export const REJILLA = { x: 0, y: .98, z: -2.98, ancho: .46, alto: .30 } as const;
 export const PALANCA = { x: .37, y: .80, z: -2.90 } as const;
@@ -54,6 +54,6 @@ export const PALANCA = { x: .37, y: .80, z: -2.90 } as const;
 export const MESA = { x0: 1.08, z0: -2.10, z1: -1.24, y: .60 } as const;
 export const SITIOS = {
   luz: { x: -.72, z: LLAVE.z + .06, rumbo: hacia(-1) },
-  lectura: { x: .56, z: LECTURA.z - .14, rumbo: hacia(1) },
+  lectura: { x: .57, z: LECTURA.z, rumbo: hacia(1) },
   rejilla: { x: .26, z: -2.52, rumbo: 0 },
 } as const satisfies Record<string, Sitio>;
