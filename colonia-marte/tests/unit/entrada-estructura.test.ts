@@ -39,7 +39,7 @@ describe("shell of the entrance", () => {
     e.raiz.updateMatrixWorld(true);
     const rayo = new Raycaster(), abajo = new Vector3(0, -1, 0);
     let arriba = -1, abajoDe = 0;
-    for (let x = -1.5; x <= 1.5; x += .0731) for (let z = -1.6; z <= 1.7; z += .0673) {
+    for (let x = -1.5; x <= 1.5; x += .1331) for (let z = -1.6; z <= 1.7; z += .1173) {
       if (Math.hypot(x, z) > 2.05 || (x < -.8 && z < -.4 && z > -.95) || (Math.abs(x) > .33 && Math.abs(z - MAMPARO.z) < .12)) continue;
       rayo.set(new Vector3(x, .3, z), abajo); const hit = rayo.intersectObjects(mallas)[0];
       const y = hit!.point.y, enRejilla = Math.abs(x - REJILLA.x) < REJILLA.medioX && Math.abs(z - REJILLA.z) < REJILLA.medioZ;

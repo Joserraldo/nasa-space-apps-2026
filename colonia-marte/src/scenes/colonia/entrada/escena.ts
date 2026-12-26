@@ -39,7 +39,7 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
 
   // First only its depth: walls behind walls are then never painted.
   const fondo = guardar(new MeshBasicMaterial({ colorWrite: false }));
-  for (const p of [estructura.raiz, afuera.raiz, adentro.raiz, enseres.raiz]) { const m: Mesh[] = []; p.traverse((o) => { if (o instanceof Mesh && o.material === material) m.push(o); }); for (const o of m) { const d = new Mesh(o.geometry, fondo); d.renderOrder = -2; o.add(alLugar(d)); } }
+  for (const p of [estructura.raiz, afuera.raiz, adentro.raiz]) { const m: Mesh[] = []; p.traverse((o) => { if (o instanceof Mesh && o.material === material) m.push(o); }); for (const o of m) { const d = new Mesh(o.geometry, fondo); d.renderOrder = -2; o.add(alLugar(d)); } }
 
   // --- the child ------------------------------------------------------------------------------------------------------
   const quien = persona.c, l = persona.luz;
@@ -68,7 +68,9 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
   // --- walking and camera ---------------------------------------------------------------------------------------------
   const muebles: readonly (Caja & { alto: number })[] = [...cajas(), ...enseres.cajas()].map((c) => ({ alto: .9, ...c })), hojas: Caja[] = [], vista = new Seguidora(), quiere = new Vector3(), pide = new Vector3(), pecho = new Vector3(), ojo = new Vector3(), sitio = new Vector3(), mira = new Vector3(0, 0, -1), atras = new Vector3(), aux = new Vector3();
   const mide = (p: Vector3) => aire(p, hojas, muebles), orbita = new Orbita((a, b, r) => camino(a, b, r, mide), mide, 2.42), detras = (r: number) => orbita.hay(pecho, r, 1.7);
-  const ESQUINAS: Record<Cual, { ojo: Vector3; mira: Vector3 }> = { afuera: { ojo: new Vector3(1.55, 2.02, -.05), mira: new Vector3(-.2, .78, 1.2) }, adentro: { ojo: new Vector3(1.30, 2.16, -1.30), mira: new Vector3(-.2, .70, -.95) } };
+  const ESQUINAS: Record<Cual, { ojo: Vector3; mira: Vector3 }> = { afuera: { ojo: new Vector3(1.55, 2.02, -.05), mira: new Vector3(-.2, .78, 1.2) }, adentro: { ojo: new Vector3(.42, 2.38, -1.86), mira: new Vector3(-.42, .62, -.98) } };
+  // Walking backwards with the leaf she passes close by the bench, with her side to it.
+  const angostos = muebles.map((c) => ({ ...c, medioX: c.medioX - .02, medioZ: c.medioZ - .09 }));
   let vuelta4 = 0, antesAbre = -1;
   let anda = false, corte = true, dentro = false, rodea = 0, baile = 0, esquina: Cual = "afuera";
   function filmar(dt: number) {
@@ -91,9 +93,11 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
     hojas[0] = cajaHoja("afuera", esclusa.puertas.afuera.abre); hojas[1] = cajaHoja("adentro", esclusa.puertas.adentro.abre);
     acciones.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada) pide.set(0, 0, 0); const encara = acciones.antes(dt, pide);
     const x0 = quien.pos.x, z0 = quien.pos.z, mueve = acciones.mueve; quien.avanzar(dt, pide, encara);
-    chocar(quien.pos, [], borde, [...MUROS, ...muebles.filter((c) => c.alto > .1), ...hojas.filter((_, i) => mueve !== (i ? "adentro" : "afuera"))]); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
-    // The lamp of the other side keeps its shadows: with the wall shut nothing there moves, and with the leaf open one picture in four is enough.
-    const abre = esclusa.puertas.adentro.abre; vuelta4 = (vuelta4 + 1) % 4; lamparas.forEach((s, i) => { s.shadow.autoUpdate = (quien.pos.z > MAMPARO.z) === !i; if (!s.shadow.autoUpdate && (abre !== antesAbre ? vuelta4 % 2 === 0 : abre > 0 && vuelta4 === 0)) s.shadow.needsUpdate = true; }); if (abre !== antesAbre && vuelta4 % 2 === 0) antesAbre = abre;
+    chocar(quien.pos, [], borde, [...MUROS, ...(mueve === "adentro" ? angostos : muebles), ...hojas.filter((_, i) => mueve !== (i ? "adentro" : "afuera"))]); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
+    // Shadows are drawn anew every other picture. The lamp of the other side keeps its own: with the wall shut nothing there moves, and with the leaf open one picture in four is enough.
+    const abre = esclusa.puertas.adentro.abre, cambia = abre !== antesAbre; vuelta4 = (vuelta4 + 1) % 4;
+    lamparas.forEach((s, i) => { const suya = (quien.pos.z > MAMPARO.z) === !i, toca = suya ? vuelta4 % 2 === 1 : cambia ? vuelta4 % 2 === 0 : abre > 0 && vuelta4 === 0; s.shadow.autoUpdate = false; if (toca || corte) s.shadow.needsUpdate = true; });
+    if (cambia && vuelta4 % 2 === 0) antesAbre = abre;
     esclusa.paso(dt); polvo.paso(dt, esclusa.presion); persona.aplicar(dt); acciones.tras(); enseres.manguera(); mostrar(); echarGranos(); filmar(dt);
     if (!dentro && quien.pos.z < MAMPARO.z - .35) { dentro = true; ocurre("entra"); }
   }

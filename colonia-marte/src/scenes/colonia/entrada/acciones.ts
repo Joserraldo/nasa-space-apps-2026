@@ -16,7 +16,7 @@ const Y = new Vector3(0, 1, 0), suave = (t: number) => { const u = Math.min(1, M
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _q = new Quaternion(), _m = new Matrix4();
 /** How far from the face of the leaf she stands, and where her hands take its edge. */
 /** Where she stands as each leaf moves: [open, metres from the hinge, metres out of its face]. She goes round the free edge, outside of what it sweeps. */
-const CAMINO: Record<Cual, readonly (readonly [number, number, number])[]> = { afuera: [[0, .88, .54], [.3, 1.6, .50], [.6, 1.95, .10], [1, 1.95, -.25]], adentro: [[0, .88, .54], [.12, 1.35, .50], [.3, 1.9, .05], [.55, 1.85, -.20], [1, 1.6, -.42]] };
+const CAMINO: Record<Cual, readonly (readonly [number, number, number])[]> = { afuera: [[0, .88, .54], [.3, 1.6, .50], [.6, 1.95, .10], [1, 1.95, -.25]], adentro: [[0, .88, .54], [.14, 1.45, .42], [.27, 1.82, -.06], [.40, 1.84, -.25], [.55, 1.75, -.37], [.70, 1.6, -.43], [1, 1.6, -.42]] };
 const ANTE = .54, FILO = HOJA.radio + Math.abs(ESCOTILLA.afuera.gozne) - .13;
 const deCara = (a: number, dentro: number): Sitio => ({ ...enPared(a, dentro), rumbo: a + Math.PI });
 const VALVULA: Sitio = { x: TABLERO.x - .10, z: MAMPARO.z + .56, rumbo: 0 }, BARRE: Sitio = { x: REJILLA.x, z: REJILLA.z, rumbo: Math.PI * .80 };
@@ -78,15 +78,24 @@ export class Acciones {
 
   usar(): void {
     if (this.uso) { this.suelta = true; return; } const c = this.aMano(); if (!c || !this.q.apoyada) return;
-    this.uso = c; this.t = this.llega = this.n = 0; this.suelta = false; this.fase = "va";
+    this.uso = c; this.t = this.llega = this.n = 0; this.suelta = this.esta = false; this.fase = "va";
   }
   /** Walking away is letting go, if what she is doing can be left halfway. */
   dejar(dt: number, anda: boolean): void { this.sostiene = anda ? this.sostiene + dt : 0; if (this.uso && this.sostiene > .15) this.suelta = true; }
 
   private a(s: Sitio, dt: number, vel: number, pide: Vector3): { listo: boolean; encara: number | undefined } {
-    const dx = s.x - this.q.pos.x, dz = s.z - this.q.pos.z, d = Math.hypot(dx, dz); void dt;
+    const dx = s.x - this.q.pos.x, dz = s.z - this.q.pos.z, d = Math.hypot(dx, dz);
+    // Asked to go sideways, a step can be left halfway with one foot in the air, and then the body does not move: she stops until both are down, and goes on facing her way.
+    const q = this.q; if (d < .06 || Math.hypot(q.pos.x - this.ultima.x, q.pos.z - this.ultima.z) > .04) { this.ultima.copy(q.pos); this.parada = 0; } else this.parada += dt;
+    q.pies.forEach((p, i) => { this.alzado[i] = p.vuela ? this.alzado[i]! + dt : 0; }); const colgado = d > .06 && Math.max(...this.alzado) > 1.3;
+    // Or she marks time: steps that bring her no nearer.
+    if (d < .06 || d < this.cerca - .04 || Math.hypot(s.x - this.iba.x, s.z - this.iba.z) > .04) { this.cerca = d; this.iba.set(s.x, 0, s.z); this.sinAvance = 0; } else this.sinAvance += dt;
+    if ((this.parada > .55 || colgado || this.sinAvance > 1.2) && this.junta <= 0) { this.alzado.fill(0); this.parada = this.sinAvance = 0; this.cerca = d; this.junta = 1.6; } this.junta = Math.max(0, this.junta - dt);
+    if (this.junta > 1.15) { pide.set(0, 0, 0); this.parada = 0; return { listo: false, encara: undefined }; }
     if (d > .03) pide.set(dx, 0, dz).multiplyScalar(Math.min(vel, d * (vel > .9 ? 9 : 3)) / d); else pide.set(0, 0, 0);
-    return { listo: d < .06 && Math.abs(vuelta(s.rumbo, this.q.rumbo)) < .14, encara: d < .70 || vel > .6 ? s.rumbo : undefined };
+    // Being there has two edges, to come in and to go out: swaying on a single one she would never have arrived.
+    this.esta = d < (this.esta ? .12 : .06);
+    return { listo: this.esta && Math.abs(vuelta(s.rumbo, this.q.rumbo)) < .14, encara: d > .06 && this.junta > 0 ? undefined : d < .70 || vel > .6 ? s.rumbo : undefined };
   }
   private dir(v: Vector3): Vector3 { return v.applyAxisAngle(Y, -this.q.rumbo); }
   private toma(dt: number, si: boolean): void { this.llega = Math.min(1, Math.max(0, this.llega + dt / .30 * (si ? 1 : -1))); }
@@ -157,6 +166,15 @@ export class Acciones {
     if (this.uso === "casco" && this.enAlto > 0) { const p = this.utiles.casco.objeto.position; _a.copy(this.q.palma("D", _a)).add(this.q.palma("I", _b)).multiplyScalar(.5); this.q.alMundo(_a); _a.y += .125; p.lerp(_a, this.enAlto); }
     const u = this.lleva; if (!u || this.fase === "libre") return; this.enPuno(u, u.objeto.position, u.objeto.quaternion); if (this.fase === "vuelve" && this.t >= 100) { const k = suave((this.t - 100) / .45); u.objeto.position.lerp(u.lugar, k); u.objeto.quaternion.slerp(u.giro, k); } }
 
+  private readonly ultima = new Vector3();
+  private esta = false;
+  private parada = 0;
+  private sinAvance = 0;
+  private cerca = 0;
+  private readonly iba = new Vector3();
+  /** How long each foot has been in the air. */
+  private readonly alzado = [0, 0];
+  private junta = 0;
   private sube = 0;
   private enAlto = 0;
   private readonly apunta = new Vector3();

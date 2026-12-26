@@ -44,9 +44,10 @@ if (mundo === "llegada") {
   Object.assign(window, { jezero: s });
   document.title = "listo";
 } else if (mundo === "entrada") {
-  // Entrance of the colony. `window.entrada` is for the tests; `&paso` leaves the clock to them.
+  // Entrance of the colony: walk with the keys or by dragging; E, or a touch, uses what is at hand. `window.entrada` is for the tests; `&paso` leaves the clock to them.
   const s = await crearEntrada(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
-  let antes = performance.now(); const cuadro = (ahora: number) => { s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
+  const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
+  let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
   if (!q.has("paso")) requestAnimationFrame(cuadro);
   Object.assign(window, { entrada: s }); document.title = "listo";
 } else if (mundo === "portada") {
