@@ -2,6 +2,7 @@
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
+import { crearEntrada } from "../../src/scenes/colonia/entrada/escena";
 import { crearJezero } from "../../src/scenes/jezero/escena";
 import { crearLlegada } from "../../src/scenes/llegada/escena";
 import { crearNave } from "../../src/scenes/nave/escena";
@@ -42,6 +43,12 @@ if (mundo === "llegada") {
   if (!q.has("paso")) requestAnimationFrame(cuadro);
   Object.assign(window, { jezero: s });
   document.title = "listo";
+} else if (mundo === "entrada") {
+  // Entrance of the colony. `window.entrada` is for the tests; `&paso` leaves the clock to them.
+  const s = await crearEntrada(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
+  let antes = performance.now(); const cuadro = (ahora: number) => { s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
+  if (!q.has("paso")) requestAnimationFrame(cuadro);
+  Object.assign(window, { entrada: s }); document.title = "listo";
 } else if (mundo === "portada") {
   const s = await crearLlegada(caja, false);
   correr(900, (dt, i) => { if (i < 170) s.caminar(1, 0); else if (i < 600) s.caminar(.0, 1); if (i === 620) s.asomar(null); s.pintar(dt); });
