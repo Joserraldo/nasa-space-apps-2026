@@ -20,9 +20,9 @@ export const CREDITS = [
   {
     sources: [
       { title: "The 100STYLE Dataset", author: "Ian Mason", url: "https://www.ianxmason.com/100style/" },
-      { title: "CMU Graphics Lab Motion Capture Database", author: "Carnegie Mellon University", url: "http://mocap.cs.cmu.edu" },
+      { title: "CMU Motion Capture Database", author: "Carnegie Mellon", url: "http://mocap.cs.cmu.edu" },
     ],
-    license: "CC BY 4.0 (100STYLE); free to use (CMU)",
+    license: "CC BY 4.0; CMU, free to use",
     details: ["Steps of real people: how the explorer walks, runs and climbs.", "Changed: averaged and fitted to her skeleton."],
   },
   {
