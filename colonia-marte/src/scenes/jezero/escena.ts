@@ -20,6 +20,8 @@ import { Iris } from "./rover";
 import { Compania } from "./compania";
 import { Estaca } from "./estaca";
 import { Plato, RADIO, type SucesoPlato } from "./plato";
+import { Remolino } from "./remolino";
+import { PolvoBajo } from "./viento";
 import { losas, sobreLosas } from "./losas";
 import { Perseverance, lecho } from "./perseverance";
 import { bajoRueda, Rodada } from "./rodada";
@@ -108,6 +110,12 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   for (const o of [plato.raiz, estaca.raiz, iris.raiz]) escena.add(alLugar(o));
   sol.lejos.shadow.needsUpdate = true;
 
+  // --- what moves by itself: a far dust devil and dust running with the wind, neither of them when motion is reduced ----------
+  // Left in the layer drawn after the ink, so nothing outlines them.
+  const remolino = reducir ? null : guardar(new Remolino(dem, SOL, COLOR.aire, .0021)), polvoBajo = reducir ? null : guardar(new PolvoBajo(y, luz.uGrano.value));
+  if (remolino && polvoBajo) escena.add(remolino.malla, ...polvoBajo.mallas);
+  let reloj = 0;
+
   // --- camera ------------------------------------------------------------------------------------------------------
   const vista = new Seguidora(), ojo = new Vector3(), mira = new Vector3(), ojoMeta = new Vector3(), miraMeta = new Vector3(), atras = new Vector3(), aux = new Vector3(), quiere = new Vector3();
   vista.poner(RUMBO_INICIO);
@@ -188,6 +196,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     chinas.seguir(quien.pos.x, quien.pos.z); huellas.seguir(quien.pos.x, quien.pos.z);
     persona.aplicar(dt);
     arena.paso(dt);
+    reloj += dt; remolino?.paso(reloj); polvoBajo?.paso(reloj, quien.pos.x, quien.pos.z);
     filmar(dt);
   }
 
