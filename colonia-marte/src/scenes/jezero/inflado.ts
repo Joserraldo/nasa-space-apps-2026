@@ -18,7 +18,7 @@ const CAUDAL = 4.4, LLENADO = 11.5, AMARILLO = .26;
 
 export class Inflado {
   readonly tela = new Tela(); /** Pressure to live in, once the body has its shape. */ vida = 0; tendida = false; trabada = false; soplos = 0; private antes = false;
-  preparar(): this { this.tela.plegar(1.75); this.tela.aire = this.tela.volumen; return this; }
+  preparar(): this { this.tela.plegar(); return this; }
   get estirada(): number { return Math.min(1, this.tela.volumen / this.tela.cabe); }
   get llena(): boolean { return this.vida >= TRABAJO; }
   /** Where the needle points, 0 to 1: the first quarter of the dial is for opening the cloth, the rest for the pressure to live in. */

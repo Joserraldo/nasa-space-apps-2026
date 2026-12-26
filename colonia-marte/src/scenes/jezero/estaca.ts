@@ -2,7 +2,7 @@
 import { Group, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry, type Material } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Caminante } from "../personas/andar";
-const LARGO = .515, HONDO = .15, AGARRE = .345, Y = new Vector3(0, 1, 0), suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
+const SESGO = -.62, LARGO = .515, HONDO = .15, AGARRE = .345, Y = new Vector3(0, 1, 0), suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
 export class Estaca {
   readonly raiz = new Group(); /** How crouched she is over it. */ k = 0; puesta = false; private t = -1; private pedida = false; private sitio = new Vector3(); private foco = new Mesh(new SphereGeometry(.0105, 16, 12), new MeshBasicMaterial({ color: "#5b4a52" })); private golpes = 0; private brilla = 0;
   constructor(private quien: Caminante, private suelo: (x: number, z: number) => number, private clava: () => void) { this.foco.position.y = LARGO - .005; this.raiz.add(this.foco); }
@@ -30,9 +30,9 @@ export class Estaca {
     q.mira.lerp(eje.sub(e.P("cabeza")).normalize(), this.k).normalize();
     if (t > 2.80) { this.t = -1; this.k = 0; q.baja = q.inclina = 0; q.manos.I = null; }
   }
-  /** Strapped across the bottom of the pack, like a bedroll: upright it would touch the helmet. */
+  /** Strapped aslant on the back of the pack: upright it would touch the helmet, and across it would be in the way of her arms. */
   private enLaMochila(p: Vector3, r: Quaternion): void {
-    const q = this.quien, e = q.e, m = e.Q("mochila"); _o.setFromAxisAngle(Z, Math.PI / 2); r.copy(m).multiply(_o); p.set(.245, .604, .118).sub(e.R("mochila")).applyQuaternion(m).add(e.P("mochila")); r.premultiply(_o.setFromAxisAngle(Y, q.rumbo)); q.alMundo(p);
+    const q = this.quien, e = q.e, m = e.Q("mochila"); _o.setFromAxisAngle(Z, SESGO); r.copy(m).multiply(_o); p.set(Math.sin(SESGO) * LARGO / 2, .640 - Math.cos(SESGO) * LARGO / 2, .158).sub(e.R("mochila")).applyQuaternion(m).add(e.P("mochila")); r.premultiply(_o.setFromAxisAngle(Y, q.rumbo)); q.alMundo(p);
   }
   dispose(): void { this.raiz.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose(); }); (this.foco.material as MeshBasicMaterial).dispose(); }
 }

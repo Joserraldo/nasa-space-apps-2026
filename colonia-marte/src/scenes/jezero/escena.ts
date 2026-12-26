@@ -78,6 +78,8 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   // The house arrives later; it is fetched meanwhile, so that nobody waits for it.
   const casa = new Casa((s) => { if (s === "cruje" && !reducir) { const t = casa.inflado.tela.pos, o = (Math.floor(20 + 50 * Math.random()) * 33 + 5) * 3, p = casa.alMundo(new Vector3(t[o]! + .1, 0, t[o + 2]!)); arena.pisar(p.x, suelo(p.x, p.z), p.z, casa.raiz.rotation.y - 1.57); } if (s === "llena") sol.lejos.shadow.needsUpdate = true; ocurre(s); });
   quien.suelo = (x, z) => Math.max(chinas.sobre(x, z), casa.encima(x, z));
+  let paredes: ReturnType<Casa["cajas"]> = [];
+  quien.estorbo = (x, z) => casa.canto(x, z) || paredes.some((c) => { const s = Math.sin(c.rumbo), k = Math.cos(c.rumbo), dx = x - c.x, dz = z - c.z; return Math.abs(dx * k - dz * s) < c.medioX && Math.abs(dx * s + dz * k) < c.medioZ; }) || solidas.some((o) => Math.hypot(x - o.x, z - o.z) < o.r * .9);
   quien.pos.y = suelo(...INICIO);
   quien.plantar(...INICIO, RUMBO_INICIO);
   let volaban: boolean[] = [];
@@ -196,9 +198,9 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     if (uso) {
       // She goes to the right spot by herself, turns to it and only then takes hold. Walking away is letting go.
       const s = casa.sitio(uso), dx = s.p.x - quien.pos.x, dz = s.p.z - quien.pos.z, d = Math.hypot(dx, dz), listo = d < .05 && Math.abs(vuelta(s.rumbo, quien.rumbo)) < .12;
-      if (d > .03) { fijo.set(dx, 0, dz).multiplyScalar(Math.min(.75, d * 3.2) / d); if (d < .30) encara = s.rumbo; } else { fijo.set(0, 0, 0); encara = s.rumbo; }
+      if (d > .03) { fijo.set(dx, 0, dz).multiplyScalar(Math.min(.60, d * 2.4) / d); if (d < .55) encara = s.rumbo; } else { fijo.set(0, 0, 0); encara = s.rumbo; }
       hecha = uso === 1 && casa.inflado.llena ? hecha + dt : 0; const suelta = hecha > 2.4 || (anda && sostiene > .12 && uso !== 2) || (uso === 2 && (casa.abierta || (anda && sostiene > .12 && !casa.suelta && !apretada))); llega = Math.min(1, Math.max(0, llega + dt / .32 * (listo && !suelta ? 1 : llega > 0 && !suelta ? 1 : -1)));
-      if (llega > 0) casa.mano = uso; casa.usar(apretada && llega >= 1); casa.antesDe(quien, llega);
+      if (llega > 0) casa.mano = uso; casa.usar((apretada || uso === 2) && llega >= 1); casa.antesDe(quien, llega);
       if (uso === 2 && casa.suelta) quien.mira.lerp(quien.alCuerpo(casa.puerta(aux)).sub(quien.e.P("cabeza")).normalize(), .8).normalize();
       if (uso === 1 && llega > .5) quien.mira.lerp(quien.alCuerpo(casa.mira(aux)).sub(quien.e.P("cabeza")).normalize(), .8).normalize();
       if (suelta && llega <= 0) { uso = 0; casa.mano = 0; casa.usar(false); }
@@ -207,9 +209,10 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     if (casa.puesta) {
       casa.pisa(quien.pos); sombraVieja += dt; if (sombraVieja > .6 && casa.inflado.tela.vivo > .03 && !casa.inflado.llena) { sombraVieja = 0; sol.lejos.shadow.needsUpdate = true; }
     }
+    paredes = casa.puesta ? [CAJA_ROVER, ...casa.cajas()] : [CAJA_ROVER];
     const x0 = quien.pos.x, z0 = quien.pos.z;
     quien.avanzar(dt, fijo, encara);
-    chocar(quien.pos, solidas, borde, casa.puesta ? [CAJA_ROVER, ...casa.cajas()] : undefined);
+    chocar(quien.pos, solidas, borde, paredes); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
     anduvo += Math.hypot(quien.pos.x - x0, quien.pos.z - z0);
     { // Iris is solid too.
       const ix = quien.pos.x - iris.pos.x, iz = quien.pos.z - iris.pos.z, d = Math.hypot(ix, iz), hasta = .72; if (d < hasta && d > .01) { quien.pos.x = iris.pos.x + ix / d * hasta; quien.pos.z = iris.pos.z + iz / d * hasta; } }

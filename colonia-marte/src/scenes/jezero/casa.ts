@@ -14,6 +14,8 @@ import { BOCA, DS, EJE, LARGO, lleno, NS, NU, RADIO, VENTANA } from "./tela";
 const CARA = 3.65, REJA = .84, UMBRAL = .945;
 /** Places of the parts that move, from `casa.py`: lever, needle, wheel and hinge, with the way the post looks. */
 const PALANCA = new Vector3(2.3718, .69, 3.4474), AGUJA = new Vector3(2.3562, .885, 3.4278), RUEDA_PUERTA = new Vector3(0, 1.62, 3.71), BISAGRA = new Vector3(.54, 1.72, 3.765), FUERA = new Vector3(.6222, 0, .7828), PILOTO = new Vector3(-.80, 2.27, 3.765);
+/** Foot of the filling post. */
+const POSTE = new Vector3(2.35, 0, 3.42);
 const BRAZO = .165, Y = new Vector3(0, 1, 0), LADO = new Vector3().crossVectors(Y, FUERA).normalize(), suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
 
 /** The fine mesh rides on the coarse cloth: each point knows its place on it (`_ga`: up from the keel, along from the mouth, height over it, side). */
@@ -84,14 +86,16 @@ export class Casa {
   /** Height of the steps, of the porch and of the floor of the chamber at a place of the world; -Infinity where there are none. */
   encima(x: number, z: number): number {
     if (!this.puesta) return -Infinity; const p = this.aCasa(_a.set(x, 0, z)); if (Math.abs(p.x) > .74 || p.z < 2.6 || p.z > 6) return -Infinity;
-    if (p.z < CARA) return this.raiz.position.y + UMBRAL; if (p.z < 4.78) return this.raiz.position.y + REJA + .018; if (Math.abs(p.x) > .55) return -Infinity;
+    if (p.z < CARA + (Math.abs(p.x) < .58 ? .115 : 0)) return this.raiz.position.y + UMBRAL; if (p.z < 4.82) return this.raiz.position.y + REJA + .018; if (Math.abs(p.x) > .55) return -Infinity;
     const k = Math.round((p.z - CARA - 1.22) / .235); return k > 3 ? -Infinity : this.raiz.position.y + REJA - (Math.max(0, k) + 1) * REJA / 5 + .026;
   }
+  /** Edge of the steps and of the porch: no foot is set there, nor under the rails. */
+  canto(x: number, z: number): boolean { if (!this.puesta) return false; const p = this.aCasa(_a.set(x, 0, z)), a = Math.abs(p.x); if (Math.hypot(p.x - POSTE.x, p.z - POSTE.z) < .215) return true; return p.z > CARA + .05 && p.z < 5.99 && a > (p.z < 4.82 ? .70 : .535) && a < .86; }
   /** What cannot be walked through. The first one is all of the body, for the camera. */
   cajas(): Caja[] {
     if (!this.puesta) return []; const r = this.raiz.rotation.y, atras = this.atras - .25, c = (x: number, z: number, medioX: number, medioZ: number): Caja => { const p = this.alMundo(_a.set(x, 0, z)); return { x: p.x, z: p.z, rumbo: r, medioX, medioZ }; }, entre = (a: number, b: number, x: number, m: number) => c(x, (a + b) / 2, m, (b - a) / 2);
     const cuerpo = this.giro > .2 ? [entre(atras, 2.55, 0, RADIO + .14), entre(2.55, CARA + .02, 1.17, .67), entre(2.55, CARA + .02, -1.17, .67), ...(this.abierta ? [c(.60, 4.26, .05, .50)] : [entre(2.55, CARA + .3, 0, .6)])] : [entre(atras, CARA + .02, 0, RADIO + .14)];
-    return [...cuerpo, c(1.46, 2.95, .36, .24), ...[-1, 1].flatMap((s) => [c(s * .72, 4.24, .03, .56), c(s * .63, 5.32, .03, .56)]), c(PALANCA.x, PALANCA.z - .02, .10, .10)];
+    return [...cuerpo, c(1.46, 2.95, .36, .24), ...[-1, 1].flatMap((s) => [c(s * .72, 4.24, .03, .56), c(s * .63, 5.32, .03, .56)]), c(PALANCA.x - .02, PALANCA.z - .03, .13, .13)];
   }
   get atras(): number { return Math.min(.5, this.inflado.tela.medidas().fondo); }
   /** Rounds along its axis, for those who go round it. */
@@ -100,7 +104,7 @@ export class Casa {
   // --- hands ------------------------------------------------------------------------------------------------------------
   /** Where she stands to use the lever, or the wheel of the door, and which way she looks. When the door comes, she steps back from it. */
   sitio(que: 1 | 2): { p: Vector3; rumbo: number } {
-    const f = que === 1 ? FUERA : _f.set(0, 0, 1), p = que === 1 ? PALANCA.clone().addScaledVector(FUERA, .33).addScaledVector(LADO, -.085) : this.salida > 1.7 ? new Vector3(-.30, 0, 4.50) : new Vector3(-.02, 0, 4.08); p.y = 0;
+    const f = que === 1 ? FUERA : _f.set(0, 0, 1), p = que === 1 ? PALANCA.clone().addScaledVector(FUERA, .385).addScaledVector(LADO, -.085) : this.salida > 1.7 ? new Vector3(-.42, 0, 4.66) : new Vector3(-.02, 0, 4.08); p.y = 0;
     return { p: this.alMundo(p), rumbo: Math.atan2(f.x, f.z) + this.raiz.rotation.y };
   }
   /** Lever down or up; on the door, turning the wheel. */
@@ -117,7 +121,7 @@ export class Casa {
       q.inclina = .10 * llega + .13 * this.brazo; q.baja = .012 * this.brazo;
     } else {
       const w = llega * (1 - suave((this.salida - 1.5) / .4)); if (w <= 0) return;
-      (["D", "I"] as const).forEach((l, i) => { const an = (i ? Math.PI * .78 : Math.PI * .22) - this.vuelta * .9 * Math.sin(Math.min(1, this.vuelta) * Math.PI), eje = q.alCuerpo(this.alMundo(_a.copy(RUEDA_PUERTA).add(_b.set(Math.cos(an) * .13, Math.sin(an) * .13, .026)))), t = dir(_b.set(-Math.sin(an) * (i ? -1 : 1), Math.cos(an) * (i ? -1 : 1), 0)).clone(); q.manos[l] = q.empunar(l, eje.clone(), new Vector3(i ? .25 : -.25, .05, -1).normalize(), t.y < 0 ? t.negate() : t, .012, w); }); q.inclina = .12 * w;
+      (["D", "I"] as const).forEach((l, i) => { const an = (i ? Math.PI * .78 : Math.PI * .22) - this.vuelta * .9 * Math.sin(Math.min(1, this.vuelta) * Math.PI), eje = q.alCuerpo(this.alMundo(_a.copy(RUEDA_PUERTA).add(_b.set(Math.cos(an) * .13, Math.sin(an) * .13, .085)))), t = dir(_b.set(-Math.sin(an) * (i ? -1 : 1), Math.cos(an) * (i ? -1 : 1), 0)).clone(); q.manos[l] = q.empunar(l, eje.clone(), new Vector3(i ? .25 : -.25, .05, -1).normalize(), t.y < 0 ? t.negate() : t, .012, w); }); q.inclina = .12 * w;
     }
   }
   private get angulo(): number { return .78 - 1.02 * this.brazo; }
