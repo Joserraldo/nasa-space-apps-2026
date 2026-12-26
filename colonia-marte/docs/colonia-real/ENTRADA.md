@@ -6,7 +6,7 @@ Primera pieza de `COLONIA-REAL.md`: el cilindro de 4,4 × 2,6 m, mitad esclusa y
 - **Código:** `src/scenes/colonia/entrada/`. `crearEntrada(contenedor, reducir, ocurre)` tiene la misma forma que `crearJezero`. No se tocó `src/scenes/personas/`.
 - **Todavía no está conectada al capítulo 2:** solo se abre en la página de prueba.
 
-[Video de la partida completa](entrada.mp4) (76 s, grabado cuadro a cuadro). Capturas a 1 m:
+[Video de la partida completa](entrada.mp4) (76 s, grabado cuadro a cuadro, antes del último pulido de paredes, puertas, vidrio y manguera). Capturas a 1 m:
 
 ![Nueve vistas a 1 m](entrada-1m.jpg)
 
@@ -38,7 +38,9 @@ Gráfica integrada AMD, 1280 × 720. Piso: 26,3 ms (38 por segundo).
 | Con la puerta abierta | 24,2 |
 | **Taller** | **28,0, por encima del piso** |
 
-Escenario: unos 96.000 triángulos, sin archivos que descargar. La niña suma 280.000 y unos 5 ms.
+Con el último pulido, medido con otros trabajos corriendo: 23,5 a 26 ms, y el taller entre 26,9 y 28,6. No hay diferencia clara con la tabla.
+
+Escenario: unos 95.000 triángulos, sin archivos que descargar. La niña suma 280.000 y unos 5 ms.
 
 ## Pruebas
 - `npx vitest run tests/unit/entrada`: 39 de 39.
@@ -48,10 +50,11 @@ Escenario: unos 96.000 triángulos, sin archivos que descargar. La niña suma 28
 **Sin probar:** celular, tableta, el portátil de Jose, y dentro del capítulo 2.
 
 ## Provisional o flojo
-- El taller pasa el piso por 1,7 ms.
-- Los paneles grandes se ven lisos a 2 m, y la cara de presión de las puertas es sencilla.
-- El vidrio de las ventanillas es opaco. Hay facetas en aros y tornillos.
-- La manguera de la aspiradora se ve algo tiesa.
+- El taller pasa el piso por 1 a 2 ms.
+- Los bollos y remaches de los paneles son pintados: no cambian la silueta.
+- El vidrio de las ventanillas es simulado: no deja ver a la niña ni los objetos del otro lado.
+- Los pernos chicos todavía tienen facetas, y la cara con barras de las puertas no tiene desgaste.
+- La manguera, con la niña lejos, va casi recta por el piso.
 - La mochila queda sucia: la niña no la alcanza.
 - Desde adentro no se puede volver a salir a Marte.
 - Las bocas redondas de los lados están tapadas, para las piezas que siguen.
