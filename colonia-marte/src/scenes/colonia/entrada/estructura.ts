@@ -220,7 +220,6 @@ function difusores(): BufferGeometry {
 
 export class Estructura {
   readonly raiz = new Group();
-  cajas(): { x: number; z: number; rumbo: number; medioX: number; medioZ: number; alto?: number }[] { return []; }
   constructor(material: Material, guardar: Guardar) {
     const o = new Obra();
     pared(o); cuello(o); mamparo(o); suelo(o); techo(o); instalaciones(o);

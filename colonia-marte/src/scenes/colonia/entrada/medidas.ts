@@ -28,11 +28,11 @@ export const PUERTOS = [-1.32] as const;
 /** Grate in the floor of the airlock, inside the outer hatch, where the dust falls. Half sizes. */
 export const REJILLA = { x: .25, z: .95, medioX: .62, medioZ: .52 } as const;
 /** Brush and vacuum hang on the curved wall of the airlock, at her right as she comes in facing the colony is -x, so they go at +x. */
-export const LIMPIEZA = { cepillo: { a: .62, y: .95 }, aspiradora: { a: .88, y: .62 } } as const;
+export const LIMPIEZA = { cepillo: { a: .94, y: .95 }, aspiradora: { a: 1.13, y: .62 } } as const;
 /** Workshop side: the bench follows the wall between these angles, `hondo` deep. The hooks and the ring for the helmet are over it. */
 export const BANCO = { desde: Math.PI + .42, hasta: Math.PI + 1.18, alto: .62, hondo: .46 } as const;
 export const GANCHOS = { y: 1.18, angulos: [Math.PI + .50, Math.PI + .66] } as const;
-export const ARO_CASCO = { a: Math.PI + .96, y: .98 } as const;
+export const ARO_CASCO = { a: Math.PI + .86, y: .98 } as const;
 /** Kilopascals. The air of the houses goes from 56.5 to 70.3 [F2]; outside there is about 0.65. */
 export const PRESION = { casa: 65, marte: .65, tope: 80 } as const;
 export const G = 3.71;

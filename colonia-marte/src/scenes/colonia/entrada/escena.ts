@@ -10,7 +10,7 @@ import { Acciones, type Cosa, type SucesoAccion, type Util } from "./acciones";
 import { Enseres } from "./banco";
 import { Esclusa, type Suceso } from "./esclusa";
 import { Escotilla } from "./escotilla";
-import { Estructura } from "./estructura";
+import { cajas, Estructura } from "./estructura";
 import { crearExterior } from "./exterior";
 import { aire, borde, cajaHoja, camino, MUROS, piso } from "./lugar";
 import { MAMPARO, type Cual } from "./medidas";
@@ -39,7 +39,7 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
 
   // --- the child ------------------------------------------------------------------------------------------------------
   const quien = persona.c, l = persona.luz;
-  quien.suelo = piso; quien.plantar(0, 1.45, 0); quien.ocurre = (s) => { if (s === "paso") ocurre("paso"); };
+  quien.suelo = piso; quien.plantar(0, .70, 0); quien.ocurre = (s) => { if (s === "paso") ocurre("paso"); };
   l.uSol.value.set(.1, .95, .3).normalize(); l.uTras.value.set(-.3, .5, -.8).normalize(); l.sol.value.setRGB(1.25, 1.08, .90); l.cielo.value.setRGB(.55, .50, .66); l.suelo.value.setRGB(.42, .32, .32); l.contra.value.setRGB(.7, .62, .6);
   const nada = guardar(new MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: FrontSide })), sombras = persona.sombra(nada);
   for (const { malla } of sombras) { malla.castShadow = true; malla.frustumCulled = malla.matrixAutoUpdate = false; escena.add(alLugar(malla)); }
@@ -62,18 +62,21 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
   function echarGranos() { let n = 0; for (let i = 0; i < MAX_GRANOS; i++) { const r = polvo.tamanos[i]!; if (r > 0) { const y = polvo.posiciones[i * 3 + 1]!; talla.set(r, y < .004 ? r * .45 : r, r); recto.set(Math.sin(i * 7.1), Math.sin(i * 3.7), Math.cos(i * 5.3), 1).normalize(); granos.setMatrixAt(n++, uno.compose(lugar.set(polvo.posiciones[i * 3]!, y + .002, polvo.posiciones[i * 3 + 2]!), recto, talla)); } } granos.count = n; if (n) granos.instanceMatrix.needsUpdate = true; }
 
   // --- walking and camera ---------------------------------------------------------------------------------------------
-  const muebles: readonly (Caja & { alto: number })[] = [...estructura.cajas(), ...enseres.cajas()].map((c) => ({ alto: .9, ...c })), hojas: Caja[] = [], vista = new Seguidora(), quiere = new Vector3(), pide = new Vector3(), pecho = new Vector3(), ojo = new Vector3(), sitio = new Vector3(), mira = new Vector3(0, 0, -1), atras = new Vector3(), aux = new Vector3();
+  const muebles: readonly (Caja & { alto: number })[] = [...cajas(), ...enseres.cajas()].map((c) => ({ alto: .9, ...c })), hojas: Caja[] = [], vista = new Seguidora(), quiere = new Vector3(), pide = new Vector3(), pecho = new Vector3(), ojo = new Vector3(), sitio = new Vector3(), mira = new Vector3(0, 0, -1), atras = new Vector3(), aux = new Vector3();
   const mide = (p: Vector3) => aire(p, hojas, muebles), orbita = new Orbita((a, b, r) => camino(a, b, r, mide), mide, 2.42), detras = (r: number) => orbita.hay(pecho, r, 1.7);
-  let anda = false, corte = true, dentro = false, rodea = 0;
+  const ESQUINAS: Record<Cual, { ojo: Vector3; mira: Vector3 }> = { afuera: { ojo: new Vector3(1.55, 2.02, -.05), mira: new Vector3(-.2, .78, 1.2) }, adentro: { ojo: new Vector3(1.30, 2.16, -1.30), mira: new Vector3(-.2, .70, -.95) } };
+  let anda = false, corte = true, dentro = false, rodea = 0, baile = 0, esquina: Cual = "afuera";
   function filmar(dt: number) {
     pecho.copy(quien.pos).setY(quien.pos.y + .20).lerp(quien.alMundo(aux.copy(quien.e.P("cabeza"))), .66);
     // The camera is on her side of the parting wall as soon as she has gone through.
     if (corte) orbita.cortar(); vista.seguir(dt, quien.rumbo, anda || acciones.ocupada, false, detras);
     // Working with her hands, it goes to one side: what matters is what they do.
-    const manos = acciones.uso && acciones.llega > .2 ? (acciones.uso === "cepillo" ? 2.45 : .62) : 0; rodea += (manos - rodea) * Math.min(1, dt * 1.8);
-    const r = vista.rumbo + rodea, largo = camara.aspect < 1 ? 2.2 : 1.85, cerca = orbita.paso(dt, pecho, r, vista.velocidad, largo, sitio); atras.set(Math.sin(r), 0, Math.cos(r)); ojo.copy(sitio);
+    const manos = acciones.zona && acciones.uso === "cepillo" ? 2.45 : acciones.uso && acciones.llega > .2 ? .62 : 0; rodea += (manos - rodea) * Math.min(1, dt * 1.8);
+    const r = vista.rumbo + rodea, largo = (camara.aspect < 1 ? 2.2 : 1.85) * (acciones.zona ? .80 : 1), cerca = orbita.paso(dt, pecho, r, vista.velocidad, largo, sitio); atras.set(Math.sin(r), 0, Math.cos(r)); ojo.copy(sitio);
     aux.copy(pecho).setY(pecho.y - .12).addScaledVector(atras, -1.1 * (1 - cerca) * (manos ? .25 : 1)).sub(ojo).normalize(); mira.lerp(aux, corte || reducir ? 1 : 1 - Math.exp(-dt * 9)).normalize(); corte = false;
-    camara.position.copy(ojo); camara.lookAt(aux.copy(ojo).add(mira));
+    // Swinging a leaf she crosses the room with it: that is seen from up in a corner that neither of them reaches.
+    const b = acciones.baila; if (b) esquina = b; baile += ((b ? 1 : 0) - baile) * Math.min(1, dt * (b ? 3.2 : 1.8)); const m = baile < .004 ? 0 : baile * baile * (3 - 2 * baile); aux.copy(ojo).add(mira);
+    if (m > 0) { const t = ESQUINAS[esquina]; pecho.lerp(t.mira, .45); camara.position.copy(ojo).lerp(t.ojo, m); camara.lookAt(aux.lerp(pecho, m)); } else { camara.position.copy(ojo); camara.lookAt(aux); }
   }
   function mostrar() {
     for (const [e, c] of [[afuera, "afuera"], [adentro, "adentro"]] as const) { const p = esclusa.puertas[c]; e.poner(p.abre, p.giro, p.seguros); } tablero.poner(esclusa.volante * Math.PI * .75, esclusa.aguja); tablero.piloto(esclusa.silbando ? "cambia" : esclusa.presion > 60 ? "lleno" : "vacio");

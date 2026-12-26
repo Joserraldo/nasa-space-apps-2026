@@ -57,10 +57,10 @@ export function ensuciar(materiales: readonly Material[]): (p: Polvo) => void {
     m.onBeforeCompile = (s, r) => {
       antes(s, r); Object.assign(s.uniforms, u);
       // `vP` is the place on the body at rest: the stain goes with the cloth.
-      s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform float uSucia[4];\n float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\n float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0); return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + e.yyy), f.x), f.y), f.z); }\nvoid main() {")
+      s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform float uSucia[4];\n float hS(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\n float nS(vec3 p){ vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0); return mix(mix(mix(hS(i), hS(i + e.yxx), f.x), mix(hS(i + e.xyx), hS(i + e.yyx), f.x), f.y), mix(mix(hS(i + e.xxy), hS(i + e.yxy), f.x), mix(hS(i + e.xyy), hS(i + e.yyy), f.x), f.y), f.z); }\nvoid main() {")
         .replace("vec3 amb = mix(suelo", `{ float y = vP.y, brazo = smoothstep(0.16, 0.20, abs(vP.x)), z0 = 1.0 - smoothstep(0.13, 0.20, y), z1 = smoothstep(0.13, 0.20, y) * (1.0 - smoothstep(0.50, 0.60, y)), z2 = smoothstep(0.50, 0.60, y);
-          float cuanto = uSucia[0] * z0 + uSucia[1] * z1 * mix(1.0, 0.55, smoothstep(0.2, 0.5, y)) + mix(uSucia[2], uSucia[3], brazo) * z2, mancha = n3(vP * 11.0) * 0.6 + n3(vP * 47.0) * 0.4;
-          a = mix(a, vec3(0.42, 0.17, 0.08) * (0.75 + 0.5 * mancha), clamp(smoothstep(0.95 - 0.95 * cuanto, 1.25 - 0.80 * cuanto, mancha + 0.12) * 0.88 * min(1.0, cuanto * 3.0), 0.0, 0.88)); }
+          float cuanto = uSucia[0] * z0 + uSucia[1] * z1 * mix(1.0, 0.55, smoothstep(0.2, 0.5, y)) + mix(uSucia[2], uSucia[3], brazo) * z2, mancha = nS(vP * 11.0) * 0.6 + nS(vP * 47.0) * 0.4;
+          a = mix(a, vec3(0.36, 0.155, 0.07) * (0.75 + 0.5 * mancha), clamp(smoothstep(0.95 - 0.95 * cuanto, 1.25 - 0.80 * cuanto, mancha + 0.06) * 0.62 * min(1.0, cuanto * 3.0), 0.0, 0.62)); }
         vec3 amb = mix(suelo`);
     };
     m.customProgramCacheKey = () => clave() + "sucia"; m.needsUpdate = true;

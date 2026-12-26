@@ -15,6 +15,8 @@ type Sitio = { x: number; z: number; rumbo: number };
 const Y = new Vector3(0, 1, 0), suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); }, mezcla = (a: number, b: number, t: number) => a + (b - a) * t;
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _q = new Quaternion(), _m = new Matrix4();
 /** How far from the face of the leaf she stands, and where her hands take its edge. */
+/** Where she stands as each leaf moves: [open, metres from the hinge, metres out of its face]. She goes round the free edge, outside of what it sweeps. */
+const CAMINO: Record<Cual, readonly (readonly [number, number, number])[]> = { afuera: [[0, .88, .54], [.3, 1.6, .50], [.6, 1.95, .10], [1, 1.95, -.25]], adentro: [[0, .88, .54], [.12, 1.35, .50], [.3, 1.9, .05], [.55, 1.85, -.20], [1, 1.6, -.42]] };
 const ANTE = .54, FILO = HOJA.radio + Math.abs(ESCOTILLA.afuera.gozne) - .13;
 const deCara = (a: number, dentro: number): Sitio => ({ ...enPared(a, dentro), rumbo: a + Math.PI });
 const VALVULA: Sitio = { x: TABLERO.x - .10, z: MAMPARO.z + .56, rumbo: 0 }, BARRE: Sitio = { x: REJILLA.x, z: REJILLA.z, rumbo: Math.PI * .80 };
@@ -45,6 +47,8 @@ export class Acciones {
   get ocupada(): boolean { return this.uso !== null; }
   /** Leaf she is swinging with her own hands: it does not push her. */
   get mueve(): Cual | null { return (this.uso === "afuera" || this.uso === "adentro") && this.fase !== "va" ? this.uso : null; }
+  /** She and the leaf need the whole room: 0 no, else which one. */
+  get baila(): Cual | null { const c = this.mueve; return c && !this.atras(c) && this.fase !== "acaba" ? c : null; }
   /** While she has the helmet in her hands, or has left it on its ring. */
   get cascoFuera(): boolean { return !this.conCasco; }
 
@@ -56,8 +60,8 @@ export class Acciones {
       const af = e.puertas.afuera, cerrada = af.abre === 0 && af.seguros === 1, llena = e.presion > .97 * PRESION.casa;
       if (af.abre > 0) { const f = enHoja("afuera", af.abre, FILO, 0, 0, _a); mira("afuera", { x: f.x, z: f.z }, -.35); } mira("afuera", this.junto("afuera"), cerrada ? .45 : 0); if (e.puertas.adentro.abre === 0) mira("adentro", this.junto("adentro"), cerrada && llena ? -.2 : .5);
       if (e.puertas.afuera.abre === 0 && e.puertas.adentro.abre === 0) mira("valvula", VALVULA, cerrada && !llena && !e.silbando ? -.25 : .35);
-      if (this.sucia) mira("cepillo", deCara(LIMPIEZA.cepillo.a, .60)); const m = this.polvo.resumen(); if (m.piso + m.bandeja > .5) mira("aspiradora", deCara(LIMPIEZA.aspiradora.a, .72));
-    } else { mira("adentro", this.junto("adentro"), .1); if (this.seguro || !this.conCasco) mira("casco", deCara(ARO_CASCO.a, .62)); }
+      if (this.sucia) mira("cepillo", deCara(LIMPIEZA.cepillo.a, .60)); const m = this.polvo.resumen(); if (m.piso + m.bandeja > .5) mira("aspiradora", deCara(LIMPIEZA.aspiradora.a, .80));
+    } else { mira("adentro", this.junto("adentro"), .1); if (this.seguro || !this.conCasco) mira("casco", deCara(ARO_CASCO.a, .80)); }
     return mejor;
   }
   private get sucia(): boolean { return ZONAS.some((z) => this.polvo.nivel(z.zona) > .03); }
@@ -69,7 +73,7 @@ export class Acciones {
     const a = this.esclusa.puertas[c].abre, s0 = Math.abs(ESCOTILLA[c].gozne);
     if (this.atras(c)) { enHoja(c, 0, s0, -ANTE - .04, 0, _a); return { x: _a.x, z: _a.z, rumbo: deFrente(c, 0, true) }; }
     // Shut, she stands before the wheel; as it opens she goes out round the free edge, and always looks at what she holds.
-    const k = suave((a - .06) / .80); enHoja(c, a, mezcla(s0, 1.92, k), mezcla(ANTE, .30, k), 0, _a); const x = _a.x, z = _a.z; enHoja(c, a, mezcla(s0, FILO, k), 0, 0, _b); return { x, z, rumbo: Math.atan2(x - _b.x, z - _b.z) };
+    const k = suave((a - .06) / .40), K = CAMINO[c]; let i = 0; while (i < K.length - 2 && a > K[i + 1]![0]) i++; const p0 = K[i]!, p1 = K[i + 1]!, u = Math.min(1, Math.max(0, (a - p0[0]) / (p1[0] - p0[0]))); enHoja(c, a, mezcla(p0[1], p1[1], u), mezcla(p0[2], p1[2], u), 0, _a); const x = _a.x, z = _a.z; enHoja(c, a, mezcla(s0, FILO, k), 0, 0, _b); return { x, z, rumbo: Math.atan2(x - _b.x, z - _b.z) };
   }
 
   usar(): void {
@@ -105,8 +109,8 @@ export class Acciones {
       else if (this.fase === "gira" && (this.t > (this.n ? 1.5 : .9) || this.suelta)) this.fase = "acaba"; else if (this.fase === "acaba") { this.toma(dt, false); if (this.llega <= 0) this.fin(); }
       if (this.uso) { const an = Math.PI * .30 - e.volante * GIRO_VALVULA * .55; this.palma("D", _a.set(TABLERO.x + .085 * Math.cos(an), TABLERO.valvula + .085 * Math.sin(an), MAMPARO.z + MAMPARO.grueso / 2 + .115), _b.set(-Math.sin(an), Math.cos(an), 0), _c.set(-.35, .1, -1), this.llega, .012); inclina = .10 * this.llega; }
     } else if (this.uso === "casco") {
-      const u = this.utiles.casco, r = this.a(deCara(ARO_CASCO.a, .62), dt, .60, pide); encara = r.encara; const quita = this.n === 0 ? this.conCasco : this.n > 0; if (this.fase === "va") { if (r.listo) { this.n = this.conCasco ? 1 : -1; this.fase = "pasa"; this.t = 0; this.lleva = null; } else if (this.suelta) this.fin(); }
-      if (this.fase === "pasa") {
+      const u = this.utiles.casco, r = this.a(deCara(ARO_CASCO.a, .80), dt, .60, pide); encara = r.encara; const quita = this.n === 0 ? this.conCasco : this.n > 0; if (this.fase === "va") { if (r.listo) { this.n = this.conCasco ? 1 : -1; this.fase = "pasa"; this.t = 0; this.lleva = null; } else if (this.suelta) this.fin(); }
+      if (this.fase === "pasa") { inclina = .16 * suave((this.llega));
         const DURA = 3.0, k = this.t / DURA, va = quita ? k : 1 - k, peso = suave(k / .16) * (1 - suave((k - .86) / .14)); this.llega = peso;
         const cabeza = q.alMundo(_a.set(0, 1.012, -.02)), alto = _d.copy(cabeza).setY(cabeza.y + .30), m = u.lugar, v = Math.min(1, Math.max(0, (va - .18) / .64));
         const p = u.objeto.position; if (v < .35) p.lerpVectors(cabeza, alto, suave(v / .35)); else { const w = suave((v - .35) / .65); p.lerpVectors(alto, m, w); p.y += .06 * Math.sin(w * Math.PI); }
@@ -116,7 +120,7 @@ export class Acciones {
         q.mira.lerp(this.alOjo(p), .7 * peso).normalize(); if (k >= 1) this.fin();
       }
     } else {
-      const cepillo = this.uso === "cepillo", u = cepillo ? this.utiles.cepillo : this.utiles.boquilla, casa = deCara(cepillo ? LIMPIEZA.cepillo.a : LIMPIEZA.aspiradora.a, cepillo ? .60 : .72);
+      const cepillo = this.uso === "cepillo", u = cepillo ? this.utiles.cepillo : this.utiles.boquilla, casa = deCara(cepillo ? LIMPIEZA.cepillo.a : LIMPIEZA.aspiradora.a, cepillo ? .62 : .80);
       if (this.fase === "va" || this.fase === "vuelve") {
         const r = this.a(casa, dt, .75, pide); encara = r.encara; if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (this.llega >= 1) { this.lleva = u; this.fase = "trabaja"; this.t = this.n = 0; this.suelta = false; this.ocurre("toma"); } else if (this.suelta && this.llega <= 0) this.fin(); if (this.uso) this.alUtil(u, this.llega); }
         else { if (r.listo) this.t = Math.max(this.t, 100); if (this.t >= 100) { const k = suave((this.t - 100) / .45); this.alUtil(u, 1, k); if (k >= 1) { this.lleva = null; u.objeto.position.copy(u.lugar); u.objeto.quaternion.copy(u.giro); this.ocurre("deja"); this.fase = "libre"; } } else { this.colgando(u); if (this.t > 99) this.t = 50; } }

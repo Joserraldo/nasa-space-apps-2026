@@ -111,7 +111,7 @@ function cajon(o: Obra): void {
   o.suma(c, mira(CAJON.a, FONDO + .030, CAJON.y));
 }
 /** Folding stool before the bench: two crossed frames, their pin, rubber feet and a sewn canvas seat. */
-export const BANQUETA = { a: BANCO.desde + .28, q: 1.50, alto: .34 } as const;
+export const BANQUETA = { a: BANCO.desde + .29, q: 1.78, alto: .34 } as const;
 function banqueta(o: Obra): void {
   const b = new Obra(), h = BANQUETA.alto;
   for (const [x, s] of [[-.135, 1], [.135, 1], [-.112, -1], [.112, -1]] as const) { b.pon(tubo([[x, .016, s * .115], [x, h - .018, -s * .105]], .011, 6), HECHOS.aluminio); b.pon(torno([[0, 0], [.018, 0], [.016, .018], [.012, .024], [0, .024]], 10), HECHOS.goma, en(x, .0005, s * .115)); }
