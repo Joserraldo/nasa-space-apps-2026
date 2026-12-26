@@ -11,6 +11,8 @@ import type { Caja } from "./recorrido";
 import { Inflado } from "./inflado";
 import { BOCA, DS, EJE, LARGO, lleno, NS, NU, RADIO, VENTANA } from "./tela";
 
+/** Steps under the porch: low ones, a quarter of her leg each, for a child to go up and down as one does. */
+const PELDANOS = 6;
 const CARA = 3.65, REJA = .84, UMBRAL = .945;
 /** Places of the parts that move, from `casa.py`: lever, needle, wheel and hinge, with the way the post looks. */
 const PALANCA = new Vector3(2.3718, .69, 3.4474), AGUJA = new Vector3(2.3562, .885, 3.4278), RUEDA_PUERTA = new Vector3(0, 1.62, 3.71), BISAGRA = new Vector3(.54, 1.72, 3.765), FUERA = new Vector3(.6222, 0, .7828), PILOTO = new Vector3(-.80, 2.27, 3.765);
@@ -85,21 +87,21 @@ export class Casa {
   get abierta(): boolean { return this.giro > 1.3; }
   /** Height of the steps, of the porch and of the floor of the chamber at a place of the world; -Infinity where there are none. */
   encima(x: number, z: number): number {
-    if (!this.puesta) return -Infinity; const p = this.aCasa(_a.set(x, 0, z)); if (Math.abs(p.x) > .74 || p.z < 2.6 || p.z > 6.05) return -Infinity;
+    if (!this.puesta) return -Infinity; const p = this.aCasa(_a.set(x, 0, z)); if (Math.abs(p.x) > .74 || p.z < 2.6 || p.z > 6.3) return -Infinity;
     if (p.z < CARA + (Math.abs(p.x) < .58 ? .115 : 0)) return this.raiz.position.y + UMBRAL; if (p.z < 4.813) return this.raiz.position.y + REJA + .018; if (Math.abs(p.x) > .55) return -Infinity;
-    const k = Math.round((p.z - CARA - 1.28) / .235); return k > 3 ? -Infinity : this.raiz.position.y + REJA - (Math.max(0, k) + 1) * REJA / 5 + .026;
+    const k = Math.round((p.z - CARA - 1.28) / .235); return k >= PELDANOS ? -Infinity : this.raiz.position.y + REJA - (Math.max(0, k) + 1) * REJA / (PELDANOS + 1) + .026;
   }
   /** Edge of the steps and of the porch: no foot is set there, nor under the rails. */
-  canto(x: number, z: number): boolean { if (!this.puesta) return false; const p = this.aCasa(_a.set(x, 0, z)), a = Math.abs(p.x); if (Math.hypot(p.x - POSTE.x, p.z - POSTE.z) < .215) return true; return p.z > CARA + .05 && p.z < 5.99 && a > (p.z < 4.82 ? .70 : .535) && a < .86; }
+  canto(x: number, z: number): boolean { if (!this.puesta) return false; const p = this.aCasa(_a.set(x, 0, z)), a = Math.abs(p.x); if (Math.hypot(p.x - POSTE.x, p.z - POSTE.z) < .215) return true; return p.z > CARA + .05 && p.z < 6.24 && a > (p.z < 4.82 ? .70 : .535) && a < .86; }
   /** What cannot be walked through. The first one is all of the body, for the camera. */
   cajas(): Caja[] {
     if (!this.puesta) return []; const r = this.raiz.rotation.y, atras = this.atras - .25, c = (x: number, z: number, medioX: number, medioZ: number): Caja => { const p = this.alMundo(_a.set(x, 0, z)); return { x: p.x, z: p.z, rumbo: r, medioX, medioZ }; }, entre = (a: number, b: number, x: number, m: number) => c(x, (a + b) / 2, m, (b - a) / 2);
     const cuerpo = this.giro > .2 ? [entre(atras, 2.55, 0, RADIO + .14), entre(2.55, CARA + .02, 1.17, .67), entre(2.55, CARA + .02, -1.17, .67), ...(this.abierta ? [c(.60, 4.26, .05, .50)] : [entre(2.55, CARA + .3, 0, .6)])] : [entre(atras, CARA + .02, 0, RADIO + .14)];
-    return [...cuerpo, c(1.46, 2.95, .36, .24), ...[-1, 1].flatMap((s) => [c(s * .72, 4.24, .03, .56), c(s * .63, 5.32, .03, .56)]), c(PALANCA.x - .02, PALANCA.z - .03, .13, .13)];
+    return [...cuerpo, c(1.46, 2.95, .36, .24), ...[-1, 1].flatMap((s) => [c(s * .72, 4.24, .03, .56), c(s * .63, 5.56, .03, .78)]), c(PALANCA.x - .02, PALANCA.z - .03, .13, .13)];
   }
   get atras(): number { return Math.min(.5, this.inflado.tela.medidas().fondo); }
   /** Rounds along its axis, for those who go round it. */
-  bultos(): { x: number; z: number; r: number }[] { return this.puesta ? [-3, -1.6, -.2, 1.2, 2.6, 4, 5.2].map((z) => { const p = this.alMundo(_a.set(0, 0, z)); return { x: p.x, z: p.z, r: z > 3.5 ? .95 : 1.9 }; }) : []; }
+  bultos(): { x: number; z: number; r: number }[] { return this.puesta ? [-3, -1.6, -.2, 1.2, 2.6, 4, 5.4].map((z) => { const p = this.alMundo(_a.set(0, 0, z)); return { x: p.x, z: p.z, r: z > 3.5 ? .95 : 1.9 }; }) : []; }
 
   // --- hands ------------------------------------------------------------------------------------------------------------
   /** Where she stands to use the lever, or the wheel of the door, and which way she looks. When the door comes, she steps back from it. */

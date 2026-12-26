@@ -6,6 +6,7 @@
 import { Quaternion, Vector3 } from "three";
 import { cenir, cerrarDedos, enLaMano, Esqueleto, orientar, palmaDe, type Cenido, type Lado, type Palma } from "./esqueleto";
 import { Mirada } from "./mirada";
+import { gesto, vaiven, type Modo } from "./marcha";
 import { Piernas, type Pie } from "./piernas";
 import { resorte, type Resorte } from "../llegada/fisica";
 
@@ -52,13 +53,15 @@ function muneca(e: Esqueleto, l: Lado, r: Palma): boolean {
 }
 
 /** One arm: hangs along `u` (upper) and `f` (forearm), and passes to a wished place of the hand as that wish gains weight. */
-export function moverBrazo(e: Esqueleto, lado: Lado, r: Palma, u: Vector3, f: Vector3, bisagra: Vector3, pulgar: Vector3, quiereMano: Mano | null): void {
+export function moverBrazo(e: Esqueleto, lado: Lado, r: Palma, u: Vector3, f: Vector3, bisagra: Vector3, pulgar: Vector3, quiereMano: Mano | null, suelto: ((hueso: "hombro" | "brazo" | "ante" | "mano", q: Quaternion) => void) | null = null): void {
   const s = lado === "D" ? 1 : -1, u0 = e.R(`ante${lado}`).clone().sub(e.R(`brazo${lado}`)).normalize(), f0 = e.R(`mano${lado}`).clone().sub(e.R(`ante${lado}`)).normalize(), h0 = new Vector3().crossVectors(u0, ATRAS).normalize();
   orientar(u0, h0, u, bisagra, e.Q(`brazo${lado}`));
   e.colocar(e.i(`ante${lado}`));
   orientar(f0, h0, f, bisagra, e.Q(`ante${lado}`));
   e.colocar(e.i(`mano${lado}`));
   orientar(r.dedos, r.pulgar, _h.copy(f).addScaledVector(u, .25), pulgar, e.Q(`mano${lado}`));
+  // Going somewhere, the free arm does what the arm of a person does.
+  if (suelto) { for (const h of ["hombro", "brazo", "ante", "mano"] as const) { suelto(h, e.Q(`${h}${lado}`)); if (h !== "mano") e.colocar(e.i(`${h === "hombro" ? "brazo" : h === "brazo" ? "ante" : "mano"}${lado}`)); } }
   cerrarDedos(e, lado, r, [.17, .21, .25, .29], .16);
   // An arm leaves and arrives softly: nobody starts or stops a hand at once.
   const w0 = quiereMano ? tope(quiereMano.peso ?? 1, 0, 1) : 0, w = w0 * w0 * (3 - 2 * w0);
@@ -137,6 +140,8 @@ export class Caminante {
   /** Where in the step she is, 0 as a foot lands, and how long a step takes; and how much of a run there is in it. */
   private ritmo = 0; private dura = .5; private corre = 0; private estira = 0;
   private readonly cae: Resorte = { x: 0, v: 0 }; private readonly hombros: Resorte = { x: 0, v: 0 }; private readonly cuesta = { sube: 0, baja: 0 };
+  private readonly modo: Modo = { andar: 1, trotar: 0, atras: 0, subir: 0, bajar: 0 };
+  /** How much of her body goes as the recorded people. */ private sigue = 0;
   private suelta = 0; private caderaY = 0; private empalma: number | null = null;
   /** What the head does while she talks: a nod and a lean, from -1 to 1. */
   readonly charla = { asiente: 0, ladea: 0 };
@@ -289,31 +294,40 @@ export class Caminante {
     const adelante = -a.z;
     resorte(this.amortigua, 0, 95, 11, dt);
     // Up a stair the trunk goes ahead of the feet, the more the shorter one is, and nods over each foot that takes the weight; down it, it hardly leans.
-    const paseo = this.andando * (this.aire ? 0 : 1), pulso = (en: number) => Math.cos(2 * Math.PI * (this.ritmo - en)), kc = 1 - Math.exp(-dt * 6);
+    const paseo = this.andando * (this.aire ? 0 : 1), kc = 1 - Math.exp(-dt * 6);
     this.cuesta.sube += (Math.max(izq.modo.subir, der.modo.subir) * (this.marcha ? 1 : 0) - this.cuesta.sube) * kc; this.cuesta.baja += (Math.max(izq.modo.bajar, der.modo.bajar) * (this.marcha ? 1 : 0) - this.cuesta.baja) * kc;
     // To speed up where weight is small, the whole body must lean: tan(lean) = a / g.
-    resorte(this.torso, (Math.atan2(adelante, this.g) * .55 + .045 * v + .27 * this.cuesta.sube + .03 * this.cuesta.baja + paseo * (.045 + .050 * this.cuesta.sube) * pulso(.16) + this.inclina) * 70, 70, 13, dt);
+    resorte(this.torso, (Math.atan2(adelante, this.g) * .55 + .045 * v + .16 * this.cuesta.sube + this.inclina) * 70, 70, 13, dt);
     const li = this.alCuerpo(izq.tobillo.clone()), ld = this.alCuerpo(der.tobillo.clone());
     const abre = tope((li.z - ld.z) / .42, -1, 1);                                         // +1: right foot fully ahead
     const cargaD = der.vuela && !izq.vuela ? 0 : izq.vuela && !der.vuela ? 1 : .5;
     // Standing, the weight passes slowly from one leg to the other. The whole trunk goes with the hips and stays upright: a tilted hip with the chest turned against it reads as a crooked spine.
     const quieta = !this.marcha && !this.aire && v < .06, descansa = quieta ? Math.max(-1, Math.min(1, Math.sin(this.tiempo * .42 + .9) * 2.2)) : 0;
     resorte(this.apoyo, descansa * 9, 9, 6, dt);
-    const marchaLado = (cargaD - .5) * (.056 - .026 * this.corre);
+    const marchaLado = 0;
     resorte(this.lateral, (marchaLado + this.apoyo.x * .010) * 60 * (this.aire ? 0 : 1), 60, 12, dt);
     resorte(this.brazos, abre * 75, 75, 9, dt);
 
     // Leaving the ground or coming to it, the hips go on from where they were: not a millimetre is skipped, the legs give it back.
     if (this.empalma !== null) { this.amortigua.x = this.caderaY + this.empalma - this.pos.y - (this.alto + y - this.baja); this.hunde = 0; this.empalma = null; }
     e.base.set(this.lateral.x, this.alto + y + this.amortigua.x - this.baja, this.torso.x * .10);
+    // What kind of step the whole body is in, and how much of it: the wider the faster she goes.
+    const m0 = this.modo; for (const k of ["andar", "trotar", "atras", "subir", "bajar"] as const) m0[k] += (Math.max(izq.modo[k], der.modo[k]) * (this.marcha ? 1 : .0) + (this.marcha ? 0 : m0[k]) - m0[k]) * kc;
+    { let t = 0; for (const k in m0) t += m0[k as keyof Modo]; if (t > 1e-3) for (const k in m0) m0[k as keyof Modo] /= t; }
+    // It comes and goes little by little, also when she jumps.
+    this.sigue += (paseo * Math.min(1, v / .30) - this.sigue) * (1 - Math.exp(-dt * 10));
+    const cuerpo = this.sigue, brio = 1.15 + .75 * m0.andar * suave(v / .9) + .35 * (m0.subir + m0.bajar), va = vaiven(m0, this.fase, _vv).multiplyScalar(this.pierna * cuerpo);
     // Nobody goes forward at one speed: each foot that lands holds the body back, and each one that leaves sends it on.
-    { const B = v * (.17 + .13 * (this.cuesta.sube + this.cuesta.baja) - .08 * this.corre) * paseo; e.base.z -= B * this.dura / (2 * Math.PI) * Math.sin(2 * Math.PI * this.ritmo); }
+    e.base.z += va.z * 1.2; e.base.x += va.x * .9;
     // The hip of the free leg drops a little; the shoulders answer the hips, and a moment later.
     resorte(this.cae, (cargaD - .5) * .076 * Math.min(1, v * 1.8) * 190, 190, 19, dt); resorte(this.hombros, -abre * (.17 + .05 * this.corre) * 120, 120, 14, dt);
     const yaw = abre * .14, caida = this.cae.x;
     const eu = (nombre: string, px: number, py: number, pz: number) => e.Q(nombre).setFromAxisAngle(Y, py).multiply(_q.setFromAxisAngle(X, px)).multiply(_q.setFromAxisAngle(Z, pz));
     const t = this.torso.x, respira = Math.sin(this.tiempo * 1.7) * .012;
     eu("cadera", -t * .45, yaw, caida);
+    // The trunk of those people, on top of how much she leans of her own.
+    const lleva = (h: "cadera" | "cintura" | "pecho", inclina: number) => { if (cuerpo > .001) e.Q(h).slerp(gesto(m0, h, "", this.fase, 1.1, .5, _g1).premultiply(_g2.setFromAxisAngle(X, -t * inclina)), cuerpo); };
+    lleva("cadera", .45);
     // The hips go where both legs reach: the one that carries raises its heel first, and the one that is about to land is waited for.
     {
       const P = this.piernas, hip = (p: Pie) => _a.copy(e.R(`muslo${p.lado}`)).sub(e.R("cadera")).applyQuaternion(e.Q("cadera")).add(e.R("cadera")).add(e.base).clone();
@@ -330,11 +344,14 @@ export class Caminante {
         else { const baja = p.modo.bajar, falta = 1 - suave((p.u - .15) / entre(.85, .55, baja)); P.sobre(p, p.va, p.rumbo, p.llega, _b); this.alCuerpo(_b.addScaledVector(this.vel, -p.falta)); cabe = Math.min(cabe, quiso - sobra(_b) + entre(.22, .16, baja) * falta); }
       }
       const pide = Math.min(cabe, firme) - quiso; this.hunde = Math.min(firme - quiso, this.hunde + 1.2 * dt, pide + (this.hunde - pide) * Math.exp(-dt * (pide < this.hunde ? 24 : entre(22, 9, this.corre))));   // a leg lifts her, it does not throw her up
+      if (!this.aire && this.andando > .02 && dt > 0) this.hunde = Math.min(this.hunde, Math.max(-.30 * this.pierna, this.caderaY + SUBE * dt - this.pos.y - quiso));
       e.base.y = quiso + this.hunde; this.caderaY = this.pos.y + e.base.y;
       for (const [p, l] of [[izq, li], [der, ld]] as const) { const m = hip(p); P.alcance(p, dt, l, m); p.cadera.copy(this.alMundo(m)); p.tobillo.copy(this.alMundo(_b.copy(l))); }
     }
+    const cintura = () => lleva("cintura", .75), pecho = () => lleva("pecho", 1);
     eu("cintura", -t * .75, yaw * .35 + this.hombros.x * .4, caida * .3);
     eu("pecho", -t + respira - Math.max(0, -this.amortigua.x) * .9, this.hombros.x, -caida * .45);
+    cintura(); pecho();
     // The head stays level and looks where the eyes want.
     this.cabeza.seguir(dt, this.mira);
     const { x: gx, y: gy } = this.cabeza;
@@ -359,9 +376,10 @@ export class Caminante {
       const giro = p.rumbo - this.rumbo, polo = _k.set(Math.sin(-giro) + p.s * .06, 0, -Math.cos(giro)).normalize();
       e.alcanzar(`muslo${p.lado}`, `pierna${p.lado}`, `pie${p.lado}`, l, polo, DELANTE);
       e.Q(`pie${p.lado}`).setFromAxisAngle(Y, giro - p.s * .07).multiply(_q.setFromAxisAngle(X, -p.cabeceo - p.pende));
+      { const c = _a.copy(e.P(`pie${p.lado}`)).sub(e.P(`pierna${p.lado}`)); p.canilla = Math.atan2(c.z, -c.y); }
       e.colocar(e.i(`punta${p.lado}`));
       // On the ball of the foot the toes stay flat on the ground.
-      e.Q(`punta${p.lado}`).copy(e.Q(`pie${p.lado}`)).multiply(_q.setFromAxisAngle(X, Math.max(0, p.cabeceo) * (p.vuela ? 1 - .65 * suave(p.u / .35) : 1)));
+      e.Q(`punta${p.lado}`).copy(e.Q(`pie${p.lado}`)).multiply(_q.setFromAxisAngle(X, Math.max(0, p.cabeceo) * (p.vuela ? 1 - .65 * suave(p.u / .35) * (1 - suave((p.u - .70) / .25)) : 1)));
     }
 
     this.suelta += ((this.aire ? .55 : 0) - this.suelta) * (1 - Math.exp(-dt * 9));
@@ -375,7 +393,7 @@ export class Caminante {
       const u = _k.set(s * (.36 + vuela * .7), -1, .02).normalize().applyAxisAngle(X, o * .95), f = _j.copy(u).setX(u.x * .35).normalize().applyAxisAngle(X, codo);
       u.applyQuaternion(e.Q("pecho"));
       f.applyQuaternion(e.Q("pecho"));
-      moverBrazo(e, lado, r, u, f, _p.set(-1, 0, -s * .15).applyQuaternion(e.Q("pecho")), _a.set(-s * .35, .1, -1).applyQuaternion(e.Q("pecho")), quiereMano);
+      moverBrazo(e, lado, r, u, f, _p.set(-1, 0, -s * .15).applyQuaternion(e.Q("pecho")), _a.set(-s * .35, .1, -1).applyQuaternion(e.Q("pecho")), quiereMano, cuerpo > .001 ? (h, q) => { gesto(m0, h, lado, this.fase, brio, .8, _g1).premultiply(_g2.setFromAxisAngle(Z, s * (h === "hombro" ? 0 : .20 * (1 - .5 * m0.trotar)))).premultiply(_g2.setFromAxisAngle(X, -t * .5)); q.slerp(_g1, cuerpo); } : null);
     }
     e.todo();
     // What she carries: the hand follows the body with a soft wrist, so a cup rides smoother than the hips.
@@ -415,6 +433,9 @@ export class Caminante {
     };
   }
 }
+/** Metres each second: the fastest a leg pushes the hips up without a jump. */
+const SUBE = 1.3;
 /** A jump: how deep and how long she crouches, and the speed she leaves with. */
 const CEDE = .045, HONDO = .105, BAJA_EN = .17, SALTO = 1.75;
+const _g1 = new Quaternion(), _g2 = new Quaternion(), _vv = new Vector3();
 const _w0 = new Vector3(), _w1 = new Vector3(), _b = new Vector3(), _v = new Vector3(), _h = new Vector3(), _k = new Vector3(), _j = new Vector3(), _p = new Vector3(), _a = new Vector3(), _q = new Quaternion();

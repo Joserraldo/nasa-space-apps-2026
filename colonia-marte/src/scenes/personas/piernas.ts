@@ -5,7 +5,7 @@
  */
 import { Vector3 } from "three";
 import type { Esqueleto, Lado } from "./esqueleto";
-import { pierna, type Modo } from "./marcha";
+import { parte, pierna, type Modo } from "./marcha";
 
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0);
 const suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * u * (u * (6 * u - 15) + 10); };
@@ -27,10 +27,11 @@ export interface Pie {
   tobillo: Vector3;
   /** Where it left from: across the ground from the body, and height in the world. */ de: Vector3; deCabeceo: number; deSuelo: number;
   /** Where it will land, as chosen, and as the leg follows that choice. */ meta: Vector3; va: Vector3; elegida: boolean; nueva: boolean;
+  /** Whether the heel comes to stand out over an edge, from 0 to 1: then the foot comes down on its sole, not on its heel. */ borde: number;
   /** Extra height that clears what is on the way. */ alza: number; /** Seconds until it lands. */ falta: number;
   deRumbo: number; metaRumbo: number; /** Where it left from, in the world. */ sale: Vector3; /** How much further than it wished it must land, to find room. */ corrige: number; /** Extra lift of the heel, so that the leg reaches. */ empina: number; /** Bend of the knee in the last frame, or -1. */ dobla: number; /** Slope of the ground along the foot: the sole lies on it. */ pende: number; metaPende: number; /** How far it goes out of its way round the other leg. */ rodea: number;
   /** Hip joint of this leg in the last frame, in the world. */ cadera: Vector3; /** How the leg left the ground: angle from the vertical, length and side. */ deAngulo: number; deLargo: number; deLado: number;
-  /** What kind of step it is, and how much of its time on the ground has gone. */ modo: Modo; lleva: number; atras: boolean; /** Pitch of the sole as it lands. */ llega: number; /** How far it is held back by an edge (or pushed on by the one it leaves). */ espera: number;
+  /** What kind of step it is, and how much of its time on the ground has gone. */ modo: Modo; lleva: number; /** How far the shin leaned ahead in the last frame. */ canilla: number; atras: boolean; /** Pitch of the sole as it lands. */ llega: number; /** How far it is held back by an edge (or pushed on by the one it leaves). */ espera: number;
 }
 
 export class Piernas {
@@ -46,7 +47,7 @@ export class Piernas {
   constructor(private readonly e: Esqueleto) {
     this.muslo = e.largo("musloD", "piernaD"); this.canilla = e.largo("piernaD", "pieD"); this.largo = this.muslo + this.canilla;
     this.tobillo = e.R("pieD").y;
-    const pie = (lado: Lado, s: 1 | -1): Pie => ({ lado, s, ancla: new Vector3(), rumbo: 0, vuela: false, u: 1, cabeceo: 0, tobillo: new Vector3(), de: new Vector3(), deCabeceo: 0, deSuelo: 0, meta: new Vector3(), va: new Vector3(), elegida: false, nueva: true, alza: 0, falta: 0, deRumbo: 0, metaRumbo: 0, sale: new Vector3(), corrige: 0, empina: 0, dobla: -1, pende: 0, metaPende: 0, rodea: 0, cadera: new Vector3(), deAngulo: NaN, deLargo: 0, deLado: 0, modo: { andar: 1, trotar: 0, subir: 0, bajar: 0 }, lleva: 0, atras: false, llega: 0, espera: 0 });
+    const pie = (lado: Lado, s: 1 | -1): Pie => ({ lado, s, ancla: new Vector3(), rumbo: 0, vuela: false, u: 1, cabeceo: 0, tobillo: new Vector3(), de: new Vector3(), deCabeceo: 0, deSuelo: 0, meta: new Vector3(), va: new Vector3(), elegida: false, nueva: true, borde: 0, alza: 0, falta: 0, deRumbo: 0, metaRumbo: 0, sale: new Vector3(), corrige: 0, empina: 0, dobla: -1, pende: 0, metaPende: 0, rodea: 0, cadera: new Vector3(), deAngulo: NaN, deLargo: 0, deLado: 0, modo: { andar: 1, trotar: 0, atras: 0, subir: 0, bajar: 0 }, canilla: 0, lleva: 0, atras: false, llega: 0, espera: 0 });
     this.pies = [pie("I", -1), pie("D", 1)];
   }
   piso(x: number, z: number): number { return this.suelo ? this.suelo(x, z) : 0; }
@@ -118,9 +119,11 @@ export class Piernas {
   // --- on the ground --------------------------------------------------------------------------------------------------
   /** A foot that carries: `u` is how much of its time on the ground has gone. The sole rolls as the one of a person does. */
   rodar(p: Pie, dt: number, u: number, v: number): void {
-    p.lleva = u; const q = pierna(p.modo, true, u, p.atras).pie * Math.min(1, v / .45);
+    p.lleva = u; // The sole rolls as theirs does; and before the ankle folds more than an ankle can, the heel comes up.
+    const q = tope(this.talon(p, pierna(p.modo, true, u).pie) * Math.min(1, v / .45), Math.min(.9, p.canilla - DORSO), Math.max(0, p.canilla + PLANTA));
     p.cabeceo -= p.empina; p.cabeceo += (q - p.cabeceo) * (1 - Math.exp(-dt * 40)); this.sobre(p, p.ancla, p.rumbo, p.cabeceo, p.tobillo);
   }
+  private talon(p: Pie, pie: number): number { return pie < 0 ? pie * (1 - p.borde) : pie; }
   quieto(p: Pie, dt: number): void { p.cabeceo = (p.cabeceo - p.empina) * Math.exp(-dt * 9); this.sobre(p, p.ancla, p.rumbo, p.cabeceo, p.tobillo); }
   /** Nobody turns with a foot nailed down: past what the hip gives, it turns on the ball. */
   girar(p: Pie, dt: number, rumbo: number, hasta: number): void {
@@ -143,21 +146,24 @@ export class Piernas {
     }
     p.va.lerp(p.meta, 1 - Math.exp(-dt * Math.max(20, 6 / Math.max(.02, falta)))); p.rumbo = p.deRumbo + (p.metaRumbo - p.deRumbo) * suave(p.u * 1.1);
     p.pende += (p.metaPende - p.pende) * (1 - Math.exp(-dt * 12));
-    const u = p.u, sube = p.va.y - p.deSuelo, escalon = tope((this.quiebra(p.sale, p.deSuelo, p.va) - .024) / .024, 0, 1), rapido = suave((v - 1.0) / .7);
+    if (this.suelo) p.borde += ((this.suelo(p.meta.x + Math.sin(p.metaRumbo) * TALON, p.meta.z + Math.cos(p.metaRumbo) * TALON) < p.meta.y - PAREJO ? 1 : 0) - p.borde) * (1 - Math.exp(-dt * 14)); else p.borde = 0;
+    const u = p.u, sube = p.va.y - p.deSuelo, // Those people went up two risers with each foot; to go up only one, at the first and at the last, half of it is enough.
+      escalon = tope((this.quiebra(p.sale, p.deSuelo, p.va) - .024) / .024, 0, 1) * tope(Math.abs(sube) / (DOBLE * this.largo), .25, 1), rapido = suave((v - 1.0) / .7);
     // What kind of step it is, told to the leg little by little.
-    { const m = p.modo, k = 1 - Math.exp(-dt * 11), llano = 1 - escalon; m.subir += ((sube > 0 ? escalon : 0) - m.subir) * k; m.bajar += ((sube < 0 ? escalon : 0) - m.bajar) * k; m.trotar += (llano * rapido - m.trotar) * k; m.andar = Math.max(0, 1 - m.subir - m.bajar - m.trotar); }
+    { const m = p.modo, k = 1 - Math.exp(-dt * 11), llano = 1 - escalon; m.subir += ((sube > 0 ? escalon : 0) - m.subir) * k; m.bajar += ((sube < 0 ? escalon : 0) - m.bajar) * k; m.trotar += ((p.atras ? 0 : llano * rapido) - m.trotar) * k; m.atras += ((p.atras ? llano : 0) - m.atras) * k; m.andar = Math.max(0, 1 - m.subir - m.bajar - m.trotar - m.atras); }
     const sn = Math.sin(rumbo), cs = Math.cos(rumbo), ante = (x: number, z: number) => -(x * sn + z * cs), lado = (x: number, z: number) => x * cs - z * sn;
     p.atras = v > .1 && ante(vel.x, vel.z) < -.1 * v;
     // The leg swings from the hip as a leg does: these are its angles at this moment, those it left the ground with and those it will come to it with.
-    const L1 = this.muslo, L2 = this.canilla, polar = (w: number) => { const q = pierna(p.modo, false, w, p.atras), x = L1 * Math.sin(q.muslo) + L2 * Math.sin(q.muslo - q.rodilla), y = L1 * Math.cos(q.muslo) + L2 * Math.cos(q.muslo - q.rodilla); return { a: Math.atan2(x, y), l: Math.hypot(x, y), pie: q.pie }; };
-    const Hx = p.cadera.x + vel.x * dt, Hz = p.cadera.z + vel.z * dt, Hy = p.cadera.y, h = polar(u), h0 = polar(0), h1 = polar(1), paso = Math.min(1, v / .45), llega = h1.pie * paso;
+    const L1 = this.muslo, L2 = this.canilla, polar = (w: number) => { const q = pierna(p.modo, false, w), x = L1 * Math.sin(q.muslo) + L2 * Math.sin(q.muslo - q.rodilla), y = L1 * Math.cos(q.muslo) + L2 * Math.cos(q.muslo - q.rodilla); return { a: Math.atan2(x, y), l: Math.hypot(x, y), pie: q.pie, tobillo: q.tobillo }; };
+    const Hx = p.cadera.x + vel.x * dt, Hz = p.cadera.z + vel.z * dt, Hy = p.cadera.y, h = polar(u), h0 = polar(0), h1 = polar(1), paso = Math.min(1, v / .45), llega = this.talon(p, h1.pie) * paso;
     p.llega = llega;
     if (Number.isNaN(p.deAngulo)) { const dx = p.sale.x - p.cadera.x, dz = p.sale.z - p.cadera.z, dy = Hy - p.sale.y, x = ante(dx, dz); p.deAngulo = Math.atan2(x, dy); p.deLargo = Math.hypot(x, dy); p.deLado = lado(dx, dz); }
     const fin = this.sobre(p, p.va, p.metaRumbo, llega, _f), tx = fin.x - vel.x * falta - Hx, tz = fin.z - vel.z * falta - Hz, ty = Hy - fin.y, tn = ante(tx, tz), a1 = Math.atan2(tn, ty), l1 = Math.hypot(tn, ty);
-    const abre = h1.a - h0.a, parte = Math.abs(abre) > .05 ? (h.a - h0.a) / abre : suave(u), ancho = tope(Math.abs(a1 - p.deAngulo) / Math.max(.2, Math.abs(abre)), .38, 1), encoge = Math.max(0, entre(h0.l, h1.l, u) - h.l);
-    const an = p.deAngulo + (a1 - p.deAngulo) * parte, la = Math.max(.30 * this.largo, entre(p.deLargo, l1, suave(u)) - encoge * ancho), de = entre(p.deLado, lado(tx, tz), suave(u)), av = la * Math.sin(an);
+    const abre = h1.a - h0.a, hecho = parte(p.modo, u), ancho = tope(Math.abs(a1 - p.deAngulo) / Math.max(.2, Math.abs(abre)), .38, 1), encoge = Math.max(0, entre(h0.l, h1.l, u) - h.l);
+    const an = p.deAngulo + (a1 - p.deAngulo) * hecho, la = Math.max(.30 * this.largo, entre(p.deLargo, l1, suave(u)) - encoge * ancho), de = entre(p.deLado, lado(tx, tz), suave(u)), av = la * Math.sin(an);
     p.tobillo.set(Hx - sn * av + cs * de, Hy - la * Math.cos(an), Hz - cs * av - sn * de);
-    p.cabeceo = h.pie * paso + (p.deCabeceo - h0.pie * paso) * (1 - suave(u / .45));
+    // The foot is held as theirs, as far as an ankle gives from this shin.
+    p.cabeceo = tope(entre(p.deCabeceo, this.talon(p, h.pie) * paso, suave(u / .30)), p.canilla - DORSO, p.canilla + PLANTA);
     // The ground only lifts it where it would touch: under the tip, the ball and the heel, and a little ahead of them.
     {
       const suelo = (x: number, z: number) => this.piso(x, z), co = Math.cos(p.cabeceo), si = Math.sin(p.cabeceo), r = p.rumbo, sr = Math.sin(r), cr = Math.cos(r), mira = (.055 + .045 * p.modo.subir) * (1 - suave((u - .55) / .25)), holgura = .020 * Math.sin(Math.PI * u); let falta1 = 0; const bajo = suelo(p.tobillo.x, p.tobillo.z);
@@ -166,7 +172,7 @@ export class Piernas {
       p.alza += (falta1 - p.alza) * (1 - Math.exp(-dt * (falta1 > p.alza ? 60 : 9))); p.tobillo.y += p.alza * (1 - suave((u - .86) / .14));
     }
     // Whatever is left between the swing and the place it goes to is given back at the end.
-    { const k = suave((u - .55) / .45); if (k > 0) { const rx = fin.x - vel.x * falta, rz = fin.z - vel.z * falta; p.tobillo.x += (rx - p.tobillo.x) * k * k * k; p.tobillo.z += (rz - p.tobillo.z) * k * k * k; p.tobillo.y += (fin.y - p.tobillo.y) * k * k * k; } }
+    { const k = suave((u - .55) / .45); if (k > 0) { this.sobre(p, p.va, p.metaRumbo, p.cabeceo, fin); const rx = fin.x - vel.x * falta, rz = fin.z - vel.z * falta; p.tobillo.x += (rx - p.tobillo.x) * k * k * k; p.tobillo.z += (rz - p.tobillo.z) * k * k * k; p.tobillo.y += (fin.y - p.tobillo.y) * k * k * k; } }
     // An edge is not gone through: the tip waits in front of it, and the heel leaves it behind, until the foot is high enough.
     if (this.suelo && u < .985) {
       const r = p.rumbo, sr = Math.sin(r), cr = Math.cos(r), co = Math.cos(p.cabeceo), si = Math.sin(p.cabeceo), choca = (w: number) => { const d = w * co, g = this.suelo!(p.tobillo.x + sr * d, p.tobillo.z + cr * d); return g - (p.tobillo.y - this.tobillo * co + w * si) > .012 && g - this.suelo!(p.tobillo.x, p.tobillo.z) > .05; };
@@ -182,7 +188,7 @@ const x = p.tobillo.x, z = p.tobillo.z; let k = 0, n = 0; while (k < 18 && choca
 
   /** How high the leg that carries holds the hip over its ankle: the knee bends and straightens as the one of a person does in that kind of step, `d` metres to a side. */
   sosten(p: Pie, d: number, v: number): number {
-    const k = pierna(p.modo, true, p.lleva, p.atras).rodilla * Math.max(p.modo.subir + p.modo.bajar, Math.min(1, v / .6)), c2 = this.muslo ** 2 + this.canilla ** 2 + 2 * this.muslo * this.canilla * Math.cos(Math.max(.07, k));
+    const k = pierna(p.modo, true, p.lleva).rodilla * Math.max(p.modo.subir + p.modo.bajar, Math.min(1, v / .6)), c2 = this.muslo ** 2 + this.canilla ** 2 + 2 * this.muslo * this.canilla * Math.cos(Math.max(.07, k));
     return Math.sqrt(Math.max((.35 * this.largo) ** 2, c2 - d * d));
   }
   // --- the hips -----------------------------------------------------------------------------------------------------------
@@ -203,6 +209,10 @@ const x = p.tobillo.x, z = p.tobillo.z; let k = 0, n = 0; while (k < 18 && choca
 }
 /** Half the room a body needs, and a finger more. */
 const MEDIO = .235;
+/** How far each foot of those people went up or down, as a share of the leg. */
+const DOBLE = .47;
+/** How far an ankle folds towards the shin and away from it: what those people did going down a stair, and going up it. */
+const DORSO = .60, PLANTA = .75;
 /** Radians each second: a knee at a run. */
 const RAPIDA = 17;
 const _p = new Vector3(), _f = new Vector3(), _g = new Vector3();

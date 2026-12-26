@@ -14,8 +14,8 @@ function nina(): Caminante {
   bajar("cadera");
   return new Caminante(new Esqueleto(orden.map((n) => ({ nombre: n, padre: padres[n] ?? null, reposo: new Vector3(...juntas[n]!) }))));
 }
-/** The steps of the house, going up towards -z from z = 0: five risers of 16.8 cm with 23.5 cm of tread, and a porch. */
-const escalera = (_x: number, z: number) => (z > 0 ? 0 : Math.min(5, Math.floor(-z / .235) + 1) * .168);
+/** The steps of the house, going up towards -z from z = 0: seven risers of 12 cm with 23.5 cm of tread, and a porch. */
+const escalera = (_x: number, z: number) => (z > 0 ? 0 : Math.min(7, Math.floor(-z / .235) + 1) * .12);
 const piedras = (x: number, z: number) => .035 * Math.max(0, Math.sin(x * 9) * Math.sin(z * 7)) + .10 * Math.sin(z * .8);
 const G = 180 / Math.PI;
 type Medida = Record<"rodilla" | "muslo" | "falta" | "hunde" | "cuelga" | "patina" | "giro" | "salto" | "cadera", { v: number; f: number; de: string }>;
@@ -56,7 +56,10 @@ const PRUEBAS: [string, ((x: number, z: number) => number) | null, [number, numb
   ["comes to a stair trotting", escalera, [0, 4, 0], () => ({ v: va(2.2) }), 480],
   ["climbs at an angle", escalera, [0, 1.2, .3], () => ({ v: va(.92, .35) }), 420],
   ["stops half way up and goes on", escalera, [0, 1, 0], (i) => ({ v: (i > 125 && i < 230) || i > 420 ? quieta : va(.92) }), 500],
-  ["comes down a stair", escalera, [0, -2.2, Math.PI], (i) => ({ v: i < 330 ? va(.92, Math.PI) : quieta }), 420],
+  ["starts to climb from beside the first step", escalera, [0, .28, 0], (i) => ({ v: i > 200 ? quieta : va(2.2) }), 260],
+  ["starts to climb from beside it, at an angle", escalera, [0, .18, .25], (i) => ({ v: i > 200 ? quieta : va(1.54, .25) }), 260],
+  ["goes on, steps back facing the same way, and goes on", null, [0, 0, 0], (i) => ({ v: i % 120 < 60 ? va(.92) : va(.92, Math.PI), r: 0 }), 420],
+  ["comes down a stair", escalera, [0, -2.6, Math.PI], (i) => ({ v: i < 330 ? va(.92, Math.PI) : quieta }), 420],
 ];
 describe("moves without a glitch", () => {
   it.each(PRUEBAS)("%s", (nombre, suelo, [x, z, r], guion, n) => {

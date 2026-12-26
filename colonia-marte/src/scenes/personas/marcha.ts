@@ -1,49 +1,64 @@
 /**
- * How the joints of a person go through a step: the thigh from the vertical, the bend of the knee and the sole from the ground, every twentieth of a cycle that begins
- * when the foot touches. They are the mean curves of healthy gait that clinics compare against, for level walking, jogging, and going up and down a stair; the ranges were
- * checked against people recorded walking and jogging. Nothing here knows of ground, size or gravity: piernas.ts fits them to those.
+ * How people go: whole steps of real ones, recorded, averaged and turned to the proportions of her skeleton (pasos.json says who and with what licence). A step begins when
+ * the right foot touches, and both sides of it are alike, so the left is the right half a step later. Nothing here knows of ground, size or gravity: piernas.ts fits
+ * the legs to those, and andar.ts puts the rest of the body on them.
  */
-export interface Ciclo { /** Share of the cycle the foot is down. */ apoyo: number; /** Degrees, ahead of the hip. */ muslo: readonly number[]; rodilla: readonly number[]; /** Heel up. */ pie: readonly number[] }
-export const ANDAR: Ciclo = {
-  apoyo: .62,
-  muslo: [24, 23, 20, 14, 9, 3, -2, -7, -11, -15, -17, -15, -6, 5, 14, 21, 26, 28, 28, 26],
-  rodilla: [5, 12, 17, 18, 16, 12, 9, 6, 6, 8, 14, 25, 40, 54, 61, 59, 47, 29, 12, 4],
-  pie: [-20, -6, 0, 0, 0, 0, 0, 2, 6, 12, 22, 36, 54, 58, 48, 30, 12, -4, -16, -21],
-};
-export const TROTAR: Ciclo = {
-  apoyo: .36,
-  muslo: [28, 26, 20, 11, 1, -9, -17, -22, -22, -15, -4, 8, 19, 28, 34, 37, 37, 35, 32, 30],
-  rodilla: [16, 28, 37, 39, 35, 28, 22, 20, 28, 46, 66, 82, 90, 90, 82, 66, 46, 28, 16, 13],
-  pie: [-8, 0, 0, 2, 8, 18, 34, 52, 70, 80, 84, 80, 70, 54, 36, 20, 6, -4, -10, -10],
-};
-/** Going up, the leg that has landed bent straightens, and that is what lifts the body. */
-export const SUBIR: Ciclo = {
-  apoyo: .63,
-  muslo: [52, 51, 47, 41, 34, 26, 19, 12, 6, 1, -3, -5, 0, 13, 30, 46, 57, 62, 60, 55],
-  rodilla: [65, 66, 62, 56, 48, 40, 31, 23, 17, 13, 12, 16, 28, 50, 74, 91, 95, 89, 78, 69],
-  pie: [0, 0, 0, 0, 0, 0, 0, 0, 2, 6, 14, 27, 42, 44, 34, 22, 12, 6, 4, 2],
-};
-/** Going down, it is the leg behind that lowers her, bending, and the ball of the foot that arrives first. */
-export const BAJAR: Ciclo = {
-  apoyo: .62,
-  muslo: [20, 18, 16, 15, 15, 15, 16, 18, 21, 25, 30, 36, 42, 46, 46, 42, 36, 30, 25, 22],
-  rodilla: [12, 18, 24, 26, 25, 25, 27, 32, 39, 48, 58, 69, 80, 88, 90, 80, 60, 36, 18, 11],
-  pie: [18, 6, 0, 0, 0, 0, 0, 2, 6, 12, 20, 28, 34, 30, 16, 6, 4, 10, 16, 19],
-};
-/** Value of a curve at any moment of the cycle, smooth through its samples. */
+import { Quaternion, Vector3 } from "three";
+import datos from "./pasos.json";
+
+export type Paso = "andar" | "trotar" | "atras" | "subir" | "bajar";
+/** How much of each way of going there is in a step. They add up to one. */
+export type Modo = Record<Paso, number>;
+export interface Pierna { muslo: number; rodilla: number; pie: number; tobillo: number }
+type Central = "cadera" | "cintura" | "pecho" | "cabeza"; type Par = "hombro" | "brazo" | "ante" | "mano"; export type Hueso = Central | Par;
+interface Grabado { apoyo: number; muslo: number[]; rodilla: number[]; tobillo: number[]; pie: number[]; cuerpo: number[][]; giro: Record<string, Quaternion[]>; medio: Record<string, Quaternion> }
+
+const N = datos.muestras, G = Math.PI / 180, PASOS = ["andar", "trotar", "atras", "subir", "bajar"] as const;
+export const GRABADO = Object.fromEntries(PASOS.map((k) => {
+  const p = datos.pasos[k], giro: Record<string, Quaternion[]> = {}, medio: Record<string, Quaternion> = {};
+  for (const [h, v] of Object.entries(p.giro)) {
+    const q = giro[h] = Array.from({ length: N }, (_, i) => new Quaternion(v[i * 4]!, v[i * 4 + 1]!, v[i * 4 + 2]!, v[i * 4 + 3]!).normalize()), s = [0, 0, 0, 0];
+    for (const x of q) { const g = x.dot(q[0]!) < 0 ? -1 : 1; s[0]! += g * x.x; s[1]! += g * x.y; s[2]! += g * x.z; s[3]! += g * x.w; } medio[h] = new Quaternion(...(s as [number, number, number, number])).normalize();
+  }
+  return [k, { ...p, giro, medio }];
+})) as unknown as Record<Paso, Grabado>;
+
+/** Value of a curve at any moment of the step, smooth through its samples. */
 export function en(c: readonly number[], f: number): number {
   const n = c.length, x = ((f % 1) + 1) % 1 * n, i = Math.floor(x), t = x - i, a = c[(i + n - 1) % n]!, b = c[i % n]!, d = c[(i + 1) % n]!, e = c[(i + 2) % n]!;
   return b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a)));
 }
-/** How much of each way of going there is in a step. They add up to one. */
-export interface Modo { andar: number; trotar: number; subir: number; bajar: number }
-export interface Pierna { muslo: number; rodilla: number; pie: number }
 /** The leg at a moment told as `u`, share of the time down or of the time in the air: each way of going keeps its own proportion between both. */
-export function pierna(m: Modo, abajo: boolean, u: number, atras = false): Pierna {
-  const r = { muslo: 0, rodilla: 0, pie: 0 };
-  for (const [w, c] of [[m.andar, ANDAR], [m.trotar, TROTAR], [m.subir, SUBIR], [m.bajar, BAJAR]] as const) {
-    if (w <= 0) continue; const v = Math.min(.9999, Math.max(0, u)), q = atras ? 1 - v : v, f = abajo ? q * c.apoyo : c.apoyo + q * (1 - c.apoyo);
-    r.muslo += w * en(c.muslo, f); r.rodilla += w * en(c.rodilla, f); r.pie += w * en(c.pie, f);
-  }
-  const g = Math.PI / 180; return { muslo: r.muslo * g, rodilla: r.rodilla * g, pie: r.pie * g };
+export function pierna(m: Modo, abajo: boolean, u: number): Pierna {
+  const r = { muslo: 0, rodilla: 0, pie: 0, tobillo: 0 }, v = Math.min(.9999, Math.max(0, u));
+  for (const k of PASOS) { const w = m[k]; if (w <= .001) continue; const c = GRABADO[k], f = abajo ? v * c.apoyo : c.apoyo + v * (1 - c.apoyo); r.muslo += w * en(c.muslo, f) * G; r.rodilla += w * en(c.rodilla, f) * G; r.pie += w * en(c.pie, f) * G; r.tobillo += w * en(c.tobillo, f) * G; }
+  return r;
 }
+/** How much of its way from behind to ahead the foot has done in the air, told by the angle of the line from hip to ankle. Each way of going is asked on its own: forwards and backwards do not cancel. */
+export function parte(m: Modo, u: number): number {
+  let r = 0, suma = 0; const v = Math.min(.9999, Math.max(0, u));
+  for (const k of PASOS) { const w = m[k]; if (w <= .001) continue; const c = GRABADO[k], en1 = (x: number) => { const f = c.apoyo + x * (1 - c.apoyo), a = en(c.muslo, f) * G, b = a - en(c.rodilla, f) * G; return Math.atan2(Math.sin(a) + Math.sin(b), Math.cos(a) + Math.cos(b)); }, a = en1(0); r += w * (en1(v) - a) / (en1(.9999) - a); suma += w; }
+  return suma > 0 ? r / suma : u;
+}
+const _a = new Quaternion(), _b = new Quaternion(), _m = new Quaternion(), UNO = new Quaternion();
+/**
+ * Turn of a bone of the trunk or of an arm at a moment of the step. `brio` makes the movement wider or smaller round its own middle, as going faster or slower does,
+ * and `postura` says how much of the stance of those people is kept, for hers is her own.
+ */
+export function gesto(m: Modo, hueso: Hueso, lado: "I" | "D" | "", fase: number, brio: number, postura: number, salida: Quaternion): Quaternion {
+  const izq = lado === "I", x = (((fase + (izq ? .5 : 0)) % 1) + 1) % 1 * N, i = Math.floor(x) % N, t = x - Math.floor(x), h = lado ? `${hueso}D` : hueso; let suma = 0; salida.identity();
+  for (const k of PASOS) {
+    const w = m[k]; if (w <= .001) continue; const c = GRABADO[k], q = c.giro[h]!; _a.copy(q[i]!).slerp(q[(i + 1) % N]!, t);
+    _m.copy(c.medio[h]!).invert().premultiply(_a);                                    // what it does now, away from its middle
+    if (_m.w < 0) _m.set(-_m.x, -_m.y, -_m.z, -_m.w); const an = 2 * Math.acos(Math.min(1, _m.w)), s = Math.sqrt(1 - Math.min(1, _m.w ** 2)); if (s > 1e-5) _m.setFromAxisAngle(_v.set(_m.x / s, _m.y / s, _m.z / s), an * brio);
+    _b.copy(UNO).slerp(c.medio[h]!, postura).premultiply(_m); suma += w; salida.slerp(_b, w / suma);
+  }
+  if (izq) salida.set(salida.x, -salida.y, -salida.z, salida.w); return salida;
+}
+/** Where the hips are away from their even way: to the right, up and ahead, as shares of the leg. */
+export function vaiven(m: Modo, fase: number, salida: Vector3): Vector3 {
+  salida.set(0, 0, 0); const x = ((fase % 1) + 1) % 1 * N, i = Math.floor(x) % N, t = x - Math.floor(x);
+  for (const k of PASOS) { const w = m[k]; if (w <= .001) continue; const a = GRABADO[k].cuerpo[i]!, b = GRABADO[k].cuerpo[(i + 1) % N]!; salida.x += w * (a[0]! + (b[0]! - a[0]!) * t); salida.y += w * (a[1]! + (b[1]! - a[1]!) * t); salida.z += w * (a[2]! + (b[2]! - a[2]!) * t); }
+  return salida;
+}
+const _v = new Vector3();

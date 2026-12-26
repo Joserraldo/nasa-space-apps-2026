@@ -18,6 +18,14 @@ export const CREDITS = [
     details: ["Used for her hands and to fit her clothes."],
   },
   {
+    sources: [
+      { title: "The 100STYLE Dataset", author: "Ian Mason", url: "https://www.ianxmason.com/100style/" },
+      { title: "CMU Graphics Lab Motion Capture Database", author: "Carnegie Mellon University", url: "http://mocap.cs.cmu.edu" },
+    ],
+    license: "CC BY 4.0 (100STYLE); free to use (CMU)",
+    details: ["Steps of real people: how the explorer walks, runs and climbs.", "Changed: averaged and fitted to her skeleton."],
+  },
+  {
     sources: [{ title: "Ultimate Modular Women Pack", author: "Quaternius", url: "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN" }],
     license: "CC-BY",
     details: [
