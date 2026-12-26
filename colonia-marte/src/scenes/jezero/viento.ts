@@ -100,7 +100,7 @@ void main() {
   // Seen end on, a streak is a dot that flies at the eye, like snow: those are not drawn.
   float deFrente = dot(normalize(ojo.xz), uViento);
   float deLado = (1.0 - smoothstep(0.55, 0.88, deFrente)) * (1.0 - 0.6 * smoothstep(0.75, 0.97, -deFrente));
-  p += eje * position.x * (0.018 + 0.028 * uRafaga) + normalize(cross(eje, ojo)) * position.y * ancho;
+  p += eje * position.x * (0.010 + 0.013 * uRafaga) + normalize(cross(eje, ojo)) * position.y * ancho;
   vUv = vec2(position.x * 2.0, position.y);
   vAlfa = orilla * frente(c) * deLado * (grueso / ancho) * smoothstep(0.45, 1.0, lejos) * (1.0 - smoothstep(4.5, 8.0, lejos));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -108,7 +108,7 @@ void main() {
 const GRANO_F = /* glsl */`
 ${TONO}
 void main() {
-  gl_FragColor = vec4(tono(), vAlfa * (1.0 - vUv.x * vUv.x) * (1.0 - vUv.y * vUv.y));
+  gl_FragColor = vec4(tono(), 0.55 * vAlfa * (1.0 - vUv.x * vUv.x) * (1.0 - vUv.y * vUv.y));
   #include <colorspace_fragment>
 }`;
 
