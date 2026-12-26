@@ -22,10 +22,10 @@ const deCara = (a: number, dentro: number): Sitio => ({ ...enPared(a, dentro), r
 const VALVULA: Sitio = { x: TABLERO.x - .10, z: MAMPARO.z + .56, rumbo: 0 }, BARRE: Sitio = { x: REJILLA.x, z: REJILLA.z, rumbo: Math.PI * .80 };
 /** The brush: zones she reaches, from above so that what falls is brushed again; and where on her body, right hand, metres in her own frame. The pack is out of reach. */
 const ZONAS: readonly { zona: Zona; en: readonly [number, number, number]; lado: "D" | "I"; largo: number; inclina: number; baja: number }[] = [
-  { zona: "brazos", en: [-.19, .74, -.17], lado: "D", largo: .10, inclina: .02, baja: 0 },
-  { zona: "torso", en: [-.02, .74, -.165], lado: "D", largo: .11, inclina: .02, baja: 0 },
-  { zona: "piernas", en: [.06, .42, -.16], lado: "D", largo: .12, inclina: .42, baja: .05 },
-  { zona: "botas", en: [.08, .17, -.20], lado: "D", largo: .06, inclina: .80, baja: .17 },
+  { zona: "brazos", en: [-.165, .62, -.115], lado: "D", largo: .09, inclina: .02, baja: 0 },
+  { zona: "torso", en: [-.02, .62, -.135], lado: "D", largo: .085, inclina: .02, baja: 0 },
+  { zona: "piernas", en: [.075, .40, -.115], lado: "D", largo: .12, inclina: .42, baja: .05 },
+  { zona: "botas", en: [.08, .16, -.17], lado: "D", largo: .06, inclina: .80, baja: .17 },
 ];
 
 export class Acciones {
@@ -61,7 +61,7 @@ export class Acciones {
       if (af.abre > 0) { const f = enHoja("afuera", af.abre, FILO, 0, 0, _a); mira("afuera", { x: f.x, z: f.z }, -.35); } mira("afuera", this.junto("afuera"), cerrada ? .45 : 0); if (e.puertas.adentro.abre === 0) mira("adentro", this.junto("adentro"), cerrada && llena ? -.2 : .5);
       if (e.puertas.afuera.abre === 0 && e.puertas.adentro.abre === 0) mira("valvula", VALVULA, cerrada && !llena && !e.silbando ? -.25 : .35);
       if (this.sucia) mira("cepillo", deCara(LIMPIEZA.cepillo.a, .60)); const m = this.polvo.resumen(); if (m.piso + m.bandeja > .5) mira("aspiradora", deCara(LIMPIEZA.aspiradora.a, .80));
-    } else { mira("adentro", this.junto("adentro"), .1); if (this.seguro || !this.conCasco) mira("casco", deCara(ARO_CASCO.a, .80)); }
+    } else { mira("adentro", this.junto("adentro"), .1); if (this.seguro || !this.conCasco) mira("casco", deCara(ARO_CASCO.a, .73)); }
     return mejor;
   }
   private get sucia(): boolean { return ZONAS.some((z) => this.polvo.nivel(z.zona) > .03); }
@@ -85,7 +85,7 @@ export class Acciones {
 
   private a(s: Sitio, dt: number, vel: number, pide: Vector3): { listo: boolean; encara: number | undefined } {
     const dx = s.x - this.q.pos.x, dz = s.z - this.q.pos.z, d = Math.hypot(dx, dz); void dt;
-    if (d > .03) pide.set(dx, 0, dz).multiplyScalar(Math.min(vel, d * 3) / d); else pide.set(0, 0, 0);
+    if (d > .03) pide.set(dx, 0, dz).multiplyScalar(Math.min(vel, d * (vel > .9 ? 9 : 3)) / d); else pide.set(0, 0, 0);
     return { listo: d < .06 && Math.abs(vuelta(s.rumbo, this.q.rumbo)) < .14, encara: d < .70 || vel > .6 ? s.rumbo : undefined };
   }
   private dir(v: Vector3): Vector3 { return v.applyAxisAngle(Y, -this.q.rumbo); }
@@ -100,8 +100,8 @@ export class Acciones {
       if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (r.listo && this.llega >= 1) { this.fase = h.abre > 0 ? "mueve" : h.seguros > 0 ? "suelta" : "mueve"; this.n = h.abre > 0 ? -1 : 1; this.t = 0; if (this.fase === "mueve") this.mover(c); } else if (this.suelta && this.llega <= 0) this.fin(); }
       else if (this.fase === "suelta") { e.girar(c, -1, dt); inclina = .10; const topada = h.seguros > .5 && this.t > 1.1; if (h.seguros === 0) { this.fase = "mueve"; this.n = 1; this.t = 0; this.mover(c); } else if (topada || this.suelta) this.fase = "acaba"; }
       else if (this.fase === "traba") { e.girar(c, 1, dt); inclina = .06; if (h.seguros === 1 || this.t > 4) this.fase = "acaba"; }
-      else if (this.fase === "mueve") { inclina = .10; if (this.atras(c)) { if (h.abre > .22 || this.t > 3) this.fase = "acaba"; } else if (this.n > 0 ? h.abre >= .985 : h.abre === 0) { if (this.n < 0) { this.fase = "traba"; this.t = 0; } else this.fase = "acaba"; } }
-      if (this.fase === "acaba") { this.toma(dt, false); if (this.llega <= 0) { this.fin(); } }
+      else if (this.fase === "mueve") { inclina = .10; const lejos = Math.hypot(s.x - q.pos.x, s.z - q.pos.z); e.ritmo = this.atras(c) ? 1 : Math.min(1, Math.max(.12, 1.15 - lejos / .22)); if (this.atras(c)) { if (h.abre > .22 || this.t > 3) this.fase = "acaba"; } else if (this.n > 0 ? h.abre >= .985 : h.abre === 0) { if (this.n < 0) { this.fase = "traba"; this.t = 0; } else this.fase = "acaba"; } }
+      if (this.fase === "acaba") { e.ritmo = 1; this.toma(dt, false); if (this.llega <= 0) { this.fin(); } }
       if (this.uso) this.enVolante(c, h.abre, h.giro);
     } else if (this.uso === "valvula") {
       const e = this.esclusa, r = this.a(VALVULA, dt, .60, pide); encara = r.encara;
@@ -109,14 +109,15 @@ export class Acciones {
       else if (this.fase === "gira" && (this.t > (this.n ? 1.5 : .9) || this.suelta)) this.fase = "acaba"; else if (this.fase === "acaba") { this.toma(dt, false); if (this.llega <= 0) this.fin(); }
       if (this.uso) { const an = Math.PI * .30 - e.volante * GIRO_VALVULA * .55; this.palma("D", _a.set(TABLERO.x + .085 * Math.cos(an), TABLERO.valvula + .085 * Math.sin(an), MAMPARO.z + MAMPARO.grueso / 2 + .115), _b.set(-Math.sin(an), Math.cos(an), 0), _c.set(-.35, .1, -1), this.llega, .012); inclina = .10 * this.llega; }
     } else if (this.uso === "casco") {
-      const u = this.utiles.casco, r = this.a(deCara(ARO_CASCO.a, .80), dt, .60, pide); encara = r.encara; const quita = this.n === 0 ? this.conCasco : this.n > 0; if (this.fase === "va") { if (r.listo) { this.n = this.conCasco ? 1 : -1; this.fase = "pasa"; this.t = 0; this.lleva = null; } else if (this.suelta) this.fin(); }
-      if (this.fase === "pasa") { inclina = .16 * suave((this.llega));
+      const u = this.utiles.casco, r = this.a(deCara(ARO_CASCO.a, .73), dt, .60, pide); encara = r.encara; const quita = this.n === 0 ? this.conCasco : this.n > 0; if (this.fase === "va") { if (r.listo) { this.n = this.conCasco ? 1 : -1; this.fase = "pasa"; this.t = 0; this.lleva = null; } else if (this.suelta) this.fin(); }
+      if (this.fase === "pasa") { inclina = .26 * this.llega * suave((((this.n === 0 ? this.conCasco : this.n > 0) ? this.t : 3 - this.t) - 1.2) / .8);
         const DURA = 3.0, k = this.t / DURA, va = quita ? k : 1 - k, peso = suave(k / .16) * (1 - suave((k - .86) / .14)); this.llega = peso;
-        const cabeza = q.alMundo(_a.set(0, 1.012, -.02)), alto = _d.copy(cabeza).setY(cabeza.y + .30), m = u.lugar, v = Math.min(1, Math.max(0, (va - .18) / .64));
-        const p = u.objeto.position; if (v < .35) p.lerpVectors(cabeza, alto, suave(v / .35)); else { const w = suave((v - .35) / .65); p.lerpVectors(alto, m, w); p.y += .06 * Math.sin(w * Math.PI); }
+        const cabeza = q.alMundo(_a.set(0, 1.012, -.02)), alto = _d.copy(cabeza).setY(cabeza.y + .235), m = u.lugar, v = Math.min(1, Math.max(0, (va - .18) / .64));
+        const p = u.objeto.position; if (v < .35) p.lerpVectors(cabeza, alto, suave(v / .35)); else { const w = suave((v - .35) / .65); p.lerpVectors(alto, m, w); p.y += .03 * Math.sin(w * Math.PI); }
+        this.enAlto = suave(v / .12) * (1 - suave((v - .86) / .14)) * suave(peso);
         u.objeto.quaternion.copy(_q.setFromAxisAngle(Y, q.rumbo)).slerp(u.giro, suave((v - .4) / .6));
         const fuera = v > .02; if (fuera === this.conCasco) { this.conCasco = !fuera; if (quita === fuera) this.ocurre(quita ? "quitaCasco" : "poneCasco"); }
-        const cen = _c.copy(p), lx = Math.cos(q.rumbo), lz = -Math.sin(q.rumbo); for (const l of ["D", "I"] as const) { const s = l === "D" ? 1 : -1; q.manos[l] = q.agarrar(l, q.alCuerpo(new Vector3(cen.x + lx * s * .195, cen.y - .06, cen.z + lz * s * .195)), new Vector3(-s * .15, .75, -.65).normalize(), new Vector3(-s * .3, .3, 1).normalize(), .12, peso); }
+        const cen = _c.copy(p), lx = Math.cos(q.rumbo), lz = -Math.sin(q.rumbo); for (const l of ["D", "I"] as const) { const s = l === "D" ? 1 : -1; q.manos[l] = q.agarrar(l, q.alCuerpo(new Vector3(cen.x + lx * s * .195, cen.y - .115, cen.z + lz * s * .195)), new Vector3(-s * .15, .75, -.65).normalize(), new Vector3(-s * .3, .3, 1).normalize(), .12, peso); }
         q.mira.lerp(this.alOjo(p), .7 * peso).normalize(); if (k >= 1) this.fin();
       }
     } else {
@@ -151,9 +152,13 @@ export class Acciones {
     if (this.uso !== "aspiradora") this.sube = 0; const k = Math.min(1, dt * 7); q.inclina += (inclina - q.inclina) * k; q.baja += (baja - q.baja) * k; return encara;
   }
   /** After her pose: what she carries goes where the hand really is. */
-  tras(): void { const u = this.lleva; if (!u || this.fase === "libre") return; this.enPuno(u, u.objeto.position, u.objeto.quaternion); if (this.fase === "vuelve" && this.t >= 100) { const k = suave((this.t - 100) / .45); u.objeto.position.lerp(u.lugar, k); u.objeto.quaternion.slerp(u.giro, k); } }
+  tras(): void {
+    // The helmet is where her two palms are, and not where they were sent.
+    if (this.uso === "casco" && this.enAlto > 0) { const p = this.utiles.casco.objeto.position; _a.copy(this.q.palma("D", _a)).add(this.q.palma("I", _b)).multiplyScalar(.5); this.q.alMundo(_a); _a.y += .125; p.lerp(_a, this.enAlto); }
+    const u = this.lleva; if (!u || this.fase === "libre") return; this.enPuno(u, u.objeto.position, u.objeto.quaternion); if (this.fase === "vuelve" && this.t >= 100) { const k = suave((this.t - 100) / .45); u.objeto.position.lerp(u.lugar, k); u.objeto.quaternion.slerp(u.giro, k); } }
 
   private sube = 0;
+  private enAlto = 0;
   private readonly apunta = new Vector3();
   private alOjo(p: Vector3): Vector3 { return this.q.alCuerpo(_d.copy(p)).sub(this.q.e.P("cabeza")).normalize(); }
   /** The tool in the closed hand, as the hand is. */
@@ -170,10 +175,10 @@ export class Acciones {
   }
   /** Both hands on the wheel, taking turns to let go and take it again; when the leaf swings away they go over to its edge. */
   private enVolante(c: Cual, abre: number, giro: number): void {
-    const atras = this.atras(c), s0 = Math.abs(ESCOTILLA[c].gozne), n = atras ? -.065 : HOJA.grueso + .06, k = suave((abre - .20) / .22), cambia = 1 - .9 * Math.sin(Math.PI * Math.min(1, Math.max(0, (abre - .20) / .22))), signoX = -Math.sign(ESCOTILLA[c].gozne);
+    const atras = this.atras(c), s0 = Math.abs(ESCOTILLA[c].gozne), n = atras ? -.065 : HOJA.grueso + .06, signoX = -Math.sign(ESCOTILLA[c].gozne);
     for (const l of ["D", "I"] as const) {
       // Seen from where she stands, right is +1.
-      const s = l === "D" ? 1 : -1, vista = Math.sign(Math.cos(deFrente(c, 0, atras))) * signoX, PASO_MANO = .9, u = ((giro / PASO_MANO + (l === "D" ? 0 : .5)) % 1 + 1) % 1, vuelve = this.fase === "suelta" || this.fase === "traba" ? suave((u - .74) / .26) : 0, lleva = (this.fase === "suelta" || this.fase === "traba" ? u * (1 - vuelve) - .37 : 0) * PASO_MANO;
+      const s = l === "D" ? 1 : -1, pasa = Math.min(1, Math.max(0, (abre - (l === "D" ? .10 : .22)) / .12)), k = suave(pasa), cambia = 1 - .9 * Math.sin(Math.PI * pasa), vista = Math.sign(Math.cos(deFrente(c, 0, atras))) * signoX, PASO_MANO = .9, u = ((giro / PASO_MANO + (l === "D" ? 0 : .5)) % 1 + 1) % 1, vuelve = this.fase === "suelta" || this.fase === "traba" ? suave((u - .74) / .26) : 0, lleva = (this.fase === "suelta" || this.fase === "traba" ? u * (1 - vuelve) - .37 : 0) * PASO_MANO;
       const lado = s * vista, an = (lado > 0 ? .25 : Math.PI - .25) + lleva * signoX, ds = HOJA.volante * Math.cos(an), y = PASO.centro + HOJA.volante * Math.sin(an);
       const eje = enHoja(c, abre, mezcla(s0 + ds, FILO, k), mezcla(n, atras ? -.02 : HOJA.grueso + .02, k), mezcla(y, .98 + (l === "D" ? .10 : -.12), k), new Vector3()), junto = enHoja(c, abre, mezcla(s0 + ds, FILO, k) + .01 * -Math.sin(an), 0, 0, _a).sub(enHoja(c, abre, mezcla(s0 + ds, FILO, k), 0, 0, _b)).multiplyScalar(100).setY(Math.cos(an)); junto.lerp(Y, k).normalize();
       const mira = _c.set(-Math.sin(this.q.rumbo), .05, -Math.cos(this.q.rumbo)); eje.addScaledVector(mira, -.035 * Math.sin(Math.PI * vuelve)); this.palma(l, eje, junto.clone(), mira.clone(), this.llega * cambia, .014);

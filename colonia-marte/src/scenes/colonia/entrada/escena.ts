@@ -1,5 +1,5 @@
 /** The entrance of the colony, played with the body: she comes in with the dust of Mars, shuts, lets the air in, cleans herself and goes on. */
-import { Color, DynamicDrawUsage, FrontSide, HemisphereLight, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, SpotLight, Vector3, WebGLRenderer, type Material } from "three";
+import { Color, DynamicDrawUsage, FrontSide, HemisphereLight, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, SpotLight, Vector3, WebGLRenderer, type Material } from "three";
 import { chocar, VELOCIDAD, type Caja } from "../../jezero/recorrido";
 import { alLugar, Ritmo, Tinta } from "../../llegada/ilustracion";
 import { grano } from "../../llegada/recursos";
@@ -37,6 +37,10 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
   const estructura = new Estructura(material, guardar), afuera = new Escotilla("afuera", material, guardar), adentro = new Escotilla("adentro", material, guardar), tablero = new Tablero(material, guardar), enseres = new Enseres(material, guardar);
   for (const p of [estructura, afuera, adentro, tablero, enseres]) escena.add(alLugar(p.raiz));
 
+  // First only its depth: walls behind walls are then never painted.
+  const fondo = guardar(new MeshBasicMaterial({ colorWrite: false }));
+  for (const p of [estructura.raiz, afuera.raiz, adentro.raiz, enseres.raiz]) { const m: Mesh[] = []; p.traverse((o) => { if (o instanceof Mesh && o.material === material) m.push(o); }); for (const o of m) { const d = new Mesh(o.geometry, fondo); d.renderOrder = -2; o.add(alLugar(d)); } }
+
   // --- the child ------------------------------------------------------------------------------------------------------
   const quien = persona.c, l = persona.luz;
   quien.suelo = piso; quien.plantar(0, .70, 0); quien.ocurre = (s) => { if (s === "paso") ocurre("paso"); };
@@ -65,6 +69,7 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
   const muebles: readonly (Caja & { alto: number })[] = [...cajas(), ...enseres.cajas()].map((c) => ({ alto: .9, ...c })), hojas: Caja[] = [], vista = new Seguidora(), quiere = new Vector3(), pide = new Vector3(), pecho = new Vector3(), ojo = new Vector3(), sitio = new Vector3(), mira = new Vector3(0, 0, -1), atras = new Vector3(), aux = new Vector3();
   const mide = (p: Vector3) => aire(p, hojas, muebles), orbita = new Orbita((a, b, r) => camino(a, b, r, mide), mide, 2.42), detras = (r: number) => orbita.hay(pecho, r, 1.7);
   const ESQUINAS: Record<Cual, { ojo: Vector3; mira: Vector3 }> = { afuera: { ojo: new Vector3(1.55, 2.02, -.05), mira: new Vector3(-.2, .78, 1.2) }, adentro: { ojo: new Vector3(1.30, 2.16, -1.30), mira: new Vector3(-.2, .70, -.95) } };
+  let vuelta4 = 0, antesAbre = -1;
   let anda = false, corte = true, dentro = false, rodea = 0, baile = 0, esquina: Cual = "afuera";
   function filmar(dt: number) {
     pecho.copy(quien.pos).setY(quien.pos.y + .20).lerp(quien.alMundo(aux.copy(quien.e.P("cabeza"))), .66);
@@ -87,6 +92,8 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
     acciones.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada) pide.set(0, 0, 0); const encara = acciones.antes(dt, pide);
     const x0 = quien.pos.x, z0 = quien.pos.z, mueve = acciones.mueve; quien.avanzar(dt, pide, encara);
     chocar(quien.pos, [], borde, [...MUROS, ...muebles.filter((c) => c.alto > .1), ...hojas.filter((_, i) => mueve !== (i ? "adentro" : "afuera"))]); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
+    // The lamp of the other side keeps its shadows: with the wall shut nothing there moves, and with the leaf open one picture in four is enough.
+    const abre = esclusa.puertas.adentro.abre; vuelta4 = (vuelta4 + 1) % 4; lamparas.forEach((s, i) => { s.shadow.autoUpdate = (quien.pos.z > MAMPARO.z) === !i; if (!s.shadow.autoUpdate && (abre !== antesAbre ? vuelta4 % 2 === 0 : abre > 0 && vuelta4 === 0)) s.shadow.needsUpdate = true; }); if (abre !== antesAbre && vuelta4 % 2 === 0) antesAbre = abre;
     esclusa.paso(dt); polvo.paso(dt, esclusa.presion); persona.aplicar(dt); acciones.tras(); enseres.manguera(); mostrar(); echarGranos(); filmar(dt);
     if (!dentro && quien.pos.z < MAMPARO.z - .35) { dentro = true; ocurre("entra"); }
   }

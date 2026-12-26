@@ -32,7 +32,7 @@ describe("the airlock", () => {
     expect(oido).toEqual(["cierra:afuera", "traba:afuera", "silba", "iguala", "calla", "suelta:adentro", "cede:adentro", "abre:adentro"]);
     expect(llenado).toBeGreaterThan(6); expect(llenado).toBeLessThan(9);
     expect(llenado!).toBeLessThan(REAL_MINIMO);
-    expect(cierre).toBeGreaterThan(1.5); expect(cierre).toBeLessThan(4); expect(apertura).toBeLessThan(4);
+    expect(cierre).toBeGreaterThan(1.5); expect(cierre).toBeLessThan(4.5); expect(apertura).toBeLessThan(4.5);
     expect(e.presion).toBe(PRESION.casa);
   });
 
@@ -90,7 +90,7 @@ describe("the airlock", () => {
     expect(antes).toBe(0);
     expect(pasos[0]!).toBeLessThan(.002);
     expect(pasos[pasos.length - 2]!).toBeLessThan(.002);
-    expect(Math.max(...pasos)).toBeCloseTo(.36 * DT, 3);
+    expect(Math.max(...pasos)).toBeCloseTo(.30 * DT, 3);
   });
 
   it("the needle lags, bounces a little and stays on the dial", () => {

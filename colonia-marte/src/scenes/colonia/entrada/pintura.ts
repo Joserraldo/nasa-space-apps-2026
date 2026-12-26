@@ -1,14 +1,18 @@
 /** Finish of what is built: paint, bare metal, rubber and cloth from the numbers each point carries, with dust where it falls, and the washes of `ilustracion.ts` on top. */
-import { Color, FrontSide, MeshLambertMaterial, Vector3, type Material, type Texture } from "three";
+import { Color, FrontSide, MeshLambertMaterial, ShaderChunk, Vector3, type Material, type Texture } from "three";
 import { crearUniformes, DECLARA, PINTA, ponerClima, type Clima } from "../../llegada/ilustracion";
-import { MAMPARO } from "./medidas";
+import { MAMPARO, PASO } from "./medidas";
 import type { Polvo } from "./polvo";
 export const CLIMA_ENTRADA: Clima = { tinte: [1.02, .97, 1.10], saturacion: 1.04, luz: .88, lejos: [6, 26] };
 export const crearLuz = (grano: Texture) => {
-  const u = { ...crearUniformes(), uGrano: { value: grano }, uPolvo: { value: new Color("#b0643c") }, /** How dusty the airlock is, 0 to 1. */ uSucio: { value: .55 }, /** Lamp over each side. */ /** Outer hatch, 0 shut to 1 open: how much of the day comes in. */ uDia: { value: 0 }, uLampA: { value: new Vector3(.2, 2.5, .9) }, uLampB: { value: new Vector3(0, 2.5, -1.2) } };
+  const u = { ...crearUniformes(), uGrano: { value: grano }, uPolvo: { value: new Color("#b4602c") }, /** How dusty the airlock is, 0 to 1. */ uSucio: { value: .55 }, /** Lamp over each side. */ /** Outer hatch, 0 shut to 1 open: how much of the day comes in. */ uDia: { value: 0 }, uLampA: { value: new Vector3(.2, 2.5, .9) }, uLampB: { value: new Vector3(0, 2.5, -1.2) } };
   ponerClima(u, CLIMA_ENTRADA); return u;
 };
 export type LuzEntrada = ReturnType<typeof crearLuz>;
+/** The parting wall stands between each lamp and the other side: what does not see it through the opening is dark, and that is known without looking at the shadow map. */
+const LUCES = ShaderChunk.lights_fragment_begin.replace(/(getSpotLightInfo\( spotLight, geometryPosition, directLight \);)/, `$1
+		{ vec3 deL = UNROLLED_LOOP_INDEX == 0 ? uLampA : uLampB; if ((deL.z - ${MAMPARO.z.toFixed(2)}) * (vMundo.z - ${MAMPARO.z.toFixed(2)}) < 0.0) { vec3 cruza = mix(deL, vMundo, (${MAMPARO.z.toFixed(2)} - deL.z) / (vMundo.z - deL.z)); if (distance(cruza.xy, vec2(0.0, ${PASO.centro})) > ${(PASO.radio + .10).toFixed(2)}) { directLight.visible = false; directLight.color = vec3(0.0); } } }`);
+if (!LUCES.includes("deL")) throw new Error("three changed its spot lights: see LUCES");
 export function crearPintura(luz: LuzEntrada, guardar: <T extends { dispose(): void }>(x: T) => T): MeshLambertMaterial {
   const m = guardar(new MeshLambertMaterial({ vertexColors: true })); m.shadowSide = FrontSide;
   m.onBeforeCompile = (s) => {
@@ -16,6 +20,7 @@ export function crearPintura(luz: LuzEntrada, guardar: <T extends { dispose(): v
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aHecho; varying vec3 vHecho, vMundo, vPropio, vNP;")
       .replace("#include <project_vertex>", "#include <project_vertex>\n vHecho = aHecho; vPropio = position; vNP = normal; vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vHecho, vMundo, vPropio, vNP; uniform sampler2D uGrano; uniform vec3 uPolvo, uLampA, uLampB; uniform float uSucio, uDia;${DECLARA}`)
+      .replace("#include <lights_fragment_begin>", LUCES)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       vec3 nW = inverseTransformDirection(normal, viewMatrix), ejes = abs(vNP); float arriba = nW.y;
       // Grain belongs to the piece, so it goes with a door that swings.
@@ -46,7 +51,7 @@ export function crearPintura(luz: LuzEntrada, guardar: <T extends { dispose(): v
       gl_FragColor.rgb = pow(clamp(v, 0.0, 1.0), vec3(2.2));
       #include <tonemapping_fragment>`);
   };
-  m.customProgramCacheKey = () => "entrada2"; return m;
+  m.customProgramCacheKey = () => "entrada3"; return m;
 }
 
 /** Dust over the suit she already wears, zone by zone. It is added to the finish of her materials from outside: nothing of the person is changed. */
@@ -60,7 +65,7 @@ export function ensuciar(materiales: readonly Material[]): (p: Polvo) => void {
       s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform float uSucia[4];\n float hS(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\n float nS(vec3 p){ vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0); return mix(mix(mix(hS(i), hS(i + e.yxx), f.x), mix(hS(i + e.xyx), hS(i + e.yyx), f.x), f.y), mix(mix(hS(i + e.xxy), hS(i + e.yxy), f.x), mix(hS(i + e.xyy), hS(i + e.yyy), f.x), f.y), f.z); }\nvoid main() {")
         .replace("vec3 amb = mix(suelo", `{ float y = vP.y, brazo = smoothstep(0.16, 0.20, abs(vP.x)), z0 = 1.0 - smoothstep(0.13, 0.20, y), z1 = smoothstep(0.13, 0.20, y) * (1.0 - smoothstep(0.50, 0.60, y)), z2 = smoothstep(0.50, 0.60, y);
           float cuanto = uSucia[0] * z0 + uSucia[1] * z1 * mix(1.0, 0.55, smoothstep(0.2, 0.5, y)) + mix(uSucia[2], uSucia[3], brazo) * z2, mancha = nS(vP * 11.0) * 0.6 + nS(vP * 47.0) * 0.4;
-          a = mix(a, vec3(0.36, 0.155, 0.07) * (0.75 + 0.5 * mancha), clamp(smoothstep(0.95 - 0.95 * cuanto, 1.25 - 0.80 * cuanto, mancha + 0.06) * 0.62 * min(1.0, cuanto * 3.0), 0.0, 0.62)); }
+          a = mix(a, mix(vec3(0.34, 0.115, 0.030), vec3(0.20, 0.062, 0.018), z0) * (0.75 + 0.5 * mancha), clamp(smoothstep(0.95 - 0.95 * cuanto, 1.25 - 0.80 * cuanto, mancha + 0.06) * mix(0.66, 0.84, z0) * min(1.0, cuanto * 3.0), 0.0, 0.84)); }
         vec3 amb = mix(suelo`);
     };
     m.customProgramCacheKey = () => clave() + "sucia"; m.needsUpdate = true;
