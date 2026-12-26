@@ -28,6 +28,9 @@ Capturas `paisaje-inicio.jpg`, `paisaje-pared.jpg`, `paisaje-llanura.jpg` y `pai
 - **Fluidez:** 38 a 44 cuadros por segundo a 1280 × 720 en la AMD 610M, contra 38 a 41 antes del cambio, medido igual en cuatro puntos.
 - **Falta:** ponerlo dentro del capítulo 2.
 
+## Perseverance (26 dic 2026)
+Modelo de NASA con sus seis ruedas apoyadas, huellas y cabeza que mira: [ROVER.md](ROVER.md).
+
 ## Escala
 - Las distancias reales se dividen entre **530** y se conserva la orientación: rover 18,0 km → 34 m; pared sur 19,3 km → 36 m.
 - El suelo de cada sitio conserva la pendiente de `data/terrain/jezero.json`: 1°, 2,5° y 6,1°. Sirve para la misión de la bolita.
