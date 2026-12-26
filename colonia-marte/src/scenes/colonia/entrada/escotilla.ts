@@ -5,7 +5,7 @@ import { mergeGeometries, toCreasedNormals } from "three/addons/utils/BufferGeom
 import { ABIERTA, ESCOTILLA, HOJA, MAMPARO, PASO, type Cual } from "./medidas";
 import { disco as anillado, losa, nervio, remache, type Sobre } from "./forma";
 import { en, HECHOS, Obra, torno, varilla, type Hecho } from "./obra";
-import { COSTILLAS } from "./medidas";
+import { COSTILLAS, VENTANILLA } from "./medidas";
 type Guardar = <T extends { dispose(): void }>(x: T) => T;
 export type Lado = "dentro" | "fuera";
 
@@ -21,7 +21,7 @@ const EJE = .07, U = Math.abs(ESCOTILLA.afuera.gozne), Y = new Vector3(0, 1, 0);
 const SEGUROS = [0, 52, 115, 152, 208, 308].map((g) => g * Math.PI / 180);
 /** Crank radius, rod length, travel of a bolt and the radius where its inner end rests when holding. */
 const LEVA = .11, VARILLA = .5822, CARRERA = .055, FUERA = .68, PERNO = .158, ZV = -.046;
-const VIDRIO: Hecho = { color: "#22364a", metal: .35, gasto: 0, brillo: 1 }, AMARILLO: Hecho = { color: "#d8a92e", metal: 0, gasto: .5, brillo: .3 }, HOJA_PINTADA: Hecho = { color: "#c9c4b8", metal: .1, gasto: .7, brillo: .3 }, HOJA_CHAPA: Hecho = { ...HOJA_PINTADA, chapa: 3 };
+const VIDRIO: Hecho = { color: "#22364a", metal: .35, gasto: 0, brillo: 1, chapa: 4 }, AMARILLO: Hecho = { color: "#d8a92e", metal: 0, gasto: .5, brillo: .3 }, HOJA_PINTADA: Hecho = { color: "#c9c4b8", metal: .1, gasto: .7, brillo: .3 }, HOJA_CHAPA: Hecho = { ...HOJA_PINTADA, chapa: 3 };
 
 /** A box with one flat chamfer on every edge (44 triangles): for the many small parts. */
 export function bloque(x: number, y: number, z: number, canto = .006): BufferGeometry {
@@ -87,7 +87,7 @@ export class Escotilla {
     o.pon(cordon(.752, .007, -.722, 4, 36), HECHOS.aluminio, en(s * U, 0, -.027)).pon(cordon(.752, .012, -.722, 4, 36), HECHOS.aluminio, en(s * U, 0, .029));
     this.presion(o, s);
     // Window: thick glass on both faces, each in a ring screwed down.
-    const vy = .43, zf = comba(vy), ry = (z: number, atras: boolean) => en(s * U, vy, z, 0, atras ? 0 : Math.PI);
+    const vy = VENTANILLA.y, zf = comba(vy), ry = (z: number, atras: boolean) => en(s * U, vy, z, 0, atras ? 0 : Math.PI);
     for (const atras of [false, true]) {
       const z = atras ? zf + .04 : zf, d = atras ? 1 : -1;
       o.pon(disco([[.085, -.02], [.155, -.02], [.155, .012], [.142, .024], [.105, .024], [.095, .012], [.085, .012], [.085, -.02]], 24), HECHOS.aluminio, ry(z + d * .004, atras));

@@ -1,7 +1,7 @@
 /** Finish of what is built: paint, bare metal, rubber and cloth from the numbers each point carries, with dust where it falls, and the washes of `ilustracion.ts` on top. */
 import { Color, FrontSide, MeshLambertMaterial, ShaderChunk, Vector3, type Material, type Texture } from "three";
 import { crearUniformes, DECLARA, PINTA, ponerClima, type Clima } from "../../llegada/ilustracion";
-import { ESCOTILLA, MAMPARO, PASO, R } from "./medidas";
+import { ESCOTILLA, MAMPARO, PASO, R, VENTANILLA } from "./medidas";
 import type { Polvo } from "./polvo";
 import { CHAPA, crearChapa, HOJAS_CHAPA } from "./chapa";
 import { CUADERNAS, FILAS } from "./estructura";
@@ -28,6 +28,29 @@ const DE_CHAPA = `
         diffuseColor.rgb *= 1.0 + (ch.r - 0.502) * 1.15 * vale;
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.46, 0.37, 0.31), ch.g * vale);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.77, 0.72), ch.b * 0.8 * vale); }`;
+/**
+ * Thick window glass, not truly clear: what would be behind it is worked out from the line of sight (the plain of Mars beyond the outer leaf, else a lit room),
+ * seen greenish and darker towards the rim, with the wall of its thickness showing on one side and two reflections on the near face.
+ */
+const DE_VIDRIO = `
+      if (vChapa > 3.5) { vec3 ojoV = normalize(vMundo - cameraPosition); float lx = vPropio.x - sign(vPropio.x) * ${Math.abs(ESCOTILLA.afuera.gozne).toFixed(2)};
+        vec2 q = vec2(-lx * sign(ojoV.z), vPropio.y - ${VENTANILLA.y.toFixed(3)}) / ${VENTANILLA.radio.toFixed(3)};
+        vec3 lejos3 = vMundo + ojoV * (1.5 / max(abs(ojoV.z), 0.25));
+        vec3 detras;
+        if (vMundo.z > 1.0 && ojoV.z > 0.0) { float loma = 0.025 + 0.012 * sin(ojoV.x * 17.0) + 0.006 * sin(ojoV.x * 43.0);
+          detras = mix(mix(vec3(0.22, 0.075, 0.035), vec3(0.36, 0.15, 0.07), smoothstep(-0.35, 0.0, ojoV.y)), mix(vec3(0.62, 0.34, 0.18), vec3(0.45, 0.24, 0.15), smoothstep(0.0, 0.4, ojoV.y)), smoothstep(loma - 0.008, loma + 0.008, ojoV.y)); }
+        else { detras = mix(vec3(0.085, 0.040, 0.022), vec3(0.62, 0.40, 0.20), smoothstep(0.45, 1.25, lejos3.y));
+          detras *= 1.0 - 0.60 * (1.0 - smoothstep(0.07, 0.11, abs(fract(lejos3.x * 2.6 + 0.2) - 0.5))) - 0.50 * (1.0 - smoothstep(0.025, 0.05, abs(lejos3.y - 0.95)));
+          detras += vec3(0.9, 0.72, 0.45) * smoothstep(0.30, 0.10, length((lejos3.xy - vec2(0.12, 1.62)) * vec2(1.0, 1.7))); }
+        // The far edge of the hole through the thickness, moved over by where one looks from.
+        float fondo = length(q + vec2(-ojoV.x * sign(ojoV.z), ojoV.y) * 0.45), r = length(q);
+        vec3 vidrio = detras * vec3(0.62, 0.82, 0.80);
+        vidrio = mix(vidrio, vec3(0.012, 0.030, 0.030), smoothstep(0.80, 0.96, fondo));
+        vidrio = mix(vidrio, vec3(0.10, 0.24, 0.22), smoothstep(0.82, 0.98, r) * 0.75);
+        float raya = q.x * 0.72 - q.y * 0.70 + (ojoV.x + ojoV.y) * 0.6;
+        float brillo = (1.0 - smoothstep(0.10, 0.17, abs(raya + 0.34))) * 0.16 + (1.0 - smoothstep(0.02, 0.06, abs(raya + 0.05))) * 0.12;
+        brillo += (1.0 - smoothstep(0.03, 0.09, abs(r - 0.78))) * smoothstep(0.35, 0.95, dot(q / max(r, 0.001), vec2(-0.66, 0.75))) * 0.55;
+        outgoingLight = vidrio + vec3(1.0, 0.95, 0.90) * brillo * (1.0 - smoothstep(0.90, 1.0, r)); }`;
 export function crearPintura(luz: LuzEntrada, guardar: <T extends { dispose(): void }>(x: T) => T): MeshLambertMaterial {
   const m = guardar(new MeshLambertMaterial({ vertexColors: true })); m.shadowSide = FrontSide; guardar(luz.uChapa.value);
   m.onBeforeCompile = (s) => {
@@ -58,6 +81,7 @@ export function crearPintura(luz: LuzEntrada, guardar: <T extends { dispose(): v
         float liso = vHecho.z, sube = smoothstep(-0.5, 0.9, rE.y + (cepillado - 0.5) * 0.35); vec3 cuarto = mix(vec3(0.10, 0.075, 0.085), vec3(0.78, 0.74, 0.70), sube) + vec3(0.32) * smoothstep(0.10, 0.0, abs(rE.y - 0.05)) * 0.5;
         outgoingLight = mix(outgoingLight, outgoingLight * 0.55 + cuarto * diffuseColor.rgb * 0.75, vHecho.x);
         float punto = pow(max(dot(rE, haciaL), 0.0), mix(10.0, 90.0, liso)); outgoingLight += mix(vec3(1.0, 0.93, 0.82), diffuseColor.rgb * 1.6, vHecho.x * 0.6) * punto * liso * 0.55; }
+      ${DE_VIDRIO}
       { // Day through the way out: a warm patch that widens on the floor and on what faces the opening.
         vec3 haciaP = vec3(0.1, 0.80, 2.0) - vMundo; float dl = length(haciaP); outgoingLight += diffuseColor.rgb * vec3(1.0, 0.72, 0.50) * uDia * 0.85 * max(0.0, dot(nW, haciaP / dl) * 0.75 + 0.25) * smoothstep(0.15, 0.75, haciaP.z / dl) * lado2 / (0.55 + dl * dl); }
       #include <opaque_fragment>`)
@@ -67,7 +91,7 @@ export function crearPintura(luz: LuzEntrada, guardar: <T extends { dispose(): v
       gl_FragColor.rgb = pow(clamp(v, 0.0, 1.0), vec3(2.2));
       #include <tonemapping_fragment>`);
   };
-  m.customProgramCacheKey = () => "entrada4"; return m;
+  m.customProgramCacheKey = () => "entrada5"; return m;
 }
 
 /** Dust over the suit she already wears, zone by zone. It is added to the finish of her materials from outside: nothing of the person is changed. */
