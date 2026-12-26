@@ -57,7 +57,7 @@ it("places a three-level greenhouse clear of the existing radial pieces", () => 
   const colony = buildColonyGroup({ ...layout, placements }, registry);
   const greenhouse = colony.children.find(child => child instanceof LOD && child.name.startsWith("MB-11")) as LOD;
   expect(greenhouse).toBeDefined();
-  expect(greenhouse.levels.map(level => level.distance)).toEqual([0, 62, 105]);
+  expect(greenhouse.levels.map(level => level.distance)).toEqual([0, 18, 34]);
   const [near, middle, far] = greenhouse.levels.map(level => countColonyTriangles(level.object));
   expect(near).toBeGreaterThan(middle);
   expect(middle).toBeGreaterThan(far);
