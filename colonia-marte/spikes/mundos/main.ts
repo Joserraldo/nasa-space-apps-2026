@@ -1,4 +1,4 @@
-/** Bench for the living scenes without the rest of the game: ?mundo=llegada|jezero|portada|poster-c1|poster-c3|retrato &lang=es|en */
+/** Bench for the living scenes without the rest of the game: ?mundo=llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
@@ -8,6 +8,7 @@ import { crearNave } from "../../src/scenes/nave/escena";
 import { nuevoViaje } from "../../src/scenes/nave/viaje";
 import { cargarPersona } from "../../src/scenes/personas/persona";
 import { llegada } from "../../src/ui/organisms/llegada";
+import { exterior } from "../../src/ui/organisms/exterior";
 import { crearMando } from "../../src/ui/organisms/mando";
 import { seguirMando } from "../../src/ui/organisms/como-jugar";
 const q = new URLSearchParams(location.search), mundo = q.get("mundo") ?? "llegada", textos = (q.get("lang") === "en" ? en : es) as Record<string, string>;
@@ -18,6 +19,11 @@ document.body.append(caja);
 const correr = (n: number, f: (dt: number, i: number) => void) => { for (let i = 0; i < n; i++) f(1 / 60, i); };
 if (mundo === "llegada") {
   const v = llegada({ t: (k) => textos[k] ?? k, decir: () => {}, clic: () => {}, elegir: (l) => { document.title = `planted ${l}`; }, terminar: () => { document.title = "end"; }, pausar: () => {}, reducir: false });
+  caja.append(v.root);
+  await v.abrir();
+} else if (mundo === "exterior") {
+  // Chapter 2 outside, with its words and keys; `&casa` goes straight to the house.
+  const v = exterior({ t: (k, vars) => (textos[k] ?? k).replace(/\{(\w+)\}/g, (_, n: string) => String(vars?.[n] ?? n)), decir: () => {}, clic: () => {}, ocurre: (s) => { if (s !== "paso") console.info(`suceso ${s}`); }, numero: (n) => n.toFixed(1).replace(".", ","), terminar: (l) => { document.title = `end ${l}`; }, pausar: () => {}, reducir: false, ...(q.has("casa") ? { desde: "llanura-central" as const } : {}) });
   caja.append(v.root);
   await v.abrir();
 } else if (mundo === "jezero") {
@@ -60,4 +66,4 @@ if (mundo === "llegada") {
   c.lookAt(.005, 1.0, 0);
   r.render(e, c);
 }
-if (mundo !== "llegada" && mundo !== "jezero") document.title = "listo";
+if (mundo !== "llegada" && mundo !== "jezero" && mundo !== "exterior") document.title = "listo";

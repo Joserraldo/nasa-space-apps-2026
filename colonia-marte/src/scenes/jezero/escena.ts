@@ -20,15 +20,16 @@ import { Iris } from "./rover";
 import { Compania } from "./compania";
 import { Estaca } from "./estaca";
 import { Plato, RADIO, type SucesoPlato } from "./plato";
-import { losas, sobreLosas } from "./losas";
-import { chocar, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
-import { borde, leer, rejilla, rocas } from "./terreno";
+import { Casa, type SucesoCasa } from "./casa";
+import { losas, sobreLosas, trazarEn } from "./losas";
+import { CAJA_ROVER, chocar, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
+import { borde, CAMPO, emparejar, enExplanada, leer, rejilla, rocas, type Explanada } from "./terreno";
 import { campo, lejania, pedregal, rover } from "./volumenes";
 
 /** Metres behind her, and across so she does not hide what is ahead. */
 const DETRAS = 3.7, AL_LADO = .85;
 /** What is heard or seen to happen: `apoya` the plate lands, `abre` its cap, `borde` the ball reaches the rim, `clava` the stake goes in. */
-export type SucesoJezero = "paso" | "salto" | "cae" | "clava" | SucesoPlato;
+export type SucesoJezero = "paso" | "salto" | "cae" | "clava" | SucesoPlato | SucesoCasa;
 /** Walking pace, and the one she takes when the way goes on: there is little weight, and running is almost flying. */
 const TROTE = 2.2, ANTES_DE_TROTAR = .75;
 
@@ -61,25 +62,30 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   // --- volumes -------------------------------------------------------------------------------------------------
   const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas(), solidas = piedras.filter((r) => r.choca);
   const polvo = pintura(COLOR.polvo, "suelo");
-  escena.add(...[campo(y, polvo, guardar), lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), losas(suelo, pintura(COLOR.losa, "losa"), guardar), rover(suelo, pintura(COLOR.rover), guardar)].map(alLugar));
+  const llano = campo(y, polvo, guardar), pavimento = losas(suelo, pintura(COLOR.losa, "losa"), guardar);
+  escena.add(...[llano, lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), pavimento, rover(suelo, pintura(COLOR.rover), guardar)].map(alLugar));
 
-  const piso = sobreLosas(suelo), arena = new Arena(pintura("#ffffff"), piso, guardar);
+  let explanada: Explanada | null = null;
+  const quitada = (x: number, z: number) => !!explanada && enExplanada(explanada, x, z) > .02, piso = sobreLosas(suelo, quitada), arena = new Arena(pintura("#ffffff"), piso, guardar);
   escena.add(alLugar(arena.malla));
   // Loose stones everywhere but where the plate must lie flat.
-  const chinas = new Chinas(piso, pintura("#ffffff", "roca"), (x, z, r) => r < .035 || (Math.hypot(x - INICIO[0], z - INICIO[1]) > 1.2 && SITIO_IDS.every((id) => Math.hypot(x - SITIOS[id].en[0], z - SITIOS[id].en[1]) > 2.6) && !piedras.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + r)), guardar);
+  const chinas = new Chinas(piso, pintura("#ffffff", "roca"), (x, z, r) => (r < .035 && !(explanada && enExplanada(explanada, x, z) > .6 && r > .026)) || !quitada(x, z) && (Math.hypot(x - INICIO[0], z - INICIO[1]) > 1.2 && SITIO_IDS.every((id) => Math.hypot(x - SITIOS[id].en[0], z - SITIOS[id].en[1]) > 2.6) && !piedras.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + r)), guardar);
   for (const m of chinas.mallas) escena.add(alLugar(m));
 
   // --- the child --------------------------------------------------------------------------------------------------
   const quien = persona.c, l = persona.luz;
-  quien.suelo = chinas.sobre;
+  // The house arrives later; it is fetched meanwhile, so that nobody waits for it.
+  const casa = new Casa((s) => { if (s === "sopla") for (let i = 0; i < 3; i++) { const p = casa.valvula(new Vector3()); arena.pisar(p.x, suelo(p.x, p.z), p.z, i * 2.1); } if (s === "llena") sol.lejos.shadow.needsUpdate = true; ocurre(s); });
+  quien.suelo = (x, z) => Math.max(chinas.sobre(x, z), casa.encima(x, z));
   quien.pos.y = suelo(...INICIO);
   quien.plantar(...INICIO, RUMBO_INICIO);
   let volaban: boolean[] = [];
   let trota = 0, lento = false;
   quien.ocurre = (s) => {
-    if (s === "cae") for (const p of quien.pies) { huellas.bota(p.ancla.x, p.ancla.z, quien.rumbo, 1.12); if (!reducir) arena.pisar(p.ancla.x, p.ancla.y, p.ancla.z, quien.rumbo); }
+    if (s === "cae" && casa.encima(quien.pos.x, quien.pos.z) === -Infinity) for (const p of quien.pies) { huellas.bota(p.ancla.x, p.ancla.z, quien.rumbo, 1.12); if (!reducir) arena.pisar(p.ancla.x, p.ancla.y, p.ancla.z, quien.rumbo); }
     if (s !== "paso") { ocurre(s); return; }
     const pie = queCae(volaban, quien.pies);
+    if (pie && casa.encima(pie.ancla.x, pie.ancla.z) > -Infinity) { ocurre("paso"); return; }
     if (pie) huellas.bota(pie.ancla.x, pie.ancla.z, quien.rumbo);
     if (pie && !reducir) arena.pisar(pie.ancla.x, pie.ancla.y, pie.ancla.z, quien.rumbo);
     ocurre("paso");
@@ -97,17 +103,20 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
 
   // --- what she carries, and who goes with her ---------------------------------------------------------------------
   const base = "/models/jezero/", [fotoPlato, fotoIris] = await Promise.all([conFoto(pintura("#ffffff"), `${base}plato`), conFoto(pintura("#f4f4f4"), `${base}iris`)]);
+  const casaLista = conFoto(pintura("#c6bfba"), `${base}casa`).then((m) => casa.cargar(`${base}casa.glb`, m)); casaLista.catch(() => {});
   const plato = await new Plato(quien, suelo, piso, (s) => { if (s === "apoya") huellas.plato(plato.raiz.position.x, plato.raiz.position.z, RADIO); ocurre(s); }).cargar(`${base}plato.glb`, fotoPlato), estaca = await new Estaca(quien, piso, () => ocurre("clava")).cargar(`${base}plato.glb`, fotoPlato);
   plato.sol = SOL;
   const iris = await new Iris(chinas.sobre).cargar(`${base}iris.glb`, fotoIris), compania = new Compania(iris, [...solidas, { x: ROVER.en[0], z: ROVER.en[1], r: 1.9 }]);
   { const [x, z] = INICIO, r = RUMBO_INICIO; iris.plantar(x - 2.3 * Math.cos(r) - 2.0 * Math.sin(r), z + 2.3 * Math.sin(r) - 2.0 * Math.cos(r), r - .9); }
   for (const o of [plato.raiz, estaca.raiz, iris.raiz]) escena.add(alLugar(o));
+  let lleva = true, uso: 0 | 1 | 2 = 0, llega = 0, hecha = 0, apretada = false, sombraVieja = 0;
   sol.lejos.shadow.needsUpdate = true;
 
   // --- camera ------------------------------------------------------------------------------------------------------
   const vista = new Seguidora(), ojo = new Vector3(), mira = new Vector3(), ojoMeta = new Vector3(), miraMeta = new Vector3(), atras = new Vector3(), aux = new Vector3(), quiere = new Vector3();
   vista.poner(RUMBO_INICIO);
   let corte = true, anda = false, tiempo = 0, paneo = 0, ancho = 44, sostiene = 0, cerca = 0, lejos = 0, anduvo = 0, costado = 1.08;
+  let toma = 0;
   const fijo = new Vector3(), foco = new Vector3(), junto = new Vector3();
   function encuadrar() {
     const w = contenedor.clientWidth || 1, h = contenedor.clientHeight || 1;
@@ -153,6 +162,12 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       const conPlato = plato.k >= estaca.k, l = conPlato ? 1.12 : 1.75; junto.set(foco.x + Math.sin(g) * l, 0, foco.z + Math.cos(g) * l); junto.y = Math.max(foco.y + (conPlato ? .98 : 1.10), suelo(junto.x, junto.z) + .5);
       const c = cerca * cerca * (3 - 2 * cerca); ojoMeta.lerp(junto, c); miraMeta.lerp(junto.copy(p).lerp(foco, .62).setY(foco.y + (conPlato ? .20 : .52)), c);
     } else foco.set(0, 0, 0);
+    if (casa.puesta) {
+      // The camera does not go into the house; with her hand on the lever it opens to show all of it.
+      const [cuerpo] = casa.cajas(); if (cuerpo) chocar(ojoMeta, [], () => -9, [cuerpo]);
+      toma += ((uso === 1 ? 1 : 0) - toma) * Math.min(1, dt * 1.8); const c = toma * toma * (3 - 2 * toma);
+      if (c > .001) { const estrecha = camara.aspect < 1; ojoMeta.lerp(casa.alMundo(junto.set(estrecha ? 9.2 : 7.3, 2.05, estrecha ? 5.6 : 3.9)), c); miraMeta.lerp(casa.alMundo(junto.set(.2, 1.42, .55)), c); }
+    }
     const k = corte || reducir ? 1 : 1 - Math.exp(-dt * 8);
     corte = false;
     ojo.lerp(ojoMeta, k);
@@ -167,15 +182,30 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     quien.mira.set(0, -.03, -1);
     volaban = quien.pies.map((p) => p.vuela);
     // While she is down with something in her hands she does not walk; asking to walk makes her finish first.
-    const ocupada = !plato.libre || !estaca.libre;
+    const ocupada = !plato.libre || !estaca.libre || uso > 0;
     if (ocupada && anda && plato.estado === "rueda" && sostiene > .25) plato.levantar();
     sostiene = anda ? sostiene + dt : 0;
     trota += ((anda && !lento && sostiene > ANTES_DE_TROTAR && !ocupada ? 1 : 0) - trota) * Math.min(1, dt * 2.2);
     fijo.copy(quiere).multiplyScalar(ocupada ? 0 : 1 + (TROTE / VELOCIDAD - 1) * trota);
-    plato.antes(dt); estaca.antes(dt);
+    let encara: number | undefined;
+    if (lleva) plato.antes(dt); else { quien.manos.D = quien.manos.I = null; quien.baja = quien.inclina = 0; }
+    estaca.antes(dt);
+    if (uso) {
+      // She goes to the right spot by herself, turns to it and only then takes hold. Walking away is letting go.
+      const s = casa.sitio(uso), dx = s.p.x - quien.pos.x, dz = s.p.z - quien.pos.z, d = Math.hypot(dx, dz), listo = d < .05 && Math.abs(vuelta(s.rumbo, quien.rumbo)) < .12;
+      if (d > .03) { fijo.set(dx, 0, dz).multiplyScalar(Math.min(.75, d * 3.2) / d); if (d < .30) encara = s.rumbo; } else { fijo.set(0, 0, 0); encara = s.rumbo; }
+      hecha = uso === 1 && casa.inflado.llena ? hecha + dt : 0; const suelta = hecha > 2.4 || (anda && sostiene > .12 && !(uso === 2 && casa.mano === 2 && apretada)); llega = Math.min(1, Math.max(0, llega + dt / .32 * (listo && !suelta ? 1 : llega > 0 && !suelta ? 1 : -1)));
+      if (llega > 0) casa.mano = uso; casa.usar(apretada && llega >= 1); casa.antesDe(quien, llega);
+      if (uso === 1 && llega > .5) quien.mira.lerp(quien.alCuerpo(casa.mira(aux)).sub(quien.e.P("cabeza")).normalize(), .8).normalize();
+      if (suelta && llega <= 0) { uso = 0; casa.mano = 0; casa.usar(false); }
+    }
+    casa.paso(dt);
+    if (casa.puesta) {
+      sombraVieja += dt; if (casa.arrastre > .06) { for (const p of casa.patas()) huellas.rueda(p.x, p.z, casa.raiz.rotation.y); casa.arrastre = 0; if (sombraVieja > .5) { sombraVieja = 0; sol.lejos.shadow.needsUpdate = true; } }
+    }
     const x0 = quien.pos.x, z0 = quien.pos.z;
-    quien.avanzar(dt, fijo);
-    chocar(quien.pos, solidas, borde);
+    quien.avanzar(dt, fijo, encara);
+    chocar(quien.pos, solidas, borde, casa.puesta ? [CAJA_ROVER, ...casa.cajas()] : undefined);
     anduvo += Math.hypot(quien.pos.x - x0, quien.pos.z - z0);
     { // Iris is solid too.
       const ix = quien.pos.x - iris.pos.x, iz = quien.pos.z - iris.pos.z, d = Math.hypot(ix, iz), hasta = .72; if (d < hasta && d > .01) { quien.pos.x = iris.pos.x + ix / d * hasta; quien.pos.z = iris.pos.z + iz / d * hasta; } }
@@ -205,7 +235,35 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       if (quiere.lengthSq() > 1) quiere.normalize();
       quiere.multiplyScalar(VELOCIDAD);
     },
-    saltar() { if (plato.libre && estaca.libre) quien.saltar(); },
+    saltar() { if (plato.libre && estaca.libre && !uso) quien.saltar(); },
+    /**
+     * Some time later: the ground is level, the slabs are gone, and the house stands there, still folded. Iris has left the marks of her work, and the child comes back to it.
+     * Of all the ways it could face, the one with no rocks in it and with the Sun on the side she will see.
+     */
+    async traerCasa(id: SitioId): Promise<void> {
+      await casaLista;
+      const [cx, cz] = SITIOS[id].en, base0 = suelo(cx, cz); let mejor = -Infinity, rumbo = 0;
+      for (let k = 0; k < 36; k++) {
+        const g = k / 36 * Math.PI * 2, e: Explanada = { x: cx, z: cz, rumbo: g, medioX: 3.0, medioZ: 5.1, y: base0 }, luz0 = (Math.cos(g) * SOL.x - Math.sin(g) * SOL.z) / Math.hypot(SOL.x, SOL.z), deFrente = Math.sin(g) * SOL.x + Math.cos(g) * SOL.z > 0 ? 0 : .35;
+        const rocas0 = solidas.reduce((n, o) => n + (enExplanada(e, o.x, o.z) > .15 ? 1 : 0), 0), lejosDelBorde = [[-3, -5], [3, -5], [-3, 5], [3, 5], [0, 6.4]].reduce((n, [u, w]) => n + (borde(cx + u! * Math.cos(g) + w! * Math.sin(g), cz - u! * Math.sin(g) + w! * Math.cos(g)) > -.4 ? 1 : 0), 0), nota = -rocas0 * 2 - lejosDelBorde * 3 - Math.abs(luz0 - .80) - deFrente;
+        if (nota > mejor) { mejor = nota; rumbo = g; }
+      }
+      explanada = { x: cx, z: cz, rumbo, medioX: 3.0, medioZ: 5.1, y: base0 }; emparejar(y, explanada);
+      const p = llano.geometry.getAttribute("position"); for (let i = 0; i < CAMPO.nx * CAMPO.nz; i++) p.setY(i, y[i]!); p.needsUpdate = true; llano.geometry.computeVertexNormals();
+      trazarEn(pavimento.geometry, suelo, quitada); chinas.olvidar();
+      casa.poner(cx - 1.2 * Math.sin(rumbo), base0, cz - 1.2 * Math.cos(rumbo), rumbo); if (!casa.raiz.parent) escena.add(alLugar(casa.raiz)); compania.duros.push(...casa.bultos());
+      // The plate has done its work, and the stake moves beside the steps.
+      lleva = false; plato.raiz.visible = false; const e0 = casa.alMundo(new Vector3(-1.3, 0, 5.7)); estaca.raiz.position.set(e0.x, suelo(e0.x, e0.z) - .15, e0.z);
+      const i0 = casa.alMundo(new Vector3(2.5, 0, -4.3)); iris.plantar(i0.x, i0.z, rumbo + 2.75); compania.quieta = true;
+      const v = casa.sitio(1), a = v.rumbo; this.poner(v.p.x + Math.sin(a) * 2.6, v.p.z + Math.cos(a) * 2.6, a);
+      for (let k = 0; k < 520; k++) { const t = k / 520 * Math.PI * 2, u = 3.35 * Math.cos(t), w = 1.0 + 6.3 * Math.sin(t), h = Math.atan2(-3.35 * Math.sin(t), 6.3 * Math.cos(t)); for (const l of [-.42, .42]) { const m0 = casa.alMundo(aux.set(u + l * Math.cos(h), 0, w - l * Math.sin(h))); huellas.rueda(m0.x, m0.z, rumbo + h); } }
+      sol.lejos.shadow.needsUpdate = true;
+    },
+    /** What is at hand by the house: the lever, or the door once it is full. */
+    aMano: (): 0 | 1 | 2 => (uso || (casa.puesta ? casa.cerca(quien.pos) : 0)),
+    /** Takes hold of it and keeps it down, or lets it up. */
+    usarCasa(si: boolean): void { apretada = si; if (si && !uso) { const c = casa.cerca(quien.pos); if (c && quien.apoyada) { uso = c; llega = 0; } } },
+    casa: () => ({ aguja: casa.inflado.aguja, sopla: casa.inflado.sopla, llena: casa.inflado.llena, soplos: casa.inflado.soplos, estirada: casa.inflado.estirada, aire: casa.aire, uso, llega }),
     /** Whether a touch on the picture lands on her. */
     enElla(x: number, y: number): boolean { aux.copy(quien.pos).setY(quien.pos.y + .75).project(camara); return aux.z < 1 && Math.hypot(((aux.x + 1) / 2 - x) * camara.aspect, (1 - aux.y) / 2 - y) < .13; },
     /** Lays the plate on the ground in front of her, or takes it back. */
@@ -229,7 +287,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara);
     },
     sombras() { for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; } },
-    banco: { plato, estaca, iris, chinas, escena, huellas, pintura, suelo, quien, persona, sol, alumbrar, cielo, camara, renderer, tinta, arena, guardar, tinteAire: escena.fog as FogExp2 },
+    banco: { casa, plato, estaca, iris, chinas, escena, huellas, pintura, suelo, quien, persona, sol, alumbrar, cielo, camara, renderer, tinta, arena, guardar, tinteAire: escena.fog as FogExp2 },
     retratar(o: readonly number[], h: readonly number[], fov: number) { const q = persona.c.pos, a = persona.c.rumbo, g = (v: readonly number[]) => [q.x + v[0]! * Math.cos(a) + v[2]! * Math.sin(a), q.y + v[1]!, q.z - v[0]! * Math.sin(a) + v[2]! * Math.cos(a)] as const; const f = camara.fov, m = camara.position.clone(), t = camara.quaternion.clone(); camara.fov = fov; camara.updateProjectionMatrix(); camara.position.set(...g(o)); const b = g(h); camara.lookAt(b[0], b[1], b[2]); camara.updateMatrixWorld(true); persona.raiz.updateMatrixWorld(true); alumbrar(); tinta.pintar(renderer, escena, camara); camara.fov = f; camara.position.copy(m); camara.quaternion.copy(t); camara.updateProjectionMatrix(); },
     /** Stands her somewhere else at once, for tests and pictures. */
     poner(x: number, z: number, rumbo: number) {
@@ -241,7 +299,8 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       chinas.seguir(x, z); huellas.seguir(x, z);
     },
     /** Place on the picture (0 to 1), or null when it is behind the camera. */
-    enPantalla(id: SitioId): { x: number; y: number } | null {
+    enPantalla(id: SitioId | "valvula" | "puerta"): { x: number; y: number } | null {
+      if (id === "valvula" || id === "puerta") { casa[id](aux).project(camara); return aux.z > 1 ? null : { x: (aux.x + 1) / 2, y: (1 - aux.y) / 2 }; }
       const s = SITIOS[id];
       aux.set(s.en[0], suelo(s.en[0], s.en[1]) + s.alto, s.en[1]).project(camara);
       return aux.z > 1 ? null : { x: (aux.x + 1) / 2, y: (1 - aux.y) / 2 };
@@ -256,7 +315,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       observador.disconnect();
       sol.lejos.dispose(); sol.cerca.dispose();
       for (const x of propios) x.dispose();
-      huellas.dispose(); plato.dispose(); estaca.dispose();
+      huellas.dispose(); casa.dispose(); plato.dispose(); estaca.dispose();
       persona.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

@@ -566,5 +566,16 @@
   "exterior.bola.otro": "{s} segundos hasta el borde. Compáralo con los tres lugares.",
   "exterior.casa.llanura-central": "¡Aquí! Suelo plano, buen sol y espacio para crecer. Voy a buscar la casa.",
   "exterior.casa.cerca-de-perseverance": "¡Aquí! Tendré que emparejar un poco el suelo. Voy a buscar la casa.",
-  "exterior.casa.pie-de-la-pared-sur": "¡Aquí! Voy a cavar mucho para emparejarlo, pero la pared nos cubre. Voy a buscar la casa."
+  "exterior.casa.pie-de-la-pared-sur": "¡Aquí! Voy a cavar mucho para emparejarlo, pero la pared nos cubre. Voy a buscar la casa.",
+  "exterior.rato": "Un rato después...",
+  "exterior.valvula": "La válvula",
+  "exterior.puerta": "La puerta",
+  "exterior.valvula.abrir": "Dar aire",
+  "exterior.valvula.manten": "Mantén para dar aire. Suelta para esperar.",
+  "exterior.valvula.suelta": "¡Mucha presión! Suelta.",
+  "exterior.puerta.abrir": "Abrir la puerta",
+  "exterior.casa.llega": "Llegó plegada como un acordeón, para que entrara en la nave. ¿Me ayudas a llenarla de aire?",
+  "exterior.casa.sopla": "¡Pssst! Se escapó aire. La tela necesita tiempo para estirarse: dale soplos cortos.",
+  "exterior.casa.dato": "Así inflaron un cuarto en la Estación Espacial: abrieron la válvula 25 veces, de a poquito.",
+  "exterior.casa.llena": "¡Nuestra primera casa en Marte! La tela dorada refleja el Sol. ¿Entramos?"
 }

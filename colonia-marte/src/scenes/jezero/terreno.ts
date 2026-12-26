@@ -60,6 +60,16 @@ export function rejilla(): Float32Array {
   }
   return y;
 }
+/** The clearing a machine has levelled for a house: `medioX` by `medioZ` metres turned by `rumbo`, flat, and round it the old ground, met with a small bank. */
+export interface Explanada { x: number; z: number; rumbo: number; medioX: number; medioZ: number; y: number }
+/** 0 outside, 1 on the flat. */
+export function enExplanada(e: Explanada, x: number, z: number): number {
+  const c = Math.cos(e.rumbo), s = Math.sin(e.rumbo), dx = x - e.x, dz = z - e.z, u = Math.max(0, Math.abs(dx * c - dz * s) - e.medioX), w = Math.max(0, Math.abs(dx * s + dz * c) - e.medioZ);
+  return 1 - suave(Math.hypot(u, w) / 1.7);
+}
+export function emparejar(y: Float32Array, e: Explanada): void {
+  const { x0, z0, paso, nx, nz } = CAMPO; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * paso, z = z0 + j * paso, k = enExplanada(e, x, z); if (k > 0) { const o = j * nx + i; y[o] = mezcla(y[o]!, e.y + .012 * n(x, z, 1.3, 30), k); } }
+}
 /** How sunken each point of the grid is against the 3 m around it, from 0 to 1: that is where the dust gathers. */
 export function hondura(y: Float32Array): Float32Array {
   const { nx, nz } = CAMPO, r = 6, o = new Float32Array(nx * nz);

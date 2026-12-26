@@ -35,6 +35,8 @@ export class Chinas {
     }
     this.celdas.set(k, l); return l;
   }
+  /** Someone has moved the ground: they are laid out again. */
+  olvidar(): void { this.celdas.clear(); this.x = NaN; }
   seguir(x: number, z: number): void {
     if (Math.hypot(x - this.x, z - this.z) < 2) return;
     this.x = x; this.z = z; const n = this.mallas.map(() => 0), a = Math.ceil(ALCANCE / CELDA), i = Math.floor(x / CELDA), j = Math.floor(z / CELDA);

@@ -566,5 +566,16 @@
   "exterior.bola.otro": "{s} seconds to the rim. Compare it with the three places.",
   "exterior.casa.llanura-central": "Here it is! Flat ground, plenty of Sun and room to grow. I will go and get the house.",
   "exterior.casa.cerca-de-perseverance": "Here it is! I will have to level the ground a little. I will go and get the house.",
-  "exterior.casa.pie-de-la-pared-sur": "Here it is! I will dig a lot to level it, but the wall covers us. I will go and get the house."
+  "exterior.casa.pie-de-la-pared-sur": "Here it is! I will dig a lot to level it, but the wall covers us. I will go and get the house.",
+  "exterior.rato": "A while later...",
+  "exterior.valvula": "The valve",
+  "exterior.puerta": "The door",
+  "exterior.valvula.abrir": "Let air in",
+  "exterior.valvula.manten": "Hold to let air in. Let go to wait.",
+  "exterior.valvula.suelta": "Too much pressure! Let go.",
+  "exterior.puerta.abrir": "Open the door",
+  "exterior.casa.llega": "It came folded like an accordion, to fit in the ship. Will you help me fill it with air?",
+  "exterior.casa.sopla": "Pssst! Some air got out. The cloth needs time to stretch: give it short puffs.",
+  "exterior.casa.dato": "A room on the Space Station was filled like this: they opened the valve 25 times, little by little.",
+  "exterior.casa.llena": "Our first house on Mars! The gold cloth reflects the Sun. Shall we go in?"
 }

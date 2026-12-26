@@ -5,10 +5,14 @@ export interface Obstaculo { x: number; z: number; r: number }
 const LADO = 2.1, DELANTE = 1.5, CERCA = .55, LEJOS = 1.9, PRONTO = 1.35;
 export class Compania {
   private va = false;
-  constructor(private iris: Iris, private duros: readonly Obstaculo[]) {}
+  /** `duros` may grow as things are built. */
+  constructor(private iris: Iris, readonly duros: Obstaculo[]) {}
+  /** She stays where she is, working. */
+  quieta = false;
   /** `vista` is where the camera looks. */
   paso(dt: number, el: { x: number; z: number }, vista: number): void {
     const i = this.iris, s = Math.sin(vista), c = Math.cos(vista), dx = el.x - LADO * c - DELANTE * s - i.pos.x, dz = el.z + LADO * s - DELANTE * c - i.pos.z, d = Math.hypot(dx, dz), ex = el.x - i.pos.x, ez = el.z - i.pos.z;
+    if (this.quieta) { i.pide.v = i.pide.w = 0; const r0 = Math.atan2(-ex, -ez) - i.rumbo; i.pide.mira = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(r0), Math.cos(r0)))); return; }
     if (d > LEJOS) this.va = true; else if (d < CERCA) this.va = false;
     // It heads for her; rocks and she herself push that wish aside.
     let hx = dx / Math.max(d, .01), hz = dz / Math.max(d, .01);

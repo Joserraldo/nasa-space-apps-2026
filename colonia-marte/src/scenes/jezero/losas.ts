@@ -48,10 +48,11 @@ export function trazarLosas(): Losa[] {
 const cuanto = ({ centro: [cx, cz], inclina, alto }: Losa, x: number, z: number) => Math.min(SALE, alto + (x - cx) * inclina[0] + (z - cz) * inclina[1]);
 
 /** The ground with the stones on it. */
-export function sobreLosas(suelo: (x: number, z: number) => number): (x: number, z: number) => number {
+/** `quitada` says which ones are no longer there. */
+export function sobreLosas(suelo: (x: number, z: number) => number, quitada: (x: number, z: number) => boolean = () => false): (x: number, z: number) => number {
   const l = trazarLosas().map((o) => ({ ...o, r: Math.max(...o.borde.map(([x, z]) => Math.hypot(x - o.centro[0], z - o.centro[1]))) }));
   return (x, z) => {
-    const y = suelo(x, z), o = l.find(({ centro, borde, r }) => Math.hypot(x - centro[0], z - centro[1]) < r && borde.reduce((dentro, q, i) => {
+    const y = suelo(x, z), o = l.find(({ centro, borde, r }) => Math.hypot(x - centro[0], z - centro[1]) < r && !quitada(centro[0], centro[1]) && borde.reduce((dentro, q, i) => {
       const s = borde[(i + 1) % borde.length]!;
       return (q[1] > z) !== (s[1] > z) && x < (s[0] - q[0]) * (z - q[1]) / (s[1] - q[1]) + q[0] ? !dentro : dentro;
     }, false));
@@ -60,8 +61,17 @@ export function sobreLosas(suelo: (x: number, z: number) => number): (x: number,
 }
 
 export function losas(suelo: (x: number, z: number) => number, material: Material, guardar: <T extends { dispose(): void }>(x: T) => T): Mesh {
+  const g = guardar(new BufferGeometry());
+  trazarEn(g, suelo);
+  const m = new Mesh(g, material);
+  m.receiveShadow = true;
+  return m;
+}
+/** Draws them again, for a ground that has changed. */
+export function trazarEn(g: BufferGeometry, suelo: (x: number, z: number) => number, quitada: (x: number, z: number) => boolean = () => false): void {
   const p: number[] = [];
   for (const losa of trazarLosas()) {
+    if (quitada(losa.centro[0], losa.centro[1])) continue;
     const { centro: [cx, cz], borde } = losa, cota = (x: number, z: number) => suelo(x, z) + cuanto(losa, x, z);
     const c = [cx, cota(cx, cz), cz], arriba = borde.map(([x, z]) => [x, cota(x, z), z]);
     const abajo = borde.map(([x, z]) => { const a = cx + (x - cx) * 1.07, b = cz + (z - cz) * 1.07; return [a, suelo(a, b) - .05, b]; });
@@ -70,10 +80,6 @@ export function losas(suelo: (x: number, z: number) => number, material: Materia
       p.push(...c, ...b, ...a, ...a, ...b, ...d, ...b, ...e, ...d);
     });
   }
-  const g = guardar(new BufferGeometry());
   g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3));
   g.computeVertexNormals();
-  const m = new Mesh(g, material);
-  m.receiveShadow = true;
-  return m;
 }
