@@ -7,7 +7,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, Euler, Group,
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noise } from "../../environment/noise";
 import { aSenda, SITIOS, type Redondo } from "./recorrido";
-import { altura, borde, frente, lados, PARED } from "./terreno";
+import { altura, borde, CAMPO, frente, lados, PARED } from "./terreno";
 
 type Guardar = <T extends { dispose(): void }>(x: T) => T;
 const SEMILLA = 4815;
@@ -26,16 +26,46 @@ export const CAPAS: readonly Capa[] = (() => {
   }
   return r;
 })();
-const cota = (k: number, x: number) => { const c = CAPAS[k]!; return c.y + c.cae * (x - 5) + .14 * n(x / 6, k * 3.7, 1) + (c.inclinada ? .085 * (x - 5) * suave(1 - Math.abs(x - 5) / 22) : 0); };
-
-/** Joints of one bed: far apart and of very uneven blocks. Returns which block, and how far the nearest joint is. */
-function junta(x: number, k: number): { cual: number; a: number } {
-  const ancho = 1.3 + 3.4 * noise(k * 2.3, .5, SEMILLA), u = x / ancho + n(x / 2.1, k, 2) * .9 + k * .37, i = Math.floor(u);
-  return { cual: i, a: Math.min(u - i, i + 1 - u) * ancho };
-}
-/** The great cracks cross every bed, a little aslant. */
-const rajadura = (x: number, y: number) => { const u = (x + y * .16 + n(x / 5, y / 3, 15) * 1.3 + n(y / .7, x / 9, 16) * .12) / 3.7; return Math.abs(u - Math.round(u)) * 3.7; };
+// Each boundary wanders on its own, so a bed swells, thins and at times dies out.
+const cota = (k: number, x: number) => { const c = CAPAS[k]!; return c.y + c.cae * (x - 5) + .42 * n(x / 7, k * 3.7, 1) + .12 * n(x / 1.9, k * 5.3, 19) + (c.inclinada ? .085 * (x - 5) * suave(1 - Math.abs(x - 5) / 22) : 0); };
 const dado = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+/** A joint: where it is at the foot of its bed, how it leans, which part of the bed it cuts (from 0 to 1) and how wide it gapes. */
+interface Junta { x: number; ladeo: number; de: number; a: number; ancho: number }
+/** Joints of each bed, very unevenly apart: some stretches have none for metres, others break into small blocks. */
+const JUNTAS: readonly (readonly Junta[])[] = CAPAS.map((_, k) => {
+  const azar = azarDe(SEMILLA + 101 + k * 37), r: Junta[] = [];
+  for (let x = -50 + azar() * 3; x < 60; x += .35 + 7 * azar() ** 2.2) {
+    const parte = azar(), corte = .3 + .5 * azar();
+    r.push({ x, ladeo: (azar() - .5) * .9, de: parte < .25 ? corte : -.1, a: parte > .7 ? corte : 1.1, ancho: .07 + .16 * azar() ** 2 });
+  }
+  return r;
+});
+/** The great cracks cross several beds, each over its own height. */
+const RAJAS = (() => {
+  const azar = azarDe(SEMILLA + 61), r: { x: number; ladeo: number; y: number; alto: number; ancho: number }[] = [];
+  for (let x = -48; x < 56; x += 1.8 + 6 * azar()) r.push({ x, ladeo: (azar() - .5) * .7, y: azar() * 13, alto: 1.2 + 4 * azar(), ancho: .12 + .22 * azar() });
+  return r;
+})();
+function rajadura(x: number, y: number): number {
+  let h = 0;
+  for (const c of RAJAS) {
+    const d = Math.abs(x - c.x - (y - c.y) * c.ladeo - n(y / .6, c.x, 16) * .18);
+    if (d < c.ancho) h = Math.max(h, (1 - suave(d / c.ancho)) * suave((c.alto - Math.abs(y - c.y)) / .8));
+  }
+  return h;
+}
+/** The block of bed `k` at `x`, `f` of the way up: which one, and the distance to the nearest joint that cuts there. */
+function bloqueDe(x: number, k: number, f: number): { cual: number; a: number; ancho: number } {
+  let cual = 0, a = 9, ancho = .1;
+  for (const j of JUNTAS[k]!) {
+    if (f < j.de || f > j.a) continue;
+    const d = x - j.x - (f - .5) * j.ladeo - n(f * 2.3, j.x, 2) * .12;
+    if (d >= 0) cual++;
+    if (Math.abs(d) < a) { a = Math.abs(d); ancho = j.ancho; }
+  }
+  return { cual, a, ancho };
+}
 
 /** Columns along x: close where she can come near. */
 function columnas(fino: number): number[] {
@@ -66,26 +96,33 @@ export function escarpe(dz: number, fino: number): Perfil & { xs: number[] } {
     };
     let debajo = 0, piso = -99;
     for (let c = 0; c < CAPAS.length; c++) {
-      const capa = CAPAS[c]!, y0 = Math.max(piso, cota(c, x)), y1 = Math.max(y0 + .05, c + 1 < CAPAS.length ? cota(c + 1, x) : y0 + 1), e = y1 - y0;
+      const capa = CAPAS[c]!, y0 = Math.max(piso, cota(c, x)), y1 = Math.max(y0 + .03, c + 1 < CAPAS.length ? cota(c + 1, x) : y0 + 1), e = y1 - y0;
       piso = y1;
-      const { cual, a } = junta(x, c), suerte = dado(cual, c), rota = capa.sale > 0 && suerte > .88;
-      // Each block stands out its own amount; some have fallen; the joint between two is a slot.
-      const sale = (rota ? -.25 : capa.sale + (dado(c, cual) - .5) * .22) + n(x / 2.6, c * 5.1, 5) * .22, grieta = capa.sale > 0 && dado(cual, c + 40) > .35 ? .2 * (1 - suave(a / .16)) : 0;
-      const t = capa.tono, sombra = Math.max(0, debajo - sale) * 1.2 + grieta * 2 + (capa.sale < 0 ? .3 : 0) + (rota ? .25 : 0);
+      // The far scarp and the high beds are calmer: fine steps there only turn into a tangle of lines.
+      const calma = dz ? .45 : 1 - .35 * suave((y0 - 5) / 3), blanda = capa.sale < 0, t = capa.tono;
+      let sale = 0;
       [[0, .10, .45], [.1, .01, .1], [.36, 0, 0], [.64, 0, 0], [.9, .02, 0], [1, .12, 0]].forEach(([f, mete, extra]) => {
-        const y = y0 + e * f! + (f === 1 ? -.02 : 0) + n(x / .9, c * 7 + f!, 6) * Math.min(.06, e * .15);
-        const rugoso = n(x / .55, y / .4, 7) * .11 + n(x / 1.6, y / .9, 8) * .17 + n(x / .2, y / .17, 9) * .03;
+        const { cual, a, ancho } = bloqueDe(x, c, f!), rota = !blanda && dado(cual, c) > .9;
+        // Each block stands out its own amount; some have fallen. Soft beds are eaten back, unevenly.
+        const fuera = (rota ? -.2 : capa.sale * (.55 + .45 * noise(x / 4.5, c * 2.9, SEMILLA + 20) * 2) + (dado(c, cual) - .5) * .3) + n(x / 2.6, c * 5.1, 5) * .22 - (blanda ? Math.max(0, n(x / .8, c * 9.1, 21)) * .45 + n(x / .23, y0 * 7, 22) * .07 : 0);
+        sale = fuera * calma;
+        const grieta = blanda || dz ? 0 : .22 * (1 - suave(a / ancho));
+        // Some corners have dropped off.
+        const esquina = !blanda && f! > .55 && a < .7 && dado(cual, c + 71) > .55 ? (1 - a / .7) * suave((f! - .55) / .4) : 0;
+        const y = y0 + e * f! - esquina * e * .35 + (f === 1 ? -.02 : 0) + n(x / .9, c * 7 + f!, 6) * Math.min(.06, e * .15);
+        const rugoso = (n(x / .55, y / .4, 7) * .11 + n(x / 1.6, y / .9, 8) * .17 + n(x / .2, y / .17, 9) * .03) * calma;
         // Where a great piece came away there is a hollow, and what is above it hangs.
-        const hueco = suave((n(x / 3.3, y / 1.9, 17) + n(x / .9, y / .6, 18) * .25 - .28) / .09), raja = 1 - suave(rajadura(x, y) / .24);
-        pon(y, -sale + grieta + mete! + rugoso + hueco * .85 + raja * .55, t, sombra + extra! * (capa.sale < 0 ? 1 : .3) + hueco * .3 + raja * .8);
+        const hueco = suave((n(x / 3.3, y / 1.9, 17) + n(x / .9, y / .6, 18) * .25 - .28) / .09), raja = rajadura(x, y) * calma;
+        const sombra = Math.max(0, debajo - sale) * 1.2 + grieta * 2 + (blanda ? .3 : 0) + (rota ? .25 : 0);
+        pon(y, -sale + grieta + mete! + esquina * .3 + rugoso + hueco * .85 * calma + raja * .55, t, sombra + extra! * (blanda ? 1 : .3) + hueco * .3 + raja * .8);
       });
       // The ledge on top of this bed, broken at its back.
-      const otra = c + 1 < CAPAS.length ? CAPAS[c + 1]!.sale : 0, medio = -(sale + otra) / 2 + .1 + n(x / .7, c, 10) * .12;
+      const otra = (c + 1 < CAPAS.length ? CAPAS[c + 1]!.sale : 0) * calma, medio = -(sale + otra) / 2 + .1 + n(x / .7, c, 10) * .12;
       pon(y1 - .012, medio, t, otra > sale ? .9 : 0);
       pon(y1 - .006, -Math.min(otra, sale) * .5 - otra * .5 + .12, t, otra > sale ? 1 : .25);
       debajo = otra;
     }
-    pon(cima, .1, .5, 0); pon(cima + .02, .9, .5, 0); pon(cima - .25, 1.6, .5, 0); pon(cima - 1, 2.8, .5, .3);
+    pon(cima, .1 + n(x / .9, 3, 23) * .3, .9, 0); pon(cima + .02, .9, .9, 0); pon(cima - .25, 1.6, .9, 0); pon(cima - 1, 2.8, .5, .3);
   });
   return { p, tono, hondo, filas, xs };
 }
@@ -159,46 +196,43 @@ function rotas(trozos: number): BufferGeometry[] {
   });
 }
 
-/** Where each boulder rests: a quarter to half of it under the sand. */
-export const asiento = (b: Bloque, suelo: (x: number, z: number) => number) =>
-  Math.min(suelo(b.x, b.z), (suelo(b.x - b.r * .6, b.z) + suelo(b.x + b.r * .6, b.z)) / 2, (suelo(b.x, b.z - b.r * .6) + suelo(b.x, b.z + b.r * .6)) / 2) + b.r * b.chato * .16;
+/** Where each boulder rests and how it leans: along the slope, about a third of it under the sand. */
+export function asiento(b: Bloque, suelo: (x: number, z: number) => number): { y: number; normal: Vector3 } {
+  const e = Math.max(.25, b.r * .8), gx = (suelo(b.x + e, b.z) - suelo(b.x - e, b.z)) / (2 * e), gz = (suelo(b.x, b.z + e) - suelo(b.x, b.z - e)) / (2 * e);
+  return { y: suelo(b.x, b.z) - b.r * b.chato * .03, normal: new Vector3(-gx, 1, -gz).normalize() };
+}
 
-/** Sand banked against each large boulder, a little higher on the side of the wall, where it slides from. */
-function arrimos(lista: readonly Bloque[], suelo: (x: number, z: number) => number, material: Material, guardar: Guardar): Mesh {
-  const p: number[] = [], hondo: number[] = [], indices: number[] = [], lados_ = 18;
-  for (const b of lista) {
-    if (b.r < .3) continue;
-    const de = p.length / 3, anillos = [[.6, .07], [.9, .03], [1.15, .006], [1.4, -.05]] as const;
-    anillos.forEach(([d, h], a) => {
-      for (let i = 0; i < lados_; i++) {
-        const t = i / lados_ * Math.PI * 2, largo = b.r * d * (1 + .22 * n(i * .9, b.x, 14)), x = b.x + Math.cos(t) * largo, z = b.z + Math.sin(t) * largo;
-        p.push(x, suelo(x, z) + h * b.r, z);
-        hondo.push(0);
-        if (a < anillos.length - 1) { const k = de + a * lados_ + i, q = de + a * lados_ + (i + 1) % lados_; indices.push(k, q, k + lados_, k + lados_, q, q + lados_); }
-      }
-    });
+/**
+ * Banks sand against the large boulders, in the ground grid itself (more on the side of the wall, where it slides from):
+ * it fades to nothing with no edge, and she walks on what is seen.
+ */
+export function arrimar(y: Float32Array): Float32Array {
+  const { x0, z0, paso, nx, nz } = CAMPO, claro = SITIOS["pie-de-la-pared-sur"], sube = new Float32Array(y.length);
+  for (const b of bloques()) {
+    if (b.r < .25) continue;
+    const radio = b.r * 2.2;
+    for (let j = Math.max(0, Math.ceil((b.z - radio - z0) / paso)); j < nz && z0 + j * paso <= b.z + radio; j++) for (let i = Math.max(0, Math.ceil((b.x - radio - x0) / paso)); i < nx && x0 + i * paso <= b.x + radio; i++) {
+      const x = x0 + i * paso, z = z0 + j * paso, d = Math.hypot(x - b.x, z - b.z) / radio, fuera = suave((Math.hypot(x - claro.en[0], z - claro.en[1]) - claro.claro) / 1.5);
+      if (d < 1) sube[j * nx + i] = Math.max(sube[j * nx + i]!, b.r * .24 * (1 - d * d) ** 2 * (z > b.z ? 1.35 : 1) * fuera);
+    }
   }
-  const g = guardar(new BufferGeometry());
-  g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3));
-  g.setAttribute("aHondo", new BufferAttribute(new Float32Array(hondo), 1));
-  g.setIndex(indices);
-  g.computeVertexNormals();
-  const m = new Mesh(g, material);
-  m.receiveShadow = true;
-  return m;
+  sube.forEach((h, k) => { y[k]! += h; });
+  return y;
 }
 
 /** The whole wall: two scarps, the fallen boulders and the sand against them. */
-export function crearPared(suelo: (x: number, z: number) => number, roca: Material, arena: Material, guardar: Guardar): Group {
-  const grupo = new Group(), lista = bloques(), m4 = new Matrix4(), giro = new Quaternion(), e = new Euler(), v = new Vector3(), talla = new Vector3();
+export function crearPared(suelo: (x: number, z: number) => number, roca: Material, guardar: Guardar): Group {
+  const grupo = new Group(), lista = bloques(), m4 = new Matrix4(), giro = new Quaternion(), e = new Euler(), ladera = new Quaternion(), arriba = new Vector3(0, 1, 0), v = new Vector3(), talla = new Vector3();
   roca.shadowSide = DoubleSide;                                              // it is a sheet, open behind
-  grupo.add(...mallas(escarpe(0, .2), 4, roca, guardar), ...mallas(escarpe(PARED.repisa, .55), 2, roca, guardar), arrimos(lista, suelo, arena, guardar));
+  grupo.add(...mallas(escarpe(0, .2), 4, roca, guardar), ...mallas(escarpe(PARED.repisa, .55), 2, roca, guardar));
   // All the boulders in two meshes. Small ones are simpler and throw no shadow: it would cost more than it shows.
   for (const grande of [true, false]) {
     const formas = rotas(grande ? 6 : 3), puestos = lista.filter((b) => b.choca === grande).map((b) => {
       const g = formas[b.forma]!.clone();
       g.setAttribute("aCapa", new BufferAttribute(new Float32Array(g.getAttribute("position").count).fill(b.tono), 1));
-      return g.applyMatrix4(m4.compose(v.set(b.x, asiento(b, suelo), b.z), giro.setFromEuler(e.set(b.vuelco, b.giro, b.vuelco * .6, "YXZ")), talla.set(b.r, b.r * b.chato, b.r)));
+      const { y, normal } = asiento(b, suelo);
+      giro.setFromEuler(e.set(b.vuelco * .5, b.giro, b.vuelco * .3, "YXZ")).premultiply(ladera.setFromUnitVectors(arriba, normal));
+      return g.applyMatrix4(m4.compose(v.set(b.x, y, b.z), giro, talla.set(b.r, b.r * b.chato, b.r)));
     });
     const malla = new Mesh(guardar(mergeGeometries(puestos)!), roca);
     malla.castShadow = grande;

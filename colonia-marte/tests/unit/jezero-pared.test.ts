@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asiento, bloques, CAPAS, escarpe, solidosPared } from "../../src/scenes/jezero/pared";
+import { arrimar, asiento, bloques, CAPAS, escarpe, solidosPared } from "../../src/scenes/jezero/pared";
 import { chocar, SITIOS } from "../../src/scenes/jezero/recorrido";
 import { borde, frente, leer, PARED, rejilla, rocas } from "../../src/scenes/jezero/terreno";
 
@@ -34,7 +34,18 @@ describe("Jezero south wall", () => {
     for (const b of l) {
       expect(b.z).toBeLessThan(frente(b.x));
       expect(Math.hypot(b.x - claro.en[0], b.z - claro.en[1])).toBeGreaterThan(claro.claro + b.r);
-      expect(asiento(b, suelo)).toBeLessThan(suelo(b.x, b.z) + b.r * b.chato * .2);
+      expect(asiento(b, suelo).y).toBeLessThan(suelo(b.x, b.z) + b.r * b.chato * .1);
+    }
+  });
+  it("banks sand against them in the ground she walks on, and none on the clearing", () => {
+    const con = arrimar(rejilla()), claro = SITIOS["pie-de-la-pared-sur"];
+    let alto = 0;
+    for (let i = 0; i < y.length; i++) alto = Math.max(alto, con[i]! - y[i]!);
+    expect(alto).toBeGreaterThan(.08);
+    expect(alto).toBeLessThan(.25);
+    for (let a = 0; a < 6.28; a += .3) for (let d = 0; d < claro.claro; d += .5) {
+      const x = claro.en[0] + Math.cos(a) * d, z = claro.en[1] + Math.sin(a) * d;
+      expect(leer(con, x, z)).toBeCloseTo(suelo(x, z), 3);
     }
   });
   it("stops her before the rock and before each block", () => {

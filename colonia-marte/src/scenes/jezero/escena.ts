@@ -24,7 +24,7 @@ import { losas, sobreLosas } from "./losas";
 import { Perseverance, lecho } from "./perseverance";
 import { bajoRueda, Rodada } from "./rodada";
 import { CAJA_BRAZO, chocar, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
-import { crearPared, solidosPared } from "./pared";
+import { arrimar, crearPared, solidosPared } from "./pared";
 import { borde, frente, leer, rejilla, rocas } from "./terreno";
 import { campo, lejania, pedregal } from "./volumenes";
 
@@ -62,10 +62,10 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   escena.add(alLugar(cielo));
 
   // --- volumes -------------------------------------------------------------------------------------------------
-  const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas().filter((r) => r.r < .035 || !bajoRueda(r.x, r.z)), solidas = [...piedras.filter((r) => r.choca), ...solidosPared()];
+  const y = arrimar(rejilla()), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas().filter((r) => r.r < .035 || !bajoRueda(r.x, r.z)), solidas = [...piedras.filter((r) => r.choca), ...solidosPared()];
   const polvo = pintura(COLOR.polvo, "suelo");
   escena.add(...[campo(y, polvo, guardar), lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), losas(suelo, pintura(COLOR.losa, "losa"), guardar)].map(alLugar));
-  const pared = crearPared(suelo, pintura("#ffffff", "pared", true), pintura(COLOR.polvo, "monton"), guardar);
+  const pared = crearPared(suelo, pintura("#ffffff", "pared", true), guardar);
   escena.add(alLugar(pared));
 
   const piso = sobreLosas(suelo), arena = new Arena(pintura("#ffffff"), piso, guardar);

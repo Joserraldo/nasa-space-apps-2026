@@ -37,24 +37,52 @@ const CAPAS = `float cota = vMundo.y + 0.9 * (texture2D(uGrano, vMundo.xz * 0.00
     float banda = texture2D(uGrano, vec2(cota * 0.021, 0.31)).r, junta = texture2D(uGrano, vec2(cota * 0.083, 0.77) + vMundo.xz * 0.0007).r;
     vec3 capa = mix(uSombra * 0.72, uClaro * 0.94, smoothstep(0.36, 0.64, banda)) * mix(0.70, 1.06, smoothstep(0.34, 0.50, junta));
     diffuseColor.rgb = mix(diffuseColor.rgb, capa, 0.86 * empina);`;
-/** Rock of the wall: each bed its own tone, fine laminae inside it, grain that catches the light, dust on what looks up and violet shade under what hangs. */
+/**
+ * Rock of the wall, in the ochres, grey browns, creams and rusts of the delta: violet comes only from the shade. Some beds are finely
+ * laminated, some massive and some conglomerate, with rounded pebbles; grain catches the light, dust lies on what looks up.
+ */
 const ESTRATOS = `vec3 nm = normalize(cross(dFdx(vMundo), dFdy(vMundo))), an = abs(nm);
     vec2 q = an.y > 0.65 ? vMundo.xz : an.x > an.z ? vMundo.zy : vMundo.xy;
     float lejosP = length(vMundo - cameraPosition), t = vCapa;
-    vec3 roca = t < 0.34 ? mix(uSombra * 0.92, uPolvo * 0.92, t * 3.0) : t < 0.68 ? mix(uPolvo, uClaro * 0.98, (t - 0.34) * 3.0) : mix(vec3(0.20, 0.135, 0.12), vec3(0.40, 0.29, 0.22), (t - 0.68) * 3.1);
-    float ladeo = vCapa > 0.45 && vCapa < 0.62 ? 0.28 : 0.012;
+    float cual = fract(t * 7.31);
+    vec3 roca = cual < 0.3 ? vec3(0.44, 0.225, 0.075) : cual < 0.55 ? vec3(0.235, 0.150, 0.082) : cual < 0.78 ? vec3(0.56, 0.37, 0.185) : vec3(0.34, 0.130, 0.060);
+    roca = mix(roca, uPolvo, 0.30);
+    bool laminada = t < 0.42, canto = t > 0.70;
+    float ladeo = t > 0.45 && t < 0.62 ? 0.28 : 0.012;
     float cotaP = vMundo.y + ladeo * vMundo.x + 0.10 * texture2D(uGrano, q * 0.05).r;
-    float lamina = texture2D(uGrano, vec2(cotaP * 0.19, t + 0.13)).r, hoja = texture2D(uGrano, vec2(cotaP * 0.43 + 0.05 * texture2D(uGrano, q * 0.2).r, q.x * 0.011 + t)).r;
-    roca *= mix(0.80, 1.13, smoothstep(0.36, 0.64, lamina)) * mix(1.0, mix(0.91, 1.05, smoothstep(0.38, 0.62, hoja)), 1.0 - smoothstep(9.0, 30.0, lejosP));
-    float manchas = texture2D(uGrano, q * 0.037 + t).r;
-    roca = mix(roca, uClaro * 0.92, 0.35 * smoothstep(0.50, 0.70, manchas));
-    float g1 = texture2D(uGrano, q * 0.31).r, g2 = texture2D(uGrano, q * 1.3).r, cercaP = 1.0 - smoothstep(4.0, 16.0, lejosP);
-    roca *= 1.0 + (g1 - 0.5) * 0.30 + (g2 - 0.5) * 0.34 * cercaP;
+    float lamina = texture2D(uGrano, vec2(cotaP * 0.19, t + 0.13)).r, hoja = 0.5, piedra = 0.0;
+    roca *= mix(0.84, 1.10, smoothstep(0.36, 0.64, lamina));
+    float cercaH = 1.0 - smoothstep(7.0, 22.0, lejosP);
+    if (laminada) {
+      // Laminae a few centimetres thick, broken along the way.
+      float torcida = texture2D(uGrano, q * 0.11).r, fase = cotaP * 105.0 + 2.6 * sin(cotaP * 31.0) + 9.0 * torcida;
+      // Faded out before they are finer than the screen can show.
+      cercaH *= 1.0 - smoothstep(1.2, 2.6, fwidth(fase));
+      hoja = 0.5 + 0.5 * sin(fase) * smoothstep(0.30, 0.55, texture2D(uGrano, vec2(q.x * 0.07, cotaP * 0.9)).r);
+      roca *= mix(1.0, mix(0.82, 1.08, smoothstep(0.30, 0.70, hoja)), cercaH);
+    }
+    if (canto && lejosP < 16.0) {
+      // Conglomerate: pebbles of 3 to 12 cm, each its own stone, set in sand.
+      vec2 c = q / 0.13, ic = floor(c), fc = c - ic;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 g = vec2(float(i), float(j)), id = ic + g; vec3 a = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9)))) * 43758.5453);
+        if (a.z > 0.62) continue;
+        float giro = a.z * 40.0; vec2 d = mat2(cos(giro), -sin(giro), sin(giro), cos(giro)) * (fc - g - a.xy) * vec2(1.0, 1.6);
+        float r = (0.18 + 0.5 * fract(a.z * 13.7)) * (0.55 + 0.9 * texture2D(uGrano, q * 0.55 + a.xy).r), h = 1.0 - dot(d, d) / (r * r);
+        if (h > piedra) { piedra = h; cual = a.z; }
+      }
+      float cercaC = 1.0 - smoothstep(8.0, 16.0, lejosP);
+      roca = mix(roca, mix(vec3(0.19, 0.13, 0.09), vec3(0.62, 0.45, 0.27), fract(cual * 29.3)), 0.70 * smoothstep(0.0, 0.35, piedra) * cercaC);
+      piedra = sqrt(max(piedra, 0.0)) * cercaC;
+    }
+    roca = mix(roca, uClaro * 0.92, 0.30 * smoothstep(0.50, 0.70, texture2D(uGrano, q * 0.037 + t).r));
+    float g1 = texture2D(uGrano, q * 0.31).r, g2 = texture2D(uGrano, q * 1.3).r, cercaP = 1.0 - smoothstep(3.0, 12.0, lejosP);
+    roca *= 1.0 + (g1 - 0.5) * 0.30 + (g2 - 0.5) * 0.18 * cercaP;
     float polvoP = smoothstep(0.30, 0.98, arriba + (g1 - 0.5) * 0.7);
     roca = mix(roca, mix(uPolvo, uClaro, 0.45), 0.85 * polvoP);
-    roca *= mix(vec3(1.0), vec3(0.40, 0.29, 0.37), vOculto * (1.0 - 0.6 * polvoP));
+    roca *= mix(vec3(1.0), vec3(0.42, 0.29, 0.32), vOculto * (1.0 - 0.6 * polvoP));
     diffuseColor.rgb = roca;
-    float relieveP = (g1 * 0.022 + g2 * 0.003 * cercaP + smoothstep(0.40, 0.60, hoja) * 0.005) * (1.0 - smoothstep(12.0, 40.0, lejosP));
+    float relieveP = (g1 * 0.022 + piedra * 0.030 + (laminada ? hoja * 0.006 * cercaH : 0.0)) * (1.0 - smoothstep(12.0, 40.0, lejosP));
     vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
     normal = normalize(abs(det) * normal - sign(det) * (dFdx(relieveP) * r1 + dFdy(relieveP) * r2));`;
 const TONO: Record<Acabado, string> = {

@@ -6,11 +6,15 @@ Referencia: [escarpes del delta de Jezero, PIA24815](https://science.nasa.gov/ph
 
 ## Qué hace
 - `pared.ts`: dos escarpes de roca con malla propia (un campo de alturas no puede tener voladizos). Capas duras que sobresalen sobre blandas
-  hundidas, de grosor muy distinto, dos inclinadas; bloques con juntas, grandes rajaduras que cruzan capas y huecos donde cayó un pedazo.
-- Bloques caídos al pie (7 formas cortadas por planos, hasta 1,5 m, enterrados alrededor de un tercio) con arena contra los grandes.
+  hundidas y comidas. Cada límite sube y baja por su cuenta: las capas se hinchan, se adelgazan y a veces desaparecen. Juntas muy desiguales
+  (tramos largos sin ninguna; unas cortan solo parte de la capa), rajaduras que cruzan varias capas, esquinas caídas y huecos. El escarpe de
+  arriba y las capas altas son más calmos, para que de lejos no se apelmacen las líneas. La cresta tiene muescas.
+- Bloques caídos al pie (7 formas cortadas por planos, hasta 1,5 m, recostados sobre la pendiente y enterrados alrededor de un tercio). La arena contra los grandes está
+  en la misma rejilla del suelo (`arrimar`): no tiene borde y ella camina sobre lo que se ve.
 - `terreno.ts`: bajo la roca, un talud de arena a unos 33° y el terreno de atrás, escondido dentro de la roca. `frente(x)` dice dónde empieza
   la roca y queda siempre más allá de donde ella puede caminar.
-- Material `pared` en `acuarela.ts`: tono por capa, láminas finas, grano, polvo en las repisas y sombra bajo los voladizos.
+- Material `pared` en `acuarela.ts`: ocres, gris pardo, crema y rojizo (el violeta sale solo de la sombra); unas capas con láminas finas,
+  otras macizas y otras de conglomerado con cantos; polvo en las repisas y sombra bajo los voladizos.
 - Las rayas pintadas del suelo (`CAPAS`) ya no se dibujan sobre el talud. En pendientes, la grava se proyecta en un plano inclinado 35°
   (y de costado si es muy empinada) para que no se estire.
 - Ella choca con los bloques grandes. La cámara e Iris no entran en la roca: cuando ella da la espalda a la pared, la cámara se acerca y
@@ -27,14 +31,17 @@ La pared corre de este a oeste y el Sol está al oeste-suroeste: **desde el cent
 falseó. Ahí el Sol se esconde antes que en la llanura por el borde lejano (5,7° contra 4,3°). Pegada a la pared, sí la tapa la roca.
 
 ## Costo
-Vista `poner(5.5,36,Math.PI)`: de 1,66 a 1,88 millones de triángulos y de 122 a 137 llamadas (con las sombras). La malla nueva tiene unos
-128 mil triángulos. Los milisegundos no se midieron.
+Vista `poner(5.5,36,Math.PI)`: de 1,66 millones de triángulos y 122 llamadas antes de la pared a 1,86 millones y 136 (con las sombras). Los milisegundos no se midieron.
 
 ## Cómo verlo
-`/spikes/mundos/index.html?mundo=jezero`, caminar al sur. Vistas: `jezero.poner(5.5,40,Math.PI)` y, desde lejos, `jezero.poner(0,0,Math.PI)`.
+`/spikes/mundos/index.html?mundo=jezero`, caminar al sur. Video: [pared.mp4](pared.mp4). Vistas: `jezero.poner(5.5,40,Math.PI)` y, desde lejos, `jezero.poner(0,0,Math.PI)`.
+
+## Frente a la foto
+En PIA24815 el escarpe asoma en tramos cortos entre mucho escombro, con capas delgadas y desgarradas. Aquí la roca está continua y a la
+vista en toda la pared, con capas más gruesas: es una decisión para que de cerca haya algo que mirar, y queda para que Paula la juzgue.
 
 ## Provisorio
 - La cara mira al norte y está casi toda en sombra: de cerca el relieve se lee más por el color que por la luz.
-- Las juntas todavía se ven algo regulares en las capas gruesas y las capas inclinadas se notan poco.
-- El grano de la roca a menos de 1,5 m es ruido, sin piedritas ni conglomerado como en la foto.
+- Los cantos del conglomerado son de color y relieve simulado, no sobresalen en la silueta.
+- En algunos bloques y voladizos se notan las facetas triangulares.
 - La pendiente del borde de la zona caminable cambia muy poco: las líneas diagonales de tinta en los taludes ya estaban y siguen.
