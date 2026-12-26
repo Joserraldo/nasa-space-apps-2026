@@ -61,7 +61,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   sol.poner(escena, alLugar);
   escena.add(alLugar(new HemisphereLight("#b4aad0", "#8a5c48", 1.8)));
   const cielo = new Mesh(guardar(new SphereGeometry(1200, 32, 20)), guardar(crearCielo(luz)));
-  cielo.renderOrder = -1;
+  cielo.renderOrder = 3;      // the last of what is solid: only where nothing else was drawn
   escena.add(alLugar(cielo));
 
   // --- volumes -------------------------------------------------------------------------------------------------
@@ -69,8 +69,10 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   // No loose stone under the wheels, inside the wall nor through one of its blocks.
   const piedras = rocas().filter((r) => (r.r < .035 || !bajoRueda(r.x, r.z)) && (Math.abs(r.x) > 47 || r.z < frente(r.x) - r.r) && !caidos.some((c) => Math.hypot(c.x - r.x, c.z - r.z) < c.r + r.r)), solidas = [...piedras.filter((r) => r.choca), ...caidos];
   const polvo = pintura(COLOR.polvo, "suelo");
+  // The ground costs the most of all, so it is drawn after what stands on it and only where it is seen.
+  const llano = campo(y, polvo, guardar), horizonte = lejania(dem, pintura(COLOR.polvo, "lejos"), guardar); llano.renderOrder = 1; horizonte.renderOrder = 2;
   const roca = pintura("#ffffff", "roca"), pedregal = new Pedregal(piedras, suelo, roca, polvo, guardar);
-  escena.add(...[campo(y, polvo, guardar), lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal.grupo, losas(suelo, pintura(COLOR.losa, "losa"), guardar)].map(alLugar));
+  escena.add(...[llano, horizonte, pedregal.grupo, losas(suelo, pintura(COLOR.losa, "losa"), guardar)].map(alLugar));
   const pared = crearPared(suelo, pintura("#ffffff", "pared", true), guardar);
   escena.add(alLugar(pared));
 
