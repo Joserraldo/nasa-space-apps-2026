@@ -7,6 +7,7 @@ import type { ChapterResultState } from "../ui/organisms/chapter-result";
 import { estadoHud, type EstadoJuego, type EstadoTarjeta } from "./adaptador";
 import { datosGanados, urlLugar } from "./datos-aprendidos";
 import { existe, traducir, type Idioma } from "./i18n";
+import { CAPITULOS } from "./historia";
 import { lugaresDeMision } from "./mapa-mision";
 
 const MAX_CARTAS = 3;
@@ -21,7 +22,8 @@ export function estadoResultado(
   const lugares = lugaresDeMision(n, idioma, juego.paso, true).reverse()
     .map(lugar => ({ title: lugar.titulo, picture: urlLugar(lugar.imagen) }));
   const claveSiguiente = `juego.capitulo.c${n + 1}`;
-  const hayCapituloSiguiente = existe(claveSiguiente, idioma);
+  // Las misiones extra también tienen nombre (c7 en adelante), pero no siguen al Final.
+  const hayCapituloSiguiente = CAPITULOS.some(c => c.capitulo === n + 1) && existe(claveSiguiente, idioma);
   return {
     number: n,
     patch: estadoHud(juego, idioma, ajustes).chapter?.patch,

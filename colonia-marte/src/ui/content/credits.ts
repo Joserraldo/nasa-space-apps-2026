@@ -11,10 +11,19 @@ export const CREDITS = [
   {
     sources: [
       { title: "Human Base Meshes", author: "Blender Studio", url: "https://www.blender.org/download/demo-files/" },
+      { title: "Rain Rig (CC BY 4.0)", author: "Blender Foundation", url: "https://studio.blender.org/characters/rain/" },
       { title: "MakeHuman", author: "MakeHuman team", url: "https://static.makehumancommunity.org/" },
     ],
     license: "CC0",
     details: ["Used for her hands and to fit her clothes."],
+  },
+  {
+    sources: [
+      { title: "The 100STYLE Dataset", author: "Ian Mason", url: "https://www.ianxmason.com/100style/" },
+      { title: "CMU Motion Capture Database", author: "Carnegie Mellon", url: "http://mocap.cs.cmu.edu" },
+    ],
+    license: "CC BY 4.0; CMU, free to use",
+    details: ["Steps of real people: how the explorer walks, runs and climbs.", "Changed: averaged and fitted to her skeleton."],
   },
   {
     sources: [{ title: "Ultimate Modular Women Pack", author: "Quaternius", url: "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN" }],

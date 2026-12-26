@@ -670,7 +670,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
       const listo = listos.get(id);
       const datos = listo?.paseo;
       if (!datos || !rendering) throw new Error(`Sala sin estación jugable: ${id}`);
-      const usaMandosCentrales = id !== "nw-15" || !contextoPuente || contextoPuente.sceneId === "c1-despertar";
+      const usaMandosCentrales = id !== "nw-15" || !contextoPuente || contextoPuente.sceneId === "c1-despertar" || !contextoPuente.sceneId.startsWith("c1-"); // only the first chapter has steps of its own on this bridge
       listo.canteen?.reset(document.documentElement.lang.startsWith("es")?"es":"en",prefersReducedMotion,continuar);
       const control = caminar(
         datos,

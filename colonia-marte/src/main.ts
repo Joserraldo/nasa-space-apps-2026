@@ -49,7 +49,7 @@ if (path === "/menu") {
 const [, , game] = await Promise.all([
   import("./ui/index"),
   import("./style.css"),
-  path === "/play" ? import("./game/main") : null,
+  path === "" || path === "/play" ? import("./game/main") : null,
 ]);
 
 if (game) {

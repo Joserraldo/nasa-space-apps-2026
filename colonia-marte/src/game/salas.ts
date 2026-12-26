@@ -46,6 +46,7 @@ export const SALAS = {
   "colonia-zona-energia": { nombre: "juego.sala.campoEnergia", area: "juego.area.jezero", glyph: "objective", rumbo: 12, objeto: "juego.objeto.panelesCampo", escenario: "zona-energia", ambiente: "AMB-04" },
   "colonia-zona-refugio": { nombre: "juego.sala.bunkerRegolito", area: "juego.area.jezero", glyph: "objective", rumbo: -8, objeto: "juego.objeto.compuertaRefugio", escenario: "zona-refugio", ambiente: "AMB-04" },
   "colonia-zona-comunicaciones": { nombre: "juego.sala.antenasEspacio", area: "juego.area.jezero", glyph: "map", rumbo: 24, objeto: "juego.objeto.antenaProfunda", escenario: "zona-comunicaciones", ambiente: "AMB-04" },
+  "colonia-servidores": { nombre: "juego.sala.servidores", area: "juego.area.jezero", glyph: "iris", rumbo: 0, objeto: "juego.objeto.servidores", escenario: "nw-01", ambiente: "AMB-02" },
 } as const satisfies Record<string, Sala>;
 
 export type SalaId = keyof typeof SALAS;
