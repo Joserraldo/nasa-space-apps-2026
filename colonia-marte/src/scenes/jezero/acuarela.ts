@@ -39,7 +39,7 @@ const CAPAS = `float cota = vMundo.y + 0.9 * (texture2D(uGrano, vMundo.xz * 0.00
     diffuseColor.rgb = mix(diffuseColor.rgb, capa, 0.86 * empina);`;
 const TONO: Record<Acabado, string> = {
   // Steep ground keeps its beds of rock, drawn over the sand.
-  suelo: SUELO_REAL + CAPAS,
+  suelo: SUELO_REAL + CAPAS + "diffuseColor.rgb *= 1.0 - 0.30 * max(0.0, -vHondo);",
   monton: SUELO_REAL,
   // Gullies keep the shade and crests the dust: against the light, relief alone would not show.
   lejos: POLVOS + "diffuseColor.rgb = mix(diffuseColor.rgb, mix(uClaro, uSombra * 0.5, smoothstep(0.15, 0.85, vHondo)), 0.62 * smoothstep(110.0, 240.0, length(vMundo.xz)));",
@@ -53,11 +53,15 @@ const TONO: Record<Acabado, string> = {
     diffuseColor.rgb *= 1.0 + (mota - 0.5) * 0.30 + (pinta - 0.5) * 0.08 * cercaR;
     // Edges rubbed bright, dark in the hollows and where it goes into the sand.
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.28 + 0.012, vRoca.x * smoothstep(0.28, 0.62, pinta));
-    diffuseColor.rgb *= (1.0 - 0.55 * vRoca.y) * mix(0.60, 1.0, smoothstep(0.0, 0.22, vRoca.z));
+    diffuseColor.rgb *= (1.0 - 0.55 * vRoca.y) * mix(0.62, 1.0, smoothstep(0.0, 0.22, vRoca.z - 0.12 * step(0.135, vTam)));
     // Pale dust on what looks up, and a film of it splashed round the foot.
     float encima = smoothstep(0.58, 0.98, arriba + (mota - 0.5) * 0.7) * (1.0 - 0.6 * vRoca.x);
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(uPolvo, uClaro, 0.55), 0.72 * encima * (1.0 - 0.7 * vRoca.y));
-    diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo, 0.55 * (1.0 - smoothstep(0.02, 0.14, vRoca.z + (pinta - 0.5) * 0.12)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo, 0.55 * (1.0 - smoothstep(0.02, 0.14, vRoca.z - 0.12 * step(0.135, vTam) + (pinta - 0.5) * 0.12)));
+    // Light thrown back by the warm ground: their shaded side stays a violet brown, as the shade round it.
+    totalEmissiveRadiance += diffuseColor.rgb * vec3(0.46, 0.23, 0.09) * (1.0 - 0.7 * clamp(arriba, 0.0, 1.0));
+    // The dark ones too: they give back little of their own.
+    totalEmissiveRadiance += vec3(0.034, 0.014, 0.004) * (1.0 - clamp(arriba, 0.0, 1.0));
     // Far off, the small ones take the colour of the ground: no rows of dark dots.
     float perdida = smoothstep(4.0, 17.0, length(vMundo - cameraPosition)) * (1.0 - smoothstep(0.14, 0.5, vTam));
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(uPolvo, uClaro, 0.3), 0.7 * perdida);
