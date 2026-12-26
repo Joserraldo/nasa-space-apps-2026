@@ -1,0 +1,110 @@
+diff --git a/colonia-marte/src/scenes/personas/andar.ts b/colonia-marte/src/scenes/personas/andar.ts
+index 8c139feb..e5b6cf1d 100644
+--- a/colonia-marte/src/scenes/personas/andar.ts
++++ b/colonia-marte/src/scenes/personas/andar.ts
+@@ -25,8 +25,12 @@ export function zancada(v: number, pierna: number, cadera: number, g = G_MARTE):
+   return { periodo, apoyo, vuelo, despegue, hundida: (despegue * Math.min(apoyo, .5) * periodo) / Math.PI };
+ }
+ 
+-interface Pie { lado: Lado; s: 1 | -1; ancla: Vector3; rumbo: number; vuela: boolean; u: number; dura: number; de: Vector3; aire: Vector3; cabeceo: number; tobillo: Vector3; cede: number }
++interface Pie { lado: Lado; s: 1 | -1; ancla: Vector3; rumbo: number; vuela: boolean; u: number; dura: number; de: Vector3; aire: Vector3; cabeceo: number; tobillo: Vector3; cede: number; /** Seconds until it lands. */ falta: number }
+ export interface Mano { meta: Vector3; dedos: Vector3; pulgar: Vector3; cierre: number; oponer: number; /** Exact closing round something of a known size. */ cenido?: Cenido; /** What the hand must reach, and where that is in the hand at rest: with both, the wrist can give in without losing it. */ punto?: Vector3; hueco?: Vector3; polo?: Vector3; /** 1 obeys, 0 swings free; between them the arm passes from one to the other. */ peso?: number }
++/** How fast the hips come down for a leg to reach, and how slowly they come up again (per second). */
++const CEDE = 17, SUELTA = 2.2;
++/** How fast her level follows the ground (per second). */
++const NIVEL = 9;
+ export type Suceso = "paso" | "salto" | "cae";
+ 
+ /** How far a wrist goes without effort: towards the palm and the back of the hand, towards the thumb and the little finger; and how far the forearm turns. */
+@@ -104,6 +108,10 @@ export class Caminante {
+   private readonly tobillo: number;
+   private readonly amortigua: Resorte = { x: 0, v: 0 };
+   private readonly torso: Resorte = { x: 0, v: 0 };
++  /** Speed of the ground level that carries her, and how much the hips come down for the legs to reach. */
++  private readonly nivel: Resorte = { x: 0, v: 0 };
++  private readonly alcance: Resorte = { x: 0, v: 0 };
++  private hace = 0;
+   private readonly lateral: Resorte = { x: 0, v: 0 };
+   private readonly brazos: Resorte = { x: 0, v: 0 };
+   /** Which leg carries the body at rest: -1 left, 1 right. */
+@@ -136,7 +144,7 @@ export class Caminante {
+     this.cadera = e.R("cadera").y;
+     this.tobillo = e.R("pieD").y;
+     this.palmas = { I: palmaDe(e, "I"), D: palmaDe(e, "D") };
+-    const pie = (lado: Lado, s: 1 | -1): Pie => ({ lado, s, ancla: new Vector3(), rumbo: 0, vuela: false, u: 1, dura: .4, de: new Vector3(), aire: new Vector3(), cabeceo: 0, tobillo: new Vector3(), cede: 0 });
++    const pie = (lado: Lado, s: 1 | -1): Pie => ({ lado, s, ancla: new Vector3(), rumbo: 0, vuela: false, u: 1, dura: .4, de: new Vector3(), aire: new Vector3(), cabeceo: 0, tobillo: new Vector3(), cede: 0, falta: 0 });
+     this.pies = [pie("I", -1), pie("D", 1)];
+     this.plantar();
+   }
+@@ -183,7 +191,13 @@ export class Caminante {
+     this.rumbo += tope(giro, -2.6 * dt, 2.6 * dt);
+     this.pos.x += this.vel.x * dt;
+     this.pos.z += this.vel.z * dt;
+-    if (this.suelo && !this.aire) this.pos.y += ((this.pies[0].ancla.y + this.pies[1].ancla.y) / 2 - this.pos.y) * Math.min(1, dt * 7);
++    // Walking, her level is that of the ground she is passing over, a stride long, read a little ahead by as much as the spring is late.
++    // Waiting for both feet to be down, going downhill, leaves the body behind and then drops it.
++    if (this.suelo && !this.aire) {
++      const w = NIVEL, late = 2 / w, media = (k: number) => this.piso(this.pos.x + this.vel.x * k, this.pos.z + this.vel.z * k), n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
++      const meta = this.marcha ? (media(late - .16) + media(late - .08) + media(late) + media(late + .08) + media(late + .16)) / 5 : (this.pies[0].ancla.y + this.pies[1].ancla.y) / 2;
++      for (let i = 0; i < n; i++) { this.nivel.v += ((meta - this.pos.y) * w * w - 2 * w * this.nivel.v) * h; this.pos.y += this.nivel.v * h; }
++    } else this.nivel.v = 0;
+     const v = this.rapidez, z = zancada(Math.max(v, .12), this.pierna, this.cadera, this.g);
+ 
+     if (this.agacha >= 0) {
+@@ -221,6 +235,7 @@ export class Caminante {
+           } else {
+             if (!p.vuela) { p.vuela = true; p.de.copy(p.tobillo); p.dura = p.cabeceo; }
+             const u = (f - z.apoyo) / (1 - z.apoyo), falta = (1 - u) * (1 - z.apoyo) * z.periodo;
++            p.falta = falta;
+             // The next place of the foot: as far ahead of the hip as it will end behind it.
+             this.apoyar(this.casa(p, p.aire, .72).addScaledVector(this.vel, falta + (z.apoyo * z.periodo) / 2));
+             this.volar(p, u, v);
+@@ -294,11 +309,23 @@ export class Caminante {
+     const agachada = this.agacha >= 0 ? .105 * suave(this.agacha / .17) : 0;
+ 
+     e.base.set(this.lateral.x, this.alto + y + this.amortigua.x - agachada - this.baja, this.torso.x * .10);
+-    // The pelvis never rises above what the standing leg can reach.
+-    for (const [p, l] of [[izq, li], [der, ld]] as const) if (!p.vuela && !this.aire) {
+-      const m = e.R(`muslo${p.lado}`), dx = l.x - (m.x + e.base.x), dz = l.z - (m.z + e.base.z), sobra = l.y + Math.sqrt(Math.max(.01, (this.pierna * (quieta ? .9988 : .992)) ** 2 - dx * dx - dz * dz)) - m.y;
+-      e.base.y = Math.min(e.base.y, sobra);
++    // The pelvis never rises above what a leg can reach: the one that stands, and the one about to land. It goes down for it during the
++    // flight, before the foot arrives, and comes up slowly: done at the touch, the whole body drops in one frame.
++    // The give of the legs in each step is not added to that: they bend once.
++    if (this.marcha && !this.aire) e.base.y += Math.min(-Math.min(0, y), -this.alcance.x);
++    let sobra = 0;
++    for (const [p, l] of [[izq, li], [der, ld]] as const) if (!this.aire && (!p.vuela || this.marcha)) {
++      const m = e.R(`muslo${p.lado}`), pisa = p.vuela ? this.alCuerpo(_h.copy(p.aire).addScaledVector(this.vel, -p.falta)) : l;
++      const alto = p.vuela ? pisa.y - this.nivel.v * p.falta + this.tobillo : l.y, dx = pisa.x - (m.x + e.base.x), dz = pisa.z - (m.z + e.base.z);
++      const cabe = alto + Math.sqrt(Math.max(.01, (this.pierna * (quieta ? .9988 : .992)) ** 2 - dx * dx - dz * dz)) - m.y;
++      sobra = Math.min(sobra, cabe - (p.vuela ? Math.min(0, e.base.y) : e.base.y));
+     }
++    {
++      this.hace = sobra < this.hace ? sobra : this.hace + (sobra - this.hace) * (1 - Math.exp(-dt * (this.marcha ? SUELTA : 6)));
++      const n = Math.max(1, Math.ceil(dt / .008)), s = dt / n;
++      for (let i = 0; i < n; i++) { this.alcance.v += ((this.hace - this.alcance.x) * CEDE * CEDE - 2 * CEDE * this.alcance.v) * s; this.alcance.x += this.alcance.v * s; }
++    }
++    e.base.y += this.alcance.x;
+     const yaw = abre * .12, caida = (cargaD - .5) * .05 * Math.min(1, v * 1.6);
+     const eu = (nombre: string, px: number, py: number, pz: number) => e.Q(nombre).setFromAxisAngle(Y, py).multiply(_q.setFromAxisAngle(X, px)).multiply(_q.setFromAxisAngle(Z, pz));
+     const t = this.torso.x, respira = Math.sin(this.tiempo * 1.7) * .012;
+diff --git a/colonia-marte/tests/unit/personas.test.ts b/colonia-marte/tests/unit/personas.test.ts
+index ef172d3e..8643276a 100644
+--- a/colonia-marte/tests/unit/personas.test.ts
++++ b/colonia-marte/tests/unit/personas.test.ts
+@@ -68,6 +68,16 @@ describe("the child's body", () => {
+     }
+     expect(peor * 180 / Math.PI).toBeLessThan(8);
+   });
++  it("does not shake: going down, up, turning or stopping, the hips never change pace at once", () => {
++    for (const pendiente of [-.0875, 0, .0875]) for (const [v, vira, para] of [[.5, 0, 0], [1.65, 0, 0], [2.2, 0, 0], [2.2, 1.2, 0], [2.2, 0, 1]] as const) {
++      const c = nino(), q = new Vector3(); c.suelo = (_x, z) => -pendiente * z; c.plantar(); let h = NaN, paso = NaN, peor = 0;
++      for (let i = 0; i < 600; i++) {
++        const a = vira * Math.sin(i / 50), w = para && i % 180 > 100 ? 0 : v; c.avanzar(1 / 60, q.set(-Math.sin(a) * w, 0, -Math.cos(a) * w));
++        const y = c.e.P("cadera").y + c.pos.y; if (i > 1) peor = Math.max(peor, Math.abs(y - h - paso)); paso = y - h; h = y;
++      }
++      expect(peor, `slope ${pendiente}, ${v} m/s`).toBeLessThan(.012);
++    }
++  });
+   it("a planted foot does not slide", () => {
+     const c = nino();
+     for (let i = 0; i < 300; i++) c.avanzar(1 / 60, new Vector3(0, 0, -.8));
