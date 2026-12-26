@@ -99,7 +99,7 @@ describe("the airlock", () => {
     let atras = 0, pico = 0;
     correr(e, 12, DT, () => { atras = Math.max(atras, e.presion - e.aguja); pico = Math.max(pico, e.aguja - e.presion); expect(e.aguja).toBeGreaterThanOrEqual(0); expect(e.aguja).toBeLessThanOrEqual(PRESION.tope); });
     expect(atras).toBeGreaterThan(.5);
-    expect(pico).toBeGreaterThan(.01); expect(pico).toBeLessThan(3);
+    expect(pico).toBeGreaterThan(.2); expect(pico).toBeLessThan(2);
     expect(e.aguja).toBeCloseTo(PRESION.casa, 2);
   });
 

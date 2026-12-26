@@ -31,7 +31,9 @@ const VEL_VALVULA = 2;
 /** The leaf is heavy (about 60 kg [S]): top speed and pick up, in openings per second. */
 const HOJA_VEL = .7, HOJA_ACEL = 1.1, HOJA_FRENO = .85;
 /** Needle of the gauge: a damped spring behind the true pressure. */
-const AGUJA_W = 10, AGUJA_AMORTIGUA = .5;
+const AGUJA_W = 9, AGUJA_AMORTIGUA = .3;
+/** The flow dies so gently that the needle would not bounce: the valve gives it this tap, kPa/s, as the two sides meet [D]. */
+const AGUJA_GOLPE = 6;
 const FIJO = 1 / 240;
 const otra = (c: Cual): Cual => (c === "afuera" ? "adentro" : "afuera");
 
@@ -143,7 +145,7 @@ export class Esclusa {
         this.presion = meta - Math.sign(falta) * r * r;
         silba = r > 0;
         this.igual = !silba;
-        if (!silba) this.ocurre?.("iguala");
+        if (!silba) { this.velAguja += Math.sign(falta) * AGUJA_GOLPE; this.ocurre?.("iguala"); }
       }
     }
     if (silba !== this.silbando) { this.silbando = silba; this.ocurre?.(silba ? "silba" : "calla"); }
