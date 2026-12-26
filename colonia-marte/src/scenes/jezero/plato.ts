@@ -71,6 +71,8 @@ export class Plato {
     const e = this.quien.e, s = e.P("brazoD"); _m.makeBasis(_a.set(0, 0, 1), _b.set(1, 0, 0), _c.set(0, 1, 0)); q.setFromRotationMatrix(_m).premultiply(_q.setFromAxisAngle(X, paso * .5)).premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), .10));
     const barra = _v.set(s.x + .085, s.y - .262, s.z - .015 - paso * .10); p.set(0, -ALTO_BARRA, -BARRA).applyQuaternion(q).add(barra); q.premultiply(_q.setFromAxisAngle(Y, this.quien.rumbo)); this.quien.alMundo(p);
   }
+  /** After she has moved: what hangs from her hand goes with her in that same moment. `x`, `y`, `z` and `rumbo`: where she was. */
+  tras(x: number, y: number, z: number, rumbo: number): void { if (this.estado !== "mano") return; const q = this.quien, p = this.raiz.position, g = q.rumbo - rumbo; p.set(p.x - x, p.y - y, p.z - z).applyAxisAngle(Y, g).add(q.pos); this.raiz.quaternion.premultiply(_q.setFromAxisAngle(Y, g)); }
   /** Before the pose: what her body and hands must do. */
   antes(dt: number): void {
     const q = this.quien, e = q.e; this.t += dt; const v = q.rapidez, di = q.alCuerpo(_a.copy(q.pies[0].tobillo)).z - q.alCuerpo(_b.copy(q.pies[1].tobillo)).z;

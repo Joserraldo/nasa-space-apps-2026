@@ -198,7 +198,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     if (uso) {
       // She goes to the right spot by herself, turns to it and only then takes hold. Walking away is letting go.
       const s = casa.sitio(uso), dx = s.p.x - quien.pos.x, dz = s.p.z - quien.pos.z, d = Math.hypot(dx, dz), listo = d < .05 && Math.abs(vuelta(s.rumbo, quien.rumbo)) < .12;
-      if (d > .03) { fijo.set(dx, 0, dz).multiplyScalar(Math.min(.60, d * 2.4) / d); if (d < .55) encara = s.rumbo; } else { fijo.set(0, 0, 0); encara = s.rumbo; }
+      if (d > .03) { fijo.set(dx, 0, dz).multiplyScalar(Math.min(.60, d * 2.4) / d); if (d < (uso === 2 ? 1.2 : .55)) encara = s.rumbo; } else { fijo.set(0, 0, 0); encara = s.rumbo; }
       hecha = uso === 1 && casa.inflado.llena ? hecha + dt : 0; const suelta = hecha > 2.4 || (anda && sostiene > .12 && uso !== 2) || (uso === 2 && (casa.abierta || (anda && sostiene > .12 && !casa.suelta && !apretada))); llega = Math.min(1, Math.max(0, llega + dt / .32 * (listo && !suelta ? 1 : llega > 0 && !suelta ? 1 : -1)));
       if (llega > 0) casa.mano = uso; casa.usar((apretada || uso === 2) && llega >= 1); casa.antesDe(quien, llega);
       if (uso === 2 && casa.suelta) quien.mira.lerp(quien.alCuerpo(casa.puerta(aux)).sub(quien.e.P("cabeza")).normalize(), .8).normalize();
@@ -210,12 +210,13 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       casa.pisa(quien.pos); sombraVieja += dt; if (sombraVieja > .6 && casa.inflado.tela.vivo > .03 && !casa.inflado.llena) { sombraVieja = 0; sol.lejos.shadow.needsUpdate = true; }
     }
     paredes = casa.puesta ? [CAJA_ROVER, ...casa.cajas()] : [CAJA_ROVER];
-    const x0 = quien.pos.x, z0 = quien.pos.z;
+    const x0 = quien.pos.x, y0 = quien.pos.y, z0 = quien.pos.z, r0 = quien.rumbo;
     quien.avanzar(dt, fijo, encara);
     chocar(quien.pos, solidas, borde, paredes); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
     anduvo += Math.hypot(quien.pos.x - x0, quien.pos.z - z0);
     { // Iris is solid too.
       const ix = quien.pos.x - iris.pos.x, iz = quien.pos.z - iris.pos.z, d = Math.hypot(ix, iz), hasta = .72; if (d < hasta && d > .01) { quien.pos.x = iris.pos.x + ix / d * hasta; quien.pos.z = iris.pos.z + iz / d * hasta; } }
+    if (lleva) plato.tras(x0, y0, z0, r0); estaca.tras();
     compania.paso(dt, quien.pos, vista.rumbo); iris.paso(dt);
     for (const r of iris.ruedas) { const h = (rodado.get(r) ?? 0) + Math.abs(r.v) * dt; if (h > .032) { huellas.rueda(r.x, r.z, iris.rumbo); rodado.set(r, 0); } else rodado.set(r, h); }
     chinas.seguir(quien.pos.x, quien.pos.z); huellas.seguir(quien.pos.x, quien.pos.z);

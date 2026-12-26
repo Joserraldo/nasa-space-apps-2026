@@ -138,7 +138,7 @@ export class Piernas {
     p.alza = p.alza ? p.alza + (pide - p.alza) * (1 - Math.exp(-dt * 14)) : pide;
     p.tobillo.set(en(u, p.de.x, ex, vel.x, p.sale.x, fin.x, pos.x), alto(u) + p.alza * forma(u), en(u, p.de.z, ez, vel.z, p.sale.z, fin.z, pos.z));
     // It goes round the leg that stands, never through it.
-    { const o = this.pies[p.lado === "I" ? 1 : 0]; if (!o.vuela) { const c = Math.cos(rumbo), s = Math.sin(rumbo), dx = p.tobillo.x - o.tobillo.x, dz = p.tobillo.z - o.tobillo.z, cerca = 1 - suave(Math.abs(dx * s + dz * c) / .19), falta = .092 * cerca - (dx * c - dz * s) * p.s; p.rodea += ((falta > 0 ? falta : 0) - p.rodea) * (1 - Math.exp(-dt * 30)); if (p.rodea > 1e-4) { p.tobillo.x += c * p.s * p.rodea; p.tobillo.z -= s * p.s * p.rodea; } } }
+    { const o = this.pies[p.lado === "I" ? 1 : 0]; { const c = Math.cos(rumbo), s = Math.sin(rumbo), dx = p.tobillo.x - o.tobillo.x, dz = p.tobillo.z - o.tobillo.z, cerca = 1 - suave(Math.abs(dx * s + dz * c) / .19), falta = o.vuela ? 0 : Math.max(0, .092 * cerca - (dx * c - dz * s) * p.s); p.rodea += (falta - p.rodea) * (1 - Math.exp(-dt * (falta > p.rodea ? 30 : 11))); if (p.rodea > 1e-4) { p.tobillo.x += c * p.s * p.rodea; p.tobillo.z -= s * p.s * p.rodea; } } }
     const medio = .10 + .10 * llano; p.cabeceo = u < .5 ? entre(p.deCabeceo, medio, suave(u / .5)) : entre(medio, llega, suave((u - .5) / .5));
   }
   /** It touches the ground, there where it is. */

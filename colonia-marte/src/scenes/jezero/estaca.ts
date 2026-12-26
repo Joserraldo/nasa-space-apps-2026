@@ -30,6 +30,8 @@ export class Estaca {
     q.mira.lerp(eje.sub(e.P("cabeza")).normalize(), this.k).normalize();
     if (t > 2.80) { this.t = -1; this.k = 0; q.baja = q.inclina = 0; q.manos.I = null; }
   }
+  /** After she has moved: what is on her back goes with her in that same moment. */
+  tras(): void { if (this.t < 0 && !this.puesta) this.enLaMochila(this.raiz.position, this.raiz.quaternion); }
   /** Strapped aslant on the back of the pack: upright it would touch the helmet, and across it would be in the way of her arms. */
   private enLaMochila(p: Vector3, r: Quaternion): void {
     const q = this.quien, e = q.e, m = e.Q("mochila"); _o.setFromAxisAngle(Z, SESGO); r.copy(m).multiply(_o); p.set(Math.sin(SESGO) * LARGO / 2, .640 - Math.cos(SESGO) * LARGO / 2, .158).sub(e.R("mochila")).applyQuaternion(m).add(e.P("mochila")); r.premultiply(_o.setFromAxisAngle(Y, q.rumbo)); q.alMundo(p);
