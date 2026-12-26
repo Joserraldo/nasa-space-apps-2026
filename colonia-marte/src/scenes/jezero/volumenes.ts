@@ -1,8 +1,7 @@
-/** Grey volumes of the exterior: ground, far rim, rocks, slabs and the rover. No final materials yet (step 2 of GUIA-ESCENARIOS). */
-import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material } from "three";
+/** Grey volumes of the exterior: ground, far rim and rocks. No final materials yet (step 2 of GUIA-ESCENARIOS). */
+import { BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material } from "three";
 import type { DEM } from "../../environment/dem";
 import { noise } from "../../environment/noise";
-import { ROVER } from "./recorrido";
 import { alturaLejos, CAMPO, hondura, LEJOS, quebradas, type Roca } from "./terreno";
 
 type Guardar = <T extends { dispose(): void }>(x: T) => T;
@@ -69,44 +68,4 @@ export function pedregal(lista: readonly Roca[], suelo: (x: number, z: number) =
     grupo.add(malla);
   }
   return grupo;
-}
-
-/** Perseverance as volumes. NASA gives about 3 x 2.7 x 2.2 m and wheels of 0.526 m; the rest is placed by eye from pictures. Its front looks to -z. */
-export function rover(suelo: (x: number, z: number) => number, material: Material, guardar: Guardar): Group {
-  const r = new Group(), poner = (g: BufferGeometry, x: number, y: number, z: number, rx = 0, rz = 0) => {
-    const m = new Mesh(guardar(g), material);
-    m.position.set(x, y, z);
-    m.rotation.set(rx, 0, rz);
-    m.castShadow = m.receiveShadow = true;
-    r.add(m);
-    return m;
-  };
-  const barra = (a: readonly [number, number, number], b: readonly [number, number, number], grueso: number) => {
-    const de = new Vector3(...a), hasta = new Vector3(...b), m = poner(new CylinderGeometry(grueso, grueso, de.distanceTo(hasta), 8), 0, 0, 0);
-    m.position.copy(de).lerp(hasta, .5);
-    m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), hasta.sub(de).normalize());
-  };
-  poner(new BoxGeometry(1.45, .48, 1.75), 0, .92, .05);
-  poner(new BoxGeometry(1.6, .06, 1.95), 0, 1.19, .05);
-  poner(new CylinderGeometry(.30, .30, .62, 14), 0, 1.16, 1.18, 1.05);                       // power source, tilted at the back
-  for (const s of [-1, 1]) {
-    for (const z of [-1.18, 0, 1.14]) poner(new CylinderGeometry(.263, .263, .30, 20), s * 1.17, .263, z, 0, Math.PI / 2);
-    barra([s * .98, .90, -.12], [s * .98, .50, -1.18], .045);
-    barra([s * .98, .90, -.12], [s * .98, .62, .58], .045);
-    barra([s * .98, .62, .58], [s * .98, .40, 0], .04);
-    barra([s * .98, .62, .58], [s * .98, .46, 1.14], .04);
-    barra([s * .70, .92, -.12], [s * .98, .90, -.12], .05);
-  }
-  barra([.48, 1.2, -.62], [.48, 1.98, -.62], .06);                                          // mast and its head
-  poner(new BoxGeometry(.52, .24, .30), .48, 2.08, -.66);
-  barra([-.42, .92, -.85], [-.62, 1.10, -1.32], .06);                                       // folded arm
-  barra([-.62, 1.10, -1.32], [.22, .86, -1.36], .055);
-  poner(new BoxGeometry(.34, .34, .30), .30, .82, -1.36);
-  poner(new CylinderGeometry(.16, .16, .05, 6), -.45, 1.30, .55);
-  // It rests on the ground it has under its wheels.
-  const [x, z] = ROVER.en, s = Math.sin(ROVER.rumbo), c = Math.cos(ROVER.rumbo), en = (u: number, w: number) => suelo(x + u * c + w * s, z - u * s + w * c);
-  const del = (en(-1.17, -1.18) + en(1.17, -1.18)) / 2, tras = (en(-1.17, 1.14) + en(1.17, 1.14)) / 2, izq = (en(-1.17, -1.18) + en(-1.17, 1.14)) / 2, der = (en(1.17, -1.18) + en(1.17, 1.14)) / 2;
-  r.rotation.set(Math.atan2(del - tras, 2.32), ROVER.rumbo, Math.atan2(der - izq, 2.34), "YXZ");
-  r.position.set(x, (del + tras) / 2 - .02, z);
-  return r;
 }

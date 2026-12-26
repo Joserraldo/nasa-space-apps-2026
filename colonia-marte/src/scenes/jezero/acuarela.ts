@@ -9,7 +9,7 @@ import { crearUniformes, DECLARA, PINTA, ponerClima, type Clima } from "../llega
 
 export const CLIMA_JEZERO: Clima = { tinte: [1.0, .93, 1.24], saturacion: 1.0, luz: .90, lejos: [18, 260] };
 export const COLOR = {
-  polvo: "#bd7a50", sombra: "#97583f", claro: "#d9a87c", basalto: "#6b5257", losa: "#d3a582", rover: "#e9dfd2",
+  polvo: "#bd7a50", sombra: "#97583f", claro: "#d9a87c", basalto: "#6b5257", losa: "#d3a582",
   horizonte: "#e6b88f", alto: "#b98374", halo: "#a9bccb",
   /** Air between here and the rim: a little deeper than the horizon, so the skyline still reads. */
   aire: "#d8a284",

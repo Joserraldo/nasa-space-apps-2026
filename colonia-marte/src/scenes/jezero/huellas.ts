@@ -34,7 +34,8 @@ export class Huellas {
     if (l) { l.push(o); if (l.length > POR_CELDA) l.splice(0, 100); } else this.celdas.set(k, [o]);
     if (this.dentro(o)) this.cola.push(o);
   }
-  rueda(x: number, z: number, rumbo: number): void { this.marcar(x, z, rumbo, .30, .066, 0); }
+  /** One tread of a wheel. The mark is wider than the wheel, for the bank at each side, and as long as two treads. */
+  rueda(x: number, z: number, rumbo: number, ancho = .30, largo = .066): void { this.marcar(x, z, rumbo, ancho, largo, 0); }
   bota(x: number, z: number, rumbo: number, hondo = 1): void { this.marcar(x, z, rumbo, .125 * hondo, .27 * hondo, 1); }
   /** The ring that the level plate leaves. */
   plato(x: number, z: number, radio: number): void { this.marcar(x, z, 0, radio * 2.3, radio * 2.3, 2); }
