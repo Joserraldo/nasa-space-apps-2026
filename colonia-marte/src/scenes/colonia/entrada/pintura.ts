@@ -53,16 +53,17 @@ export function crearPintura(luz: LuzEntrada, guardar: <T extends { dispose(): v
 export function ensuciar(materiales: readonly Material[]): (p: Polvo) => void {
   const u = { uSucia: { value: [0, 0, 0, 0] } };
   for (const m of new Set(materiales)) {
-    if (m.name !== "NTraje") continue; const antes = m.onBeforeCompile.bind(m), clave = m.customProgramCacheKey.bind(m);
+    const antes = m.onBeforeCompile.bind(m), clave = m.customProgramCacheKey.bind(m);
     m.onBeforeCompile = (s, r) => {
       antes(s, r); Object.assign(s.uniforms, u);
-      s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 vSucio;\nvoid main() {").replace("#include <project_vertex>", "#include <project_vertex>\n vSucio = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-      s.fragmentShader = s.fragmentShader.replace("void main() {", "varying vec3 vSucio; uniform float uSucia[4];\n float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\n float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0); return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + e.yyy), f.x), f.y), f.z); }\nvoid main() {")
-        .replace("#include <opaque_fragment>", `{ float y = vSucio.y, z0 = 1.0 - smoothstep(0.16, 0.26, y), z1 = smoothstep(0.16, 0.26, y) * (1.0 - smoothstep(0.52, 0.64, y)), z2 = smoothstep(0.52, 0.64, y); float cuanto = uSucia[0] * z0 + uSucia[1] * z1 + uSucia[2] * z2;
-          float mancha = n3(vSucio * 9.0) * 0.6 + n3(vSucio * 41.0) * 0.4; outgoingLight = mix(outgoingLight, vec3(0.44, 0.17, 0.075) * (0.75 + 0.5 * mancha), clamp(cuanto * smoothstep(0.62 - 0.55 * cuanto, 0.95 - 0.35 * cuanto, mancha + 0.10) * 0.85, 0.0, 0.85)); }
-        #include <opaque_fragment>`);
+      // `vP` is the place on the body at rest: the stain goes with the cloth.
+      s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform float uSucia[4];\n float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\n float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0); return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + e.yyy), f.x), f.y), f.z); }\nvoid main() {")
+        .replace("vec3 amb = mix(suelo", `{ float y = vP.y, brazo = smoothstep(0.16, 0.20, abs(vP.x)), z0 = 1.0 - smoothstep(0.13, 0.20, y), z1 = smoothstep(0.13, 0.20, y) * (1.0 - smoothstep(0.50, 0.60, y)), z2 = smoothstep(0.50, 0.60, y);
+          float cuanto = uSucia[0] * z0 + uSucia[1] * z1 * mix(1.0, 0.55, smoothstep(0.2, 0.5, y)) + mix(uSucia[2], uSucia[3], brazo) * z2, mancha = n3(vP * 11.0) * 0.6 + n3(vP * 47.0) * 0.4;
+          a = mix(a, vec3(0.42, 0.17, 0.08) * (0.75 + 0.5 * mancha), clamp(smoothstep(0.95 - 0.95 * cuanto, 1.25 - 0.80 * cuanto, mancha + 0.12) * 0.88 * min(1.0, cuanto * 3.0), 0.0, 0.88)); }
+        vec3 amb = mix(suelo`);
     };
     m.customProgramCacheKey = () => clave() + "sucia"; m.needsUpdate = true;
   }
-  return (p) => { const v = u.uSucia.value; v[0] = p.nivel("botas"); v[1] = p.nivel("piernas"); v[2] = (p.nivel("torso") + p.nivel("brazos")) / 2; };
+  return (p) => { const v = u.uSucia.value; v[0] = p.nivel("botas"); v[1] = p.nivel("piernas"); v[2] = p.nivel("torso"); v[3] = p.nivel("brazos"); };
 }

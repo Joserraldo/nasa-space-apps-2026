@@ -51,12 +51,13 @@ export class Acciones {
   /** The nearest thing at hand that can be used now. */
   aMano(): Cosa | null {
     if (this.uso) return this.uso; const p = this.q.pos, e = this.esclusa, ve = (x: number, z: number) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1; return d - .35 * (-Math.sin(this.q.rumbo) * dx - Math.cos(this.q.rumbo) * dz) / d; };
-    let mejor: Cosa | null = null, nota = 1.05; const mira = (c: Cosa, s: { x: number; z: number }, extra = 0) => { const d = ve(s.x, s.z) + extra; if (d < nota) { nota = d; mejor = c; } }, esclusa = p.z > MAMPARO.z;
+    let mejor: Cosa | null = null, nota = 1.25; const mira = (c: Cosa, s: { x: number; z: number }, extra = 0) => { const d = ve(s.x, s.z) + extra; if (d < nota) { nota = d; mejor = c; } }, esclusa = p.z > MAMPARO.z;
     if (esclusa) {
-      mira("afuera", this.junto("afuera")); if (e.puertas.adentro.abre === 0) mira("adentro", this.junto("adentro"));
-      if (e.puertas.afuera.abre === 0 && e.puertas.adentro.abre === 0) mira("valvula", VALVULA);
-      if (this.sucia) mira("cepillo", deCara(LIMPIEZA.cepillo.a, .60)); mira("aspiradora", deCara(LIMPIEZA.aspiradora.a, .72), .1);
-    } else { mira("adentro", this.junto("adentro")); if (this.seguro || !this.conCasco) mira("casco", deCara(ARO_CASCO.a, .62)); }
+      const af = e.puertas.afuera, cerrada = af.abre === 0 && af.seguros === 1, llena = e.presion > .97 * PRESION.casa;
+      if (af.abre > 0) { const f = enHoja("afuera", af.abre, FILO, 0, 0, _a); mira("afuera", { x: f.x, z: f.z }, -.35); } mira("afuera", this.junto("afuera"), cerrada ? .45 : 0); if (e.puertas.adentro.abre === 0) mira("adentro", this.junto("adentro"), cerrada && llena ? -.2 : .5);
+      if (e.puertas.afuera.abre === 0 && e.puertas.adentro.abre === 0) mira("valvula", VALVULA, cerrada && !llena && !e.silbando ? -.25 : .35);
+      if (this.sucia) mira("cepillo", deCara(LIMPIEZA.cepillo.a, .60)); const m = this.polvo.resumen(); if (m.piso + m.bandeja > .5) mira("aspiradora", deCara(LIMPIEZA.aspiradora.a, .72));
+    } else { mira("adentro", this.junto("adentro"), .1); if (this.seguro || !this.conCasco) mira("casco", deCara(ARO_CASCO.a, .62)); }
     return mejor;
   }
   private get sucia(): boolean { return ZONAS.some((z) => this.polvo.nivel(z.zona) > .03); }

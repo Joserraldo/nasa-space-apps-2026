@@ -17,6 +17,8 @@ export const ESCOTILLA = {
   adentro: { z: MAMPARO.z - MAMPARO.grueso / 2, gozne: .88, hacia: -1 },
 } as const satisfies Record<Cual, { z: number; gozne: number; hacia: -1 | 1 }>;
 export const HOJA = { radio: .80, grueso: .085, abierta: 95 * Math.PI / 180, volante: .19 } as const;
+/** How far each leaf goes. The inner one would meet the round wall at 95 degrees. */
+export const ABIERTA: Record<Cual, number> = { afuera: HOJA.abierta, adentro: 70 * Math.PI / 180 };
 /** Three more round mouths, shut with a blind cover until there is something behind: the tunnel to the common room, the workshop and the rover. */
 export const BOCAS = [{ a: Math.PI, a_que: "tunel" }, { a: -Math.PI / 2 + .12, a_que: "taller" }, { a: Math.PI / 2 - .12, a_que: "rover" }] as const;
 /** Air control, on the airlock side of the parting wall: the hand wheel of the valve and the round gauge over it. `x`, `y` of the centre on the wall. */
@@ -26,7 +28,7 @@ export const PUERTOS = [-1.32] as const;
 /** Grate in the floor of the airlock, inside the outer hatch, where the dust falls. Half sizes. */
 export const REJILLA = { x: .25, z: .95, medioX: .62, medioZ: .52 } as const;
 /** Brush and vacuum hang on the curved wall of the airlock, at her right as she comes in facing the colony is -x, so they go at +x. */
-export const LIMPIEZA = { cepillo: { a: .98, y: .95 }, aspiradora: { a: 1.20, y: .62 } } as const;
+export const LIMPIEZA = { cepillo: { a: .62, y: .95 }, aspiradora: { a: .88, y: .62 } } as const;
 /** Workshop side: the bench follows the wall between these angles, `hondo` deep. The hooks and the ring for the helmet are over it. */
 export const BANCO = { desde: Math.PI + .42, hasta: Math.PI + 1.18, alto: .62, hondo: .46 } as const;
 export const GANCHOS = { y: 1.18, angulos: [Math.PI + .50, Math.PI + .66] } as const;

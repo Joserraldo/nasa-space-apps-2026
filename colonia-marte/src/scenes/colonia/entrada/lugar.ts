@@ -1,20 +1,20 @@
 /** Where things are when they move: a point of a leaf that swings, what stops her, and how much air there is round the camera. No scene. */
 import { Vector3 } from "three";
 import type { Caja } from "../../jezero/recorrido";
-import { ALTO, ESCOTILLA, HOJA, MAMPARO, PASO, R, type Cual } from "./medidas";
+import { ABIERTA, ALTO, ESCOTILLA, HOJA, MAMPARO, PASO, R, type Cual } from "./medidas";
 
 const signo = (c: Cual) => -Math.sign(ESCOTILLA[c].gozne);
 /** A point of the leaf open `abre`: `s` metres from the hinge towards the free edge, `n` out of its face on the side it opens to, at height `y`. */
 export function enHoja(cual: Cual, abre: number, s: number, n: number, y: number, salida: Vector3): Vector3 {
-  const e = ESCOTILLA[cual], t = abre * HOJA.abierta, c = Math.cos(t), b = Math.sin(t), g = signo(cual);
+  const e = ESCOTILLA[cual], t = abre * ABIERTA[cual], c = Math.cos(t), b = Math.sin(t), g = signo(cual);
   return salida.set(e.gozne + g * (s * c - n * b), y, e.z + e.hacia * (s * b + n * c));
 }
 /** Heading of who looks straight at the face of the leaf from the side it opens to. */
 export function deFrente(cual: Cual, abre: number, desdeAtras = false): number {
-  const e = ESCOTILLA[cual], t = abre * HOJA.abierta, k = desdeAtras ? 1 : -1, nx = -signo(cual) * Math.sin(t) * k, nz = e.hacia * Math.cos(t) * k; return Math.atan2(-nx, -nz);
+  const e = ESCOTILLA[cual], t = abre * ABIERTA[cual], k = desdeAtras ? 1 : -1, nx = -signo(cual) * Math.sin(t) * k, nz = e.hacia * Math.cos(t) * k; return Math.atan2(-nx, -nz);
 }
 export function cajaHoja(cual: Cual, abre: number): Caja {
-  const e = ESCOTILLA[cual], t = abre * HOJA.abierta, v = enHoja(cual, abre, Math.abs(e.gozne), .06, 0, new Vector3()); return { x: v.x, z: v.z, rumbo: Math.atan2(-e.hacia * Math.sin(t), signo(cual) * Math.cos(t)), medioX: HOJA.radio, medioZ: .10 };
+  const e = ESCOTILLA[cual], t = abre * ABIERTA[cual], v = enHoja(cual, abre, Math.abs(e.gozne), .06, 0, new Vector3()); return { x: v.x, z: v.z, rumbo: Math.atan2(-e.hacia * Math.sin(t), signo(cual) * Math.cos(t)), medioX: HOJA.radio, medioZ: .10 };
 }
 /** What of the walls is in the way of her feet: the parting wall at both sides of its opening, and the frame of the way out. */
 const PIE = .66;

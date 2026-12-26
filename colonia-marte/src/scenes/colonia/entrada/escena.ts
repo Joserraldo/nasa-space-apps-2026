@@ -51,10 +51,10 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
   }
   const observador = new ResizeObserver(encuadrar); observador.observe(contenedor); encuadrar();
   // --- the machine, the dust and her hands ----------------------------------------------------------------------------
-  const esclusa = new Esclusa(), polvo = new Polvo(), util = (objeto: Util["objeto"], r: { lugar: Vector3; giro: Quaternion }, radio: number): Util => ({ objeto, lugar: r.lugar, giro: r.giro, radio });
-  const reposo = enseres.reposo, acciones = new Acciones(quien, esclusa, polvo, { cepillo: util(enseres.cepillo, reposo.cepillo, .013), boquilla: util(enseres.boquilla, reposo.boquilla, .016), casco: util(enseres.casco, reposo.casco, .02) }, (s) => ocurre(s));
+  const esclusa = new Esclusa(), polvo = new Polvo(), util = (objeto: Util["objeto"], r: { position: Vector3; quaternion: Quaternion }, radio: number): Util => ({ objeto, lugar: r.position.clone(), giro: r.quaternion.clone(), radio });
+  const reposo = enseres.reposo, acciones = new Acciones(quien, esclusa, polvo, { cepillo: util(enseres.cepillo, reposo.cepillo, .013), boquilla: util(enseres.boquilla, reposo.boquilla, .016), casco: util(enseres.casco, enseres.casco, .02) }, (s) => ocurre(s));
   esclusa.ocurre = (s, cual) => ocurre(s, cual);
-  const suciedad = ensuciar(persona.mallas.map((m) => m.material as Material)), vidrio = persona.raiz.children.find((o) => o.renderOrder === 20);
+  const suciedad = ensuciar(persona.mallas.filter((m) => m.name !== "" && !/ojo|cabeza|piel|pelo/i.test(m.name)).map((m) => m.material as Material)), vidrio = persona.raiz.children.find((o) => o.renderOrder === 20);
   escena.add(crearExterior(guardar));
   // Grains: those that fall and those that lie on the floor.
   const granos = new InstancedMesh(guardar(new IcosahedronGeometry(1, 0)), guardar(new MeshBasicMaterial({ color: new Color("#a8623f") })), MAX_GRANOS), uno = new Matrix4(), recto = new Quaternion(), talla = new Vector3(), lugar = new Vector3();

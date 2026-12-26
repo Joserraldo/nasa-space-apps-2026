@@ -2,7 +2,7 @@
 import { Box3, BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, Group, Matrix4, Mesh, Quaternion, Sphere, TorusGeometry, TubeGeometry, CatmullRomCurve3, Vector3, type Material } from "three";
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 import { mergeGeometries, toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
-import { ESCOTILLA, HOJA, MAMPARO, PASO, type Cual } from "./medidas";
+import { ABIERTA, ESCOTILLA, HOJA, MAMPARO, PASO, type Cual } from "./medidas";
 import { en, HECHOS, Obra, torno, varilla, type Hecho } from "./obra";
 type Guardar = <T extends { dispose(): void }>(x: T) => T;
 export type Lado = "dentro" | "fuera";
@@ -11,7 +11,7 @@ export type Lado = "dentro" | "fuera";
  * How far each leaf turns. The outer one takes the shared 95 degrees. The inner one cannot: it is 1.6 m wide and the workshop behind the
  * parting wall is only 1.75 m deep, so past some 72 degrees its far edge goes into the curved wall.
  */
-export const ABIERTA: Record<Cual, number> = { afuera: HOJA.abierta, adentro: 70 * Math.PI / 180 };
+export { ABIERTA };
 /** Lowest point of the leaf over the floor: its bottom is cut flat, a 0.80 m leaf centred at 0.745 m would go into it. */
 export const BAJO = .008;
 const EJE = .07, U = Math.abs(ESCOTILLA.afuera.gozne), Y = new Vector3(0, 1, 0);
