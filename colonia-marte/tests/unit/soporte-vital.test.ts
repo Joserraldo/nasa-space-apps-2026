@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { avanzar as avanzarCultivo, crearMezcla } from "../../src/game/cultivo-hidroponico";
+import {
+  AGUA_POR_O2, abrirLlave, aguaVitalL, avanzarCasa, avanzarVital, cambiarBolsa, cambiarFiltroAire, conectarTubos, crearVital,
+  ponerPotencia, RECUPERA_CON_SALMUERA, RECUPERA_SIN_SALMUERA, vistaVital, type Vital,
+} from "../../src/game/soporte-vital";
+
+/** Mucha orina de una vez para medir cuánto agua se recupera. */
+const conOrina = (litros: number, extra: Partial<Vital> = {}) =>
+  crearVital({ personas: 0, orinaL: litros, limpiaL: 0, generadorEncendido: false, limpiezaEncendida: false, ...extra });
+const recuperada = (v: Vital) => v.limpiaL;
+
+describe("soporte vital: el agua", () => {
+  it("sin el procesador de salmuera se recupera el 93,5 %; con él, el 98 %", () => {
+    const sin = avanzarVital(conOrina(100, { salmueraEncendido: false }), 200).estado;
+    expect(recuperada(sin) / 100).toBeCloseTo(RECUPERA_SIN_SALMUERA, 3);
+    const con = avanzarVital(conOrina(100), 400).estado;
+    expect(recuperada(con) / 100).toBeCloseTo(RECUPERA_CON_SALMUERA, 3);
+    expect(con.solidosL).toBeCloseTo(2, 3);
+  });
+
+  it("el procesador de agua solo trabaja con los tubos conectados y la llave abierta", () => {
+    const parado = (extra: Partial<Vital>) => avanzarVital(conOrina(20, extra), 20).estado;
+    for (const extra of [{ tubosConectados: false }, { llaveAbierta: false }]) {
+      const v = parado(extra);
+      expect(v.limpiaL).toBe(0);
+      expect(v.sinProcesarL).toBeGreaterThan(15);
+      expect(vistaVital(v).tubosConAgua).toBe(false);
+    }
+    // Se conectan los tubos, se abre la llave y el agua que esperaba pasa al tanque limpio.
+    let v = parado({ tubosConectados: false });
+    v = abrirLlave(conectarTubos(v, true), true);
+    v = avanzarVital(v, 20).estado;
+    expect(v.sinProcesarL).toBeCloseTo(0, 6);
+    expect(v.limpiaL).toBeGreaterThan(15);
+    expect(vistaVital(v).tubosConAgua).toBe(true);
+  });
+
+  it("el agua no aparece ni desaparece: solo sale al aire por respirar o a la electrólisis, y se cuenta", () => {
+    let v = crearVital();
+    const inicial = aguaVitalL(v);
+    for (const h of [1, 7, 0.4, 24, 48]) { v = avanzarVital(v, h).estado; expect(aguaVitalL(v)).toBeCloseTo(inicial, 6); }
+    expect(v.alAireL).toBeGreaterThan(0);
+    expect(v.electrolizadoL).toBeGreaterThan(0);
+  });
+
+  it("una casa con cinco personas no se queda sin agua en una semana si todo está conectado", () => {
+    const v = avanzarVital(crearVital(), 7 * 24).estado;
+    expect(v.limpiaL).toBeGreaterThan(500);
+  });
+});
+
+describe("soporte vital: el aire", () => {
+  it("el generador gasta 1,125 g de agua por cada gramo de oxígeno y se ven burbujas", () => {
+    const base = crearVital({ personas: 0, limpiaL: 100, limpiezaEncendida: false });
+    const r = avanzarVital(base, 10);
+    expect(r.oxigenoG).toBeCloseTo(2500, 3);
+    expect(base.limpiaL - r.estado.limpiaL).toBeCloseTo((r.oxigenoG * AGUA_POR_O2) / 1000, 6);
+    expect(vistaVital(r.estado).burbujas).toBe(1);
+    expect(vistaVital(avanzarVital({ ...base, generadorEncendido: false }, 1).estado).burbujas).toBe(0);
+  });
+
+  it("la limpieza saca CO₂, el filtro se satura y rinde cada vez menos hasta cambiarlo", () => {
+    let v = crearVital({ personas: 0, generadorEncendido: false });
+    const saca = (x: Vital) => avanzarVital(x, 1, 100000).co2RemovidoG;
+    const nuevo = saca(v);
+    for (let i = 0; i < 40; i++) v = avanzarVital(v, 1, 100000).estado;
+    expect(v.filtroAire).toBeGreaterThan(0.5);
+    expect(saca(v)).toBeLessThan(nuevo / 2);
+    expect(saca(cambiarFiltroAire(v))).toBeCloseTo(nuevo, 6);
+  });
+
+  it("no saca más CO₂ del que hay", () => {
+    const r = avanzarVital(crearVital({ personas: 0 }), 5, 120);
+    expect(r.co2RemovidoG).toBeLessThanOrEqual(120);
+  });
+});
+
+describe("soporte vital: electricidad y bolsa", () => {
+  it("con poca electricidad todos los equipos rinden menos en la misma proporción", () => {
+    const pleno = avanzarVital(crearVital({ personas: 0, limpiaL: 100 }), 1, 100000);
+    const mitad = avanzarVital(ponerPotencia(crearVital({ personas: 0, limpiaL: 100 }), 1800), 1, 100000);
+    expect(mitad.oxigenoG).toBeLessThan(pleno.oxigenoG);
+    expect(mitad.co2RemovidoG / pleno.co2RemovidoG).toBeCloseTo(mitad.oxigenoG / pleno.oxigenoG, 2);
+    expect(vistaVital(ponerPotencia(crearVital(), 100)).faltaElectricidad).toBe(true);
+    expect(vistaVital(crearVital()).faltaElectricidad).toBe(false);
+  });
+
+  it("la bolsa de salmuera se llena y hay que cambiarla; llena, el procesador se detiene", () => {
+    let v = conOrina(2000);
+    v = avanzarVital(v, 1000).estado;
+    expect(v.bolsaSalmuera).toBe(1);
+    const sobra = v.salmueraL;
+    expect(sobra).toBeGreaterThan(0);
+    v = avanzarVital(cambiarBolsa(v), 100).estado;
+    expect(v.bolsaSalmuera).toBeGreaterThan(0);
+  });
+});
+
+describe("la casa entera", () => {
+  it("la limpieza de aire baja el CO₂ de la sala del invernadero", () => {
+    const cultivo = crearMezcla(undefined, 0.5);
+    cultivo.sala.co2ppm = 2500; cultivo.sala.intercambioPorHora = 0; cultivo.sala.personasCO2GH = 0;
+    const sin = avanzarCultivo(cultivo, 4).sala.co2ppm;
+    const { cultivo: con, vital } = avanzarCasa(crearVital(), cultivo, 4, avanzarCultivo);
+    expect(con.sala.co2ppm).toBeLessThan(sin);
+    expect(vital.filtroAire).toBeGreaterThan(0);
+  });
+});
