@@ -1,5 +1,11 @@
 # Credits
 
+## Machines
+
+- **Mars Perseverance Rover, 3D Model** by NASA/JPL-Caltech (https://science.nasa.gov/resource/mars-perseverance-rover-3d-model/),
+  used under NASA's media guidelines (https://www.nasa.gov/nasa-brand-center/images-and-media/). NASA does not endorse this game.
+  Changed: fewer triangles, hidden parts removed, NASA and JPL logos covered, repainted with wear and dust, moving parts split.
+
 ## Characters
 
 - **Space Adventure** by LowPolyBoy [CC BY 4.0]

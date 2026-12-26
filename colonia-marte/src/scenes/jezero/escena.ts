@@ -23,9 +23,11 @@ import { Estaca } from "./estaca";
 import { Plato, RADIO, type SucesoPlato } from "./plato";
 import { Casa, type SucesoCasa } from "./casa";
 import { losas, sobreLosas, trazarEn } from "./losas";
-import { CAJA_ROVER, chocar, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
+import { Perseverance, lecho } from "./perseverance";
+import { bajoRueda, Rodada } from "./rodada";
+import { CAJA_BRAZO, CAJA_ROVER, chocar, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
 import { borde, CAMPO, emparejar, enExplanada, leer, rejilla, rocas, type Explanada } from "./terreno";
-import { campo, lejania, pedregal, rover } from "./volumenes";
+import { campo, lejania, pedregal } from "./volumenes";
 
 /** Metres behind her, and across so she does not hide what is ahead. */
 const DETRAS = 3.7, AL_LADO = .85;
@@ -48,7 +50,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   contenedor.append(renderer.domElement);
   const escena = new Scene(), camara = new PerspectiveCamera(44, 1, .08, 1400), propios: { dispose(): void }[] = [];
   const guardar = <T extends { dispose(): void }>(x: T): T => { propios.push(x); return x; };
-  const sol = new SolDeJezero(SOL), huellas = new Huellas(), grava = guardar(new Grava(renderer)), luz = { ...crearLuz(guardar(grano())), ...sol.uniformes, ...huellas.uniformes, ...grava.uniformes, uHaciaSolG: { value: SOL } }, pintura = crearPintura(guardar, luz), tinta = guardar(new Tinta(luz.uGrano.value)), ritmo = new Ritmo();
+  const sol = new SolDeJezero(SOL), huellas = new Huellas(), rodada = guardar(new Rodada(huellas)), grava = guardar(new Grava(renderer)), luz = { ...crearLuz(guardar(grano())), ...sol.uniformes, ...huellas.uniformes, ...rodada.uniformes, ...grava.uniformes, uHaciaSolG: { value: SOL } }, pintura = crearPintura(guardar, luz), tinta = guardar(new Tinta(luz.uGrano.value)), ritmo = new Ritmo();
   tinta.clima(CLIMA_JEZERO);
   tinta.rincon.value = 1;
   escena.fog = new FogExp2(COLOR.aire, .0021);
@@ -61,16 +63,16 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   escena.add(alLugar(cielo));
 
   // --- volumes -------------------------------------------------------------------------------------------------
-  const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas(), solidas = piedras.filter((r) => r.choca);
+  const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas().filter((r) => r.r < .035 || !bajoRueda(r.x, r.z)), solidas = piedras.filter((r) => r.choca);
   const polvo = pintura(COLOR.polvo, "suelo");
   const llano = campo(y, polvo, guardar), pavimento = losas(suelo, pintura(COLOR.losa, "losa"), guardar);
-  escena.add(...[llano, lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), pavimento, rover(suelo, pintura(COLOR.rover), guardar)].map(alLugar));
+  escena.add(...[llano, lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), pavimento].map(alLugar));
 
   let explanada: Explanada | null = null;
   const quitada = (x: number, z: number) => !!explanada && enExplanada(explanada, x, z) > .02, piso = sobreLosas(suelo, quitada), arena = new Arena(pintura("#ffffff"), piso, guardar);
   escena.add(alLugar(arena.malla));
   // Loose stones everywhere but where the plate must lie flat.
-  const chinas = new Chinas(piso, pintura("#ffffff", "roca"), (x, z, r) => (r < .035 && !(explanada && enExplanada(explanada, x, z) > .6 && r > .026)) || !quitada(x, z) && (Math.hypot(x - INICIO[0], z - INICIO[1]) > 1.2 && SITIO_IDS.every((id) => Math.hypot(x - SITIOS[id].en[0], z - SITIOS[id].en[1]) > 2.6) && !piedras.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + r)), guardar);
+  const chinas = new Chinas(piso, pintura("#ffffff", "roca"), (x, z, r) => (r < .035 && !(explanada && enExplanada(explanada, x, z) > .6 && r > .026)) || !quitada(x, z) && !bajoRueda(x, z) && (Math.hypot(x - INICIO[0], z - INICIO[1]) > 1.2 && SITIO_IDS.every((id) => Math.hypot(x - SITIOS[id].en[0], z - SITIOS[id].en[1]) > 2.6) && !piedras.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + r)), guardar);
   for (const m of chinas.mallas) escena.add(alLugar(m));
 
   // --- the child --------------------------------------------------------------------------------------------------
@@ -109,7 +111,9 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   const casaLista = conFoto(pintura("#c6bfba"), `${base}casa`).then((m) => casa.cargar(`${base}casa.glb`, m)); casaLista.catch(() => {});
   const plato = await new Plato(quien, suelo, piso, (s) => { if (s === "apoya") huellas.plato(plato.raiz.position.x, plato.raiz.position.z, RADIO); ocurre(s); }).cargar(`${base}plato.glb`, fotoPlato), estaca = await new Estaca(quien, piso, () => ocurre("clava")).cargar(`${base}plato.glb`, fotoPlato);
   plato.sol = SOL;
-  const iris = await new Iris(chinas.sobre).cargar(`${base}iris.glb`, fotoIris), compania = new Compania(iris, [...solidas, { x: ROVER.en[0], z: ROVER.en[1], r: 1.9 }]);
+  const rover = await guardar(new Perseverance(suelo, reducir)).cargar(base, pintura("#ffffff"));
+  escena.add(alLugar(rover.raiz), alLugar(lecho(suelo, rover.ruedas, pintura(COLOR.polvo, "monton"))));
+  const iris = await new Iris(chinas.sobre).cargar(`${base}iris.glb`, fotoIris), compania = new Compania(iris, [...solidas, { x: ROVER.en[0], z: ROVER.en[1], r: 1.9 }, { x: CAJA_BRAZO.x, z: CAJA_BRAZO.z, r: .5 }]);
   { const [x, z] = INICIO, r = RUMBO_INICIO; iris.plantar(x - 2.3 * Math.cos(r) - 2.0 * Math.sin(r), z + 2.3 * Math.sin(r) - 2.0 * Math.cos(r), r - .9); }
   for (const o of [plato.raiz, estaca.raiz, iris.raiz]) escena.add(alLugar(o));
   let lleva = true, uso: 0 | 1 | 2 = 0, llega = 0, hecha = 0, apretada = false, sombraVieja = 0;
@@ -209,7 +213,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     if (casa.puesta) {
       casa.pisa(quien.pos); sombraVieja += dt; if (sombraVieja > .6 && casa.inflado.tela.vivo > .03 && !casa.inflado.llena) { sombraVieja = 0; sol.lejos.shadow.needsUpdate = true; }
     }
-    paredes = casa.puesta ? [CAJA_ROVER, ...casa.cajas()] : [CAJA_ROVER];
+    paredes = casa.puesta ? [CAJA_ROVER, CAJA_BRAZO, ...casa.cajas()] : [CAJA_ROVER, CAJA_BRAZO];
     const x0 = quien.pos.x, y0 = quien.pos.y, z0 = quien.pos.z, r0 = quien.rumbo;
     quien.avanzar(dt, fijo, encara);
     chocar(quien.pos, solidas, borde, paredes); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
@@ -217,7 +221,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     { // Iris is solid too.
       const ix = quien.pos.x - iris.pos.x, iz = quien.pos.z - iris.pos.z, d = Math.hypot(ix, iz), hasta = .72; if (d < hasta && d > .01) { quien.pos.x = iris.pos.x + ix / d * hasta; quien.pos.z = iris.pos.z + iz / d * hasta; } }
     if (lleva) plato.tras(x0, y0, z0, r0); estaca.tras();
-    compania.paso(dt, quien.pos, vista.rumbo); iris.paso(dt);
+    compania.paso(dt, quien.pos, vista.rumbo); iris.paso(dt); rover.paso(dt, quien.pos);
     for (const r of iris.ruedas) { const h = (rodado.get(r) ?? 0) + Math.abs(r.v) * dt; if (h > .032) { huellas.rueda(r.x, r.z, iris.rumbo); rodado.set(r, 0); } else rodado.set(r, h); }
     chinas.seguir(quien.pos.x, quien.pos.z); huellas.seguir(quien.pos.x, quien.pos.z);
     persona.aplicar(dt);
@@ -290,7 +294,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara);
     },
     sombras() { for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; } },
-    banco: { casa, plato, estaca, iris, chinas, escena, huellas, pintura, suelo, quien, persona, sol, alumbrar, cielo, camara, renderer, tinta, arena, guardar, tinteAire: escena.fog as FogExp2 },
+    banco: { casa, plato, estaca, iris, rover, chinas, escena, huellas, pintura, suelo, quien, persona, sol, alumbrar, cielo, camara, renderer, tinta, arena, guardar, tinteAire: escena.fog as FogExp2 },
     retratar(o: readonly number[], h: readonly number[], fov: number) { const q = persona.c.pos, a = persona.c.rumbo, g = (v: readonly number[]) => [q.x + v[0]! * Math.cos(a) + v[2]! * Math.sin(a), q.y + v[1]!, q.z - v[0]! * Math.sin(a) + v[2]! * Math.cos(a)] as const; const f = camara.fov, m = camara.position.clone(), t = camara.quaternion.clone(); camara.fov = fov; camara.updateProjectionMatrix(); camara.position.set(...g(o)); const b = g(h); camara.lookAt(b[0], b[1], b[2]); camara.updateMatrixWorld(true); persona.raiz.updateMatrixWorld(true); alumbrar(); tinta.pintar(renderer, escena, camara); camara.fov = f; camara.position.copy(m); camara.quaternion.copy(t); camara.updateProjectionMatrix(); },
     /** Stands her somewhere else at once, for tests and pictures. */
     poner(x: number, z: number, rumbo: number) {

@@ -35,19 +35,22 @@ export class Grava {
   dispose(): void { this.mapa.dispose(); }
 }
 export const DECLARA_GRAVA = /* glsl */`
-uniform sampler2D tHuella, tGrava; uniform vec4 uHuella; uniform vec3 uHaciaSolG;`;
+uniform sampler2D tHuella, tGrava, tRodada; uniform vec4 uHuella, uRodada; uniform vec3 uHaciaSolG;`;
 export const SUELO_REAL = /* glsl */`
   float lejosDe = length(vMundo - cameraPosition); vec2 cae = vec2(0.0); float tapado = 0.0, pisado = 0.0;
   // Broad, pale changes of colour: how much dust lies on the sand.
   float polvo = smoothstep(0.34, 0.68, texture2D(uGrano, vMundo.xz * 0.0045).r * 0.62 + texture2D(uGrano, vMundo.zx * 0.021).r * 0.38);
   diffuseColor.rgb = mix(uPolvo * vec3(0.98, 0.92, 0.90), uClaro * vec3(1.06, 1.02, 1.0), 0.15 + 0.50 * polvo + 0.25 * vHondo);
+  // The marks near her are kept in a picture that goes with her. It ends softly, and past it the way of the rover is only a shade.
+  vec2 aH = abs(vMundo.xz - uHuella.xy) / uHuella.z, uvR = (vMundo.xz - uRodada.xy) / uRodada.z * 0.5 + 0.5; float junto = 1.0 - smoothstep(0.72, 0.98, max(aH.x, aH.y));
   // Tracks and prints: the pressed sand is smooth and shows the darker grain below the dust.
   vec2 uvH = vec2(vMundo.x, -vMundo.z) / 26.0;
   if (lejosDe < 26.0 && all(lessThan(abs(vMundo.xz - uHuella.xy), vec2(uHuella.z)))) {
-    float px = 1.0 / uHuella.w, h = textureLod(tHuella, uvH, 0.0).r; pisado = clamp(-h, 0.0, 2.2) / 2.2;
+    float px = 1.0 / uHuella.w, h = textureLod(tHuella, uvH, 0.0).r; pisado = clamp(-h, 0.0, 2.2) / 2.2 * junto;
     vec2 g = vec2(textureLod(tHuella, uvH + vec2(px, 0.0), 0.0).r - h, h - textureLod(tHuella, uvH + vec2(0.0, px), 0.0).r) * 0.01 / (26.0 * px);
-    cae += clamp(g * 1.15, -0.7, 0.7) * (1.0 - smoothstep(10.0, 26.0, lejosDe)); diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo * vec3(0.70, 0.60, 0.60), 0.55 * pisado);
+    cae += clamp(g * 1.15, -0.7, 0.7) * junto * (1.0 - smoothstep(10.0, 26.0, lejosDe)); diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo * vec3(0.70, 0.60, 0.60), 0.55 * pisado);
   }
+  if (all(greaterThan(uvR, vec2(0.0))) && all(lessThan(uvR, vec2(1.0)))) { float r = textureLod(tRodada, uvR, 0.0).r * (1.0 - junto); diffuseColor.rgb = mix(diffuseColor.rgb, uPolvo * vec3(0.70, 0.60, 0.60), 0.50 * r); }
   if (lejosDe < 40.0) {
     // Ripples of 9 cm, uneven, only where sand gathers.
     float arenosa = smoothstep(0.46, 0.66, texture2D(uGrano, vMundo.zx * 0.0083 + 0.4).r + 0.30 * vHondo) * smoothstep(0.93, 0.985, arriba) * (1.0 - pisado);

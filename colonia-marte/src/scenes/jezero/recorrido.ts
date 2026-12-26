@@ -60,8 +60,11 @@ export interface Redondo { x: number; z: number; r: number }
 export interface Caja { x: number; z: number; rumbo: number; medioX: number; medioZ: number }
 export const CAJA_ROVER: Caja = { x: ROVER.en[0], z: ROVER.en[1], rumbo: ROVER.rumbo, medioX: ROVER.ancho / 2 + .05, medioZ: ROVER.largo / 2 + .15 };
 
+/** Its arm reaches out over the ground in front, at the height of her chest. */
+export const CAJA_BRAZO: Caja = (() => { const u = -.32, v = -1.98, s = Math.sin(ROVER.rumbo), c = Math.cos(ROVER.rumbo); return { x: ROVER.en[0] + u * c + v * s, z: ROVER.en[1] - u * s + v * c, rumbo: ROVER.rumbo, medioX: .40, medioZ: .46 }; })();
+
 /** Pushes a body out of round things and of the rover, and keeps it inside the walkable ground. `borde` is negative inside. */
-export function chocar(p: { x: number; z: number }, redondos: readonly Redondo[], borde: (x: number, z: number) => number, cajas: readonly Caja[] = [CAJA_ROVER]): void {
+export function chocar(p: { x: number; z: number }, redondos: readonly Redondo[], borde: (x: number, z: number) => number, cajas: readonly Caja[] = [CAJA_ROVER, CAJA_BRAZO]): void {
   for (let vez = 0; vez < 4; vez++) {
     for (const o of redondos) {
       const dx = p.x - o.x, dz = p.z - o.z, junto = o.r + CUERPO, d2 = dx * dx + dz * dz;
