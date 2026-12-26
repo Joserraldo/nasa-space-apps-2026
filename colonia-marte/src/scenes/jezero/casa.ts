@@ -163,6 +163,11 @@ export class Casa {
   puerta(salida: Vector3): Vector3 { return this.alMundo(this.giro > .5 ? salida.set(0, 1.75, 3.1) : salida.copy(RUEDA_PUERTA)); }
   /** She is on the porch, or about to go in. */
   enPorche(p: Vector3): boolean { if (!this.puesta || !this.antes.llena) return false; const q = this.aCasa(_a.copy(p)); return Math.abs(q.x) < .75 && q.z > 2.4 && q.z < 4.85; }
+  /** Through the open door one goes by the middle: whoever walks towards it aims at the opening, and not at its frame. */
+  guia(p: Vector3, va: Vector3): void {
+    if (!this.abierta || va.lengthSq() < 1e-4) return; const q = this.aCasa(_a.copy(p)); if (Math.abs(q.x) > .8 || q.z > 6.4 || q.z < 3.2) return;
+    const v = va.length(), r = this.raiz.rotation.y, meta = this.alMundo(_b.set(-.02, 0, Math.min(3.35, q.z - .5))).sub(p).setY(0).normalize(); if (-(va.x * Math.sin(r) + va.z * Math.cos(r)) / v > .5) va.copy(meta).multiplyScalar(v);
+  }
   /** She is by the lever, or on the porch before the closed door. */
   cerca(p: Vector3): 0 | 1 | 2 {
     if (!this.puesta) return 0; if (this.antes.llena) { const d = this.aCasa(_a.copy(p)); return this.salida < 0 && Math.abs(d.x) < .6 && d.z > 3.6 && d.z < 4.9 ? 2 : 0; } const v = this.sitio(1).p; return Math.hypot(v.x - p.x, v.z - p.z) < 1.15 ? 1 : 0;

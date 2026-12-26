@@ -51,6 +51,17 @@ export class Piernas {
     for (let k = -4; k <= 4; k++) { const d = k * .0587; v += this.suelo(x + s * d, z + c * d) * (Math.abs(k) === 4 ? .5 : 1); }
     return v / 8;
   }
+  /** Whether a body fits all the way along a direction. */
+  private libre(x: number, z: number, dx: number, dz: number, hasta: number): boolean {
+    const choca = this.estorbo!; for (let d = .10; d <= hasta; d += .06) for (const w of [0, -MEDIO, MEDIO]) if (choca(x + dx * d - dz * w, z + dz * d + dx * w)) return false; return true;
+  }
+  /** The way she really takes: straight on, or the nearest one that goes round what is in front, as anyone does at a door. Null when there is none: she stops. */
+  camino(x: number, z: number, dx: number, dz: number, salida: Vector3): Vector3 | null {
+    if (!this.estorbo || this.libre(x, z, dx, dz, .70)) return salida.set(dx, 0, dz);
+    for (const a of [.2, .4, .6, .8, 1, 1.2, 1.4]) for (const s of [this.lado, -this.lado]) { const c = Math.cos(a * s), n = Math.sin(a * s), ex = dx * c + dz * n, ez = dz * c - dx * n; if (this.libre(x, z, ex, ez, .46)) { this.lado = s; return salida.set(ex, 0, ez); } }
+    return null;
+  }
+  private lado = 1;
   /** The most speed with which she can come to the ground ahead: a stair is climbed one tread at a time, and she slows down before it. */
   prudente(x: number, z: number, dx: number, dz: number, frena: number): number {
     let v = Infinity; const choca = this.estorbo;
@@ -160,6 +171,8 @@ export class Piernas {
     if (p.vuela && l > 1e-6 && k !== l) tobillo.copy(m).addScaledVector(d, k / l); p.dobla = angulo(p.vuela ? k : l);
   }
 }
+/** Half the room a body needs, and a finger more. */
+const MEDIO = .235;
 /** Radians each second: a knee at a run. */
 const RAPIDA = 13.5;
 const _p = new Vector3(), _f = new Vector3(), _g = new Vector3();

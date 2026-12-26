@@ -192,7 +192,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     sostiene = anda ? sostiene + dt : 0;
     trota += ((anda && !lento && sostiene > ANTES_DE_TROTAR && !ocupada ? 1 : 0) - trota) * Math.min(1, dt * 2.2);
     fijo.copy(quiere).multiplyScalar(ocupada ? 0 : 1 + (TROTE / VELOCIDAD - 1) * trota);
-    let encara: number | undefined;
+    let encara: number | undefined; if (casa.puesta && !uso) casa.guia(quien.pos, fijo);
     if (lleva) plato.antes(dt); else { quien.manos.D = quien.manos.I = null; quien.baja = quien.inclina = 0; }
     estaca.antes(dt);
     if (uso) {

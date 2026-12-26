@@ -174,10 +174,13 @@ export class Caminante {
   saltar(): void { if (!this.aire && this.agacha < 0) this.agacha = 0; }
 
   /** `quiere` is the wished velocity on the ground (world, metres per second). */
-  avanzar(dt: number, quiere: Vector3, rumbo = Math.hypot(quiere.x, quiere.z) > .05 ? Math.atan2(-quiere.x, -quiere.z) : this.rumbo): void {
+  avanzar(dt: number, pide: Vector3, encara?: number): void {
     // The first frame of a browser can come with a time slightly before the start: time never runs back here.
     dt = Math.max(0, dt);
     this.tiempo += dt;
+    // What is asked is where to; how to get there, and whether one can, is hers.
+    const quiere = _w0.copy(pide).setY(0), cuanto = quiere.length(); if (cuanto > .05 && encara === undefined && !this.aire) { const va = this.piernas.camino(this.pos.x, this.pos.z, quiere.x / cuanto, quiere.z / cuanto, _w1); if (va) quiere.copy(va).multiplyScalar(cuanto); else { quiere.set(0, 0, 0); encara = Math.atan2(-pide.x, -pide.z); } }
+    const rumbo = encara ?? (cuanto > .05 && quiere.lengthSq() > 0 ? Math.atan2(-quiere.x, -quiere.z) : this.rumbo);
     // Traction and balance limit how fast speed can change where weight is small. She slows down before a stair, and to turn round.
     const giro = Math.atan2(Math.sin(rumbo - this.rumbo), Math.cos(rumbo - this.rumbo)), querida = Math.hypot(quiere.x, quiere.z), agarra = .42 * this.g;
     const cambio = _v.copy(quiere).setY(0); if (querida > .05) cambio.multiplyScalar(Math.min(1, this.piernas.prudente(this.pos.x, this.pos.z, quiere.x / querida, quiere.z / querida, agarra * .8) / querida) * (1 + tope(Math.max(-.15, Math.min(.15, this.pies.reduce((k, p) => k + (p.vuela ? p.corrige : 0), 0))) * 2.2, -.3, .3)) * tope(1.25 - Math.abs(giro) * .62, .15, 1));
@@ -398,4 +401,4 @@ export class Caminante {
 }
 /** A jump: how deep and how long she crouches, and the speed she leaves with. */
 const CEDE = .045, HONDO = .105, BAJA_EN = .17, SALTO = 1.75;
-const _b = new Vector3(), _v = new Vector3(), _h = new Vector3(), _k = new Vector3(), _j = new Vector3(), _p = new Vector3(), _a = new Vector3(), _q = new Quaternion();
+const _w0 = new Vector3(), _w1 = new Vector3(), _b = new Vector3(), _v = new Vector3(), _h = new Vector3(), _k = new Vector3(), _j = new Vector3(), _p = new Vector3(), _a = new Vector3(), _q = new Quaternion();
