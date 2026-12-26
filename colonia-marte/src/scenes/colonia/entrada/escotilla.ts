@@ -3,7 +3,9 @@ import { Box3, BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, Gr
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 import { mergeGeometries, toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { ABIERTA, ESCOTILLA, HOJA, MAMPARO, PASO, type Cual } from "./medidas";
+import { disco as anillado, losa, nervio, remache, type Sobre } from "./forma";
 import { en, HECHOS, Obra, torno, varilla, type Hecho } from "./obra";
+import { COSTILLAS } from "./medidas";
 type Guardar = <T extends { dispose(): void }>(x: T) => T;
 export type Lado = "dentro" | "fuera";
 
@@ -82,7 +84,8 @@ export class Escotilla {
     }
     o.pon(cordon(.645, .014, -.69, 4, 32), HOJA_PINTADA, en(s * U, 0, comba(.645) - .006));
     // The pressed edge of both faces, with its row of screws.
-    o.pon(cordon(.752, .007, -.722, 4, 36), HECHOS.aluminio, en(s * U, 0, -.027)).pon(cordon(.752, .012, -.722, 4, 36), HECHOS.aluminio, en(s * U, 0, .029)).pon(cordon(.55, .013, -.6, 4, 32), HECHOS.aluminio, en(s * U, 0, .04 + comba(.55)));
+    o.pon(cordon(.752, .007, -.722, 4, 36), HECHOS.aluminio, en(s * U, 0, -.027)).pon(cordon(.752, .012, -.722, 4, 36), HECHOS.aluminio, en(s * U, 0, .029));
+    this.presion(o, s);
     // Window: thick glass on both faces, each in a ring screwed down.
     const vy = .43, zf = comba(vy), ry = (z: number, atras: boolean) => en(s * U, vy, z, 0, atras ? 0 : Math.PI);
     for (const atras of [false, true]) {
@@ -98,7 +101,7 @@ export class Escotilla {
     for (let i = 0; i < 6; i++) { const q = polar(.105, i / 6 * Math.PI * 2 + .5); o.pon(cabeza(.009), HECHOS.acero, en(s * U + q.x, q.y, .118)); }
     for (const a of this.seguros) for (const r of [.69, .775]) {
       const m = centro.clone().multiply(radial(r, a, 0));
-      o.pon(new TorusGeometry(.021, .009, 4, 8).rotateY(Math.PI / 2), HECHOS.acero, m.clone().multiply(en(0, 0, ZV))).pon(bloque(.034, .066, .012, .003), HECHOS.acero, m.clone().multiply(en(0, 0, -.029)));
+      o.pon(new TorusGeometry(.021, .009, 3, 8).rotateY(Math.PI / 2), HECHOS.acero, m.clone().multiply(en(0, 0, ZV))).pon(new BoxGeometry(.034, .066, .012), HECHOS.acero, m.clone().multiply(en(0, 0, -.029)));
     }
     // Arrows that show which way to turn, on both faces.
     for (const atras of [false, true]) {
@@ -131,13 +134,29 @@ export class Escotilla {
     junta("leva", 0, leva);
     for (const a of this.seguros) {
       // Rod along +x from its crank end at the origin.
-      junta("varilla", a, new Obra().pon(barra(new Vector3(0, 0, 0), new Vector3(VARILLA, 0, 0), .0095), HECHOS.acero).pon(new TorusGeometry(.017, .007, 3, 8), HECHOS.acero).pon(new TorusGeometry(.015, .007, 3, 8), HECHOS.acero, en(VARILLA, 0, 0)).pon(varilla(.0145, .045, 6), HECHOS.laton, en(VARILLA * .55, 0, 0, 0, 0, Math.PI / 2)));
+      junta("varilla", a, new Obra().pon(barra(new Vector3(0, 0, 0), new Vector3(VARILLA, 0, 0), .0095), HECHOS.acero).pon(new TorusGeometry(.017, .007, 3, 6), HECHOS.acero).pon(new TorusGeometry(.015, .007, 3, 6), HECHOS.acero, en(VARILLA, 0, 0)).pon(varilla(.0145, .045, 6), HECHOS.laton, en(VARILLA * .55, 0, 0, 0, 0, Math.PI / 2)));
       junta("perno", a, new Obra().pon(barra(new Vector3(0, 0, 0), new Vector3(PERNO - .012, 0, 0), .0165, 8), HECHOS.acero).pon(barra(new Vector3(PERNO - .012, 0, 0), new Vector3(PERNO, 0, 0), .011, 7), HECHOS.acero).pon(varilla(.022, .022, 6), HECHOS.roja, en(.038, 0, 0, 0, 0, Math.PI / 2)));
     }
     const g = guardar(mergeGeometries(partes)!); partes.forEach((p) => p.dispose()); g.boundingSphere = new Sphere(new Vector3(), .9);
     this.base = Float32Array.from(g.getAttribute("position").array); this.baseN = Float32Array.from(g.getAttribute("normal").array);
     this.mecanismo = new Mesh(g, material); this.mecanismo.castShadow = this.mecanismo.receiveShadow = true; this.mecanismo.position.set(s * U, 0, 0); this.hoja.add(this.mecanismo);
     this.poner(0, 0, 1);
+  }
+
+  /** The face the air pushes on, the one without rods: stiffeners riveted to the dome, the soft seal inside the pressed edge, the ring under the wheel and the maker's plate. */
+  private presion(o: Obra, s: 1 | -1): void {
+    // As in `chapa.ts`: u goes to the free edge of the leaf.
+    const S: Sobre = (u, v, w) => ({ p: new Vector3(s * (U + u), v, comba(Math.hypot(u, v)) + .04 + w), n: new Vector3(0, 0, 1) });
+    for (const g of COSTILLAS) {
+      const c = Math.cos(g * Math.PI / 180), n = Math.sin(g * Math.PI / 180);
+      o.pon(nervio(S, [.33 * c, .33 * n], [.655 * c, .655 * n], -.001, .042, .017, .11), HOJA_PINTADA);
+      for (const r of [.345, .635]) o.pon(remache(S, r * c, r * n, .016, .014, .008), HECHOS.acero);
+    }
+    o.pon(anillado(S, [[.712, -.001], [.704, .012], [.692, .012], [.684, -.001]], 48), HECHOS.goma);
+    for (let i = 0; i < 12; i++) { const a = (i + .25) / 12 * Math.PI * 2; o.pon(remache(S, .732 * Math.cos(a), .732 * Math.sin(a), -.002, .012, .004), HECHOS.oscuro); }
+    o.pon(anillado(S, [[.178, -.001], [.168, .009], [.128, .009]], 32), HECHOS.aluminio);
+    o.pon(losa(S, -.50, -.34, -.14, -.05, .011, .012, .004, 3, 1), HECHOS.laton).pon(losa(S, -.482, -.358, -.125, -.065, .014, .004, .002, 3, 1), HECHOS.aluminio);
+    for (const u of [-.491, -.349]) for (const v of [-.131, -.059]) o.pon(remache(S, u, v, .011, .006, .004), HECHOS.acero);
   }
 
   /** What stays put: flanges, seal, sill, keepers of the dogs and the fixed half of the hinge. Its origin is the centre of the opening, on the seal plane. */
@@ -152,7 +171,8 @@ export class Escotilla {
     o.pon(anillo(atras - .024, atras), HECHOS.acero);
     o.pon(cordon(.757, .0095, .019 - PASO.centro, 5, 36), HECHOS.goma, en(0, 0, -.022));
     const tornillos = (z: number, ry: number) => { for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * Math.PI * 2, q = polar(.822, a); if (q.y > -.69) o.pon(cabeza(.012), HECHOS.oscuro, en(q.x, q.y, z, 0, ry)); } };
-    tornillos(-.018, Math.PI); tornillos(atras, 0);
+    // The far face of the outer frame is out on Mars: nobody sees it from the room.
+    tornillos(-.018, Math.PI); if (doble) tornillos(atras, 0);
     // Rubbed strips on the sill.
     for (const x of [-.05, 0, .05]) o.pon(bloque(.022, .004, atras + .008, .0015), HECHOS.aluminio, en(x, umbral + .001, (atras - .018) / 2));
     const estorbo = (x: number, y: number, z: number, dx: number, dy: number, dz: number, m = new Matrix4()) => this.estorbos.push({ caja: new Box3(new Vector3(x - dx / 2, y - dy / 2, z - dz / 2), new Vector3(x + dx / 2, y + dy / 2, z + dz / 2)), inversa: m.clone().invert() });
@@ -161,8 +181,8 @@ export class Escotilla {
     for (const a of this.seguros) {
       const m = new Matrix4().makeRotationZ(a), pon = (g: BufferGeometry, h: Hecho, x: number, y: number, z: number, rx = 0) => o.pon(g, h, m.clone().multiply(en(x, y, z, rx)));
       pon(bloque(.03, .075, -zp - .018 + .024, .008), HECHOS.acero, .853, 0, (zp - .018 - .018) / 2);
-      pon(new TorusGeometry(.019, .008, 4, 9).rotateY(Math.PI / 2), HECHOS.acero, .826, 0, zp);
-      pon(bloque(.05, .1, .012, .004), HECHOS.acero, .846, 0, -.023);
+      pon(new TorusGeometry(.019, .008, 4, 7).rotateY(Math.PI / 2), HECHOS.acero, .826, 0, zp);
+      pon(new BoxGeometry(.05, .1, .012), HECHOS.acero, .846, 0, -.023);
       for (const y of [-.036, .036]) pon(cabeza(.009), HECHOS.oscuro, .846, y, -.029, Math.PI);
       // Only the eye and the post come near the leaf.
       estorbo(.842, 0, (zp - .02 - .02) / 2, .046, .05, -zp + .02, m); estorbo(.826, 0, zp, .016, .05, .05, m);

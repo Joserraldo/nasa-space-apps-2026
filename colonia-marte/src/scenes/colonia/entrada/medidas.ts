@@ -38,3 +38,5 @@ export const PRESION = { casa: 65, marte: .65, tope: 80 } as const;
 export const G = 3.71;
 /** A place on the curved wall, `dentro` metres in from it. */
 export const enPared = (a: number, dentro = 0): { x: number; z: number } => ({ x: (R - dentro) * Math.sin(a), z: (R - dentro) * Math.cos(a) });
+/** Degrees, from the free edge, of the stiffeners on the pushed face of a leaf: clear of the window and the arrows. */
+export const COSTILLAS = [40, 140, 218, 270, 322] as const;

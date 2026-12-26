@@ -4,7 +4,7 @@
  * G: grime. B: paint rubbed bright. The shader finds the place in it from where a point is, see `pintura.ts`.
  */
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat } from "three";
-import { BANCO, BOCAS, GANCHOS, LIMPIEZA, PASO, R, TABLERO } from "./medidas";
+import { BANCO, BOCAS, COSTILLAS, GANCHOS, LIMPIEZA, PASO, R, TABLERO } from "./medidas";
 
 export const CHAPA = { ancho: 2048, alto: 768 } as const;
 /** Pieces of the picture, in points, and what each covers, in metres: the round wall unrolled, both faces of the parting wall and the pushed face of a leaf. */
@@ -184,7 +184,8 @@ function hoja(d: Uint8Array): void {
   const corona = (r: number, n: number, que: (u: number, v: number, a: number) => void) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; que(...P(r, a), a); } };
   // The dome is made of petals riveted to a ring.
   corona(.635, 46, (u, v) => L.remache(u, v, .0095));
-  for (const g of [52, 128, 232, 308]) { const a = g * Math.PI / 180; L.junta(...P(.2, a), ...P(.6, a)); L.fila(...P(.24, a + .07), ...P(.57, a + .03), .11); }
+  // Rows of rivets hold the flanges of the stiffeners, and grime gathers along them.
+  for (const g of COSTILLAS) { const a = g * Math.PI / 180; for (const s of [-1, 1]) L.fila(...P(.36, a + s * .09), ...P(.61, a + s * .055), .083, .007); L.raya(...P(.34, a - .05), ...P(.65, a - .028), .016, 1, .22); }
   L.bollo(-.36, -.34, .13, .1, .9); L.bollo(.42, -.12, .08, .11, .7);
   // Round the wheel: hands miss the rim and land on the sheet, mostly left and right, and turn as they grip.
   corona(.225, 40, (u, v, a) => L.mancha(u, v, .05, .05, .10 + .24 * Math.abs(Math.cos(a))));
