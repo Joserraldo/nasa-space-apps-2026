@@ -26,7 +26,7 @@ describe("audios grabados", () => {
     expect(previstos.length).toBeGreaterThan(0);
     expect(new Set(previstos).size).toBe(previstos.length);
     const publicados = todos.filter(ruta => !previstos.includes(ruta));
-    expect(publicados.length).toBe(199);
+    expect(publicados.length).toBe(207);
     for (const idioma of IDIOMAS) {
       // Its recording waits for the licence of the voices (#488): until then the browser reads it.
       expect(grabacionDe(traducir(idioma, "jezero.call"), idioma)).toBeFalsy();
