@@ -69,23 +69,28 @@ function estratos(detalle: number, hundida: number): BufferGeometry {
   // Straight faces of the outline, seen from above.
   const caras = Array.from({ length: 7 }, (_, i) => ({ a: i / 7 * Math.PI * 2 + (azar() - .5) * .5, d: .72 + .28 * azar() }));
   const radio = (a: number) => caras.reduce((r, c) => { const k = Math.cos(a - c.a); return k > .2 ? Math.min(r, c.d / k) : r; }, 1.2);
-  // Height, width, hollow, worn edge and slide of each ring, from the foot up: beds of uneven thickness, the soft joints barely eaten back.
-  const ANILLOS: [number, number, number, number, number][] = [
-    [-.50, .80, 0, 0, 0], [-.40, 1, 0, 0, 0], [-.06, 1.02, 0, 0, 0], [.09, .99, 0, 1, 0], [.105, .94, .7, 0, .01], [.12, .95, .5, 0, .01],
-    [.135, .98, 0, 1, .01], [.26, .91, 0, 1, .02], [.272, .87, .7, 0, -.01], [.288, .88, .4, 0, -.01], [.30, .90, 0, 1, -.02], [.39, .80, 0, 1, -.02],
-    [.45, .62, 0, 0, -.04], [.47, .30, 0, 0, -.04]];
+  // Beds of uneven thickness: top, and the straight break that took part of each one, to one side or another. Never rings one inside the other.
+  const LECHOS: [number, number, number][] = [[.02, 2.6, 1.1], [.075, .3, .80], [.235, 1.0, .74], [.27, .55, .56], [.40, .8, .34]];
+  const ANILLOS: { y: number; lecho: number; hueco: number; borde: number }[] = [{ y: -.50, lecho: 0, hueco: 0, borde: 0 }];
+  LECHOS.forEach(([alto], k) => {
+    if (k) ANILLOS.push({ y: LECHOS[k - 1]![0] + .006, lecho: k, hueco: .6, borde: 0 });
+    ANILLOS.push({ y: alto - .022, lecho: k, hueco: 0, borde: .3 }, { y: alto, lecho: k, hueco: 0, borde: 1 });
+  });
   const pos: number[] = [], dato: number[] = [], indices: number[] = [];
-  for (const [y, s, hueco, borde, corre] of ANILLOS) for (let i = 0; i < lados; i++) {
-    const a = i / lados * Math.PI * 2, r = radio(a) * s * (1 + (noise(a * 2.2, y * 7, 93) - .5) * .2);
-    pos.push(Math.cos(a) * r + corre, y * .78 + Math.cos(a) * r * .16 + (noise(a * 3, y * 2, 94) - .5) * .025, Math.sin(a) * r * .8);
+  ANILLOS.forEach(({ y, lecho, hueco, borde }, j) => { for (let i = 0; i < lados; i++) {
+    const a = i / lados * Math.PI * 2, [, hacia, d] = LECHOS[lecho]!, c = Math.cos(a - hacia);
+    const roto = c > .05 ? d / c : 9, r = Math.min(radio(a) * (1 - lecho * .012), roto) * (1 + (noise(a * 3.1 + lecho * 5, lecho * 3, 93) - .5) * .16) * (borde === 1 ? .975 : 1) - (hueco ? .015 : 0);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r * .8;
+    // All the beds dip together, as they did in the ground they broke from.
+    pos.push(x, y * .78 + (j ? x * .20 + z * .07 : 0) + (noise(x * 2.4 + 7, z * 2.4 + lecho, 94) - .5) * .03, z);
     dato.push(borde, hueco, 0);
-  }
+  } });
   for (let j = 0; j < ANILLOS.length - 1; j++) for (let i = 0; i < lados; i++) {
     const a = j * lados + i, b = j * lados + (i + 1) % lados;
     indices.push(a, a + lados, b, b, a + lados, b + lados);
   }
   // Closed below and above.
-  for (const [anillo, y, x] of [[0, -.39, 0], [ANILLOS.length - 1, .375, -.04]] as const) {
+  for (const [anillo, y, x] of [[0, -.39, 0], [ANILLOS.length - 1, .312 - .09 * .20, -.09]] as const) {
     const centro = pos.length / 3; pos.push(x, y, 0); dato.push(0, 0, 0);
     for (let i = 0; i < lados; i++) { const a = anillo * lados + i, b = anillo * lados + (i + 1) % lados; if (anillo) indices.push(a, centro, b); else indices.push(a, b, centro); }
   }
