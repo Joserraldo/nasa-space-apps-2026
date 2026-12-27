@@ -4,7 +4,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 /** `metal`: 0 paint or cloth, 1 bare metal. `gasto`: how much its edges are rubbed. `brillo`: 0 dull, 1 polished or wet. */
-export interface Hecho { color: string; metal?: number; gasto?: number; brillo?: number }
+/** `chapa`: which fine sheet work it carries, see `chapa.ts`: 1 round wall, 2 parting wall, 3 pushed face of a leaf; 4 is window glass. It travels inside `brillo`. */
+export interface Hecho { color: string; metal?: number; gasto?: number; brillo?: number; chapa?: 1 | 2 | 3 | 4 }
 /** What things here are made of. Start from these; a new one goes here too. */
 export const HECHOS = {
   /** Painted panel, the light one of the walls. */ blanca: { color: "#d9d2c6", metal: 0, gasto: .55, brillo: .25 },
@@ -29,7 +30,7 @@ export class Obra {
     // A mirrored piece turns its faces round.
     if (m && m.determinant() < 0) for (const k of ["position", "normal"]) { const a = q.getAttribute(k); for (let i = 0; i + 2 < a.count; i += 3) { const x = a.getX(i + 1), y = a.getY(i + 1), z = a.getZ(i + 1); a.setXYZ(i + 1, a.getX(i + 2), a.getY(i + 2), a.getZ(i + 2)); a.setXYZ(i + 2, x, y, z); } }
     const n = q.getAttribute("position").count, c = new Color(h.color), col = new Float32Array(n * 3), hecho = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { col.set([c.r, c.g, c.b], i * 3); hecho.set([h.metal ?? 0, h.gasto ?? 0, h.brillo ?? 0], i * 3); }
+    for (let i = 0; i < n; i++) { col.set([c.r, c.g, c.b], i * 3); hecho.set([h.metal ?? 0, h.gasto ?? 0, (h.brillo ?? 0) + 2 * (h.chapa ?? 0)], i * 3); }
     q.setAttribute("color", new BufferAttribute(col, 3)); q.setAttribute("aHecho", new BufferAttribute(hecho, 3)); this.piezas.push(q); return this;
   }
   /** Another piece of work, whole, set somewhere. */

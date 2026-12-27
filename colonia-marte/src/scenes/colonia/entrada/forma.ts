@@ -75,3 +75,7 @@ export function nervio(S: Sobre, a: readonly [number, number], b: readonly [numb
 export function cabeza(S: Sobre, u: number, v: number, w: number, r = .009, alto = .006, lados = 6): BufferGeometry {
   return disco((x, y, z) => S(u + x, v + y, z), [[r, w - .001], [r * .8, w + alto], [0, w + alto]], lados);
 }
+/** A small domed head: six triangles. */
+export function remache(S: Sobre, u: number, v: number, w: number, r = .01, alto = .005): BufferGeometry {
+  return disco((x, y, z) => S(u + x, v + y, z), [[r, w], [0, w + alto]], 6);
+}

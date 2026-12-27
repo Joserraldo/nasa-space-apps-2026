@@ -6,7 +6,7 @@ Primera pieza de `COLONIA-REAL.md`: el cilindro de 4,4 × 2,6 m, mitad esclusa y
 - **Código:** `src/scenes/colonia/entrada/`. `crearEntrada(contenedor, reducir, ocurre)` tiene la misma forma que `crearJezero`. No se tocó `src/scenes/personas/`.
 - **Todavía no está conectada al capítulo 2:** solo se abre en la página de prueba.
 
-[Video de la partida completa](entrada.mp4) (76 s, grabado cuadro a cuadro). Capturas a 1 m:
+[Video de la partida completa](entrada.mp4) (82 s, grabado cuadro a cuadro). Capturas a 1 m:
 
 ![Nueve vistas a 1 m](entrada-1m.jpg)
 
@@ -31,34 +31,53 @@ Gráfica integrada AMD, 1280 × 720. Piso: 26,3 ms (38 por segundo).
 
 | Lugar | ms |
 |---|---|
-| Al empezar | 24,3 |
-| Ante la segunda puerta | 25,2 |
-| Ante la pared del cepillo | 23,9 |
-| Hacia la salida | 24,5 |
-| Con la puerta abierta | 24,2 |
-| **Taller** | **28,0, por encima del piso** |
+| Al empezar | 22,5 |
+| Ante la segunda puerta | 23,4 |
+| Ante la pared del cepillo | 22,2 |
+| Hacia la salida | 22,5 |
+| Con la puerta abierta | 22,4 |
+| Taller | 25,0 |
 
-Escenario: unos 96.000 triángulos, sin archivos que descargar. La niña suma 280.000 y unos 5 ms.
+El taller bajó de 28,0: las mallas que solo dan la sombra de la niña ya no se procesan también en el cuadro. La imagen es la misma (diferencia máxima, 1 nivel de 255).
+
+Escenario: unos 95.000 triángulos, sin archivos que descargar. La niña suma 280.000 y unos 5 ms.
+
+## Las manos y las puertas
+La puerta avanza solo si una mano la lleva: si ninguna llega, espera. La niña suelta una mano cuando la otra ya agarró, y pasa del volante al borde de la hoja. El sitio donde se para en cada apertura (`CAMINO`, en `acciones.ts`) se buscó probando con su propio cuerpo dónde llegan las dos manos. La puerta de adentro la empuja caminando con ella hasta el final; antes se abría sola después de un empujón.
+
+Distancia de la palma y los dedos a la hoja, cada tercio de segundo mientras se mueve, desde 5 posiciones al azar. Se cuenta la mano más cercana, en el peor momento:
+
+| Uso | Peor distancia | Duración |
+|---|---|---|
+| Cerrar la de afuera | 4,4 cm (antes 19) | 11 s |
+| Abrir la de afuera | 2,3 cm | 12 s |
+| Empujar la de adentro | 0,5 cm | 7,5 s |
+| Cerrar la de adentro | 4,0 cm | 11 s |
+| Abrir la de adentro desde el taller | 3,7 cm | 9 s |
+
+Se mide desde el centro de la palma y los huesos de los dedos, no desde la piel: con la mano cerrada en el borde, que tiene 6 cm de grueso, da de 0 a 4 cm.
 
 ## Pruebas
 - `npx vitest run tests/unit/entrada`: 39 de 39.
-- Cada acción desde posiciones al azar: 232 intentos, ninguno se queda. Antes fallaban 6 de 80: una zancada quedaba a medias con un pie en el aire.
-- Suite completa: fallan `escenario3d-coverage`, `mars-greenhouse` y `validate-pieces`. Las tres fallan igual sin esta rama.
+- Cepillo, aspiradora, válvula y casco, 20 veces cada uno desde posiciones al azar, y las cinco maneras de mover una puerta, 5 veces cada una: ninguna se queda.
+- Suite completa: 967 de 970. Las tres que faltan son de `audio-carpetas` y solo fallan en Windows, porque comparan rutas con `/`; en el CI pasan.
 
 **Sin probar:** celular, tableta, el portátil de Jose, y dentro del capítulo 2.
 
 ## Provisional o flojo
-- El taller pasa el piso por 1,7 ms.
-- Los paneles grandes se ven lisos a 2 m, y la cara de presión de las puertas es sencilla.
-- El vidrio de las ventanillas es opaco. Hay facetas en aros y tornillos.
-- La manguera de la aspiradora se ve algo tiesa.
+- El taller cumple el piso con poco margen: 1,3 ms.
+- Mover una puerta tarda de 7,5 a 12 s.
+- Los bollos y remaches de los paneles son pintados: no cambian la silueta.
+- El vidrio de las ventanillas es simulado: no deja ver a la niña ni los objetos del otro lado.
+- Los pernos chicos todavía tienen facetas, y la cara con barras de las puertas no tiene desgaste.
+- La manguera, con la niña lejos, va casi recta por el piso.
 - La mochila queda sucia: la niña no la alcanza.
 - Desde adentro no se puede volver a salir a Marte.
 - Las bocas redondas de los lados están tapadas, para las piezas que siguen.
 - Los colores de las franjas de los tubos no tienen fuente.
 
-## Para que Paula decida
-- **Volante:** no hay fuente de NASA de una escotilla con volante; Quest usa manivela. Se dejó porque el encargo lo pide.
-- **Tamaño de puerta:** `COLONIA-REAL.md` dice 0,8 × 1,1 m, menos que el metro que NASA pide para pasar con traje. La nuestra mide 1,44 m.
-- **Fuerza del aire:** con esta abertura son unos 105 kN, no los 50 del documento.
+## Decidido con Paula
+- **Volante:** no hay fuente de NASA de una escotilla con volante; Quest usa manivela. Se queda, por decisión de Paula: se entiende mejor que una manivela.
+- **Tamaño de puerta:** se queda en 1,44 m, por decisión de Paula. `COLONIA-REAL.md` decía 0,8 × 1,1 m, menos que el metro que NASA pide para pasar con traje.
+- **Fuerza del aire:** con esta abertura son unos 106 kN. Paula corrige el dato del documento.
 - **4,4 × 2,6 m:** viene de `COLONIA-REAL.md`; no se pudo ver la figura del PDF original.
