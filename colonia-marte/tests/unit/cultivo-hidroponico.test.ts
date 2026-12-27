@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  aguaTotalL, avanzar, bajarLampara, beberVaso, cosechar, crearBandeja, crearEstante, crearMezcla, crearSala, CULTIVOS,
+  aguaTotalL, avanzar, CAUDAL_CANAL_L_MIN, bajarLampara, beberVaso, cosechar, crearBandeja, crearEstante, crearMezcla, crearSala, CULTIVOS,
   dosificarAcido, humedadRelativa, limpiarFiltro, lista, ponerBomba, ponerViento, tapar, vista, type Estado,
 } from "../../src/game/cultivo-hidroponico";
 
@@ -163,5 +163,52 @@ describe("cultivo hidropónico: sala, vaso y cosecha", () => {
     expect(Object.keys(CULTIVOS)).toHaveLength(6);
     expect(CULTIVOS.lechuga).toMatchObject({ dias: 28, horasLuz: 16, ppfd: 295, comida: 131, oxigeno: 7.8, sudor: 2.1, mezclaM2: 10, plantasPorM2: 19 });
     expect(CULTIVOS.papa.plantasPorM2).toBe(6.4);
+  });
+});
+
+describe("cultivo hidropónico: lo que pidió Paula en la revisión de #493", () => {
+  it("la mezcla de los seis cultivos corre 100 días sin que ningún tanque se vacíe", () => {
+    let e = crearMezcla();
+    let minimo = Infinity;
+    for (let hora = 0; hora < 100 * 24; hora += 6) {
+      e = avanzar(e, 6);
+      for (const s of e.estantes) minimo = Math.min(minimo, s.litros / s.litrosMax);
+    }
+    expect(minimo).toBeGreaterThan(0.5);
+    for (const s of e.estantes) expect(s.litros).toBeLessThanOrEqual(s.litrosMax + 1e-9);
+  });
+
+  it("el agua del aire vuelve al estante que la sudó: el del trigo recibe más que el de la lechuga", () => {
+    const base = crearMezcla(["lechuga", "trigo"], 0.5);
+    for (const s of base.estantes) { s.litros = 1000; }
+    const e = avanzar(base, 48);
+    // El trigo suda ~6 veces más por m² que la lechuga; sin devolución proporcional, su tanque cae mucho más.
+    const perdidaLechuga = 1000 - e.estantes[0]!.litros;
+    const perdidaTrigo = 1000 - e.estantes[1]!.litros;
+    expect(perdidaTrigo).toBeLessThan(perdidaLechuga + 40);
+    expect(aguaTotalL(e)).toBeCloseTo(aguaTotalL(base), 3);
+  });
+
+  it("una planta dañada termina pesando menos que una sana", () => {
+    const crecer = (dano: number) => {
+      const e = unEstante();
+      e.bandejas[0]!.dano = dano;
+      return avanzar(e, 14 * 24).bandejas[0]!.masaG;
+    };
+    const sana = crecer(0), media = crecer(0.5), mala = crecer(0.9);
+    expect(sana).toBeGreaterThan(media);
+    expect(media).toBeGreaterThan(mala);
+    expect(mala).toBeLessThan(sana * 0.2);
+  });
+
+  it("el caudal que se ve es el que se calcula: 2,4 L/min por canal, y con el filtro tapado, menos", () => {
+    const e = unEstante();
+    expect(CAUDAL_CANAL_L_MIN).toBe(2.4);
+    expect(vista(e).estantes[0]!.caudalCanalLMin).toBeCloseTo(2.4, 6);
+    // Con el filtro muy tapado llega menos agua de la que la planta suda: la raíz se seca.
+    const tapado = tapar(e, 0, 0.97);
+    expect(vista(tapado).estantes[0]!.caudalCanalLMin).toBeLessThan(0.001);
+    const seca = avanzar(tapado, 72);
+    expect(seca.bandejas[0]!.aguaRaiz).toBeLessThan(avanzar(e, 72).bandejas[0]!.aguaRaiz);
   });
 });

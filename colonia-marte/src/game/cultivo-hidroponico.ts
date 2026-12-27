@@ -53,8 +53,14 @@ export const PH_IDEAL = 5.8;
 export const SALES_IDEAL = 1.2;
 /** Litros que guarda la raíz y el canal por m² de bandeja [S]. */
 const RAIZ_L_M2 = 3;
-/** Caudal máximo que sube la bomba, L por m² de bandeja y hora [S]. */
-const CAUDAL_L_M2_H = 8;
+/** Caudal que corre por cada canal con la bomba y el filtro limpios: 2,4 L/min, el de la bandeja armada [D]. */
+export const CAUDAL_CANAL_L_MIN = 2.4;
+/** Lo mismo por m² de bandeja y hora, para las cuentas. */
+const CAUDAL_L_M2_H = (CAUDAL_CANAL_L_MIN * 60) / 0.31;
+/** El filtro tapado frena el caudal más que en proporción (resistencia del filtro): caudal = (1 - tapado)^4 [D]. */
+const frenoFiltro = (tapado: number) => (1 - tapado) ** 4;
+/** Agua que el serpentín deja en el vaso para beber antes de mandarla a los tanques, L [D]. */
+const RESERVA_VASO_L = 2;
 /** Con la bomba parada el canal se vacía hacia el tanque: fracción por hora [S]. */
 const DRENAJE_POR_H = 0.7;
 /** Lo que queda mojado en la raíz cuando el canal ya se vació [S]. */
@@ -217,7 +223,7 @@ const etapa = (b: Bandeja) => 0.15 + 0.85 * clamp(b.edadDias / (0.3 * CULTIVOS[b
 
 function paso(e: Estado, dt: number): void {
   const { sala } = e;
-  const caudal = e.estantes.map((s) => (s.bomba && s.litros > 0 ? (1 - s.filtro) * CAUDAL_L_M2_H : 0));
+  const caudal = e.estantes.map((s) => (s.bomba && s.litros > 0 ? frenoFiltro(s.filtro) * CAUDAL_L_M2_H : 0));
   const crecidoG = e.estantes.map(() => 0);
   let sudorL = 0, o2G = 0;
   const hum = humedadRelativa(sala);
@@ -240,7 +246,7 @@ function paso(e: Estado, dt: number): void {
     const luz = (horasDeLuz(e.horaDelDia, dt, s.horasLuz) * (s.lampara ? 1 : 0)) / c.horasLuz;
     const agua = clamp(raiz / cap / 0.4);
     const factorCO2 = clamp(sala.co2ppm / 200);
-    const factor = agua * factorPH(s.pH) * factorSales(s.sales) * factorTemperatura(sala.temperaturaC) * Math.min(1, s.ppfd / c.ppfd) * factorAltura(distancia) * factorCO2;
+    const factor = (1 - b.dano) * agua * factorPH(s.pH) * factorSales(s.sales) * factorTemperatura(sala.temperaturaC) * Math.min(1, s.ppfd / c.ppfd) * factorAltura(distancia) * factorCO2;
 
     let crece = Math.max(0, Math.min(c.comida * b.m2 * luz * factor, metaG(b) - b.masaG));
     let suda = c.sudor * b.m2 * luz * agua * factorTemperatura(sala.temperaturaC) * etapa(b);
@@ -267,8 +273,20 @@ function paso(e: Estado, dt: number): void {
   const limite = (0.6 * vaporMaximoGM3(sala.temperaturaC) * sala.volumenM3) / 1000;
   const condensa = Math.max(0, sala.aguaAireL - limite) * (1 - Math.exp(-1.5 * dt));
   sala.aguaAireL -= condensa; sala.condensadoL += condensa;
-  const vuelve = Math.min(sala.condensadoL, 2 * dt);
-  if (vuelve > 0 && e.estantes.length) { sala.condensadoL -= vuelve; for (const s of e.estantes) s.litros += vuelve / e.estantes.length; }
+  // Lo que junta el serpentín vuelve a los tanques en proporción a lo que transpira cada estante (el trigo suda mucho más que la lechuga).
+  // Se deja un poco en el vaso para beber, y un tanque lleno no recibe más.
+  const sudaEstante = e.estantes.map((_, i) => e.bandejas.filter((b) => b.estante === i).reduce((t, b) => t + CULTIVOS[b.cultivo].sudor * b.m2, 0));
+  const totalSuda = sudaEstante.reduce((t, x) => t + x, 0);
+  let aDevolver = Math.max(0, sala.condensadoL - RESERVA_VASO_L) * (1 - Math.exp(-3 * dt));
+  for (let ronda = 0; ronda < 3 && aDevolver > 1e-9 && totalSuda > 0; ronda++) {
+    let dado = 0;
+    e.estantes.forEach((s, i) => {
+      const da = Math.min(aDevolver * (sudaEstante[i]! / totalSuda), Math.max(0, s.litrosMax - s.litros));
+      s.litros += da; dado += da;
+    });
+    sala.condensadoL -= dado; aDevolver -= dado;
+    if (dado < 1e-9) break;
+  }
 
   // Aire y agua del tanque: la planta toma CO₂, da oxígeno, sube el pH y bajan las sales.
   sala.oxigenoG += o2G; sala.sudadoL += sudorL;
@@ -359,7 +377,7 @@ export function vista(e: Estado): Vista {
       };
     }),
     estantes: e.estantes.map((s) => {
-      const caudal = s.bomba && s.litros > 0 ? (1 - s.filtro) * CAUDAL_L_M2_H : 0;
+      const caudal = s.bomba && s.litros > 0 ? frenoFiltro(s.filtro) * CAUDAL_L_M2_H : 0;
       return {
         caudalCanalLMin: (caudal * BANDEJA_M2) / 60,
         nivelTanque: clamp(s.litros / s.litrosMax),
