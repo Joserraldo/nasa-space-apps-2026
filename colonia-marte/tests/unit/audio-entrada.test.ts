@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import type { Muestras } from "../../src/audio/muestras";
 import {
-  crearSonidoEntrada, perfilDePresion, PISO_ESTRUCTURAL, PRESION_CASA_KPA, PRESION_MARTE_KPA, SUCESOS_CON_SONIDO, type SucesoEntrada,
+  crearSonidoEntrada, MUESTRAS_ENTRADA, perfilDePresion, PISO_ESTRUCTURAL, PRESION_CASA_KPA, PRESION_MARTE_KPA, SUCESOS_CON_SONIDO, type SucesoEntrada,
 } from "../../src/audio/entrada";
 
 /** Los avisos que da la escena de la entrada (SucesoEntrada de #497). */
@@ -139,5 +141,63 @@ describe("sonido de la entrada: el silbido de la válvula", () => {
     s.ocurre("tope", "afuera", 65); s.ocurre("silba");
     expect(estado.picos).toEqual([]);
     expect(estado.fuentes).toHaveLength(0);
+  });
+});
+
+describe("sonido de la entrada: con grabaciones de ElevenLabs", () => {
+  /** Muestras falsas: anotan qué suena y con qué volumen y corte. */
+  const muestrasFalsas = (listas = true) => {
+    const sonadas: { archivo: string; volumen: number; corteHz?: number }[] = [];
+    const lazos: { archivo: string; ajustes: number[]; parado: boolean }[] = [];
+    const m: Muestras = {
+      lista: () => listas,
+      una: (archivo, o) => { if (!listas) return false; sonadas.push({ archivo, ...o }); return true; },
+      lazo: (archivo) => { if (!listas) return null; const l = { archivo, ajustes: [] as number[], parado: false }; lazos.push(l); return { ajustar: (v) => { l.ajustes.push(v); }, parar: () => { l.parado = true; } }; },
+    };
+    return { m, sonadas, lazos };
+  };
+
+  it("los archivos de las grabaciones existen en public/audio", () => {
+    for (const ruta of Object.values(MUESTRAS_ENTRADA)) expect(existsSync(`public/audio/${ruta}`), ruta).toBe(true);
+  });
+
+  it("una puerta que cierra suena con la grabación; sin aire sigue oyéndose por el metal, bajito", () => {
+    const { ctx } = contextoFalso(); const f = muestrasFalsas();
+    const s = crearSonidoEntrada(ctx, {} as AudioNode, f.m);
+    s.ocurre("cierra", "afuera", PRESION_CASA_KPA);
+    s.ocurre("cierra", "afuera", PRESION_MARTE_KPA);
+    expect(f.sonadas).toHaveLength(2);
+    expect(f.sonadas[1]!.volumen).toBeLessThan(f.sonadas[0]!.volumen * 0.2);
+    expect(f.sonadas[1]!.volumen).toBeGreaterThan(0);
+    expect(f.sonadas[1]!.corteHz!).toBeLessThan(f.sonadas[0]!.corteHz! / 3);
+  });
+
+  it("lo que viaja por el aire (el suspiro de igualar) casi desaparece sin aire", () => {
+    const { ctx } = contextoFalso(); const f = muestrasFalsas();
+    const s = crearSonidoEntrada(ctx, {} as AudioNode, f.m);
+    s.ocurre("iguala", undefined, PRESION_CASA_KPA);
+    s.ocurre("iguala", undefined, PRESION_MARTE_KPA);
+    expect(f.sonadas[1]!.volumen).toBeLessThan(f.sonadas[0]!.volumen * 0.06);
+  });
+
+  it("el silbido grabado sigue la presión y se corta con «calla»", () => {
+    const { ctx } = contextoFalso(); const f = muestrasFalsas();
+    const s = crearSonidoEntrada(ctx, {} as AudioNode, f.m);
+    s.ocurre("silba", undefined, PRESION_CASA_KPA);
+    s.actualizar(PRESION_MARTE_KPA);
+    const a = f.lazos[0]!.ajustes;
+    expect(a.at(-1)!).toBeLessThan(a[0]! * 0.15);
+    s.ocurre("calla");
+    expect(f.lazos[0]!.parado).toBe(true);
+  });
+
+  it("si la grabación todavía no cargó, suena la receta por código y nada queda mudo", () => {
+    const { ctx, estado } = contextoFalso(); const f = muestrasFalsas(false);
+    const s = crearSonidoEntrada(ctx, {} as AudioNode, f.m);
+    s.ocurre("cierra", "afuera", PRESION_CASA_KPA);
+    s.ocurre("silba", undefined, PRESION_CASA_KPA);
+    expect(f.sonadas).toHaveLength(0);
+    expect(Math.max(0, ...estado.picos)).toBeGreaterThan(0.05);
+    expect(estado.fuentes.filter((x) => x.loop)).toHaveLength(1); // el silbido por código
   });
 });

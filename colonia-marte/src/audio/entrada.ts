@@ -14,6 +14,7 @@
  *  [C] cálculo a partir de la física del sonido: amplitud proporcional a la presión del aire.
  *  [D] decisión de diseño; se puede discutir.
  */
+import type { Muestras, ManijaDeLazo } from "./muestras";
 import { hz, nota, ruido } from "./sintesis";
 
 /** kPa, las mismas medidas de la escena de la entrada (`PRESION` en medidas.ts, #497). */
@@ -43,6 +44,22 @@ export function perfilDePresion(presionKPa: number): PerfilDePresion {
   const k = clamp(presionKPa / PRESION_CASA_KPA);
   return { volumen: k, estructural: PISO_ESTRUCTURAL + (1 - PISO_ESTRUCTURAL) * k, corteHz: 800 + 7200 * Math.sqrt(k) };
 }
+
+/** Grabaciones de ElevenLabs (public/audio/efectos). Si no cargan, suenan las recetas por código de abajo. */
+export const MUESTRAS_ENTRADA = {
+  cierra: "efectos/entrada-puerta-cierra.m4a",
+  suelta: "efectos/entrada-seguros-suelta.m4a",
+  iguala: "efectos/entrada-iguala-presion.m4a",
+  quitaCasco: "efectos/entrada-quita-casco.m4a",
+  silbido: "efectos/entrada-silbido-valvula-lazo.m4a",
+} as const;
+/** Qué grabación suena en cada aviso y si lo que oímos viaja por el aire (depende de la presión) o por el metal. */
+const MUESTRA_DE: Partial<Record<SucesoEntrada, { archivo: string; por: "aire" | "metal"; volumen: number }>> = {
+  cierra: { archivo: MUESTRAS_ENTRADA.cierra, por: "metal", volumen: 0.8 },
+  suelta: { archivo: MUESTRAS_ENTRADA.suelta, por: "metal", volumen: 0.6 },
+  iguala: { archivo: MUESTRAS_ENTRADA.iguala, por: "aire", volumen: 0.6 },
+  quitaCasco: { archivo: MUESTRAS_ENTRADA.quitaCasco, por: "aire", volumen: 0.6 },
+};
 
 export interface SonidoEntrada {
   /** Un aviso de la escena. `presionKPa` es opcional: si no viene se usa la última que dio `actualizar`. */
@@ -109,7 +126,7 @@ export const SUCESOS_CON_SONIDO: readonly SucesoEntrada[] = [...(Object.keys(REC
  * Empieza el sonido de la entrada. Funciona en un AudioContext normal y en uno sin conexión.
  * El silbido de la válvula es un ruido en lazo que dura mientras la escena diga `silba` y se apaga con `calla`.
  */
-export function crearSonidoEntrada(ctx: BaseAudioContext, destino: AudioNode): SonidoEntrada {
+export function crearSonidoEntrada(ctx: BaseAudioContext, destino: AudioNode, muestras?: Muestras): SonidoEntrada {
   const salida = ctx.createGain();
   salida.gain.value = 1;
   salida.connect(destino);
@@ -119,10 +136,13 @@ export function crearSonidoEntrada(ctx: BaseAudioContext, destino: AudioNode): S
 
   // Silbido de la válvula: ruido en lazo con filtro y volumen que siguen la presión.
   let silbido: { fuente: AudioBufferSourceNode; gain: GainNode; filtro: BiquadFilterNode } | null = null;
+  let silbidoGrabado: ManijaDeLazo | null = null;
   const nivelDelSilbido = () => { const p = perfilDePresion(presion); return { volumen: 0.34 * p.volumen + 0.03 * p.estructural * (1 - p.volumen), corte: Math.min(5200, p.corteHz) }; };
 
   function empezarSilbido(): void {
-    if (silbido) return;
+    if (silbido || silbidoGrabado) return;
+    const g = muestras?.lazo(MUESTRAS_ENTRADA.silbido, { volumen: 0, corteHz: nivelDelSilbido().corte });
+    if (g) { silbidoGrabado = g; g.ajustar(1.6 * nivelDelSilbido().volumen, nivelDelSilbido().corte); return; }
     const largo = ctx.sampleRate;
     const buffer = ctx.createBuffer(1, largo, ctx.sampleRate);
     const datos = buffer.getChannelData(0);
@@ -140,6 +160,7 @@ export function crearSonidoEntrada(ctx: BaseAudioContext, destino: AudioNode): S
     filtro.frequency.setTargetAtTime(n.corte, ctx.currentTime, 0.05);
   }
   function pararSilbido(): void {
+    if (silbidoGrabado) { silbidoGrabado.parar(); silbidoGrabado = null; return; }
     if (!silbido) return;
     const { fuente, gain } = silbido;
     gain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
@@ -153,12 +174,21 @@ export function crearSonidoEntrada(ctx: BaseAudioContext, destino: AudioNode): S
       if (presionKPa !== undefined) presion = presionKPa;
       if (suceso === "silba") { empezarSilbido(); return; }
       if (suceso === "calla") { pararSilbido(); return; }
+      const g = MUESTRA_DE[suceso];
+      if (g) {
+        const p = perfilDePresion(presion);
+        // Lo que viaja por el aire se apaga con la presión; lo que viaja por el metal deja un resto.
+        const k = g.por === "aire" ? Math.max(0.03, p.volumen) : p.estructural;
+        if (muestras?.una(g.archivo, { volumen: g.volumen * k, corteHz: p.corteHz })) return;
+      }
       const receta = RECETAS[suceso];
       if (receta) receta(ctx, salida, ctx.currentTime + 0.005, perfilDePresion(presion), cual, contador++);
     },
     actualizar(presionKPa) {
       presion = presionKPa;
-      if (!silbido || parado) return;
+      if (parado) return;
+      if (silbidoGrabado) { const n = nivelDelSilbido(); silbidoGrabado.ajustar(1.6 * n.volumen, n.corte); return; }
+      if (!silbido) return;
       const n = nivelDelSilbido();
       silbido.gain.gain.setTargetAtTime(n.volumen, ctx.currentTime, 0.05);
       silbido.filtro.frequency.setTargetAtTime(n.corte, ctx.currentTime, 0.05);
