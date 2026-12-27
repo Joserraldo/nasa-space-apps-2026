@@ -127,7 +127,7 @@ Textos traducibles: `data/story/i18n/es.json` y `en.json`. Diseño general:
 | --- | --- | --- |
 | Voces | 131 en ES y 131 en EN | `public/audio/voz/` |
 | Música | 5: apertura, calma, curiosa, tensión, final | `public/audio/musica/` |
-| Efectos | 16 | `public/audio/efectos/` |
+| Efectos | 74, en carpetas por área | `public/audio/efectos/<área>/` (catálogo: `docs/SONIDOS.md`) |
 
 Guion: `docs/GUION-AUDIO.md`. Licencias: `CREDITS.md`.
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { crearSonidoAntena, mezclaDeAntena, TICS_POR_SEGUNDO } from "../../src/audio/antena";
+import { existsSync } from "node:fs";
+import { ARCHIVOS_ANTENA, crearSonidoAntena, mezclaDeAntena, MUESTRAS_ANTENA, TICS_POR_SEGUNDO } from "../../src/audio/antena";
+import { muestrasFalsas } from "./muestras-falsas";
 
 describe("sonido de la antena: la mezcla", () => {
   it("lejos solo hay ruido fuerte y brillante: sin tono y sin pista", () => {
@@ -48,57 +50,76 @@ describe("sonido de la antena: la mezcla", () => {
   });
 });
 
-/** Un AudioContext falso que anota cada ganancia y cada filtro. */
-function contextoFalso() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const nodos: any[] = [];
-  const param = (v = 0) => { const p = { value: v, objetivo: null as number | null, setTargetAtTime(x: number) { p.objetivo = x; } }; return p; };
-  const nodo = (tipo: string, extra: object = {}) => {
-    const n: any = { tipo, arrancado: false, parado: false, connect() {}, start() { n.arrancado = true; }, stop() { n.parado = true; }, type: "", loop: false, buffer: null, ...extra };
-    nodos.push(n); return n;
-  };
-  const ctx = {
-    currentTime: 0, sampleRate: 8000,
-    createGain: () => nodo("gain", { gain: param(1) }),
-    createOscillator: () => nodo("osc", { frequency: param(440) }),
-    createBiquadFilter: () => nodo("filtro", { frequency: param(1000) }),
-    createBufferSource: () => nodo("ruido"),
-    createBuffer: (_: number, largo: number) => ({ getChannelData: () => new Float32Array(largo) }),
-  };
-  return { ctx: ctx as unknown as AudioContext, nodos };
-}
-
 describe("sonido de la antena: lo que programa", () => {
-  it("arranca el ruido, los tonos y el tic, y no escribe nada de audio de menores ni usa voz del navegador", () => {
-    const { ctx, nodos } = contextoFalso();
-    crearSonidoAntena(ctx, {} as AudioNode);
-    expect(nodos.filter((n) => n.tipo === "osc").every((n) => n.arrancado)).toBe(true);
-    expect(nodos.find((n) => n.tipo === "ruido")!.arrancado).toBe(true);
-    expect(nodos.find((n) => n.tipo === "ruido")!.loop).toBe(true);
+  it("las grabaciones existen en public/audio", () => {
+    for (const ruta of ARCHIVOS_ANTENA) expect(existsSync(`public/audio/${ruta}`), ruta).toBe(true);
+    expect(ARCHIVOS_ANTENA).toEqual(Object.values(MUESTRAS_ANTENA));
   });
 
   it("al acercarse el plato, el ruido baja y el filtro se cierra; al alejarse, vuelve", () => {
-    const { ctx, nodos } = contextoFalso();
-    const s = crearSonidoAntena(ctx, {} as AudioNode);
-    const filtro = nodos.find((n) => n.tipo === "filtro")!;
-    const gRuido = nodos.filter((n) => n.tipo === "gain")[1]!; // salida, ruido, tono, grave...
+    const f = muestrasFalsas();
+    const s = crearSonidoAntena(f.m);
     s.actualizar(0, 0);
-    const lejosRuido = gRuido.gain!.objetivo!, lejosCorte = filtro.frequency!.objetivo!;
+    const ruido = f.lazoDe(MUESTRAS_ANTENA.ruido)!;
+    const lejos = ruido.ajustes.at(-1)!;
     s.actualizar(0.9, 0.9);
-    expect(gRuido.gain!.objetivo!).toBeLessThan(lejosRuido);
-    expect(filtro.frequency!.objetivo!).toBeLessThan(lejosCorte);
+    const cerca = ruido.ajustes.at(-1)!;
+    expect(cerca.volumen).toBeLessThan(lejos.volumen);
+    expect(cerca.corteHz!).toBeLessThan(lejos.corteHz!);
     s.actualizar(0, 0);
-    expect(gRuido.gain!.objetivo!).toBeCloseTo(lejosRuido, 9);
+    expect(ruido.ajustes.at(-1)!.volumen).toBeCloseTo(lejos.volumen, 9);
   });
 
-  it("al parar apaga todo y después de parar ya no cambia nada", () => {
-    const { ctx, nodos } = contextoFalso();
-    const s = crearSonidoAntena(ctx, {} as AudioNode);
-    s.parar();
-    expect(nodos.filter((n) => n.tipo === "osc" || n.tipo === "ruido").every((n) => n.parado)).toBe(true);
-    const gRuido = nodos.filter((n) => n.tipo === "gain")[1]!;
-    const antes = gRuido.gain!.objetivo;
+  it("el tono limpio solo sube cuando ya se distingue de la señal", () => {
+    const f = muestrasFalsas();
+    const s = crearSonidoAntena(f.m);
+    s.actualizar(0.2, 0);
+    expect(f.ultimoVolumen(MUESTRAS_ANTENA.tono)).toBe(0);
+    s.actualizar(1, 0);
+    expect(f.ultimoVolumen(MUESTRAS_ANTENA.tono)).toBeGreaterThan(0.3);
+  });
+
+  it("los tics siguen la pista: más rápido cuanto más cerca, ninguno sin pista ni enfocada", () => {
+    const cuenta = (claridad: number, guia: number) => {
+      const f = muestrasFalsas();
+      const s = crearSonidoAntena(f.m);
+      s.actualizar(claridad, guia);
+      for (let i = 0; i < 10; i++) s.avanzar(0.1);
+      return f.sonadas.filter((x) => x.archivo === MUESTRAS_ANTENA.tic).length;
+    };
+    expect(cuenta(0.2, 0)).toBe(0);
+    expect(cuenta(1, 1)).toBe(0);
+    expect(cuenta(0.5, 0.95)).toBeGreaterThan(cuenta(0.2, 0.05));
+    expect(cuenta(0.5, 0.95)).toBeLessThanOrEqual(8);
+  });
+
+  it("con un cuadro muy largo no se juntan más de tres tics", () => {
+    const f = muestrasFalsas();
+    const s = crearSonidoAntena(f.m);
+    s.actualizar(0.5, 1);
+    s.avanzar(30);
+    expect(f.sonadas.length).toBeLessThanOrEqual(3);
+  });
+
+  it("al parar apaga los lazos y después de parar ya no cambia nada", () => {
+    const f = muestrasFalsas();
+    const s = crearSonidoAntena(f.m);
     s.actualizar(0.5, 0.5);
-    expect(gRuido.gain!.objetivo).toBe(antes);
+    s.parar();
+    expect(f.lazos.every((l) => l.parado)).toBe(true);
+    const n = f.lazos[0]!.ajustes.length;
+    s.actualizar(0.9, 0.9); s.avanzar(1);
+    expect(f.lazos[0]!.ajustes).toHaveLength(n);
+    expect(f.sonadas).toHaveLength(0);
+  });
+
+  it("si las grabaciones aún no cargaron, no suena nada y los lazos arrancan cuando llegan", () => {
+    const f = muestrasFalsas(false);
+    const s = crearSonidoAntena(f.m);
+    s.actualizar(0.5, 0.5);
+    expect(f.lazos).toHaveLength(0);
+    f.estado.cargadas = true;
+    s.actualizar(0.5, 0.5);
+    expect(f.lazos).toHaveLength(2);
   });
 });

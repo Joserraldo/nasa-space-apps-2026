@@ -1,19 +1,26 @@
 /**
  * El sonido de la antena: ruido que se limpia a medida que el plato se acerca a la señal, hasta que queda un tono limpio.
- * Todo por código (no hay grabaciones). `claridad` y `guia` salen de `recibir()` en `src/game/antena.ts`.
+ * Todo son grabaciones de ElevenLabs (`public/audio/efectos/antena/`): un ruido de radio en lazo, un tono limpio en lazo
+ * y un tic. `claridad` y `guia` salen de `recibir()` en `src/game/antena.ts`.
  *
  * Qué se oye:
  *  - Lejos: puro ruido de radio, fuerte y brillante.
- *  - Al acercarse: el ruido baja y se vuelve más grave; aparece el tono de la señal.
+ *  - Al acercarse: el ruido baja y se vuelve más grave (el filtro se cierra); aparece el tono de la señal.
  *  - Muy cerca del centro: un tic como de detector que va más rápido cuanto más cerca (la pista de juego, `guia`).
  *  - Enfocada: casi sin ruido y el tono limpio.
  */
-import { hz } from "./sintesis";
+import type { ManijaDeLazo, Muestras } from "./muestras";
 
-/** Tono de la señal de la Tierra: un La cerca de 880 Hz con una quinta muy baja que le da cuerpo [D]. */
-export const TONO_SENAL_HZ = hz(81);
-/** Tic de la pista de juego, Hz [D]. */
-export const TONO_TIC_HZ = hz(93);
+/** Las grabaciones de la antena (public/audio/efectos/antena). */
+export const MUESTRAS_ANTENA = {
+  ruido: "efectos/antena/ruido-lazo.m4a",
+  tono: "efectos/antena/tono-lazo.m4a",
+  tic: "efectos/antena/tic.m4a",
+} as const;
+
+/** Todo lo que hay que cargar para la antena: se le pasa a `crearMuestras`. */
+export const ARCHIVOS_ANTENA: readonly string[] = Object.values(MUESTRAS_ANTENA);
+
 /** Tics por segundo según la pista: de 1 a 8 [D]. */
 export const TICS_POR_SEGUNDO = { min: 1, max: 8 } as const;
 
@@ -50,64 +57,44 @@ export function mezclaDeAntena(claridad: number, guia: number): MezclaAntena {
 export interface SonidoAntena {
   /** Se llama cada vez que cambia hacia dónde apunta el plato. */
   actualizar(claridad: number, guia: number): void;
+  /** Se llama en cada cuadro con los segundos que pasaron: programa los tics de la pista. */
+  avanzar(segundos: number): void;
   parar(): void;
 }
 
-/** Empieza a sonar la antena. Funciona en un AudioContext normal y en uno sin conexión. */
-export function crearSonidoAntena(ctx: BaseAudioContext, destino: AudioNode): SonidoAntena {
-  const salida = ctx.createGain();
-  salida.gain.value = 1;
-  salida.connect(destino);
+/** Empieza a sonar la antena. Las grabaciones salen de `muestras` (`crearMuestras(ctx, destino, ARCHIVOS_ANTENA)`). */
+export function crearSonidoAntena(muestras: Muestras): SonidoAntena {
+  const lazos: { ruido?: ManijaDeLazo; tono?: ManijaDeLazo } = {};
+  let mezcla = mezclaDeAntena(0, 0);
+  let acumulado = 0, parado = false;
 
-  // Ruido de radio: un segundo de ruido determinista, en lazo.
-  const largo = ctx.sampleRate;
-  const buffer = ctx.createBuffer(1, largo, ctx.sampleRate);
-  const datos = buffer.getChannelData(0);
-  let semilla = 48271;
-  for (let i = 0; i < largo; i++) { semilla = (semilla * 48271) % 2147483647; datos[i] = (semilla / 2147483647) * 2 - 1; }
-  const ruido = ctx.createBufferSource();
-  ruido.buffer = buffer; ruido.loop = true;
-  const filtro = ctx.createBiquadFilter(); filtro.type = "lowpass";
-  const gRuido = ctx.createGain(); gRuido.gain.value = 0;
-  ruido.connect(filtro); filtro.connect(gRuido); gRuido.connect(salida);
-
-  // Tono de la señal: dos senos, el segundo una quinta más grave y suave.
-  const gTono = ctx.createGain(); gTono.gain.value = 0;
-  const principal = ctx.createOscillator(); principal.type = "sine"; principal.frequency.value = TONO_SENAL_HZ;
-  const grave = ctx.createOscillator(); grave.type = "sine"; grave.frequency.value = TONO_SENAL_HZ / 1.5;
-  const gGrave = ctx.createGain(); gGrave.gain.value = 0.35;
-  principal.connect(gTono); grave.connect(gGrave); gGrave.connect(gTono); gTono.connect(salida);
-
-  // Tic de la pista: un tono que se enciende y apaga con una onda cuadrada lenta (gana entre 0 y `tic`).
-  const gTic = ctx.createGain(); gTic.gain.value = 0;
-  const tic = ctx.createOscillator(); tic.type = "triangle"; tic.frequency.value = TONO_TIC_HZ;
-  const lfo = ctx.createOscillator(); lfo.type = "square"; lfo.frequency.value = TICS_POR_SEGUNDO.min;
-  const gLfo = ctx.createGain(); gLfo.gain.value = 0;
-  tic.connect(gTic); gTic.connect(salida);
-  lfo.connect(gLfo); gLfo.connect(gTic.gain);
-
-  const ahora = () => ctx.currentTime;
-  ruido.start(); principal.start(); grave.start(); tic.start(); lfo.start();
-  let parado = false;
+  // Los lazos se piden cuando ya están cargados; hasta entonces no suenan y se reintenta en cada aviso.
+  const aplicar = () => {
+    lazos.ruido ??= muestras.lazo(MUESTRAS_ANTENA.ruido, { volumen: 0, corteHz: mezcla.corteHz }) ?? undefined;
+    lazos.tono ??= muestras.lazo(MUESTRAS_ANTENA.tono, { volumen: 0 }) ?? undefined;
+    lazos.ruido?.ajustar(mezcla.ruido, mezcla.corteHz);
+    lazos.tono?.ajustar(mezcla.tono);
+  };
 
   return {
     actualizar(claridad, guia) {
       if (parado) return;
-      const m = mezclaDeAntena(claridad, guia), t = ahora();
-      gRuido.gain.setTargetAtTime(m.ruido, t, 0.04);
-      filtro.frequency.setTargetAtTime(m.corteHz, t, 0.04);
-      gTono.gain.setTargetAtTime(m.tono, t, 0.06);
-      // El tic va de 0 a su volumen: la onda cuadrada de ±0,5 sube a `tic` y baja a 0 [C].
-      gTic.gain.setTargetAtTime(m.tic * 0.5, t, 0.04);
-      gLfo.gain.setTargetAtTime(m.tic * 0.5, t, 0.04);
-      lfo.frequency.setTargetAtTime(Math.max(m.ticsPorSegundo, TICS_POR_SEGUNDO.min), t, 0.08);
+      mezcla = mezclaDeAntena(claridad, guia);
+      aplicar();
+    },
+    avanzar(segundos) {
+      if (parado || segundos <= 0 || mezcla.ticsPorSegundo <= 0) { acumulado = 0; return; }
+      acumulado += segundos * mezcla.ticsPorSegundo;
+      // Con muchos cuadros perdidos no se acumulan tics: como mucho tres seguidos [D].
+      let n = 0;
+      while (acumulado >= 1 && n < 3) { acumulado -= 1; n++; muestras.una(MUESTRAS_ANTENA.tic, { volumen: mezcla.tic, retrasoS: (n - 1) / mezcla.ticsPorSegundo }); }
+      if (acumulado > 3) acumulado = 0;
     },
     parar() {
       if (parado) return;
       parado = true;
-      const t = ahora();
-      salida.gain.setTargetAtTime(0, t, 0.05);
-      for (const f of [ruido, principal, grave, tic, lfo]) { try { f.stop(t + 0.3); } catch { /* ya parada */ } }
+      lazos.ruido?.parar();
+      lazos.tono?.parar();
     },
   };
 }

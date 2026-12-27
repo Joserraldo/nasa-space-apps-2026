@@ -1,13 +1,12 @@
 /**
- * El sonido de la casa que se infla (`SucesoCasa` de `src/scenes/jezero/casa.ts`), todo por código.
+ * El sonido de la casa que se infla (`SucesoCasa` de `src/scenes/jezero/casa.ts`). Todo son grabaciones de ElevenLabs
+ * (`public/audio/efectos/casa/`).
  *
  * Fuera de la casa el aire de Marte es muy fino, así que lo que se oye sale del metal y de la tela (la tela y el poste
- * están pegados a ella) y no viaja lejos: todo lo que sopla pasa por un filtro que corta los agudos [D].
+ * están pegados a ella) y no viaja lejos: lo que suena afuera pasa por un filtro que corta los agudos [D].
  * Lo que pasa dentro de la cápsula (la válvula, el volante, la cámara que se vacía) suena como en una casa.
  */
-import { ruidoEnLazo } from "./lazo";
 import type { ManijaDeLazo, Muestras } from "./muestras";
-import { hz, nota, ruido } from "./sintesis";
 
 export type SucesoCasa = "abreAire" | "cierraAire" | "cruje" | "sopla" | "tendida" | "llena" | "gira" | "vacia" | "puerta" | "entra";
 
@@ -21,12 +20,44 @@ export const volumenDelAire = (llenado: number): number => 0.26 * (1 - 0.65 * cl
 /** Tono del aire que entra: se vuelve más grave a medida que la tela se llena [D]. */
 export const corteDelAire = (llenado: number): number => 2600 - 1400 * clamp(llenado);
 
-/** Grabaciones de ElevenLabs (public/audio/efectos). Si no cargan, suenan las recetas por código. */
+/** Las grabaciones de la casa (public/audio/efectos/casa). */
 export const MUESTRAS_CASA = {
-  aire: "efectos/casa-aire-entra-lazo.m4a",
-  cruje: "efectos/casa-tela-cruje.m4a",
-  llena: "efectos/casa-llena.m4a",
+  aire: "efectos/casa/aire-entra-lazo.m4a",
+  cruje: "efectos/casa/tela-cruje.m4a",
+  llena: "efectos/casa/llena.m4a",
+  sopla: "efectos/casa/sopla.m4a",
+  tendida: "efectos/casa/tendida.m4a",
+  gira: "efectos/casa/gira.m4a",
+  vacia: "efectos/casa/vacia.m4a",
+  puerta: "efectos/casa/puerta.m4a",
+  entra: "efectos/casa/entra.m4a",
 } as const;
+
+/** Todo lo que hay que cargar para la casa: se le pasa a `crearMuestras`. */
+export const ARCHIVOS_CASA: readonly string[] = Object.values(MUESTRAS_CASA);
+
+/** Qué suena en cada aviso, a qué volumen y si pasa afuera (con menos agudos) o adentro de la cápsula. */
+const GRABACION_DE: Record<Exclude<SucesoCasa, "abreAire" | "cierraAire">, { archivo: string; volumen: number; afuera: boolean }> = {
+  // La tela se afloja y cruje.
+  cruje: { archivo: MUESTRAS_CASA.cruje, volumen: 0.5, afuera: true },
+  // Un resoplido: la válvula deja pasar un golpe de aire.
+  sopla: { archivo: MUESTRAS_CASA.sopla, volumen: 0.5, afuera: true },
+  // La tela queda tensa de punta a punta: un golpe grave y mullido.
+  tendida: { archivo: MUESTRAS_CASA.tendida, volumen: 0.6, afuera: true },
+  // Llena: el golpe grave y el alivio de la válvula, como un "listo".
+  llena: { archivo: MUESTRAS_CASA.llena, volumen: 0.6, afuera: true },
+  // El volante de la puerta gira con su trinquete.
+  gira: { archivo: MUESTRAS_CASA.gira, volumen: 0.5, afuera: false },
+  // La cámara se vacía: un largo suspiro que se apaga.
+  vacia: { archivo: MUESTRAS_CASA.vacia, volumen: 0.5, afuera: false },
+  // La puerta se suelta: el seguro, la bisagra y un resto de aire.
+  puerta: { archivo: MUESTRAS_CASA.puerta, volumen: 0.6, afuera: false },
+  // Entró: unas notas cálidas, de casa [D].
+  entra: { archivo: MUESTRAS_CASA.entra, volumen: 0.45, afuera: false },
+};
+
+/** Los avisos que suenan solos; `abreAire` y `cierraAire` abren y cierran el aire que entra. */
+export const SUCESOS_CASA_CON_SONIDO: readonly SucesoCasa[] = [...(Object.keys(GRABACION_DE) as SucesoCasa[]), "abreAire", "cierraAire"];
 
 export interface SonidoCasa {
   ocurre(suceso: SucesoCasa): void;
@@ -35,90 +66,33 @@ export interface SonidoCasa {
   parar(): void;
 }
 
-type Receta = (ctx: BaseAudioContext, salida: AudioNode, en: number, n: number) => void;
-
-const RECETAS: Partial<Record<SucesoCasa, Receta>> = {
-  // La tela se afloja y cruje: un chirrido corto que sube o baja un poco cada vez (n) [D].
-  cruje: (c, s, en, n) => {
-    const base = 260 + (n % 4) * 55;
-    nota(c, s, { hz: base, hasta: base * (n % 2 ? 0.7 : 1.35), en, dura: 0.22, volumen: 0.07, onda: "sawtooth", ataque: 0.03 });
-    ruido(c, s, { en, dura: 0.18, volumen: 0.12, corte: 1800 + (n % 3) * 300, hasta: 700, ataque: 0.03 });
-  },
-  // Un resoplido: la válvula deja pasar un golpe de aire.
-  sopla: (c, s, en) => ruido(c, s, { en, dura: 0.45, volumen: 0.3, corte: CORTE_AFUERA_HZ, hasta: 900, ataque: 0.08 }),
-  // La tela queda tensa de punta a punta: un golpe grave y mullido.
-  tendida: (c, s, en) => { nota(c, s, { hz: 78, hasta: 52, en, dura: 0.45, volumen: 0.3, onda: "sine", ataque: 0.01 }); ruido(c, s, { en, dura: 0.35, volumen: 0.14, corte: 700, hasta: 250, ataque: 0.01 }); },
-  // Llena: un golpe grave, el alivio de la válvula y dos notas que suben, tranquilas, como un "listo".
-  llena: (c, s, en) => {
-    nota(c, s, { hz: 90, hasta: 60, en, dura: 0.5, volumen: 0.3, onda: "sine", ataque: 0.01 });
-    ruido(c, s, { en: en + 0.1, dura: 0.5, volumen: 0.14, corte: 2800, hasta: 800, ataque: 0.05 });
-    nota(c, s, { hz: hz(67), en: en + 0.35, dura: 0.55, volumen: 0.14, onda: "sine", ataque: 0.02 });
-    nota(c, s, { hz: hz(74), en: en + 0.55, dura: 0.8, volumen: 0.14, onda: "sine", ataque: 0.02 });
-  },
-  // El volante de la puerta gira: seis clics de trinquete en 1,5 s, cada vez un poco más lentos [D].
-  gira: (c, s, en) => { for (let i = 0; i < 6; i++) { const t = en + i * (0.2 + i * 0.012); nota(c, s, { hz: 1500, en: t, dura: 0.04, volumen: 0.1, onda: "square", ataque: 0.002 }); nota(c, s, { hz: 200, hasta: 120, en: t, dura: 0.07, volumen: 0.1, onda: "triangle", ataque: 0.002 }); } },
-  // La cámara se vacía: un largo suspiro que se apaga y una nota grave que baja.
-  vacia: (c, s, en) => { ruido(c, s, { en, dura: 1.4, volumen: 0.28, corte: 3600, hasta: 350, ataque: 0.1 }); nota(c, s, { hz: 110, hasta: 70, en, dura: 1.2, volumen: 0.1, onda: "sine", ataque: 0.05 }); },
-  // La puerta se suelta: un golpe seco del seguro, el chirrido de la bisagra y un resto de aire.
-  puerta: (c, s, en) => {
-    nota(c, s, { hz: 140, hasta: 85, en, dura: 0.3, volumen: 0.3, onda: "triangle", ataque: 0.003 });
-    nota(c, s, { hz: 1300, en, dura: 0.05, volumen: 0.14, onda: "square", ataque: 0.002 });
-    nota(c, s, { hz: 240, hasta: 190, en: en + 0.1, dura: 0.6, volumen: 0.05, onda: "sawtooth", ataque: 0.1 });
-    ruido(c, s, { en: en + 0.04, dura: 0.5, volumen: 0.1, corte: 1600, hasta: 500, ataque: 0.04 });
-  },
-  // Entró: tres notas cálidas que suben, de casa [D].
-  entra: (c, s, en) => { [67, 71, 74].forEach((m, i) => nota(c, s, { hz: hz(m), en: en + i * 0.13, dura: 0.7 - i * 0.1, volumen: 0.12, onda: "sine", ataque: 0.02 })); },
-};
-
-/** Los avisos que suenan solos; `abreAire` y `cierraAire` abren y cierran el aire que entra. */
-export const SUCESOS_CASA_CON_SONIDO: readonly SucesoCasa[] = [...(Object.keys(RECETAS) as SucesoCasa[]), "abreAire", "cierraAire"];
-
-export function crearSonidoCasa(ctx: BaseAudioContext, destino: AudioNode, muestras?: Muestras): SonidoCasa {
-  const salida = ctx.createGain();
-  salida.gain.value = 1;
-  salida.connect(destino);
+/** Las grabaciones salen de `muestras` (`crearMuestras(ctx, destino, ARCHIVOS_CASA)`). */
+export function crearSonidoCasa(muestras: Muestras): SonidoCasa {
   let llenado = 0, contador = 0, parado = false;
 
-  // El aire que entra a la tela: ruido en lazo mientras la válvula esté abierta.
-  let aire: { fuente: AudioBufferSourceNode; gain: GainNode; filtro: BiquadFilterNode } | null = null;
-  let aireGrabado: ManijaDeLazo | null = null;
-  const apuntar = () => {
-    aireGrabado?.ajustar(2 * volumenDelAire(llenado), Math.min(CORTE_AFUERA_HZ, corteDelAire(llenado)));
-    if (!aire) return;
-    aire.gain.gain.setTargetAtTime(volumenDelAire(llenado), ctx.currentTime, 0.06);
-    aire.filtro.frequency.setTargetAtTime(Math.min(CORTE_AFUERA_HZ, corteDelAire(llenado)), ctx.currentTime, 0.06);
-  };
-  function abrirAire(): void {
-    if (aire || aireGrabado) return;
-    const g = muestras?.lazo(MUESTRAS_CASA.aire, { volumen: 2 * volumenDelAire(llenado), corteHz: Math.min(CORTE_AFUERA_HZ, corteDelAire(llenado)) });
-    if (g) { aireGrabado = g; return; }
-    const fuente = ruidoEnLazo(ctx, 5531);
-    const filtro = ctx.createBiquadFilter(); filtro.type = "bandpass"; filtro.Q.value = 0.7;
-    const gain = ctx.createGain(); gain.gain.value = 0;
-    fuente.connect(filtro); filtro.connect(gain); gain.connect(salida);
-    fuente.start();
-    aire = { fuente, gain, filtro };
-    apuntar();
-  }
-  function cerrarAire(): void {
-    if (aireGrabado) { aireGrabado.parar(); aireGrabado = null; return; }
-    if (!aire) return;
-    aire.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
-    try { aire.fuente.stop(ctx.currentTime + 0.6); } catch { /* ya parado */ }
-    aire = null;
-  }
+  // El aire que entra a la tela: un lazo mientras la válvula esté abierta.
+  let aire: ManijaDeLazo | null = null;
+  const nivel = () => ({ volumen: 2 * volumenDelAire(llenado), corte: Math.min(CORTE_AFUERA_HZ, corteDelAire(llenado)) });
 
   return {
     ocurre(suceso) {
       if (parado) return;
-      if (suceso === "abreAire") { abrirAire(); return; }
-      if (suceso === "cierraAire") { cerrarAire(); return; }
-      // Afuera el aire es fino: las grabaciones también pierden los agudos.
-      if (suceso === "cruje" && muestras?.una(MUESTRAS_CASA.cruje, { volumen: 0.5, corteHz: CORTE_AFUERA_HZ })) return;
-      if (suceso === "llena" && muestras?.una(MUESTRAS_CASA.llena, { volumen: 0.6, corteHz: CORTE_AFUERA_HZ })) return;
-      RECETAS[suceso]?.(ctx, salida, ctx.currentTime + 0.005, contador++);
+      if (suceso === "abreAire") {
+        if (!aire) { const n = nivel(); aire = muestras.lazo(MUESTRAS_CASA.aire, { volumen: n.volumen, corteHz: n.corte }); }
+        return;
+      }
+      if (suceso === "cierraAire") { aire?.parar(); aire = null; return; }
+      const g = GRABACION_DE[suceso];
+      // Cada vez un poquito distinto (±5 %) para que el mismo aviso no suene idéntico [D].
+      const ritmo = 1 + ((contador++ % 3) - 1) * 0.05;
+      muestras.una(g.archivo, { volumen: g.volumen, ...(g.afuera && { corteHz: CORTE_AFUERA_HZ }), ritmo });
     },
-    actualizar(nivel) { llenado = clamp(nivel); if (!parado) apuntar(); },
-    parar() { if (parado) return; cerrarAire(); parado = true; salida.gain.setTargetAtTime(0, ctx.currentTime, 0.05); },
+    actualizar(valor) {
+      llenado = clamp(valor);
+      if (parado || !aire) return;
+      const n = nivel();
+      aire.ajustar(n.volumen, n.corte);
+    },
+    parar() { if (parado) return; aire?.parar(); aire = null; parado = true; },
   };
 }

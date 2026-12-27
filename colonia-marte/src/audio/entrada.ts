@@ -1,6 +1,7 @@
 /**
- * El sonido de la entrada de la colonia (esclusa y taller), todo por código. Lo conecta quien tenga la escena
- * (`crearEntrada(..., ocurre)` de `src/scenes/colonia/entrada/escena.ts`, #497); aquí no hay Three.js.
+ * El sonido de la entrada de la colonia (esclusa y taller). Todo son grabaciones de ElevenLabs
+ * (`public/audio/efectos/entrada/`). Lo conecta quien tenga la escena (`crearEntrada(..., ocurre)` de
+ * `src/scenes/colonia/entrada/escena.ts`, #497); aquí no hay Three.js.
  *
  * La idea física: el sonido viaja por el aire. En Marte la atmósfera tiene cerca de 1/100 de la presión de la casa
  * (0,65 kPa contra 65 kPa en las medidas de la escena), así que un golpe o un silbido casi no se oyen: la presión
@@ -15,7 +16,6 @@
  *  [D] decisión de diseño; se puede discutir.
  */
 import type { Muestras, ManijaDeLazo } from "./muestras";
-import { hz, nota, ruido } from "./sintesis";
 
 /** kPa, las mismas medidas de la escena de la entrada (`PRESION` en medidas.ts, #497). */
 export const PRESION_MARTE_KPA = 0.65;
@@ -45,21 +45,68 @@ export function perfilDePresion(presionKPa: number): PerfilDePresion {
   return { volumen: k, estructural: PISO_ESTRUCTURAL + (1 - PISO_ESTRUCTURAL) * k, corteHz: 800 + 7200 * Math.sqrt(k) };
 }
 
-/** Grabaciones de ElevenLabs (public/audio/efectos). Si no cargan, suenan las recetas por código de abajo. */
+/** Las grabaciones de la entrada (public/audio/efectos/entrada). */
 export const MUESTRAS_ENTRADA = {
-  cierra: "efectos/entrada-puerta-cierra.m4a",
-  suelta: "efectos/entrada-seguros-suelta.m4a",
-  iguala: "efectos/entrada-iguala-presion.m4a",
-  quitaCasco: "efectos/entrada-quita-casco.m4a",
-  silbido: "efectos/entrada-silbido-valvula-lazo.m4a",
+  cierra: "efectos/entrada/puerta-cierra.m4a",
+  suelta: "efectos/entrada/seguros-suelta.m4a",
+  iguala: "efectos/entrada/iguala-presion.m4a",
+  quitaCasco: "efectos/entrada/quita-casco.m4a",
+  silbido: "efectos/entrada/silbido-valvula-lazo.m4a",
+  cede: "efectos/entrada/cede.m4a",
+  tope: "efectos/entrada/tope.m4a",
+  traba: "efectos/entrada/traba.m4a",
+  abre: "efectos/entrada/abre.m4a",
+  toma: "efectos/entrada/toma.m4a",
+  deja: "efectos/entrada/deja.m4a",
+  cepilla: "efectos/entrada/cepilla.m4a",
+  aspira: "efectos/entrada/aspira.m4a",
+  poneCasco: "efectos/entrada/pone-casco.m4a",
+  entra: "efectos/entrada/entra.m4a",
+  /** Pasos en el piso de metal de la esclusa (los mismos de la nave). */
+  pasos: [1, 2, 3, 4].map((n) => `efectos/pasos/metal-${n}.m4a`),
 } as const;
-/** Qué grabación suena en cada aviso y si lo que oímos viaja por el aire (depende de la presión) o por el metal. */
-const MUESTRA_DE: Partial<Record<SucesoEntrada, { archivo: string; por: "aire" | "metal"; volumen: number }>> = {
-  cierra: { archivo: MUESTRAS_ENTRADA.cierra, por: "metal", volumen: 0.8 },
+
+/** Todo lo que hay que cargar para la entrada: se le pasa a `crearMuestras`. */
+export const ARCHIVOS_ENTRADA: readonly string[] = [...Object.values(MUESTRAS_ENTRADA).flat()];
+
+interface Grabacion {
+  archivo: string | readonly string[];
+  /** Si lo que oímos viaja por el aire (depende de la presión) o por el metal (queda un resto sin aire). */
+  por: "aire" | "metal";
+  volumen: number;
+  /** Las puertas de afuera son más grandes: suenan un poco más lentas y graves [D]. */
+  pesada?: boolean;
+}
+
+/** Qué grabación suena en cada aviso (todos menos `silba` y `calla`, que son un silbido continuo). */
+const GRABACION_DE: Record<Exclude<SucesoEntrada, "silba" | "calla">, Grabacion> = {
+  // La puerta llega al tope del giro o del seguro: golpe seco.
+  tope: { archivo: MUESTRAS_ENTRADA.tope, por: "metal", volumen: 0.9, pesada: true },
+  // Los seguros se sueltan con un clac metálico y se traban con uno más grave.
   suelta: { archivo: MUESTRAS_ENTRADA.suelta, por: "metal", volumen: 0.6 },
+  traba: { archivo: MUESTRAS_ENTRADA.traba, por: "metal", volumen: 0.7 },
+  // La puerta cede de su junta: un chasquido y un poco de aire.
+  cede: { archivo: MUESTRAS_ENTRADA.cede, por: "metal", volumen: 0.5 },
+  abre: { archivo: MUESTRAS_ENTRADA.abre, por: "metal", volumen: 0.7, pesada: true },
+  cierra: { archivo: MUESTRAS_ENTRADA.cierra, por: "metal", volumen: 0.8, pesada: true },
+  // La presión de los dos lados se iguala: un suspiro de aire.
   iguala: { archivo: MUESTRAS_ENTRADA.iguala, por: "aire", volumen: 0.6 },
+  // Herramientas.
+  toma: { archivo: MUESTRAS_ENTRADA.toma, por: "metal", volumen: 0.45 },
+  deja: { archivo: MUESTRAS_ENTRADA.deja, por: "metal", volumen: 0.45 },
+  cepilla: { archivo: MUESTRAS_ENTRADA.cepilla, por: "aire", volumen: 0.5 },
+  aspira: { archivo: MUESTRAS_ENTRADA.aspira, por: "aire", volumen: 0.6 },
+  // El casco: al quitarlo, el aire del traje sale (pssh); al ponerlo, suenan los seguros.
   quitaCasco: { archivo: MUESTRAS_ENTRADA.quitaCasco, por: "aire", volumen: 0.6 },
+  poneCasco: { archivo: MUESTRAS_ENTRADA.poneCasco, por: "metal", volumen: 0.5 },
+  // Un paso en el piso de metal de la esclusa: se oye por el piso y cambia de grabación para que no se repita.
+  paso: { archivo: MUESTRAS_ENTRADA.pasos, por: "metal", volumen: 0.4 },
+  // Entró a la colonia: ya hay aire de casa, un aviso cálido [D].
+  entra: { archivo: MUESTRAS_ENTRADA.entra, por: "aire", volumen: 0.5 },
 };
+
+/** Los sucesos que el sonido cubre. */
+export const SUCESOS_CON_SONIDO: readonly SucesoEntrada[] = [...(Object.keys(GRABACION_DE) as SucesoEntrada[]), "silba", "calla"];
 
 export interface SonidoEntrada {
   /** Un aviso de la escena. `presionKPa` es opcional: si no viene se usa la última que dio `actualizar`. */
@@ -69,135 +116,51 @@ export interface SonidoEntrada {
   parar(): void;
 }
 
-type Receta = (ctx: BaseAudioContext, salida: AudioNode, en: number, p: PerfilDePresion, cual: Cual | undefined, n: number) => void;
-
-/** Un golpe de metal: un tono grave que cae y un chasquido. `masa` baja el tono: una puerta es más grave que un seguro. */
-function golpe(ctx: BaseAudioContext, salida: AudioNode, en: number, p: PerfilDePresion, hzBase: number, volumen: number, dura = 0.28): void {
-  nota(ctx, salida, { hz: hzBase, hasta: hzBase * 0.6, en, dura, volumen: volumen * p.estructural, onda: "triangle" });
-  ruido(ctx, salida, { en, dura: dura * 0.4, volumen: volumen * 0.7 * p.estructural, corte: Math.min(p.corteHz, 2400) });
-}
-
-/** Un clic de metal agudo y corto (seguros, herramientas). */
-function clic(ctx: BaseAudioContext, salida: AudioNode, en: number, p: PerfilDePresion, hzBase: number, volumen: number): void {
-  nota(ctx, salida, { hz: Math.min(hzBase, p.corteHz), en, dura: 0.06, volumen: volumen * p.estructural, onda: "square", ataque: 0.002 });
-  ruido(ctx, salida, { en, dura: 0.04, volumen: volumen * 0.6 * p.estructural, corte: p.corteHz, ataque: 0.002 });
-}
-
-/** Aire que pasa: ruido filtrado. Su volumen depende del aire que hay (`volumen`), no del metal. */
-const soplo = (ctx: BaseAudioContext, salida: AudioNode, en: number, p: PerfilDePresion, dura: number, volumen: number, corte: number, hasta?: number): void =>
-  ruido(ctx, salida, { en, dura, volumen: volumen * p.volumen, corte: Math.min(corte, p.corteHz), ...(hasta && { hasta: Math.min(hasta, p.corteHz) }), ataque: dura * 0.2 });
-
-/** Las recetas de cada aviso, salvo `silba` y `calla` (que son un silbido continuo). `n` va de 0 en adelante y cambia el tono para que no suene siempre igual. */
-const RECETAS: Partial<Record<SucesoEntrada, Receta>> = {
-  // La puerta llega al tope del giro o del seguro: golpe seco. La de afuera es más grave y pesada [D].
-  tope: (c, s, en, p, cual) => golpe(c, s, en, p, cual === "afuera" ? 85 : 110, 0.32, 0.22),
-  // Los seguros se sueltan con un clac metálico doble.
-  suelta: (c, s, en, p, cual) => { clic(c, s, en, p, 1400, 0.22); clic(c, s, en + 0.07, p, 980, 0.18); if (cual === "afuera") golpe(c, s, en + 0.1, p, 140, 0.16, 0.18); },
-  // Los seguros se traban: más grave y más lento que al soltar.
-  traba: (c, s, en, p) => { golpe(c, s, en, p, 180, 0.2, 0.16); clic(c, s, en + 0.1, p, 760, 0.26); },
-  // La puerta cede de su junta: un chasquido y un poco de aire.
-  cede: (c, s, en, p) => { clic(c, s, en, p, 900, 0.2); soplo(c, s, en + 0.02, p, 0.35, 0.22, 3500, 1200); },
-  // Terminó de abrirse: se detiene suave, con el aire moviéndose.
-  abre: (c, s, en, p, cual) => { golpe(c, s, en, p, cual === "afuera" ? 70 : 95, 0.22, 0.3); soplo(c, s, en, p, 0.5, 0.2, 2500, 600); },
-  // Terminó de cerrarse: golpe sordo y el sello que aprieta.
-  cierra: (c, s, en, p, cual) => { golpe(c, s, en, p, cual === "afuera" ? 62 : 85, 0.34, 0.34); soplo(c, s, en + 0.04, p, 0.3, 0.16, 1800, 500); },
-  // La presión de los dos lados se iguala: un suspiro grave que se apaga.
-  iguala: (c, s, en, p) => { nota(c, s, { hz: hz(43), hasta: hz(38), en, dura: 0.7, volumen: 0.2 * p.estructural, onda: "sine", ataque: 0.04 }); soplo(c, s, en, p, 0.6, 0.18, 1600, 400); },
-  // Herramientas.
-  toma: (c, s, en, p) => { clic(c, s, en, p, 1100, 0.18); golpe(c, s, en + 0.05, p, 210, 0.1, 0.1); },
-  deja: (c, s, en, p) => { golpe(c, s, en, p, 190, 0.14, 0.12); clic(c, s, en + 0.06, p, 800, 0.14); },
-  // El cepillo: un frote corto; cada tramo cambia un poco (n).
-  cepilla: (c, s, en, p, _cual, n) => soplo(c, s, en, p, 0.16, 0.2, 3800 + (n % 3) * 500, 2200),
-  // La aspiradora: un motor que zumba por poco tiempo; el aire que mueve es lo que se oye, así que depende de la presión.
-  aspira: (c, s, en, p) => { nota(c, s, { hz: 128, en, dura: 0.42, volumen: 0.1 * p.estructural, onda: "sawtooth", ataque: 0.05 }); soplo(c, s, en, p, 0.42, 0.22, 1500, 900); },
-  // El casco: al quitarlo, el aire del traje sale (pssh) y suena el seguro; al ponerlo, solo el seguro que cierra.
-  quitaCasco: (c, s, en, p) => { clic(c, s, en, p, 1000, 0.2); soplo(c, s, en + 0.06, p, 0.45, 0.24, 4200, 1500); },
-  poneCasco: (c, s, en, p) => { golpe(c, s, en, p, 240, 0.14, 0.1); clic(c, s, en + 0.08, p, 1300, 0.2); clic(c, s, en + 0.16, p, 900, 0.16); },
-  // Un paso en el piso de metal de la esclusa: se oye por el piso y cambia de tono para que no se repita.
-  paso: (c, s, en, p, _cual, n) => golpe(c, s, en, p, 150 + (n % 4) * 14, 0.14, 0.12),
-  // Entró a la colonia: ya hay aire de casa, un aviso cálido de dos notas [D].
-  entra: (c, s, en) => { nota(c, s, { hz: hz(67), en, dura: 0.5, volumen: 0.12, onda: "sine", ataque: 0.02 }); nota(c, s, { hz: hz(72), en: en + 0.14, dura: 0.7, volumen: 0.14, onda: "sine", ataque: 0.02 }); },
-};
-
-/** Los sucesos que el sonido cubre. */
-export const SUCESOS_CON_SONIDO: readonly SucesoEntrada[] = [...(Object.keys(RECETAS) as SucesoEntrada[]), "silba", "calla"];
-
 /**
- * Empieza el sonido de la entrada. Funciona en un AudioContext normal y en uno sin conexión.
- * El silbido de la válvula es un ruido en lazo que dura mientras la escena diga `silba` y se apaga con `calla`.
+ * Empieza el sonido de la entrada. Las grabaciones salen de `muestras` (`crearMuestras(ctx, destino, ARCHIVOS_ENTRADA)`).
+ * El silbido de la válvula es un lazo que dura mientras la escena diga `silba` y se apaga con `calla`.
  */
-export function crearSonidoEntrada(ctx: BaseAudioContext, destino: AudioNode, muestras?: Muestras): SonidoEntrada {
-  const salida = ctx.createGain();
-  salida.gain.value = 1;
-  salida.connect(destino);
+export function crearSonidoEntrada(muestras: Muestras): SonidoEntrada {
   let presion = PRESION_CASA_KPA;
   let contador = 0;
   let parado = false;
 
-  // Silbido de la válvula: ruido en lazo con filtro y volumen que siguen la presión.
-  let silbido: { fuente: AudioBufferSourceNode; gain: GainNode; filtro: BiquadFilterNode } | null = null;
-  let silbidoGrabado: ManijaDeLazo | null = null;
-  const nivelDelSilbido = () => { const p = perfilDePresion(presion); return { volumen: 0.34 * p.volumen + 0.03 * p.estructural * (1 - p.volumen), corte: Math.min(5200, p.corteHz) }; };
-
-  function empezarSilbido(): void {
-    if (silbido || silbidoGrabado) return;
-    const g = muestras?.lazo(MUESTRAS_ENTRADA.silbido, { volumen: 0, corteHz: nivelDelSilbido().corte });
-    if (g) { silbidoGrabado = g; g.ajustar(1.6 * nivelDelSilbido().volumen, nivelDelSilbido().corte); return; }
-    const largo = ctx.sampleRate;
-    const buffer = ctx.createBuffer(1, largo, ctx.sampleRate);
-    const datos = buffer.getChannelData(0);
-    let semilla = 9301;
-    for (let i = 0; i < largo; i++) { semilla = (semilla * 48271) % 2147483647; datos[i] = (semilla / 2147483647) * 2 - 1; }
-    const fuente = ctx.createBufferSource();
-    fuente.buffer = buffer; fuente.loop = true;
-    const filtro = ctx.createBiquadFilter(); filtro.type = "bandpass"; filtro.Q.value = 0.8;
-    const gain = ctx.createGain(); gain.gain.value = 0;
-    fuente.connect(filtro); filtro.connect(gain); gain.connect(salida);
-    fuente.start();
-    silbido = { fuente, gain, filtro };
-    const n = nivelDelSilbido();
-    gain.gain.setTargetAtTime(n.volumen, ctx.currentTime, 0.05);
-    filtro.frequency.setTargetAtTime(n.corte, ctx.currentTime, 0.05);
-  }
-  function pararSilbido(): void {
-    if (silbidoGrabado) { silbidoGrabado.parar(); silbidoGrabado = null; return; }
-    if (!silbido) return;
-    const { fuente, gain } = silbido;
-    gain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
-    try { fuente.stop(ctx.currentTime + 0.5); } catch { /* ya parado */ }
-    silbido = null;
-  }
+  // Silbido de la válvula: lazo con volumen y filtro que siguen la presión.
+  let silbido: ManijaDeLazo | null = null;
+  const nivelDelSilbido = () => { const p = perfilDePresion(presion); return { volumen: 1.6 * (0.34 * p.volumen + 0.03 * p.estructural * (1 - p.volumen)), corte: Math.min(5200, p.corteHz) }; };
 
   return {
     ocurre(suceso, cual, presionKPa) {
       if (parado) return;
       if (presionKPa !== undefined) presion = presionKPa;
-      if (suceso === "silba") { empezarSilbido(); return; }
-      if (suceso === "calla") { pararSilbido(); return; }
-      const g = MUESTRA_DE[suceso];
-      if (g) {
-        const p = perfilDePresion(presion);
-        // Lo que viaja por el aire se apaga con la presión; lo que viaja por el metal deja un resto.
-        const k = g.por === "aire" ? Math.max(0.03, p.volumen) : p.estructural;
-        if (muestras?.una(g.archivo, { volumen: g.volumen * k, corteHz: p.corteHz })) return;
+      if (suceso === "silba") {
+        if (silbido) return;
+        const n = nivelDelSilbido();
+        silbido = muestras.lazo(MUESTRAS_ENTRADA.silbido, { volumen: n.volumen, corteHz: n.corte });
+        return;
       }
-      const receta = RECETAS[suceso];
-      if (receta) receta(ctx, salida, ctx.currentTime + 0.005, perfilDePresion(presion), cual, contador++);
+      if (suceso === "calla") { silbido?.parar(); silbido = null; return; }
+      const g = GRABACION_DE[suceso];
+      const p = perfilDePresion(presion);
+      // Lo que viaja por el aire se apaga con la presión; lo que viaja por el metal deja un resto.
+      const k = g.por === "aire" ? Math.max(0.03, p.volumen) : p.estructural;
+      const archivo = typeof g.archivo === "string" ? g.archivo : g.archivo[contador % g.archivo.length]!;
+      // Cada vez un poquito distinto (±5 %) para que el mismo aviso no suene idéntico [D].
+      const variacion = 1 + ((contador % 3) - 1) * 0.05;
+      contador++;
+      muestras.una(archivo, { volumen: g.volumen * k, corteHz: p.corteHz, ritmo: variacion * (g.pesada && cual === "afuera" ? 0.9 : 1) });
     },
     actualizar(presionKPa) {
       presion = presionKPa;
-      if (parado) return;
-      if (silbidoGrabado) { const n = nivelDelSilbido(); silbidoGrabado.ajustar(1.6 * n.volumen, n.corte); return; }
-      if (!silbido) return;
+      if (parado || !silbido) return;
       const n = nivelDelSilbido();
-      silbido.gain.gain.setTargetAtTime(n.volumen, ctx.currentTime, 0.05);
-      silbido.filtro.frequency.setTargetAtTime(n.corte, ctx.currentTime, 0.05);
+      silbido.ajustar(n.volumen, n.corte);
     },
     parar() {
       if (parado) return;
-      pararSilbido();
+      silbido?.parar();
+      silbido = null;
       parado = true;
-      salida.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
     },
   };
 }
