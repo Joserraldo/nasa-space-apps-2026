@@ -8,6 +8,7 @@ import { SOL } from "../../jezero/acuarela";
 import { chocar, CUERPO, type Caja } from "../../jezero/recorrido";
 import { crearJezero, type SucesoJezero } from "../../jezero/escena";
 import { alLugar } from "../../llegada/ilustracion";
+import { ManosSuaves } from "../manos";
 import { Acciones, type Cosa, type Datos, type Pide, type SucesoAccion } from "./acciones";
 import { celdas, gastado, preparar } from "./forma";
 import { Campo } from "./energia";
@@ -50,6 +51,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
 
   // --- her hands, slipped into the walk ----------------------------------------------------------------------------------
   const acciones = new Acciones(quien, paneles, campo, bultos, (x, d) => ocurre(x, d));
+  const manos = new ManosSuaves(quien);
   const pide: Pide = { x: 0, y: 0, va: { x: 0, z: 0 } }, va = V(0, 0, 0), cuerpo = { inclina: 0, baja: 0 };
   const piernas = (quien as unknown as { piernas: { estorbo: ((x: number, z: number) => boolean) | null } }).piernas, estorbo0 = piernas.estorbo;
   piernas.estorbo = (x, z) => !!estorbo0?.(x, z) || dentro(x, z);
@@ -58,6 +60,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   quien.avanzar = (dt, quiere, encara) => {
     const x0 = quien.pos.x, z0 = quien.pos.z, ocupada = acciones.ocupada; let e = encara;
     if (ocupada) { e = acciones.antes(dt, pide, va, cuerpo) ?? quien.rumbo; quiere = va; } else { cuerpo.inclina *= Math.max(0, 1 - dt * 6); cuerpo.baja *= Math.max(0, 1 - dt * 6); }
+    manos.paso(dt);
     if (ocupada || cuerpo.inclina > .002) { quien.inclina = cuerpo.inclina; quien.baja = cuerpo.baja; }
     avanzar(dt, quiere, e);
     chocar(quien.pos, redondas, () => -9, hojas());
