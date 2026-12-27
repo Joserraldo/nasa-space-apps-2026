@@ -9,7 +9,7 @@ export function registerStreetLamp(registry: PieceRegistry): void {
   registry.register("MI-02", {
     parse: input => parseRecord(input, []),
     variants: { standard: {} },
-    metadata: { category: "furniture", pivot: "base-center" },
+    metadata: { category: "prop", pivot: "base-center" },
     build: () => {
       const group = new Group();
       // Flat fittings are flush, with one luminous lens visible from either side.

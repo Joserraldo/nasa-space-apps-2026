@@ -1,8 +1,7 @@
-/** Grey volumes of the exterior: ground, far rim and rocks. No final materials yet (step 2 of GUIA-ESCENARIOS). */
-import { BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material } from "three";
+/** Grey volumes of the exterior: ground and far rim. No final materials yet (step 2 of GUIA-ESCENARIOS). */
+import { BufferAttribute, BufferGeometry, Mesh, type Material } from "three";
 import type { DEM } from "../../environment/dem";
-import { noise } from "../../environment/noise";
-import { alturaLejos, CAMPO, hondura, LEJOS, quebradas, type Roca } from "./terreno";
+import { alturaLejos, CAMPO, hondura, LEJOS, quebradas } from "./terreno";
 
 type Guardar = <T extends { dispose(): void }>(x: T) => T;
 
@@ -40,32 +39,4 @@ export function lejania(dem: DEM, material: Material, guardar: Guardar): Mesh {
   g.setIndex(indices);
   g.computeVertexNormals();
   return new Mesh(g, material);
-}
-
-/** Three worn boulders, each a ball pushed in and out. The widest point measures 1, as the collision does. */
-export function pedregal(lista: readonly Roca[], suelo: (x: number, z: number) => number, material: Material, guardar: Guardar): Group {
-  const grupo = new Group(), v = new Vector3(), giro = new Quaternion(), eje = new Vector3(0, 1, 0), talla = new Vector3(), m4 = new Matrix4();
-  // Pebbles, the ones she steps over, are simpler and throw no shadow.
-  for (let f = 0; f < 6; f++) {
-    const grande = f < 3, g = guardar(new IcosahedronGeometry(1, grande ? 2 : 1)), p = g.getAttribute("position");
-    let ancho = 0;
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      const k = .72 + .5 * noise(v.x * 1.3 + v.y + 9 * f, v.z * 1.3 - v.y, 40 + f);
-      v.multiplyScalar(k);
-      ancho = Math.max(ancho, Math.hypot(v.x, v.z));
-      p.setXYZ(i, v.x, v.y, v.z);
-    }
-    g.scale(1 / ancho, 1 / ancho, 1 / ancho);
-    g.computeVertexNormals();
-    const suyas = lista.filter((r) => r.forma === f % 3 && r.choca === grande), malla = new InstancedMesh(g, material, suyas.length);
-    // On a slope a rock sits as low as its lowest side.
-    const apoyo = (r: Roca) => { const e = r.r * .7; return Math.min(suelo(r.x - e, r.z), suelo(r.x + e, r.z), suelo(r.x, r.z - e), suelo(r.x, r.z + e)); };
-    suyas.forEach((r, i) => malla.setMatrixAt(i, m4.compose(v.set(r.x, apoyo(r) + r.r * r.chata * .28, r.z), giro.setFromAxisAngle(eje, r.giro), talla.set(r.r, r.r * r.chata, r.r))));
-    malla.castShadow = grande;
-    malla.receiveShadow = true;
-    malla.frustumCulled = false;
-    grupo.add(malla);
-  }
-  return grupo;
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { crearEfectos, EFECTOS, MAXIMO_SIMULTANEOS } from "../../src/audio/efectos";
 import { crearMezclador, GANANCIAS, MUSICA_CON_VOZ, type Entorno } from "../../src/audio/mezclador";
-import { crearReproductor, TEMAS } from "../../src/audio/musica";
+import { ARCHIVOS } from "../../src/audio/grabados";
+import { crearReproductor } from "../../src/audio/musica";
 import { conectarVoz, elegirVoz, leerRespuesta, lineaDeVoz, type Voz } from "../../src/audio/voz";
 import { cargarIntro } from "../../src/game/intro";
 import { DEFAULT_SETTINGS } from "../../src/ui/state/settings";
@@ -128,7 +129,7 @@ describe("mezclador", () => {
 describe("efectos, música y voz", () => {
   it("máximo tres efectos a la vez y sin repetir el mismo encima", () => {
     const { ctx } = contextoFalso();
-    const fx = crearEfectos(ctx as unknown as AudioContext, {} as AudioNode);
+    const fx = crearEfectos(ctx as unknown as AudioContext, {} as AudioNode, () => ({ duration: 1 }) as AudioBuffer);
     expect(fx.tocar("boton")).toBe(true);
     expect(fx.tocar("boton")).toBe(false);
     expect([fx.tocar("gasto"), fx.tocar("alerta")]).toEqual([true, true]);
@@ -138,11 +139,22 @@ describe("efectos, música y voz", () => {
     expect(fx.tocar("mapa")).toBe(true);
   });
 
-  it("hay sonido para cada efecto y música de la intro", () => {
+  it("un efecto sin grabación cargada no suena: nunca se inventa uno", () => {
+    const { ctx } = contextoFalso();
+    const fx = crearEfectos(ctx as unknown as AudioContext, {} as AudioNode, () => null);
+    expect(fx.tocar("boton")).toBe(false);
+    // y como no sonó, tampoco ocupa un lugar de los tres
+    const con = crearEfectos(ctx as unknown as AudioContext, {} as AudioNode, (e) => (e === "boton" ? null : ({ duration: 1 }) as AudioBuffer));
+    expect([con.tocar("boton"), con.tocar("gasto"), con.tocar("alerta"), con.tocar("mapa")]).toEqual([false, true, true, true]);
+  });
+
+  it("hay una grabación para cada efecto y para la música de la intro", () => {
     for (const toma of cargarIntro().tomas) {
-      expect(EFECTOS[toma.efecto], toma.efecto).toBeDefined();
-      expect(TEMAS[toma.musica], toma.musica).toBeDefined();
+      expect(EFECTOS, toma.efecto).toContain(toma.efecto);
+      expect(ARCHIVOS.efectos[toma.efecto], toma.efecto).toBeDefined();
+      expect(ARCHIVOS.musica[toma.musica], toma.musica).toBeDefined();
     }
+    for (const e of EFECTOS) expect(ARCHIVOS.efectos[e], e).toBeDefined();
   });
 
   it("lee lo tocado antes de que el botón actúe, para no cortar la línea nueva", () => {
@@ -187,17 +199,19 @@ describe("efectos, música y voz", () => {
     }
   });
 
-  it("el tema final suena una vez y los demás se repiten", () => {
-    for (const [tema, veces] of [["final", TEMAS.final.acordes.length], ["calma", 10]] as const) {
-      const { ctx, ganancias } = contextoFalso();
-      let osciladores = 0;
-      const contado = { ...ctx, createOscillator: () => { osciladores++; return ctx.createOscillator(); } };
-      const r = crearReproductor(contado as unknown as AudioContext, {} as AudioNode);
+  it("el tema final suena una vez y los demás se repiten; sin grabación no suena y se reintenta", () => {
+    const audio = { duration: 8 } as AudioBuffer;
+    for (const [tema, repite] of [["final", false], ["calma", true]] as const) {
+      const { ctx } = contextoFalso();
+      let fuentes = 0;
+      const contado = { ...ctx, createBufferSource: () => { fuentes++; return ctx.createBufferSource(); } };
+      let cargado: AudioBuffer | null = null;
+      const r = crearReproductor(contado as unknown as AudioContext, {} as AudioNode, () => cargado);
       r.poner(tema);
-      const porCompas = osciladores;
-      for (let i = 1; i < 10; i++) { contado.currentTime = i * TEMAS[tema].compas; r.avanzar(); }
-      expect(osciladores / porCompas, tema).toBeCloseTo(veces, 0);
-      expect(ganancias.length).toBeGreaterThan(0);
+      expect(fuentes, "sin grabación no suena").toBe(0);
+      cargado = audio;
+      for (let i = 1; i < 10; i++) { contado.currentTime = i * 6; r.avanzar(); }
+      expect(repite ? fuentes > 3 : fuentes === 1, `${tema}: ${fuentes}`).toBe(true);
     }
   });
 
