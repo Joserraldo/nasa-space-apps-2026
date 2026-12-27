@@ -5,6 +5,7 @@ import datos from "../fixtures/exploradora-esqueleto.json";
 import { chocar } from "../../src/scenes/jezero/recorrido";
 import { Caminante } from "../../src/scenes/personas/andar";
 import { Esqueleto, type Lado } from "../../src/scenes/personas/esqueleto";
+import { ManosSuaves } from "../../src/scenes/colonia/manos";
 import { Acciones } from "../../src/scenes/colonia/refugio/acciones";
 import { avanzar, crearEstado } from "../../src/scenes/colonia/refugio/estado";
 import { borde, CON_CAJON, REDONDOS } from "../../src/scenes/colonia/refugio/lugar";
@@ -16,13 +17,13 @@ function jugar() {
   const bajar = (n: string) => { orden.push(n); for (const h of Object.keys(padres)) if (padres[h] === n) bajar(h); };
   bajar("cadera");
   const q = new Caminante(new Esqueleto(orden.map((n) => ({ nombre: n, padre: padres[n] ?? null, reposo: new Vector3(...juntas[n]!) })))), e = q.e;
-  const estado = crearEstado(), acciones = new Acciones(q, estado, () => {}), usos = new Usos(q), pide = new Vector3(), antes: Partial<Record<Lado, Vector3>> = {};
+  const estado = crearEstado(), acciones = new Acciones(q, estado, () => {}), usos = new Usos(q), manos = new ManosSuaves(q), pide = new Vector3(), antes: Partial<Record<Lado, Vector3>> = {};
   /** Worst of each thing in all the frames: a jump of a palm in her frame, a hand off what it holds, a straight elbow, a wrist too far from its shoulder (all in cm or degrees). */
   const peor = { salto: 0, lejos: 0, codo: 180, alcance: 0, falta: 0 };
   function paso(anda = false, x = 0, z = 0) {
     const dt = 1 / 60; acciones.dejar(dt, anda); usos.dejar(dt, anda); q.mira.set(0, -.03, -1); pide.set(x, 0, z); if (acciones.ocupada || usos.ocupada) pide.set(0, 0, 0);
-    const columna = acciones.antes(dt, pide), encara = usos.antes(dt, pide) ?? columna, x0 = q.pos.x, z0 = q.pos.z; q.avanzar(dt, pide, encara);
-    chocar(q.pos, usos.arrimada ? [] : usos.cajon > .3 && usos.uso !== "cajon" ? CON_CAJON : REDONDOS, borde, []); if (Math.hypot(q.pos.x - x0 - q.vel.x * dt, q.pos.z - z0 - q.vel.z * dt) > 1e-4) q.frenada(x0, z0, dt);
+    const columna = acciones.antes(dt, pide), encara = usos.antes(dt, pide) ?? columna; manos.paso(dt); const x0 = q.pos.x, z0 = q.pos.z; q.avanzar(dt, pide, encara);
+    chocar(q.pos, usos.arrimada ? [] : usos.cajon > .3 && usos.uso !== "cajon" && acciones.uso !== 3 ? CON_CAJON : REDONDOS, borde, []); if (Math.hypot(q.pos.x - x0 - q.vel.x * dt, q.pos.z - z0 - q.vel.z * dt) > 1e-4) q.frenada(x0, z0, dt);
     avanzar(estado, dt, acciones.tiene); usos.despues();
     for (const l of ["D", "I"] as const) {
       const p = q.palma(l); if (antes[l]) peor.salto = Math.max(peor.salto, p.distanceTo(antes[l]!) * 100); antes[l] = p;
@@ -34,7 +35,7 @@ function jugar() {
     if (usos.sentada > 0) for (const p of q.pies) peor.falta = Math.max(peor.falta, q.alMundo(e.P(`pie${p.lado}`).clone()).distanceTo(p.tobillo) * 100);
   }
   const hasta = (cuando: () => boolean, s = 30) => { let k = 0; while (!cuando() && k < s * 60) { paso(); k++; } return cuando(); };
-  const poner = (x: number, z: number, rumbo: number) => { q.plantar(x, z, rumbo); antes.D = antes.I = undefined; for (let i = 0; i < 20; i++) paso(); };
+  const poner = (x: number, z: number, rumbo: number) => { q.plantar(x, z, rumbo); manos.olvida(); antes.D = antes.I = undefined; for (let i = 0; i < 20; i++) paso(); };
   return { q, e, usos, acciones, peor, paso, hasta, poner };
 }
 let semilla = 7; const azar = () => (semilla = semilla * 48271 % 2147483647) / 2147483647;

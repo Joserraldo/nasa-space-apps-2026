@@ -2,7 +2,7 @@
 
 Un cuarto redondo de 4,4 m que la niña cierra con bolsas de agua (lugar 5 de [`COLONIA-REAL.md`](../COLONIA-REAL.md)). Todavía no está conectado a ningún capítulo.
 
-Para verlo: `npm run dev` y abrir `/spikes/mundos/index.html?mundo=refugio`. **E** o un toque usa la bolsa que está a mano.
+Para verlo: `npm run dev` y abrir `/spikes/mundos/index.html?mundo=refugio`. **E** o un toque usa lo que está a mano: una bolsa, el banco, la linterna o el cajón.
 
 [Video, 26 s](refugio.mp4): cierra dos columnas.
 
@@ -16,6 +16,21 @@ Para verlo: `npm run dev` y abrir `/spikes/mundos/index.html?mundo=refugio`. **E
 No carga las bolsas llenas: una columna lleva unos 140 litros [C]. Por eso se cuelgan vacías y se llenan en su sitio.
 
 Hay diez columnas. Encuentra cuatro llenas y le quedan seis [D].
+
+## Lo demás que hace
+
+![Sentada, con la linterna y ante el cajón](refugio-usos.jpg)
+
+| Cosa | Qué hace | Cómo se deja |
+|---|---|---|
+| Banco | Camina hasta él, se da vuelta, da un paso atrás y se sienta de espaldas al medidor, con las manos en los muslos | Otra vez E, o caminar |
+| Linterna | La descuelga de su brazo, junto a la última columna. La lleva en la mano derecha y alumbra | E: va al gancho y la cuelga |
+| Cajón | Se agacha, lo abre con la mano y mira dentro: comida en bolsitas y un juego de mesa | Queda abierto. Otra vez E lo cierra |
+
+- Con la linterna en la mano solo puede colgarla: las bolsas, el banco y el cajón piden las manos.
+- La linterna se carga en su brazo: el cable sube hasta la lámpara del techo [D].
+- Solo abre un cajón, el que está bajo la cuarta columna.
+- Para sentarse no hizo falta cambiar `personas/`: después de su postura, `usos.ts` corre la cadera 21,5 cm atrás y 11 cm abajo y vuelve a doblar las piernas con los pies donde estaban.
 
 ## De dónde sale el medidor
 Marca qué parte de una tormenta solar pasa por la pared. Arriba del todo es una pared sin bolsas.
@@ -41,6 +56,8 @@ No encontramos una foto de un refugio así ya construido. El cuarto es un concep
 
 ## Medidas
 - **Manos:** a 0,5 cm o menos de la barra y de la llave, medido cada tercio de segundo.
+- **La mano no salta:** entre dos cuadros la palma se mueve 7,4 cm como mucho, vista desde su cuerpo, en seis usos (`tests/visual/saltos-mano.mjs`; antes 10,1 cm).
+- **Soltar a la mitad:** una llave a medio abrir se cierra sola, y el aviso de que una bolsa se llenó llega aunque la niña ya se haya ido.
 - **40 usos desde sitios al azar:** nunca se atasca ni cruza el banco. Mediana 13,7 s, peor 17,2 s, contando la caminata.
 - **Fluidez** (gráfica integrada AMD, 1280 × 720, dos rondas; el máximo es 26,3 ms):
 
@@ -51,14 +68,32 @@ No encontramos una foto de un refugio así ya construido. El cuarto es un concep
 | Detrás del medidor | 24,4 |
 | Ante la pared | 23,2 |
 
-- `npx vitest run tests/unit/refugio.test.ts`: 8 de 8.
-- En la suite completa pasan 985 de 988. Las tres que fallan son de `audio-carpetas`, solo en Windows, y ya venían en la base.
+- `npx vitest run tests/unit/refugio`: 20 de 20.
+- En la suite completa hay 1002 pruebas. Fallan tres de `audio-carpetas`, solo en Windows, que ya venían en la base; con la máquina ocupada, alguna de `nave` o de la estación se pasa del tiempo y sola pasa.
+
+### Banco, linterna y cajón
+Medido con su esqueleto, cuadro por cuadro (1/60 s), en `tests/unit/refugio-usos.test.ts`:
+
+| Medida | Peor caso | Límite |
+|---|---|---|
+| Salto de una palma entre dos cuadros, vista desde su cuerpo | 6,4 cm (7,3 cm en las bolsas) | 8 cm |
+| Mano lejos de lo que agarra | 5,6 cm (al tomar el tirador del cajón) | 7 cm |
+| Codo, lo menos doblado al agarrar | 30° | |
+| Del hombro a la muñeca | 26 cm | 30 cm |
+
+- En el navegador, `tests/visual/saltos-mano.mjs` con las diez columnas, `banco`, `linterna` y `cajon`: ningún salto de más de 8 cm; el peor, 7,5 cm.
+- **10 usos al azar de cada cosa**: nunca se atasca. El peor tarda 7,6 s (banco), 7,9 s (linterna) y 11,1 s (cajón).
+- **30 usos cortados a la mitad** y 20 de bolsas cortadas: tampoco se atasca ni salta la mano.
+- **Sentada:** cadera a 42 cm de alto sobre el asiento de 35,5 cm, rodillas dobladas más de 40° y pies en el piso.
 
 **Sin probar:** celular, iPad y la laptop de Jose.
 
 ## Provisorio
-- **Falta de la ficha:** linternas, juegos, comida y retrete de emergencia. Los cajones de abajo están cerrados. El banco está, pero todavía no se sienta.
-- No suena. La escena avisa `toma`, `engancha`, `abre` y `llena` para quien lleve el audio.
+- **Falta de la ficha:** el retrete de emergencia.
+- Hay una sola linterna. Su luz no hace sombras ni alumbra a la niña.
+- La comida y el juego se ven, pero todavía no se sacan del cajón.
+- Sentada queda hacia el borde del asiento, porque la mochila ocupa el fondo.
+- No suena. La escena avisa `toma`, `engancha`, `abre`, `llena`, `sienta`, `levanta`, `descuelga`, `cuelga`, `cajon` y `cierra` para quien lleve el audio.
 - La tubería entra por el lado del soporte vital, pero todavía no gasta el agua de sus tanques.
 - La escotilla está cerrada y no se usa.
 - La tierra de encima no se ve desde adentro.

@@ -90,7 +90,7 @@ export class Acciones {
 
   usar(): void {
     if (this.uso) { this.suelta = true; return; } const c = this.aMano(); if (!c || !this.q.apoyada) return;
-    this.uso = c; this.t = this.llega = this.n = this.espera = 0; this.asas = null; this.suelta = this.esta = false; this.fase = "va";
+    this.uso = c; this.sostiene = this.t = this.llega = this.n = this.espera = 0; this.asas = null; this.suelta = this.esta = false; this.fase = "va";
   }
   /** Walking away is letting go, if what she is doing can be left halfway. */
   dejar(dt: number, anda: boolean): void { this.sostiene = anda ? this.sostiene + dt : 0; if (this.uso && this.sostiene > .15) this.suelta = true; }
@@ -153,7 +153,7 @@ export class Acciones {
             const z = ZONAS[Math.floor(this.n)]!; const k = suave(this.t / .45), fase = this.t * 2 * Math.PI * 1.7, va = Math.sin(fase), otro = z.zona === "piernas" || z.zona === "botas" ? (Math.floor(this.t / 1.5) % 2 ? -1 : 1) : 1;
             _a.set(z.en[0] * (z.zona === "piernas" || z.zona === "botas" ? otro : 1), z.en[1] + va * z.largo, z.en[2] - .012 * Math.cos(fase)); inclina = z.inclina * k; baja = z.baja * k;
             // The bristles lie on her; the grip is a hand's breadth out from there, to her right.
-            const sale = _b.set(.72, .42, -.55).normalize(), mano = _c.copy(_a).addScaledVector(sale, .115); q.manos.D = q.empunar("D", mano.clone(), new Vector3(-.45, .1, -.35).cross(sale).cross(sale).negate().normalize(), sale.clone(), u.radio, 1);
+            const sale = _b.set(.72, .42, -.55).normalize(), mano = _c.copy(_a).addScaledVector(sale, .115); q.manos.D = q.empunar("D", mano.clone(), new Vector3(-.5, -.7, -.7).cross(sale).cross(sale).negate().normalize(), sale.clone(), u.radio, 1);
             const cer = q.alMundo(_a.clone()); this.zona = z.zona; this.foco.copy(cer); q.mira.lerp(this.alOjo(this.foco), .85 * k).normalize();
             if (this.t > .45) { this.polvo.cepillar(z.zona, dt * Math.abs(Math.cos(fase)) * 1.7, cer, _d.set(-Math.sin(q.rumbo) * .5, -1, -Math.cos(q.rumbo) * .5)); if (Math.floor((this.t * 3.4)) !== Math.floor((this.t - dt) * 3.4)) this.ocurre("cepilla"); }
             if (this.polvo.nivel(z.zona) < .02 || this.t > 6) { this.n++; this.t = 0; if (this.n >= ZONAS.length) this.suelta = true; }
@@ -198,7 +198,7 @@ export class Acciones {
   }
   private alUtil(u: Util, peso: number, k = 1): void { const eje = _b.copy(Y).applyQuaternion(u.giro); void k; this.palma("D", _a.copy(u.lugar), eje, _c.set(Math.sin(this.q.rumbo + .5) * -1, 0, Math.cos(this.q.rumbo + .5) * -1), peso, u.radio); }
   /** Carried at her side while she walks. */
-  private colgando(u: Util): void { const q = this.q, sale = new Vector3(-.12, .42, .90).normalize(); q.manos.D = q.empunar("D", new Vector3(.24, .60, -.16), new Vector3(-.5, -.8, .1).cross(sale).cross(sale).negate().normalize(), sale, u.radio, 1); }
+  private colgando(u: Util): void { const q = this.q, sale = new Vector3(.12, .93, -.34).normalize(); q.manos.D = q.empunar("D", new Vector3(.24, .60, -.16), new Vector3(.5, -.6, -.6).cross(sale).cross(sale).negate().normalize(), sale, u.radio, 1); }
   /** A hand round a bar, said in the frame of the room. `pulgar` may be turned round to the side a wrist can do. */
   private palma(lado: "D" | "I", eje: Vector3, barra: Vector3, dedos: Vector3, peso: number, radio: number): void {
     const q = this.q, d = this.dir(dedos.clone()).normalize(), b = this.dir(barra.clone()).normalize(); if (b.y < -.05 || (Math.abs(b.y) <= .05 && b.x * (lado === "D" ? -1 : 1) < 0)) b.negate(); d.addScaledVector(b, -d.dot(b)).normalize(); q.manos[lado] = q.empunar(lado, q.alCuerpo(eje.clone()), d, b, radio, peso);

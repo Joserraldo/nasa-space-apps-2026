@@ -166,7 +166,8 @@ export class Usos {
       });
       e.todo();
       // What her hands were told to reach was said before her hips moved.
-      for (const l of ["D", "I"] as const) q.manos[l]?.punto?.add(this.corrida());
+      // A new one: the filter of `manos.ts` keeps the old one for the next frame.
+      for (const l of ["D", "I"] as const) { const m = q.manos[l]; if (m?.punto) q.manos[l] = { ...m, punto: m.punto.clone().add(this.corrida()) }; }
     }
     if (this.linterna === "mano") q.alMundo(q.empunado("D", LINTERNA.agarre, this.asa));
     else this.asa.set(...enRayo(LINTERNA.a, LINTERNA.r, LINTERNA.y));

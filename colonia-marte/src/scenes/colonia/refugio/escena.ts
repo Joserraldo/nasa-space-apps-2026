@@ -8,6 +8,7 @@ import { cargarPersona } from "../../personas/persona";
 import { Seguidora } from "../../personas/seguir";
 import { crearLuz, crearPintura } from "../casa/pintura";
 import { Obra } from "../entrada/obra";
+import { ManosSuaves } from "../manos";
 import { Acciones, type SucesoAccion } from "./acciones";
 import { crearBolsas } from "./bolsas";
 import { cuarto, LAMPARA } from "./cuarto";
@@ -64,7 +65,7 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
   const observador = new ResizeObserver(encuadrar); observador.observe(contenedor); encuadrar();
 
   // --- the bags, the meter and her hands ------------------------------------------------------------------------------
-  const estado = crearEstado(), acciones = new Acciones(quien, estado, (s) => ocurre(s)), color = [new Color("#e0a020"), new Color("#e8481c")] as const;
+  const estado = crearEstado(), acciones = new Acciones(quien, estado, (s) => ocurre(s)), manos = new ManosSuaves(quien), color = [new Color("#e0a020"), new Color("#e8481c")] as const;
   const usos = new Usos(quien, (s) => ocurre(s));
   /** What is nearest: a column that wants water, or one of the other things. With the lantern in her hand there are no columns. */
   function cerca(): number | Cosa | null {
@@ -108,14 +109,14 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
     camara.position.copy(ojo); camara.lookAt(aux);
   }
   function paso(dt: number) {
-    acciones.dejar(dt, anda); usos.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada || usos.ocupada) pide.set(0, 0, 0); const columna = acciones.antes(dt, pide), encara = usos.antes(dt, pide) ?? columna;
+    acciones.dejar(dt, anda); usos.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada || usos.ocupada) pide.set(0, 0, 0); const columna = acciones.antes(dt, pide), encara = usos.antes(dt, pide) ?? columna; manos.paso(dt);
     const x0 = quien.pos.x, z0 = quien.pos.z; quien.avanzar(dt, pide, encara);
-    chocar(quien.pos, usos.arrimada ? [] : usos.cajon > .3 && usos.uso !== "cajon" ? CON_CAJON : REDONDOS, borde, []); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
+    chocar(quien.pos, usos.arrimada ? [] : usos.cajon > .3 && usos.uso !== "cajon" && acciones.uso !== CAJON.columna ? CON_CAJON : REDONDOS, borde, []); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
     // Shadows are drawn anew one light at a time.
     vez = (vez + 1) % 3; focos.forEach((s, i) => { s.shadow.autoUpdate = false; if (vez === i || corte) s.shadow.needsUpdate = true; });
     // The light on her comes from the lamp in the middle.
     aux.copy(quien.pos).multiplyScalar(-1).setY(1.35).normalize(); l.uSol.value.copy(aux); l.uTras.value.set(-aux.x, .45, -aux.z).normalize();
-    avanzar(estado, dt, acciones.tiene); usos.despues(); persona.aplicar(dt); mostrar(dt); filmar(dt);
+    for (const _ of avanzar(estado, dt, acciones.tiene)) ocurre("llena"); usos.despues(); persona.aplicar(dt); mostrar(dt); filmar(dt);
   }
   function dibujar() {
     persona.raiz.updateMatrixWorld(true); for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; }
@@ -133,11 +134,11 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
     usar() { if (acciones.ocupada) { acciones.usar(); return; } if (usos.ocupada) { usos.usar(); return; } const c = cerca(); if (c === null || !quien.apoyada) return; if (typeof c === "number") acciones.empezar(c); else usos.empezar(c); },
     /** `entra`: part of a storm that comes through the wall, 1 with no bags. */
     estado: () => ({ columnas: estado.columnas.map((c) => ({ ...c })), entra: parte, uso: acciones.uso ?? usos.uso, fase: acciones.fase || usos.fase, linterna: usos.linterna, cajon: usos.cajon, sentada: usos.sentada, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
-    poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); vista.poner(rumbo); corte = true; },
+    poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); manos.olvida(); vista.poner(rumbo); corte = true; },
     paso, pintar(dt: number) { paso(dt); dibujar(); },
     /** A free look, for tests and pictures: from `o` to `h`, in metres of the room. */
     mirar(o: readonly [number, number, number], h: readonly [number, number, number], fov = 50) { camara.position.set(...o); camara.lookAt(...h); const antes = camara.fov; camara.fov = fov; camara.updateProjectionMatrix(); camara.updateMatrixWorld(true); dibujar(); camara.fov = antes; camara.updateProjectionMatrix(); },
     banco: { camara, renderer, escena, tinta, luz, focos, quien, persona, material, acciones, usos, enseres, vista, estado, fijo },
-    dispose() { observador.disconnect(); persona.dispose(); for (const x of propios) x.dispose(); renderer.dispose(); renderer.domElement.remove(); }, reducir,
+    dispose() { observador.disconnect(); persona.dispose(); for (const x of [...propios, ...focos]) x.dispose(); renderer.dispose(); renderer.domElement.remove(); }, reducir,
   };
 }
