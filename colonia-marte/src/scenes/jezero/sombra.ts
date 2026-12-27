@@ -24,6 +24,8 @@ export const LUZ_DOS_MAPAS = /* glsl */`
       float z = textureLod(m, c.xy + o, 0.0).r, yo = c.z + dot(cae, o) - bias; if (z < yo) { cerca += yo - z; n += 1.0; }
     }
     if (n < 0.5) return 1.0;
+    // Every look was blocked: this is the middle of a shadow, and the finer looks would only say it again.
+    if (n > 6.5) return 0.0;
     float radio = clamp(cerca / n * mide.z * ${ABRE}, 0.006, 0.09), luz = 0.0; vec2 ab = max(vec2(radio) / mide.xy, px * 0.75);
     for (int i = 0; i < 14; i++) {
       float r = sqrt((float(i) + 0.5) / 14.0), a = float(i) * 2.399963 + giro; vec2 o = vec2(cos(a), sin(a)) * r * ab;
@@ -39,7 +41,8 @@ export const LUZ_DOS_MAPAS = /* glsl */`
   }
   uniform vec3 uMideLejos, uMideCerca;
   float solAqui(vec3 n0) {
-    if (dot(n0, uHaciaSol) <= -0.02) return 0.0; // turned away: the last line would give 0 anyway
+    // What turns its back to the Sun needs no map.
+    if (dot(n0, uHaciaSol) < -0.02) return 0.0;
     vec4 c = vDirectionalShadowCoord[1], l = vDirectionalShadowCoord[0]; vec2 b = min(c.xy, 1.0 - c.xy); float dentro = smoothstep(0.0, 0.06, min(b.x, b.y)) * step(c.z, 1.0), s = 1.0;
     if (dentro < 1.0 && all(greaterThan(l.xy, vec2(0.0))) && all(lessThan(l.xyz, vec3(1.0)))) s = solLejos(directionalShadowMap[0], l, uMideLejos, 1.0 / directionalLightShadows[0].shadowMapSize, 0.05 / uMideLejos.z, n0);
     if (dentro > 0.0) s = mix(s, solEn(directionalShadowMap[1], c, uMideCerca, 1.0 / directionalLightShadows[1].shadowMapSize, 0.020 / uMideCerca.z, n0), dentro);
