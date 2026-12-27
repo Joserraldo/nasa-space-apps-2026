@@ -1,10 +1,11 @@
-/** Bench for the living scenes without the rest of the game: ?mundo=refugio|casa|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
+/** Bench for the living scenes without the rest of the game: ?mundo=refugio|afuera|casa|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
 import { crearCasa } from "../../src/scenes/colonia/casa/escena";
 import { crearEntrada } from "../../src/scenes/colonia/entrada/escena";
 import { crearRefugio } from "../../src/scenes/colonia/refugio/escena";
+import { crearAfuera } from "../../src/scenes/colonia/afuera/escena";
 import { crearJezero } from "../../src/scenes/jezero/escena";
 import { crearLlegada } from "../../src/scenes/llegada/escena";
 import { crearNave } from "../../src/scenes/nave/escena";
@@ -66,6 +67,21 @@ if (mundo === "llegada") {
   let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
   if (!q.has("paso")) requestAnimationFrame(cuadro);
   Object.assign(window, { refugio: s }); document.title = "listo";
+} else if (mundo === "afuera") {
+  // The panels on the same ground: E or a touch uses what is at hand. `window.afuera` is for the tests.
+  const s = await crearAfuera(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => s.usar(si) });
+  let antes = performance.now();
+  const cuadro = (ahora: number) => {
+    const d = mando.leer();
+    s.caminar(d.x, d.y);
+    s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000)));
+    antes = ahora;
+    requestAnimationFrame(cuadro);
+  };
+  if (!q.has("paso")) requestAnimationFrame(cuadro);
+  Object.assign(window, { afuera: s });
+  document.title = "listo";
 } else if (mundo === "portada") {
   const s = await crearLlegada(caja, false);
   correr(900, (dt, i) => { if (i < 170) s.caminar(1, 0); else if (i < 600) s.caminar(.0, 1); if (i === 620) s.asomar(null); s.pintar(dt); });
@@ -90,4 +106,4 @@ if (mundo === "llegada") {
   c.lookAt(.005, 1.0, 0);
   r.render(e, c);
 }
-if (mundo !== "llegada" && mundo !== "jezero" && mundo !== "exterior") document.title = "listo";
+if (mundo !== "llegada" && mundo !== "jezero" && mundo !== "afuera" && mundo !== "exterior") document.title = "listo";
