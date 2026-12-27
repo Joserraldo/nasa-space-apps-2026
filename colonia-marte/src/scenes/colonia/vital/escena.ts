@@ -46,9 +46,14 @@ export async function crearVital(contenedor: HTMLElement, reducir: boolean, ocur
   // --- what shows how the colony is doing ------------------------------------------------------------------------------
   const columna = guardar(new CylinderGeometry(1, 1, 1, 18).translate(0, .5, 0)), disco = guardar(new CylinderGeometry(1, 1, 1, 18));
   const niveles = MIRILLAS.map((m) => { const c = new Mesh(columna, liso(m.color)), tapa = new Mesh(disco, liso("#e4f4fb")), p = enRack(m.equipo, m.u, m.y0, m.f); c.position.set(...p); tapa.position.set(...p); tapa.scale.set(m.r * 1.04, .008, m.r * 1.04); escena.add(c, tapa); return { c, tapa, m }; });
-  // The bag of the brine: a pillow of clear film with its label. It swells as it fills.
-  const cuero = new SphereGeometry(1, 32, 20); { const p = cuero.getAttribute("position"), cuadra = (v: number) => Math.sign(v) * Math.abs(v) ** .55; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), pliegue = 1 + .06 * Math.sin(x * 9 + y * 4) * Math.cos(y * 7) * Math.abs(z); p.setXYZ(i, cuadra(x) * .93, cuadra(y) * .93, z * pliegue); } cuero.computeVertexNormals(); }
-  const bolsa = new Obra().pon(cuero, { color: "#9fb0ae", brillo: .9 }).pon(new CylinderGeometry(.1, .1, .5, 12), { color: "#e6e2d6", brillo: .1 }, en(-.3, .3, .9, 0, 0, Math.PI / 2)).malla(material, guardar), bs = BOLSA_SAL; bolsa.position.set(...enRack(bs.equipo, bs.u, bs.y, bs.f)); bolsa.rotation.y = -EQUIPOS[bs.equipo].lado * Math.PI / 2; escena.add(alLugar(bolsa));
+  // The bag of the brine: a pillow of clear film between welded flaps, hung by two eyelets, with its spout below. It swells as it fills.
+  const cuero = new SphereGeometry(1, 32, 22); { const p = cuero.getAttribute("position"), cuadra = (v: number) => Math.sign(v) * Math.abs(v) ** .65; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), pliegue = 1 + (.16 * Math.sin(x * 8 + y * 5) * Math.cos(y * 9 - x * 3) + .10 * Math.sin(y * 17)) * Math.abs(z); p.setXYZ(i, cuadra(x) * (.9 + .08 * -y), cuadra(y), z * pliegue * (1.1 - .35 * y)); } cuero.computeVertexNormals(); }
+  const bolsa = new Obra().pon(cuero, { color: "#b58a63", brillo: .85 }).malla(material, guardar), bs = BOLSA_SAL, colgada = new Group(), bordes = new Obra();
+  for (const x of [-.122, .122]) bordes.pon(new CylinderGeometry(.007, .007, .33, 8), { color: "#c6cfcc", brillo: .6 }, en(x, 0, 0));
+  for (const y of [-.17, .17]) bordes.pon(new CylinderGeometry(.009, .009, .26, 8), { color: "#c6cfcc", brillo: .6 }, en(0, y, 0, 0, 0, Math.PI / 2));
+  for (const x of [-.09, .09]) bordes.pon(new CylinderGeometry(.008, .008, .05, 8), { color: "#8d8f96", metal: 1, brillo: .7 }, en(x, .19, 0));
+  bordes.pon(new CylinderGeometry(.022, .026, .05, 12), { color: "#b08a4a", metal: 1, brillo: .7 }, en(0, -.19, .004));
+  colgada.position.set(...enRack(bs.equipo, bs.u, bs.y, bs.f)); colgada.rotation.y = -EQUIPOS[bs.equipo].lado * Math.PI / 2; colgada.add(bolsa, bordes.malla(material, guardar)); escena.add(alLugar(colgada));
   const sucio = [new Color("#ece6d2"), new Color("#6a4a36")] as const, filtro = new Obra(); for (let k = -4; k <= 4; k++) filtro.pon(new CylinderGeometry(.013, .013, .19, 6), tela("#ffffff"), en(k * .0135, 0, k % 2 ? .006 : 0));
   const gFiltro = filtro.malla(guardar(liso("#ffffff")), guardar).geometry, mFiltro = liso("#ece6d2"), cartucho = new Mesh(gFiltro, mFiltro); cartucho.position.set(...enRack(FILTRO_AIRE.equipo, FILTRO_AIRE.u, FILTRO_AIRE.y, FILTRO_AIRE.f)); cartucho.rotation.y = -EQUIPOS[FILTRO_AIRE.equipo].lado * Math.PI / 2; escena.add(alLugar(cartucho));
   const pompas = new InstancedMesh(guardar(new SphereGeometry(1, 8, 6)), liso("#bfe8ff"), 16), uno = new Matrix4(); pompas.instanceMatrix.setUsage(DynamicDrawUsage); pompas.frustumCulled = false; escena.add(alLugar(pompas));
@@ -78,7 +83,7 @@ export async function crearVital(contenedor: HTMLElement, reducir: boolean, ocur
     // Without the game, the water that runs is seen to pass from one tank to the other.
     if (!deJuego && corre(estado) && estado.agua >= 1) { const d = Math.min(dt * .006, v.nivelUsada, 1 - v.nivelLimpia); v.nivelUsada -= d; v.nivelLimpia += d; }
     for (const { c, tapa, m } of niveles) { const n = Math.min(1, Math.max(0, v[m.clave])), h = (m.y1 - m.y0) * n; c.scale.set(m.r, Math.max(.001, h), m.r); tapa.position.y = m.y0 + h; c.visible = n > .005; }
-    const s = Math.min(1, Math.max(0, v.bolsaSalmuera)); bolsa.scale.set(.155 + .02 * s, .17 + .02 * s, .025 + .085 * s);
+    const s = Math.min(1, Math.max(0, v.bolsaSalmuera)); bolsa.scale.set(.11 + .008 * s, .16, .018 + .072 * s);
     mFiltro.color.copy(sucio[0]).lerp(sucio[1], Math.min(1, Math.max(0, v.filtroAire)));
     const cuantas = Math.round(pompas.instanceMatrix.count * Math.min(1, Math.max(0, v.burbujas)));
     for (let i = 0; i < cuantas; i++) { const k = (i * .618 + reloj * (.32 + .05 * (i % 3))) % 1, r = .006 + .004 * (i % 3), [x, y, z] = enRack(VISOR_O2.equipo, VISOR_O2.u + .018 * Math.sin(i * 2.7 + reloj * 3), VISOR_O2.y0 + (VISOR_O2.y1 - VISOR_O2.y0) * k, VISOR_O2.f); pompas.setMatrixAt(i, uno.makeScale(r, r, r).setPosition(x, y, z)); }
