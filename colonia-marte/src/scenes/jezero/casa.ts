@@ -32,7 +32,7 @@ vec3 vestir(out vec3 n) {
 const ORO = /* glsl */`
   { vec3 nO = inverseTransformDirection(normal, viewMatrix), vO = normalize(vMundo - cameraPosition), rO = reflect(vO, nO); float gr = diffuseColor.g / max(diffuseColor.r, 0.001), oro = smoothstep(0.43, 0.53, gr) * (1.0 - smoothstep(0.66, 0.78, gr)) * smoothstep(0.18, 0.40, diffuseColor.r);
     vec3 cielo = mix(vec3(0.88, 0.58, 0.36), vec3(0.24, 0.13, 0.13), smoothstep(0.02, 0.62, rO.y)), tierra = mix(vec3(0.26, 0.11, 0.06), vec3(0.09, 0.040, 0.030), smoothstep(0.0, -0.7, rO.y)), ve = mix(tierra, cielo, smoothstep(-0.05, 0.07, rO.y + 0.03 * sin(atan(rO.x, rO.z) * 9.0)));
-    float s0 = max(dot(rO, uHaciaSolG), 0.0), da = solAqui(nO); ve += vec3(1.0, 0.86, 0.62) * (3.2 * pow(s0, 70.0) + 0.42 * pow(s0, 9.0)) * da;
+    float s0 = max(dot(rO, uHaciaSolG), 0.0), da = receiveShadow ? solVisto : solAqui(nO); ve += vec3(1.0, 0.86, 0.62) * (3.2 * pow(s0, 70.0) + 0.42 * pow(s0, 9.0)) * da;
     vec3 tinta0 = mix(vec3(1.0, 0.70, 0.27), vec3(1.0, 0.88, 0.66), pow(1.0 - max(dot(nO, -vO), 0.0), 4.0)); outgoingLight = mix(outgoingLight, outgoingLight * 0.20 + ve * tinta0 * 1.62 * (0.50 + 0.50 * da), 0.92 * oro); }`;
 
 export type SucesoCasa = "abreAire" | "cierraAire" | "cruje" | "sopla" | "tendida" | "llena" | "gira" | "vacia" | "puerta" | "entra";
@@ -52,7 +52,9 @@ export class Casa {
     const antes = material.onBeforeCompile; tela.onBeforeCompile = (s, r) => { antes.call(tela, s, r); Object.assign(s.uniforms, this.uniformes); s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${VISTE}`).replace("#include <beginnormal_vertex>", "vec3 enTela, objectNormal; enTela = vestir(objectNormal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif").replace("#include <begin_vertex>", "vec3 transformed = enTela;"); s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", `${ORO}\n#include <opaque_fragment>`).replace("uniform vec3 uPolvo", "uniform vec3 uHaciaSolG; uniform vec3 uPolvo"); };
     tela.customProgramCacheKey = () => "jezero-tela2"; this.tela = tela;
     const sombra = new MeshDepthMaterial(); sombra.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.uniformes); s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${VISTE}`).replace("#include <begin_vertex>", "vec3 enTelaN; vec3 transformed = vestir(enTelaN);"); }; this.sombra = sombra;
-    const pon = (a: Object3D, q: BufferGeometry, m: Material = material) => { const x = new Mesh(q, m); x.castShadow = x.receiveShadow = true; a.add(x); return x; };
+    // The house is drawn before the ground it hides, and its rigid parts lay their depth first: each pixel then asks for the Sun once.
+    const hondo = new MeshBasicMaterial({ colorWrite: false });
+    const pon = (a: Object3D, q: BufferGeometry, m: Material = material) => { const x = new Mesh(q, m); x.castShadow = x.receiveShadow = true; x.renderOrder = -.5; a.add(x); if (m === material) { const previa = new Mesh(q, hondo); previa.renderOrder = -.9; x.add(previa); } return x; };
     g.scene.traverse((o) => {
       if (!(o instanceof Mesh)) return; const q = (o.geometry as BufferGeometry).clone(), n = o.name; for (const k of Object.keys(q.attributes)) if (!["position", "normal", "uv", ...(n === "tela" ? ["_ga"] : [])].includes(k)) q.deleteAttribute(k);
       aFlotantes(q); q.applyMatrix4(o.matrixWorld);
