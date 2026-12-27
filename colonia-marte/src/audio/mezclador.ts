@@ -6,8 +6,7 @@ import type { Level, SettingsState, VolumeKey } from "../ui/state/settings";
 import { idiomaDe } from "../game/i18n";
 import { crearEfectos, type Efecto } from "./efectos";
 import { ARCHIVOS, crearAlmacen, grabacionDe, type Almacen, type Archivos, type Cargar } from "./grabados";
-import { apertura, crearReproductor, type Tema } from "./musica";
-import { nota } from "./sintesis";
+import { crearReproductor, type Tema } from "./musica";
 import { crearVoz, type Sintesis } from "./voz";
 
 /** Curva de volumen: el oído oye en escala logarítmica, así que los pasos bajos van más juntos. */
@@ -20,7 +19,7 @@ export interface Entorno {
   sintesis: Sintesis | null;
   crearFrase: (texto: string) => SpeechSynthesisUtterance;
   cada: (ms: number, tarea: () => void) => () => void;
-  /** Descarga de los audios grabados. Sin ella todo suena por código y con la voz del navegador. */
+  /** Descarga de los audios grabados. Sin ella no suenan efectos ni música y habla la voz del navegador. */
   cargar?: Cargar;
   archivos?: Archivos;
 }
@@ -120,7 +119,7 @@ export function crearMezclador(ajustesIniciales: SettingsState, entorno: Entorno
       efectos.connect(salida);
       voces.connect(salida);
       const almacen = entorno.cargar ? crearAlmacen(ctx, entorno.cargar) : null;
-      // Efectos y música se piden ya; hasta que lleguen suena la versión generada por código.
+      // Efectos y música se piden ya; hasta que lleguen, ese sonido no suena.
       for (const archivo of [...Object.values(lista.efectos), ...Object.values(lista.musica)]) void almacen?.pedir(archivo);
       const grabado = (archivo: string | undefined) => (archivo ? almacen?.ya(archivo) ?? null : null);
       const reproductor = crearReproductor(ctx, musica, (tema) => grabado(lista.musica[tema]));
@@ -147,7 +146,7 @@ export function crearMezclador(ajustesIniciales: SettingsState, entorno: Entorno
       const { ctx, musica, almacen } = motor;
       const archivo = lista.musica.apertura;
       const audio = archivo ? almacen?.ya(archivo) : null;
-      if (!audio) { apertura(ctx, musica, ctx.currentTime + 0.02); return; }
+      if (!audio) return;
       const fuente = ctx.createBufferSource();
       fuente.buffer = audio;
       fuente.connect(musica);
@@ -168,11 +167,14 @@ export function crearMezclador(ajustesIniciales: SettingsState, entorno: Entorno
       salida.gain.value = nivel;
       salida.connect(ctx.destination);
       void ctx.resume();
-      if (canal === "music") {
-        nota(ctx, salida, { hz: 330, en: ctx.currentTime + 0.02, dura: 0.19, volumen: 0.18, onda: "sine" });
-        nota(ctx, salida, { hz: 440, en: ctx.currentTime + 0.16, dura: 0.22, volumen: 0.15, onda: "sine" });
-      } else {
-        crearEfectos(ctx, salida).tocar("clic");
+      // La muestra es el mismo audio que suena en el juego: la música, un pedazo del tema calmado; los efectos, el clic.
+      const archivo = canal === "music" ? lista.musica.calma : lista.efectos.clic;
+      const audio = archivo ? motor.almacen?.ya(archivo) : null;
+      if (audio) {
+        const fuente = ctx.createBufferSource();
+        fuente.buffer = audio;
+        fuente.connect(salida);
+        fuente.start();
       }
       const fin = setTimeout(detenerPrueba, 500);
       cerrarMuestra = () => { clearTimeout(fin); void ctx.close(); };
