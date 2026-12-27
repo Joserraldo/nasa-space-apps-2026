@@ -288,7 +288,7 @@ export function mountJuego(): void {
   const SONIDOS_NAVE: ReadonlySet<string> = new Set(["toca", "vuelta", "atrapa", "gota", "junta", "suelta"]);
 
   /** First chapter: she wakes up floating and the ship is hers. It keeps what she did, and goes on where she left it. */
-  /** Pisadas grabadas: alternan cuatro tomas para que no suenen siempre igual. */
+  /** Pisadas hechas por código: alternan cuatro variantes para que no suenen siempre igual. */
   let numeroPaso = 0;
   function siguientePaso(suelo: "Arena" | "Metal"): Efecto {
     numeroPaso = (numeroPaso + 1) % 4;

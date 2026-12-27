@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import archivos from "../../src/audio/archivos.json";
 import { ALCANCE_M, VARIANTES_PASO, VELOCIDAD_SONIDO_MARTE, crearAmbienteJezero, distancia, pisadaMetal } from "../../src/audio/jezero";
 
 describe("sonido de Jezero: la distancia", () => {
@@ -102,5 +103,12 @@ describe("sonido de Jezero: el ambiente", () => {
     expect(metal).not.toBe(tierra);
     const r = (n: number) => { const g = contextoFalso(); for (let i = 0; i < n; i++) pisadaMetal(g.ctx, {} as AudioNode, { en: 0, variante: i }); return g.fuentes.length; };
     expect(r(VARIANTES_PASO)).toBe(metal * VARIANTES_PASO);
+  });
+});
+
+describe("sonido de Jezero: solo por código", () => {
+  it("las pisadas no tienen grabación: suenan siempre sintetizadas", () => {
+    const efectos = (archivos as unknown as { efectos: Record<string, string> }).efectos;
+    expect(Object.keys(efectos).filter((k) => /^paso(Arena|Metal)/.test(k))).toEqual([]);
   });
 });
