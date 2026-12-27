@@ -27,7 +27,8 @@ import { Perseverance, lecho } from "./perseverance";
 import { bajoRueda, Rodada } from "./rodada";
 import { CAJA_BRAZO, CAJA_ROVER, chocar, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
 import { borde, CAMPO, emparejar, enExplanada, leer, rejilla, rocas, type Explanada } from "./terreno";
-import { campo, lejania, pedregal } from "./volumenes";
+import { Pedregal } from "./piedras";
+import { campo, lejania } from "./volumenes";
 
 /** Metres behind her, and across so she does not hide what is ahead. */
 const DETRAS = 3.7, AL_LADO = .85;
@@ -59,27 +60,31 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   sol.poner(escena, alLugar);
   escena.add(alLugar(new HemisphereLight("#b4aad0", "#8a5c48", 1.8)));
   const cielo = new Mesh(guardar(new SphereGeometry(1200, 32, 20)), guardar(crearCielo(luz)));
-  cielo.renderOrder = -1;
+  cielo.renderOrder = 3;      // the last of what is solid: only where nothing else was drawn
   escena.add(alLugar(cielo));
 
   // --- volumes -------------------------------------------------------------------------------------------------
   const y = rejilla(), suelo = (x: number, z: number) => leer(y, x, z), piedras = rocas().filter((r) => r.r < .035 || !bajoRueda(r.x, r.z)), solidas = piedras.filter((r) => r.choca);
   const polvo = pintura(COLOR.polvo, "suelo");
-  const llano = campo(y, polvo, guardar), pavimento = losas(suelo, pintura(COLOR.losa, "losa"), guardar);
-  escena.add(...[llano, lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pedregal(piedras, suelo, pintura(COLOR.basalto, "roca", true), guardar), pavimento].map(alLugar));
+  // The ground costs the most of all, so it is drawn after what stands on it and only where it is seen.
+  const llano = campo(y, polvo, guardar), horizonte = lejania(dem, pintura(COLOR.polvo, "lejos"), guardar), pavimento = losas(suelo, pintura(COLOR.losa, "losa"), guardar); llano.renderOrder = 1; horizonte.renderOrder = 2;
+  const roca = pintura("#ffffff", "roca"), pedregal = new Pedregal(piedras, suelo, roca, polvo, guardar);
+  escena.add(...[llano, horizonte, pedregal.grupo, pavimento].map(alLugar));
 
   let explanada: Explanada | null = null;
   const quitada = (x: number, z: number) => !!explanada && enExplanada(explanada, x, z) > .02, piso = sobreLosas(suelo, quitada), arena = new Arena(pintura("#ffffff"), piso, guardar);
   escena.add(alLugar(arena.malla));
   // Loose stones everywhere but where the plate must lie flat.
-  const chinas = new Chinas(piso, pintura("#ffffff", "roca"), (x, z, r) => (r < .035 && !(explanada && enExplanada(explanada, x, z) > .6 && r > .026)) || !quitada(x, z) && !bajoRueda(x, z) && (Math.hypot(x - INICIO[0], z - INICIO[1]) > 1.2 && SITIO_IDS.every((id) => Math.hypot(x - SITIOS[id].en[0], z - SITIOS[id].en[1]) > 2.6) && !piedras.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + r)), guardar);
-  for (const m of chinas.mallas) escena.add(alLugar(m));
+  const chinas = new Chinas(piso, roca, (x, z, r) => (r < .035 && !(explanada && enExplanada(explanada, x, z) > .6 && r > .026)) || !quitada(x, z) && !bajoRueda(x, z) && (Math.hypot(x - INICIO[0], z - INICIO[1]) > 1.2 && SITIO_IDS.every((id) => Math.hypot(x - SITIOS[id].en[0], z - SITIOS[id].en[1]) > 2.6) && !piedras.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + r)), guardar);
+  escena.add(alLugar(chinas.malla));
 
   // --- the child --------------------------------------------------------------------------------------------------
   const quien = persona.c, l = persona.luz;
   // The house arrives later; it is fetched meanwhile, so that nobody waits for it.
   const casa = new Casa((s) => { if (s === "cruje" && !reducir) { const t = casa.inflado.tela.pos, o = (Math.floor(20 + 50 * Math.random()) * 33 + 5) * 3, p = casa.alMundo(new Vector3(t[o]! + .1, 0, t[o + 2]!)); arena.pisar(p.x, suelo(p.x, p.z), p.z, casa.raiz.rotation.y - 1.57); } if (s === "llena") sol.lejos.shadow.needsUpdate = true; ocurre(s); });
-  quien.suelo = (x, z) => Math.max(chinas.sobre(x, z), casa.encima(x, z));
+  // She, and Iris, stand on what is drawn: stones, slabs and the sand banked against the big ones.
+  const pisa = (x: number, z: number) => Math.max(chinas.sobre(x, z), suelo(x, z) + pedregal.encima(x, z));
+  quien.suelo = (x, z) => Math.max(pisa(x, z), casa.encima(x, z));
   let paredes: ReturnType<Casa["cajas"]> = [];
   quien.estorbo = (x, z) => casa.canto(x, z) || paredes.some((c) => { const s = Math.sin(c.rumbo), k = Math.cos(c.rumbo), dx = x - c.x, dz = z - c.z; return Math.abs(dx * k - dz * s) < c.medioX && Math.abs(dx * s + dz * k) < c.medioZ; }) || solidas.some((o) => Math.hypot(x - o.x, z - o.z) < o.r * .9);
   quien.pos.y = suelo(...INICIO);
@@ -113,10 +118,11 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   plato.sol = SOL;
   const rover = await guardar(new Perseverance(suelo, reducir)).cargar(base, pintura("#ffffff"));
   escena.add(alLugar(rover.raiz), alLugar(lecho(suelo, rover.ruedas, pintura(COLOR.polvo, "monton"))));
-  const iris = await new Iris(chinas.sobre).cargar(`${base}iris.glb`, fotoIris), compania = new Compania(iris, [...solidas, { x: ROVER.en[0], z: ROVER.en[1], r: 1.9 }, { x: CAJA_BRAZO.x, z: CAJA_BRAZO.z, r: .5 }]);
+  const iris = await new Iris(pisa).cargar(`${base}iris.glb`, fotoIris), compania = new Compania(iris, [...solidas, { x: ROVER.en[0], z: ROVER.en[1], r: 1.9 }, { x: CAJA_BRAZO.x, z: CAJA_BRAZO.z, r: .5 }]);
   { const [x, z] = INICIO, r = RUMBO_INICIO; iris.plantar(x - 2.3 * Math.cos(r) - 2.0 * Math.sin(r), z + 2.3 * Math.sin(r) - 2.0 * Math.cos(r), r - .9); }
   for (const o of [plato.raiz, estaca.raiz, iris.raiz]) escena.add(alLugar(o));
   let lleva = true, uso: 0 | 1 | 2 = 0, llega = 0, hecha = 0, apretada = false, sombraVieja = 0;
+  pedregal.seguir(...INICIO);
   sol.lejos.shadow.needsUpdate = true;
 
   // --- camera ------------------------------------------------------------------------------------------------------
@@ -157,7 +163,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     ojoMeta.y = p.y + quien.alto * .45 + 1.75;
     // The camera has a body too: it goes over ground and rocks.
     let piso = suelo(ojoMeta.x, ojoMeta.z) + .55;
-    for (const o of solidas) if (Math.hypot(o.x - ojoMeta.x, o.z - ojoMeta.z) < o.r + .35) piso = Math.max(piso, suelo(o.x, o.z) + o.r * 1.15 + .3);
+    for (const o of solidas) if (Math.hypot(o.x - ojoMeta.x, o.z - ojoMeta.z) < o.r + .35) piso = Math.max(piso, suelo(o.x, o.z) + o.r * 1.1 + .3);
     ojoMeta.y = Math.max(ojoMeta.y, piso);
     miraMeta.copy(p).addScaledVector(atras, -7).add(aux.set(atras.z, 0, -atras.x).multiplyScalar(lado * .8));
     miraMeta.y = p.y + quien.alto * .45 + .80;
@@ -223,7 +229,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     if (lleva) plato.tras(x0, y0, z0, r0); estaca.tras();
     compania.paso(dt, quien.pos, vista.rumbo); iris.paso(dt); rover.paso(dt, quien.pos);
     for (const r of iris.ruedas) { const h = (rodado.get(r) ?? 0) + Math.abs(r.v) * dt; if (h > .032) { huellas.rueda(r.x, r.z, iris.rumbo); rodado.set(r, 0); } else rodado.set(r, h); }
-    chinas.seguir(quien.pos.x, quien.pos.z); huellas.seguir(quien.pos.x, quien.pos.z);
+    chinas.seguir(quien.pos.x, quien.pos.z); pedregal.seguir(quien.pos.x, quien.pos.z); huellas.seguir(quien.pos.x, quien.pos.z);
     persona.aplicar(dt);
     arena.paso(dt);
     filmar(dt);
@@ -257,7 +263,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       const { x: cx, z: cz, rumbo } = lugarDeCasa(SITIOS[id].en, solidas), base0 = suelo(cx, cz);
       explanada = { x: cx, z: cz, rumbo, ...EXPLANADA, y: base0 }; emparejar(y, explanada);
       const p = llano.geometry.getAttribute("position"); for (let i = 0; i < CAMPO.nx * CAMPO.nz; i++) p.setY(i, y[i]!); p.needsUpdate = true; llano.geometry.computeVertexNormals();
-      trazarEn(pavimento.geometry, suelo, quitada); chinas.olvidar();
+      trazarEn(pavimento.geometry, suelo, quitada); pedregal.despejar(quitada); chinas.olvidar();
       casa.poner(cx - 1.2 * Math.sin(rumbo), base0, cz - 1.2 * Math.cos(rumbo), rumbo); if (!casa.raiz.parent) escena.add(alLugar(casa.raiz)); compania.duros.push(...casa.bultos());
       // The plate has done its work, and the stake moves beside the steps.
       lleva = false; plato.raiz.visible = false; const e0 = casa.alMundo(new Vector3(-1.3, 0, 5.7)); estaca.raiz.position.set(e0.x, suelo(e0.x, e0.z) - .15, e0.z);
@@ -294,7 +300,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara);
     },
     sombras() { for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; } },
-    banco: { casa, plato, estaca, iris, rover, chinas, escena, huellas, pintura, suelo, quien, persona, sol, alumbrar, cielo, camara, renderer, tinta, arena, guardar, tinteAire: escena.fog as FogExp2 },
+    banco: { casa, plato, estaca, iris, rover, chinas, pedregal, escena, huellas, pintura, suelo, quien, persona, sol, alumbrar, cielo, camara, renderer, tinta, arena, guardar, tinteAire: escena.fog as FogExp2 },
     retratar(o: readonly number[], h: readonly number[], fov: number) { const q = persona.c.pos, a = persona.c.rumbo, g = (v: readonly number[]) => [q.x + v[0]! * Math.cos(a) + v[2]! * Math.sin(a), q.y + v[1]!, q.z - v[0]! * Math.sin(a) + v[2]! * Math.cos(a)] as const; const f = camara.fov, m = camara.position.clone(), t = camara.quaternion.clone(); camara.fov = fov; camara.updateProjectionMatrix(); camara.position.set(...g(o)); const b = g(h); camara.lookAt(b[0], b[1], b[2]); camara.updateMatrixWorld(true); persona.raiz.updateMatrixWorld(true); alumbrar(); tinta.pintar(renderer, escena, camara); camara.fov = f; camara.position.copy(m); camara.quaternion.copy(t); camara.updateProjectionMatrix(); },
     /** Stands her somewhere else at once, for tests and pictures. */
     poner(x: number, z: number, rumbo: number) {
@@ -303,7 +309,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       quiere.set(0, 0, 0);
       vista.poner(rumbo);
       corte = true;
-      chinas.seguir(x, z); huellas.seguir(x, z);
+      chinas.seguir(x, z); pedregal.seguir(x, z); huellas.seguir(x, z);
     },
     /** Place on the picture (0 to 1), or null when it is behind the camera. */
     enPantalla(id: SitioId | "valvula" | "puerta"): { x: number; y: number } | null {
