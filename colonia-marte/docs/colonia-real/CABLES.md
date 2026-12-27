@@ -13,6 +13,7 @@ Los cables llevan la energía de los paneles a la casa, y la cuerda sirve para v
 
 ## Medidas
 - **Mano sobre la cuerda:** a 0,5 cm o menos mientras camina, y 5,5 cm un instante, al llegar al hueco. En una esquina la niña se trababa con una caja de choque; ya no pasa.
+- **La mano no salta** al tomarla ni al soltarla: entre dos cuadros la palma se mueve 4,1 cm como mucho, vista desde su cuerpo, en tres recorridos (`tests/visual/saltos-mano.mjs`; antes 10,8 cm). Usa el mismo `manos.ts` que los paneles.
 - **Desde 20 sitios al azar:** nunca se queda atascada, de ida ni de vuelta.
 - `npx vitest run tests/unit/afuera`: 14 de 14.
 

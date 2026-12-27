@@ -140,7 +140,7 @@ export class Acciones {
       if (delante() || r.listo) { this.fase = "barre"; this.t = 0; this.puesto = this.sucio(pa); }
       if (this.suelta) this.fase = "vuelve";
     } else if (this.fase === "barre") {
-      const u0 = PUESTOS[this.puesto]!, sitio = this.frente(pa, PANEL.cara + .50, u0 + .10 + .45 * (this.u - u0)), r = this.va(sitio, dt, .6, pide, sinEl()); encara = r.encara;
+      const u0 = PUESTOS[this.puesto]!, sitio = this.frente(pa, PANEL.cara + .44, u0 + .10 + .45 * (this.u - u0)), r = this.va(sitio, dt, .6, pide, sinEl()); encara = r.encara;
       const cerca = Math.hypot(sitio.x - q.pos.x, sitio.z - q.pos.z) < .20 && Math.abs(vuelta(sitio.rumbo, q.rumbo)) < .3;
       if (cerca) {
         this.radios += dt; const k = this.radios;
@@ -172,12 +172,12 @@ export class Acciones {
   dir(v: Vector3): Vector3 { return v.applyAxisAngle(Y, -this.q.rumbo); }
   /** The right hand round the grip of the brush, as the brush lies. */
   private mano(pa: Panel, peso: number): void {
-    const q = this.q, eje = pa.escoba.position, barra = this.dir(_b.set(0, 1, 0).applyQuaternion(pa.escoba.quaternion)).normalize(), dedos = _c.set(-1, -.1, -.35); dedos.addScaledVector(barra, -dedos.dot(barra)).normalize();
+    const q = this.q, eje = pa.escoba.position, barra = this.dir(_b.set(0, 1, 0).applyQuaternion(pa.escoba.quaternion)).normalize(), dedos = _c.set(.5, -.6, -.6); dedos.addScaledVector(barra, -dedos.dot(barra)).normalize();
     q.manos.D = q.empunar("D", q.alCuerpo(_e.copy(eje)).clone(), dedos.clone(), barra.clone(), .0135, peso);
   }
   /** And the left one higher up the same handle, as with any broom. */
   private otra(pa: Panel): void {
-    const q = this.q, barra = this.dir(new Vector3(0, 1, 0).applyQuaternion(pa.escoba.quaternion)).normalize(), dedos = new Vector3(.8, -.1, -.5); dedos.addScaledVector(barra, -dedos.dot(barra)).normalize();
+    const q = this.q, barra = this.dir(new Vector3(0, 1, 0).applyQuaternion(pa.escoba.quaternion)).normalize(), dedos = new Vector3(.7, -.4, -.7); dedos.addScaledVector(barra, -dedos.dot(barra)).normalize();
     q.manos.I = q.empunar("I", q.alCuerpo(pa.escoba.localToWorld(new Vector3(0, .095, 0))).clone(), dedos, barra, .010, 1);
   }
   /** Reaching for it while it still hangs on the post. */
@@ -195,9 +195,9 @@ export class Acciones {
     const q = this.q, en = q.alMundo(new Vector3(.24, .60, -.17)), d = new Vector3(.12, .93, -.33).applyAxisAngle(Y, q.rumbo), cara = new Vector3(0, .2, -1).applyAxisAngle(Y, q.rumbo);
     this.poner(pa, en, d, cara); this.mano(pa, 1);
   }
-  /** Bristles on the face at that place: the grip is a brush length back towards her shoulder. */
+  /** Bristles on the face at that place: the grip is a brush length back towards her hip, so that the wrists stay straight. */
   private alPanel(pa: Panel, u: number, v: number): void {
-    const q = this.q, toca = pa.enCara(u, v, .058, new Vector3()), hombro = q.alMundo(new Vector3(.15, .78, -.02)), d = toca.clone().sub(hombro).normalize(), n = pa.normal;
+    const q = this.q, toca = pa.enCara(u, v, .058, new Vector3()), cadera = q.alMundo(new Vector3(.15, .50, -.02)), d = toca.clone().sub(cadera).normalize(), n = pa.normal;
     this.poner(pa, toca.clone().addScaledVector(d, -.40), d, new Vector3(-n.x, -n.y, -n.z)); this.mano(pa, 1); this.otra(pa); q.mira.lerp(this.alOjo(toca), .85).normalize();
   }
 
