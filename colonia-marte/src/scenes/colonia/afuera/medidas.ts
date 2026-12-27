@@ -24,6 +24,10 @@ export const PANEL = {
   barrido: .76,
 } as const;
 export const MANDO = { alto: .72, volante: .095, /** The rail for her left hand. */ baranda: .145 } as const;
+/** `mando`: the loudspeaker, out of the ring she walks. `barra`: the bar behind the dish that she holds, from its hinge and square to it. */
+export const ANTENA = { en: { x: -7.6, z: -5.7 }, mando: { x: -6.55, z: -4.55 }, eje: 1.08, radio: .44, barra: { atras: .62, abajo: .10, medio: .19, mano: .14 } } as const;
+/** The relay it looks for: a place in the sky chosen for the game, not an ephemeris. [D] */
+export const META = { az: 2.25, el: 36 * Math.PI / 180 } as const;
 export const CENTRAL: Punto = { x: -5.95, z: -.55 };
 /** The inlet of the house, said in the axes of the house (the door looks to +z). */
 export const TOMA_CASA = { u: 2.22, w: 2.78 } as const;

@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { SOL } from "../../src/scenes/jezero/acuarela";
 import { borde, rocas } from "../../src/scenes/jezero/terreno";
 import { camino, CLAVIJA, type Cable } from "../../src/scenes/colonia/afuera/cables";
-import { CENTRAL, CUERDA, CUERDA_HUECO, PANEL, PANELES } from "../../src/scenes/colonia/afuera/medidas";
+import { ANTENA, CENTRAL, CUERDA, CUERDA_HUECO, PANEL, PANELES } from "../../src/scenes/colonia/afuera/medidas";
 
-const sitios = [...PANELES.flatMap((p) => [p.en, p.mando]), CENTRAL, ...CUERDA];
+const sitios = [...PANELES.flatMap((p) => [p.en, p.mando]), ANTENA.en, ANTENA.mando, CENTRAL, ...CUERDA];
 
 describe("plano de afuera", () => {
   it("todo está en suelo caminable y sin roca debajo", () => {

@@ -1,5 +1,5 @@
 /**
- * The pieces of the colony that stand outside: solar panels and cables. They go on the same Jezero, with its ground, its
+ * The pieces of the colony that stand outside: solar panels, cables and the antenna. They go on the same Jezero, with its ground, its
  * light and its shadows: this file builds that scene, brings the house, and adds to it. Nothing of jezero/ is changed: what she does with
  * her hands is slipped in at the three points where her walk, her pose and the picture pass.
  */
@@ -9,12 +9,14 @@ import { chocar, CUERPO, type Caja } from "../../jezero/recorrido";
 import { crearJezero, type SucesoJezero } from "../../jezero/escena";
 import { alLugar } from "../../llegada/ilustracion";
 import { Acciones, type Cosa, type Datos, type Pide, type SucesoAccion } from "./acciones";
+import { Apuntar } from "./accion-antena";
 import { SeguirCuerda } from "./accion-cuerda";
+import { Antena } from "./antena";
 import { Red, type Cable, type Enchufe } from "./cables";
 import { C, celdas, gastado, preparar, trama } from "./forma";
 import { Campo } from "./energia";
 import { azDe, enRuta, type Circulo } from "./fisica";
-import { CENTRAL, CUERDA, CUERDA_HUECO, PANEL, PANELES, RECORRIDOS, TOMA_CASA } from "./medidas";
+import { ANTENA, CENTRAL, CUERDA, CUERDA_HUECO, META, PANEL, PANELES, RECORRIDOS, TOMA_CASA } from "./medidas";
 import { Panel, type Pinturas } from "./panel";
 
 export type SucesoAfuera = SucesoJezero | SucesoAccion;
@@ -28,7 +30,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   b.estaca.puesta = true;
 
   // --- paint ------------------------------------------------------------------------------------------------------------
-  const desgaste = gastado(guardar), metal = preparar(pintura("#ffffff"), desgaste, true, .12);
+  const desgaste = gastado(guardar), metal = preparar(pintura("#ffffff"), desgaste, true, .12), plato = preparar(pintura("#ffffff"), desgaste, true, .10);
   const caras = new Map<number, MeshLambertMaterial>();
   const pinta: Pinturas = {
     metal,
@@ -38,7 +40,9 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
 
   // --- the things --------------------------------------------------------------------------------------------------------
   const sol = azDe(SOL), paneles = PANELES.map((p, i) => new Panel(p.en, p.mando, sol + p.de, pinta, guardar, piso, i + 3)), campo = new Campo(SOL, paneles);
+  const antena = new Antena(META.az + 2.1, META.el - .14, metal, plato, guardar, piso);
   for (const p of paneles) escena.add(alLugar(p.raiz), alLugar(p.puesto), alLugar(p.escoba));
+  escena.add(alLugar(antena.raiz), alLugar(antena.puesto));
 
   // --- cables: every one from a plug to a plug --------------------------------------------------------------------------
   const central = V(CENTRAL.x, piso(CENTRAL.x, CENTRAL.z), CENTRAL.z), enCentral = (dx: number, dy: number, dz: number, nx: number, nz: number): Enchufe => ({ p: V(central.x + dx, central.y + dy, central.z + dz), n: V(nx, 0, nz) });
@@ -58,10 +62,13 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
     cables.push({ de: { p: V(q.x, q.y + .20, q.z - .127), n: V(0, 0, -1) }, a: enCentral(-.25, .24, (i - 1) * .11, -1, 0), por: RUTAS[i]!, grueso: .019, color: C.naranja, marca: [C.blanca, C.amarillo, C.azul][i]!, banderas: true });
     cables.push({ de: socalo(p.puesto, p.ry), a: { p: V(q.x - .07, q.y + .18, q.z - .075), n: V(-1, 0, 0) }, grueso: .011, color: C.goma, marca: [C.blanca, C.amarillo, C.azul][i]! });
   });
+  { const q = antena.raiz.position;
+    cables.push({ de: socalo(antena.puesto, antena.ry), a: { p: V(q.x - .075, q.y + .34, q.z - .09), n: V(-1, 0, 0) }, grueso: .011, color: C.goma, marca: C.verde });
+    cables.push({ de: { p: V(q.x, q.y + .34, q.z - .147), n: V(0, 0, -1) }, a: enCentral(0, .24, -.17, 0, -1), por: [{ x: -7.0, z: -6.35 }, { x: -6.1, z: -4.7 }, { x: -5.9, z: -2.0 }], grueso: .016, color: C.azul, marca: C.verde, banderas: true }); }
   cables.push({ de: enCentral(.25, .22, 0, 1, 0), a: toma, por: RECORRIDOS.casa, grueso: .024, color: C.naranja, marca: C.rojo, banderas: true });
   cables.push({ de: { p: V(pieToma.x, yToma, pieToma.z).addScaledVector(lado, -.08), n: lado.clone().negate() }, a: { p: muro.clone(), n: lado.clone() }, grueso: .022, color: C.naranja, marca: C.rojo });
   const lejosDe = (p: { x: number; z: number }, x: number, z: number, d: number) => Math.hypot(x - p.x, z - p.z) > d;
-  const sitioBandera = (x: number, z: number) => PANELES.every((p) => lejosDe(p.en, x, z, 1.35) && lejosDe(p.mando, x, z, .8)) && lejosDe(CENTRAL, x, z, .6) && enRuta(CUERDA, { x, z }).lejos > .65;
+  const sitioBandera = (x: number, z: number) => PANELES.every((p) => lejosDe(p.en, x, z, 1.35) && lejosDe(p.mando, x, z, .8)) && lejosDe(ANTENA.en, x, z, 1.35) && lejosDe(ANTENA.mando, x, z, .5) && lejosDe(CENTRAL, x, z, .6) && enRuta(CUERDA, { x, z }).lejos > .65;
   const red = new Red(cables, central, toma, piso, sitioBandera, metal, preparar(pintura("#ffffff"), trama(guardar)), preparar(pintura("#e8dcc4"), null, false), guardar);
   escena.add(alLugar(red.raiz));
   b.sol.lejos.shadow.needsUpdate = true;
@@ -70,16 +77,17 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   const fijas: Caja[] = [{ x: central.x, z: central.z, rumbo: 0, medioX: .26, medioZ: .18 }, { x: pieToma.x, z: pieToma.z, rumbo: 0, medioX: .08, medioZ: .08 },
     // The rope, but for its opening. Short of its posts, which are round: a box with her body added to it has corners she would catch on.
     ...CUERDA.slice(1).flatMap((q, i) => { const p = CUERDA[i]!; return i === CUERDA_HUECO ? [] : [{ x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, rumbo: Math.atan2(q.x - p.x, q.z - p.z), medioX: .015, medioZ: Math.hypot(q.x - p.x, q.z - p.z) / 2 - .20 }]; })];
-  const redondas: Circulo[] = [...paneles.flatMap((p) => [{ x: p.en_.x, z: p.en_.z, r: .26 }, { x: p.mando.x, z: p.mando.z, r: .12 }]), ...red.palos];
-  /** The leaves of each panel, as they are now. */
-  const hojas = (): Caja[] => paneles.map((p) => ({ x: p.en_.x + Math.sin(p.az) * (PANEL.cara + .01), z: p.en_.z + Math.cos(p.az) * (PANEL.cara + .01), rumbo: p.az, medioX: p.abre > .05 ? .72 : .38, medioZ: .085 }));
+  const redondas: Circulo[] = [...paneles.flatMap((p) => [{ x: p.en_.x, z: p.en_.z, r: .26 }, { x: p.mando.x, z: p.mando.z, r: .12 }]), { x: ANTENA.en.x, z: ANTENA.en.z, r: .42 }, { x: ANTENA.mando.x, z: ANTENA.mando.z, r: .12 }, ...red.palos];
+  /** The leaves of each panel and the bar of the dish, as they are now. */
+  const barra = (): Caja[] => acciones.uso?.que === "antena" ? [] : [{ x: ANTENA.en.x - Math.sin(antena.az) * antena.lejosBarra, z: ANTENA.en.z - Math.cos(antena.az) * antena.lejosBarra, rumbo: antena.az, medioX: ANTENA.barra.medio, medioZ: .03 }];
+  const hojas = (): Caja[] => [...barra(), ...paneles.map((p) => ({ x: p.en_.x + Math.sin(p.az) * (PANEL.cara + .01), z: p.en_.z + Math.cos(p.az) * (PANEL.cara + .01), rumbo: p.az, medioX: p.abre > .05 ? .72 : .38, medioZ: .085 }))];
   /** For going round: a panel open takes the whole circle it can turn in. */
-  const bultos = (): Circulo[] => [...redondas.filter((c) => c.r > .05 && !paneles.some((p) => c.x === p.en_.x && c.z === p.en_.z)), ...paneles.map((p) => ({ x: p.en_.x, z: p.en_.z, r: p.abre > .05 ? PANEL.barrido : .46 })), { x: central.x, z: central.z, r: .28 }, { x: pieToma.x, z: pieToma.z, r: .10 }];
+  const bultos = (): Circulo[] => [...redondas.filter((c) => c.r > .05 && c.x !== ANTENA.en.x && !paneles.some((p) => c.x === p.en_.x && c.z === p.en_.z)), { ...ANTENA.en, r: .72 }, ...paneles.map((p) => ({ x: p.en_.x, z: p.en_.z, r: p.abre > .05 ? PANEL.barrido : .46 })), { x: central.x, z: central.z, r: .28 }, { x: pieToma.x, z: pieToma.z, r: .10 }];
   const dentro = (x: number, z: number) => [...fijas, ...hojas()].some((c) => { const sn = Math.sin(c.rumbo), k = Math.cos(c.rumbo), dx = x - c.x, dz = z - c.z; return Math.abs(dx * k - dz * sn) < c.medioX && Math.abs(dx * sn + dz * k) < c.medioZ; }) || redondas.some((c) => c.r > .05 && Math.hypot(x - c.x, z - c.z) < c.r * .7);
 
   // --- her hands, slipped into the walk ----------------------------------------------------------------------------------
   const acciones = new Acciones(quien, paneles, campo, bultos, (x, d) => ocurre(x, d));
-  acciones.oficios.cuerda = new SeguirCuerda(acciones, piso);
+  const apuntar = acciones.oficios.antena = new Apuntar(acciones, antena); acciones.oficios.cuerda = new SeguirCuerda(acciones, piso);
   const pide: Pide = { x: 0, y: 0, va: { x: 0, z: 0 } }, va = V(0, 0, 0), cuerpo = { inclina: 0, baja: 0 };
   const suelo0 = quien.suelo!, piernas = (quien as unknown as { piernas: { estorbo: ((x: number, z: number) => boolean) | null } }).piernas, estorbo0 = piernas.estorbo;
   quien.suelo = (x, z) => red.encima(x, z, suelo0(x, z));
@@ -99,9 +107,9 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   function pasoNuestro(dt: number): void {
     campo.avanzar(dt);
     paneles.forEach((p, i) => { p.poner(campo.vista.paneles[i]!.aguja, Math.min(1, dt * 6)); p.pintar(); });
-    red.medir(campo.parte);
+    red.medir(campo.parte); antena.poner(apuntar.recibe, apuntar.enlazada);
     // The still shadow of the place is drawn again only when something has turned.
-    sombra += dt; if (sombra > .2) { sombra = 0; const h = paneles.map((p) => `${p.az.toFixed(2)},${p.abre.toFixed(2)}`).join(); if (h !== huella) { huella = h; b.sol.lejos.shadow.needsUpdate = true; } }
+    sombra += dt; if (sombra > .2) { sombra = 0; const h = paneles.map((p) => `${p.az.toFixed(2)},${p.abre.toFixed(2)}`).join() + antena.az.toFixed(2) + antena.el.toFixed(2); if (h !== huella) { huella = h; b.sol.lejos.shadow.needsUpdate = true; } }
     filmar(dt);
   }
 
@@ -114,6 +122,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
       const p = paneles[u.i]!;
       // Along the rope, from over her shoulder and from the side away from the house, whose porch would get in the way.
       if (u.que === "cuerda") { const fx = -Math.sin(quien.rumbo), fz = -Math.cos(quien.rumbo), lado = Math.cos(quien.rumbo) > 0 ? -1 : 1; miraMeta.set(quien.pos.x + fx * .9, quien.pos.y + .65, quien.pos.z + fz * .9); ojoMeta.set(quien.pos.x - fx * 2.3 + Math.cos(quien.rumbo) * 1.0 * lado, quien.pos.y + 2.25, quien.pos.z - fz * 2.3 - Math.sin(quien.rumbo) * 1.0 * lado); }
+      else if (u.que === "antena") { miraMeta.copy(antena.raiz.position).lerp(quien.pos, .45).y += .95; ojoMeta.copy(quien.alMundo(lejos.set(1.35, 1.45, 1.75))); }
       else if (u.que === "barrer" && acciones.fase === "barre") { miraMeta.copy(p.raiz.position).y += .82; const a = p.az + .95; ojoMeta.set(p.en_.x + Math.sin(a) * 2.5, p.raiz.position.y + 1.65, p.en_.z + Math.cos(a) * 2.5); }
       else { miraMeta.copy(p.raiz.position).lerp(quien.pos, .45).y += .80; ojoMeta.copy(quien.alMundo(lejos.set(1.75, 1.55, 1.35))); }
       const k = cerca < .01 || reducir ? 1 : 1 - Math.exp(-dt * 3); ojo.lerp(ojoMeta, k); mira.lerp(miraMeta, k);
@@ -146,6 +155,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
       uso: acciones.uso ? { ...acciones.uso } : null, fase: acciones.fase, llega: acciones.llega,
       paneles: paneles.map((p, i) => ({ abre: p.abre, az: p.az, ...campo.vista.paneles[i]! })),
       watts: campo.vista.wattsTotales, parte: campo.parte,
+      antena: { az: antena.az, el: antena.el, ...apuntar.recibe, enlazada: apuntar.enlazada },
       x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo, pide: lleva,
     }),
     /** Some sols go by: dust settles on the open panels. */
@@ -160,7 +170,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
       b.persona.raiz.updateMatrixWorld(true); s.sombras(); b.alumbrar(); estampar(b.renderer); b.tinta.pintar(b.renderer, escena, camara);
       camara.fov = f; camara.position.copy(m); camara.quaternion.copy(t); camara.updateProjectionMatrix();
     },
-    banco: { ...b, jezero: s, paneles, campo, red, acciones, cuerpo, bultos, hojas, redondas, fijas, CUERPO, casaMuro: !!toca },
+    banco: { ...b, jezero: s, paneles, campo, antena, apuntar, red, acciones, cuerpo, bultos, hojas, redondas, fijas, CUERPO, casaMuro: !!toca },
     dispose() { s.dispose(); },
   };
 }
