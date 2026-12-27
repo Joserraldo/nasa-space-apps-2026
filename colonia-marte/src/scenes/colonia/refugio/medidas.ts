@@ -41,3 +41,12 @@ export const sitioDe = (i: number): Sitio => { const a = COLUMNAS[i]!; return { 
 export function enColumna(i: number, x: number, y: number, fuera: number): [number, number, number] {
   const a = COLUMNAS[i]!, s = Math.sin(a), c = Math.cos(a), r = BOLSA.r - fuera; return [r * s - x * c, y, r * c + x * s];
 }
+
+/** Sitting on the bench: how far from the middle her boots stay, and how far back and down her hips go from there. The seat is 0.355 high. */
+export const SENTADA = { pies: .71, atras: .215, caida: .11 } as const;
+/** The lantern hangs on a bracket in the strip of bare wall between the way in and the last column. `r`: the middle of its grip. */
+export const LINTERNA = { a: 330 * grados, r: 1.79, y: .90, agarre: .009 } as const;
+/** The one drawer of the shelf that opens, under column `columna`: from `x0` to `x1` in the frame of the column. */
+export const CAJON = { columna: 3, x0: -.10, x1: .34, mango: -.02, y: .295, frente: 1.87, saca: .22 } as const;
+/** A point said by angle and distance from the middle, `x` metres to the right of who looks outwards. */
+export function enRayo(a: number, r: number, y: number, x = 0): [number, number, number] { return [r * Math.sin(a) - x * Math.cos(a), y, r * Math.cos(a) + x * Math.sin(a)]; }

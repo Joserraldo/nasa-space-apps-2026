@@ -2,9 +2,12 @@
 import { Vector3 } from "three";
 import type { Redondo } from "../../jezero/recorrido";
 import { camino } from "../entrada/lugar";
-import { ALTO, BANCO, BOLSA, MEDIDOR, PUERTA, type Sitio } from "./medidas";
+import { ALTO, BANCO, BOLSA, CAJON, enColumna, MEDIDOR, PUERTA, type Sitio } from "./medidas";
 export { camino };
 export const REDONDOS: readonly Redondo[] = [{ x: 0, z: 0, r: BANCO.fuera }];
+const [cx, , cz] = enColumna(CAJON.columna, (CAJON.x0 + CAJON.x1) / 2 + .05, 0, BOLSA.r - 1.74);
+/** The same with the drawer left open: her boots do not go into it. */
+export const CON_CAJON: readonly Redondo[] = [...REDONDOS, { x: cx, z: cz, r: .12 }];
 /** Zero at the face of the full bags; the body is added by `chocar`. */
 export const borde = (x: number, z: number): number => Math.hypot(x, z) - (BOLSA.r - .065);
 export function aire(p: Vector3): number {

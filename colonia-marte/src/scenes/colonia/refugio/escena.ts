@@ -12,12 +12,14 @@ import { Acciones, type SucesoAccion } from "./acciones";
 import { crearBolsas } from "./bolsas";
 import { cuarto, LAMPARA } from "./cuarto";
 import { avanzar, crearEstado } from "./estado";
-import { aire, borde, camino, REDONDOS } from "./lugar";
+import { aire, borde, camino, CON_CAJON, REDONDOS } from "./lugar";
 import { entra } from "./medidor";
-import { ALTO, COLUMNAS, MEDIDOR } from "./medidas";
+import { ALTO, BOLSA, CAJON, COLUMNAS, enRayo, LINTERNA, MEDIDOR, sitioDe } from "./medidas";
+import { crearEnseres } from "./enseres";
+import { Usos, type Cosa, type SucesoUso } from "./usos";
 
-export type SucesoRefugio = SucesoAccion | "paso";
-/** `ocurre` tells what is heard and what is done: a hook that holds, a tap, a step. */
+export type SucesoRefugio = SucesoAccion | SucesoUso | "paso";
+/** `ocurre` tells what is heard and what is done: a hook that holds, a tap, the lantern taken down, a step. */
 export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoRefugio) => void = () => {}) {
   const persona = await cargarPersona("exploradora");
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -38,7 +40,7 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
   const previa = new Mesh(fijo.geometry, guardar(new MeshBasicMaterial({ colorWrite: false }))); previa.renderOrder = -2; fijo.add(previa);
   // The bags and she go before the walls: what they cover of them is not painted.
   fijo.renderOrder = 1;
-  const bolsas = crearBolsas(material, guardar(new MeshBasicMaterial({ color: "#4fa3d8" })), guardar), raiz = new Group(); raiz.add(fijo, ...bolsas.map((b) => b.raiz)); escena.add(alLugar(raiz));
+  const bolsas = crearBolsas(material, guardar(new MeshBasicMaterial({ color: "#4fa3d8" })), guardar), enseres = crearEnseres(material, guardar), raiz = new Group(); raiz.add(fijo, ...bolsas.map((b) => b.raiz), ...enseres.piezas); escena.add(alLugar(raiz), alLugar(enseres.luz));
   // The meter: a column of light as high as what comes in, over the dark glass of what is stopped.
   const alto = MEDIDOR.y1 - MEDIDOR.y0, hueco = new Mesh(guardar(new CylinderGeometry(MEDIDOR.radio - .004, MEDIDOR.radio - .004, alto, 20)), guardar(new MeshBasicMaterial({ color: "#2b3340" }))), brasa = guardar(new MeshBasicMaterial({ color: "#e8561c" })), nivel = new Mesh(guardar(new CylinderGeometry(MEDIDOR.radio, MEDIDOR.radio, 1, 24).translate(0, .5, 0)), brasa);
   hueco.position.y = (MEDIDOR.y0 + MEDIDOR.y1) / 2; nivel.position.y = MEDIDOR.y0; escena.add(alLugar(hueco), nivel);
@@ -63,8 +65,17 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
 
   // --- the bags, the meter and her hands ------------------------------------------------------------------------------
   const estado = crearEstado(), acciones = new Acciones(quien, estado, (s) => ocurre(s)), color = [new Color("#e0a020"), new Color("#e8481c")] as const;
+  const usos = new Usos(quien, (s) => ocurre(s));
+  /** What is nearest: a column that wants water, or one of the other things. With the lantern in her hand there are no columns. */
+  function cerca(): number | Cosa | null {
+    if (acciones.uso !== null) return acciones.uso; if (usos.ocupada) return usos.uso;
+    const i = usos.linterna === "mano" ? null : acciones.aMano(), otra = usos.aMano();
+    if (i === null) return otra ? otra.cosa : null; if (!otra) return i;
+    const s = sitioDe(i), nota = Math.hypot(s.x - quien.pos.x, s.z - quien.pos.z) + .10 * (1 - Math.cos(quien.rumbo - s.rumbo)); return otra.nota < nota ? otra.cosa : i;
+  }
   let parte = entra(estado.columnas.map((c) => c.agua));
-  function mostrar() {
+  function mostrar(dt = 1) {
+    enseres.poner(usos.cajon, usos.asa, usos.linterna === "mano" ? quien.rumbo : LINTERNA.a + Math.PI, usos.linterna === "mano", dt);
     estado.columnas.forEach((c, i) => bolsas[i]!.poner(c)); parte = entra(estado.columnas.map((c) => c.agua));
     nivel.scale.y = alto * parte; corre.position.y = MEDIDOR.y0 + alto * parte; brasa.color.copy(color[0]).lerp(color[1], Math.min(1, Math.max(0, (parte - .66) / .30)));
   }
@@ -73,6 +84,14 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
   const vista = new Seguidora(), quiere = new Vector3(), pide = new Vector3(), pecho = new Vector3(), ojo = new Vector3(), sitio = new Vector3(), mira = new Vector3(0, 0, -1), atras = new Vector3(), aux = new Vector3(), obraOjo = new Vector3(), obraMira = new Vector3();
   const orbita = new Orbita((p, q, r) => camino(p, q, r, aire), aire, ALTO - .14), detras = (r: number) => orbita.hay(pecho, r, 1.6), suave = (t: number) => t * t * (3 - 2 * t);
   let anda = false, corte = true, enObra = 0, giro = 48, vez = 0;
+  /** Where the camera goes to see what she does with each of the other things. */
+  function toma(): boolean {
+    if (usos.uso === null || usos.fase === "va" || usos.fase === "gira") return false;
+    if (usos.uso === "banco") { const a = Math.atan2(quien.pos.x, quien.pos.z); obraOjo.set(...enRayo(a + .80, 1.62, 1.02)); obraMira.set(...enRayo(a, .66, .50)); }
+    else if (usos.uso === "linterna") { obraOjo.set(...enRayo(LINTERNA.a, 1.22, 1.12, .92)); obraMira.set(...enRayo(LINTERNA.a, 1.68, .68)); }
+    else { const c = COLUMNAS[CAJON.columna]!; obraOjo.set(...enRayo(c, BOLSA.r - .74, 1.05, .52)); obraMira.set(...enRayo(c, 1.72, .26, .02)); }
+    return true;
+  }
   function filmar(dt: number) {
     pecho.copy(quien.pos).setY(quien.pos.y + .20).lerp(quien.alMundo(aux.copy(quien.e.P("cabeza"))), .66);
     if (corte) orbita.cortar(); vista.seguir(dt, quien.rumbo, anda, false, detras);
@@ -81,43 +100,44 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
     // At work she is seen from her right side, going round the bench; then from farther round, with her and the meter in the same picture.
     const i = acciones.uso, trabaja = i !== null && acciones.fase !== "va", ve = acciones.fase === "mira" || acciones.fase === "acaba";
     if (trabaja) { if (enObra < .02) giro = 48; giro += ((ve ? 84 : 48) - giro) * (reducir ? 1 : 1 - Math.exp(-dt * 2.2)); const a = COLUMNAS[i]! - giro * Math.PI / 180, k = (giro - 48) / 36; obraOjo.set(1.42 * Math.sin(a), 1.12 + .22 * k, 1.42 * Math.cos(a)); aux.set(0, 1.34, 0); obraMira.copy(quien.pos).setY(.74).addScaledVector(atras.set(Math.sin(COLUMNAS[i]!), 0, Math.cos(COLUMNAS[i]!)), .12).lerp(aux, .52 * k); }
-    enObra = Math.min(1, Math.max(0, enObra + dt * 1.4 * (trabaja ? 1 : -1))); if (reducir) enObra = +trabaja;
+    const aparte = toma(), junto = trabaja || aparte;
+    enObra = Math.min(1, Math.max(0, enObra + dt * 1.4 * (junto ? 1 : -1))); if (reducir) enObra = +junto;
     aux.copy(ojo).add(mira); if (enObra > 0) { const k = suave(enObra); ojo.lerp(obraOjo, k); aux.lerp(obraMira, k); }
     // On the way from one place to the other it does not go through the bench.
     const lejos = Math.hypot(ojo.x, ojo.z); if (enObra > 0 && lejos < .95) { const k = .95 / Math.max(lejos, .01); ojo.x *= k; ojo.z *= k; }
     camara.position.copy(ojo); camara.lookAt(aux);
   }
   function paso(dt: number) {
-    acciones.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada) pide.set(0, 0, 0); const encara = acciones.antes(dt, pide);
+    acciones.dejar(dt, anda); usos.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada || usos.ocupada) pide.set(0, 0, 0); const columna = acciones.antes(dt, pide), encara = usos.antes(dt, pide) ?? columna;
     const x0 = quien.pos.x, z0 = quien.pos.z; quien.avanzar(dt, pide, encara);
-    chocar(quien.pos, REDONDOS, borde, []); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
+    chocar(quien.pos, usos.arrimada ? [] : usos.cajon > .3 && usos.uso !== "cajon" ? CON_CAJON : REDONDOS, borde, []); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
     // Shadows are drawn anew one light at a time.
     vez = (vez + 1) % 3; focos.forEach((s, i) => { s.shadow.autoUpdate = false; if (vez === i || corte) s.shadow.needsUpdate = true; });
     // The light on her comes from the lamp in the middle.
     aux.copy(quien.pos).multiplyScalar(-1).setY(1.35).normalize(); l.uSol.value.copy(aux); l.uTras.value.set(-aux.x, .45, -aux.z).normalize();
-    avanzar(estado, dt, acciones.tiene); persona.aplicar(dt); mostrar(); filmar(dt);
+    avanzar(estado, dt, acciones.tiene); usos.despues(); persona.aplicar(dt); mostrar(dt); filmar(dt);
   }
   function dibujar() {
     persona.raiz.updateMatrixWorld(true); for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; }
     quien.pies.forEach((p, i) => (i ? tinta.pieB : tinta.pieA).set(p.tobillo.x, p.tobillo.y - .06, p.tobillo.z));
     if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara);
   }
-  mostrar(); queda.position.y = corre.position.y;
+  mostrar(1); queda.position.y = corre.position.y;
   return {
     /** `x` to the right and `y` ahead, from -1 to 1. */
     caminar(x: number, y: number) { const d = vista.leer(x, y); anda = Math.hypot(d.x, d.y) > .12; quiere.set(d.x, 0, -d.y); if (quiere.lengthSq() > 1) quiere.normalize(); quiere.multiplyScalar(VELOCIDAD); },
-    saltar() { if (!acciones.ocupada) quien.saltar(); },
-    /** The column at hand that still wants water, or null. */
-    aMano: (): number | null => acciones.aMano(),
+    saltar() { if (!acciones.ocupada && !usos.ocupada) quien.saltar(); },
+    /** What is at hand: a column that still wants water (its number), "banco", "linterna", "cajon", or null. */
+    aMano: cerca,
     /** Does it. Once more, or walking away, leaves it. */
-    usar() { acciones.usar(); },
+    usar() { if (acciones.ocupada) { acciones.usar(); return; } if (usos.ocupada) { usos.usar(); return; } const c = cerca(); if (c === null || !quien.apoyada) return; if (typeof c === "number") acciones.empezar(c); else usos.empezar(c); },
     /** `entra`: part of a storm that comes through the wall, 1 with no bags. */
-    estado: () => ({ columnas: estado.columnas.map((c) => ({ ...c })), entra: parte, uso: acciones.uso, fase: acciones.fase, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
+    estado: () => ({ columnas: estado.columnas.map((c) => ({ ...c })), entra: parte, uso: acciones.uso ?? usos.uso, fase: acciones.fase || usos.fase, linterna: usos.linterna, cajon: usos.cajon, sentada: usos.sentada, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
     poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); vista.poner(rumbo); corte = true; },
     paso, pintar(dt: number) { paso(dt); dibujar(); },
     /** A free look, for tests and pictures: from `o` to `h`, in metres of the room. */
     mirar(o: readonly [number, number, number], h: readonly [number, number, number], fov = 50) { camara.position.set(...o); camara.lookAt(...h); const antes = camara.fov; camara.fov = fov; camara.updateProjectionMatrix(); camara.updateMatrixWorld(true); dibujar(); camara.fov = antes; camara.updateProjectionMatrix(); },
-    banco: { camara, renderer, escena, tinta, luz, focos, quien, persona, material, acciones, vista, estado, fijo },
+    banco: { camara, renderer, escena, tinta, luz, focos, quien, persona, material, acciones, usos, enseres, vista, estado, fijo },
     dispose() { observador.disconnect(); persona.dispose(); for (const x of propios) x.dispose(); renderer.dispose(); renderer.domElement.remove(); }, reducir,
   };
 }
