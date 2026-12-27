@@ -1,4 +1,4 @@
-/** Bench for the living scenes without the rest of the game: ?mundo=vital|refugio|casa|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
+/** Bench for the living scenes without the rest of the game: ?mundo=vital|refugio|afuera|casa|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { audioSala } from "./audio";
 import { archivosRefugio, crearSonidoRefugio } from "../../src/audio/refugio";
@@ -9,6 +9,7 @@ import { crearCasa } from "../../src/scenes/colonia/casa/escena";
 import { crearEntrada } from "../../src/scenes/colonia/entrada/escena";
 import { crearRefugio } from "../../src/scenes/colonia/refugio/escena";
 import { crearVital } from "../../src/scenes/colonia/vital/escena";
+import { crearAfuera } from "../../src/scenes/colonia/afuera/escena";
 import { crearJezero } from "../../src/scenes/jezero/escena";
 import { crearLlegada } from "../../src/scenes/llegada/escena";
 import { crearNave } from "../../src/scenes/nave/escena";
@@ -27,6 +28,8 @@ const correr = (n: number, f: (dt: number, i: number) => void) => { for (let i =
 type Sala = {
   caminar(x: number, y: number): void;
   usar(): void;
+  tocar?(x: number, y: number): void;
+  sacar?(cosa: "comida" | "juego"): void;
   saltar(): void;
   pintar(dt: number): void;
   dispose(): void;
@@ -45,7 +48,12 @@ async function abrirSala<T>(nombre: string, crear: (zona: HTMLElement, reducir: 
     zona.remove();
     throw error;
   }
-  const mando = crearMando(zona, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
+  const elegir = (e: KeyboardEvent) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (e.key === "1" || e.key === "2") s.sacar?.(e.key === "1" ? "comida" : "juego");
+  };
+  if (s.sacar) window.addEventListener("keydown", elegir);
+  const mando = crearMando(zona, { activo: () => true, tocar: (x, y) => s.tocar ? s.tocar(x, y) : s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
   let antes = performance.now(), pendiente: number | undefined, cerrado = false;
   const cuadro = (ahora: number) => {
     const d = mando.leer();
@@ -59,6 +67,7 @@ async function abrirSala<T>(nombre: string, crear: (zona: HTMLElement, reducir: 
     if (cerrado) return;
     cerrado = true;
     if (pendiente !== undefined) cancelAnimationFrame(pendiente);
+    window.removeEventListener("keydown", elegir);
     mando.soltar();
     mando.cerrar();
     audio?.cerrar();
@@ -106,6 +115,21 @@ if (mundo === "llegada") {
   await abrirSala(mundo, crearRefugio, audioSala(archivosRefugio, crearSonidoRefugio));
 } else if (mundo === "vital") {
   await abrirSala(mundo, crearVital, audioSala(archivosVital, crearSonidoVital));
+} else if (mundo === "afuera") {
+  // The panels on the same ground: E or a touch uses what is at hand. `window.afuera` is for the tests.
+  const s = await crearAfuera(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => s.usar(si) });
+  let antes = performance.now();
+  const cuadro = (ahora: number) => {
+    const d = mando.leer();
+    s.caminar(d.x, d.y);
+    s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000)));
+    antes = ahora;
+    requestAnimationFrame(cuadro);
+  };
+  if (!q.has("paso")) requestAnimationFrame(cuadro);
+  Object.assign(window, { afuera: s });
+  document.title = "listo";
 } else if (mundo === "portada") {
   const s = await crearLlegada(caja, false);
   correr(900, (dt, i) => { if (i < 170) s.caminar(1, 0); else if (i < 600) s.caminar(.0, 1); if (i === 620) s.asomar(null); s.pintar(dt); });
@@ -130,4 +154,4 @@ if (mundo === "llegada") {
   c.lookAt(.005, 1.0, 0);
   r.render(e, c);
 }
-if (mundo !== "llegada" && mundo !== "jezero" && mundo !== "exterior") document.title = "listo";
+if (mundo !== "llegada" && mundo !== "jezero" && mundo !== "afuera" && mundo !== "exterior") document.title = "listo";

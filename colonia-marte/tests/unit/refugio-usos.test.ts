@@ -6,11 +6,12 @@ import { chocar } from "../../src/scenes/jezero/recorrido";
 import { Caminante } from "../../src/scenes/personas/andar";
 import { Esqueleto, type Lado } from "../../src/scenes/personas/esqueleto";
 import { ManosSuaves } from "../../src/scenes/colonia/manos";
+import { CONTENIDO } from "../../src/scenes/colonia/refugio/alcance";
 import { Acciones } from "../../src/scenes/colonia/refugio/acciones";
 import { avanzar, crearEstado } from "../../src/scenes/colonia/refugio/estado";
 import { borde, obstaculos } from "../../src/scenes/colonia/refugio/lugar";
-import { BANCO, CAJON, LINTERNA, SENTADA } from "../../src/scenes/colonia/refugio/medidas";
-import { sitioCajon, sitioLinterna, sitioRetrete, Usos, type Cosa } from "../../src/scenes/colonia/refugio/usos";
+import { BANCO, BOLSA, CAJON, COLUMNAS, enColumna, LINTERNA, SENTADA } from "../../src/scenes/colonia/refugio/medidas";
+import { sitioCajon, sitioContenido, sitioLinterna, sitioRetrete, Usos, type Cosa } from "../../src/scenes/colonia/refugio/usos";
 
 function jugar() {
   const padres = datos.padres as Record<string, string | null>, juntas = datos.juntas as unknown as Record<string, [number, number, number]>, orden: string[] = [];
@@ -23,7 +24,8 @@ function jugar() {
   function paso(anda = false, x = 0, z = 0) {
     const dt = 1 / 60; acciones.dejar(dt, anda); usos.dejar(dt, anda); q.mira.set(0, -.03, -1); pide.set(x, 0, z); if (acciones.ocupada || usos.ocupada) pide.set(0, 0, 0);
     const columna = acciones.antes(dt, pide), encara = usos.antes(dt, pide) ?? columna; manos.paso(dt); const x0 = q.pos.x, z0 = q.pos.z; q.avanzar(dt, pide, encara);
-    chocar(q.pos, usos.arrimada ? [] : obstaculos(usos.cajon > .3 && usos.uso !== "cajon" && acciones.uso !== 3, usos.retrete > .15), borde, []); if (Math.hypot(q.pos.x - x0 - q.vel.x * dt, q.pos.z - z0 - q.vel.z * dt) > 1e-4) q.frenada(x0, z0, dt);
+    const enCajon = usos.uso === "cajon" || usos.uso === "comida" || usos.uso === "juego";
+    chocar(q.pos, usos.arrimada ? [] : obstaculos(usos.cajon > .3 && !enCajon && acciones.uso !== CAJON.columna, usos.retrete > .15), borde, []); if (Math.hypot(q.pos.x - x0 - q.vel.x * dt, q.pos.z - z0 - q.vel.z * dt) > 1e-4) q.frenada(x0, z0, dt);
     avanzar(estado, dt, acciones.tiene); usos.despues();
     for (const l of ["D", "I"] as const) {
       const p = q.palma(l); if (antes[l]) peor.salto = Math.max(peor.salto, p.distanceTo(antes[l]!) * 100); antes[l] = p;
@@ -132,5 +134,89 @@ describe("el retrete plegable", () => {
     expect(j.hasta(() => !j.usos.ocupada, 5)).toBe(true);
     expect(j.usos.retrete).toBe(0);
     revisa(j.peor);
+  });
+});
+
+describe.each(["comida", "juego"] as const)("el contenido del cajón: %s", (cosa) => {
+  const comida = cosa === "comida", sitio = sitioContenido(cosa);
+  const sucesos = comida ? ["sacaComida", "guardaComida"] : ["sacaJuego", "guardaJuego"];
+  const frente = CAJON.frente - CAJON.saca, pieza = CONTENIDO[cosa];
+  const origen = new Vector3(...enColumna(CAJON.columna, (CAJON.x0 + CAJON.x1) / 2 + pieza.x,
+    pieza.y, BOLSA.r - frente + pieza.z));
+
+  it("requiere el cajón abierto y las manos libres", () => {
+    const j = jugar();
+    j.poner(sitio.x, sitio.z, sitio.rumbo);
+    for (const apertura of [0, .5, 1]) {
+      j.usos.cajon = apertura;
+      if (apertura === 1) j.usos.linterna = "mano";
+      j.usos.empezar(cosa);
+      expect(j.usos.ocupada).toBe(false);
+      expect(j.usos.cajon).toBe(apertura);
+    }
+    expect(j.sucesos).toEqual([]);
+  });
+
+  it("levanta el objeto, lo mira y lo devuelve al hueco desde distintos puntos, incluso con el retrete desplegado", () => {
+    const j = jugar(), a = COLUMNAS[CAJON.columna]!;
+    j.usos.cajon = 1;
+    for (const [x, z, rumbo] of [[sitio.x, sitio.z, sitio.rumbo], [0, 1.25, 0], [-1.2, .2, .1], [.5, -1.2, 3]] as const) {
+      j.usos.retrete = x < 0 ? 1 : 0;
+      j.poner(x, z, rumbo);
+      j.sucesos.length = 0;
+      j.usos.empezar(cosa);
+      expect(j.usos.uso).toBe(cosa);
+      expect(j.usos.objeto.distanceTo(origen)).toBeLessThan(.001);
+      let mira = 0, distanciaAsa = 0, salto = 0, cruzaFrente = false;
+      const anterior = j.usos.objeto.clone();
+      for (let k = 0; k < 20 * 60 && j.usos.ocupada; k++) {
+        j.paso();
+        const p = j.usos.objeto;
+        salto = Math.max(salto, anterior.distanceTo(p));
+        anterior.copy(p);
+        // The drawer front reaches y=.31. The lower face may pass over it only after lifting.
+        const radio = p.x * Math.sin(a) + p.z * Math.cos(a);
+        if (p.y < .31 && radio < frente + (comida ? .05 : .095)) cruzaFrente = true;
+        if (j.usos.fase === "mira" && p.y > .35) mira++;
+        if (p.y > .35) for (const l of ["D", "I"] as const) {
+          if (comida && l === "I") continue;
+          const m = j.q.manos[l];
+          if (!m?.punto || !m.hueco || (m.peso ?? 1) < .99) throw new Error("Falta el agarre " + l);
+          // Compare the palm grip in the room with the visible handle, independently of the IK target.
+          const asa = new Vector3((l === "D" ? 1 : -1) * pieza.asaX, pieza.asaY, pieza.asaZ)
+            .applyAxisAngle(new Vector3(0, 1, 0), a + Math.PI).add(p);
+          const palma = j.q.alMundo(m.hueco.clone().applyQuaternion(j.e.Q(`mano${l}`)).add(j.e.P(`mano${l}`)));
+          distanciaAsa = Math.max(distanciaAsa, asa.distanceTo(palma));
+        }
+      }
+      expect(j.usos.ocupada).toBe(false);
+      expect(mira).toBeGreaterThanOrEqual(119);
+      expect(distanciaAsa, "distancia al asa en el mundo").toBeLessThan(.07);
+      expect(salto).toBeLessThan(.08);
+      expect(cruzaFrente).toBe(false);
+      expect(j.sucesos).toEqual(sucesos);
+      expect(j.usos.objeto.distanceTo(origen)).toBeLessThan(.001);
+      expect(j.usos.cajon).toBe(1);
+      revisa(j.peor);
+    }
+  });
+
+  it("devuelve el objeto al pulsar otra vez o caminar y permite reintentar", () => {
+    const j = jugar();
+    j.usos.cajon = 1;
+    j.poner(sitio.x, sitio.z, sitio.rumbo);
+    for (const andando of [false, true]) {
+      j.sucesos.length = 0;
+      j.usos.empezar(cosa);
+      expect(j.hasta(() => j.usos.objeto.y > .35, 8)).toBe(true);
+      if (andando) for (let n = 0; n < 15; n++) j.paso(true, 1, 0);
+      else j.usos.usar();
+      expect(j.hasta(() => j.usos.fase === "pone", 1)).toBe(true);
+      expect(j.hasta(() => !j.usos.ocupada, 6)).toBe(true);
+      expect(j.sucesos).toEqual(sucesos);
+      expect(j.usos.objeto.distanceTo(origen)).toBeLessThan(.001);
+      expect(j.usos.cajon).toBe(1);
+      revisa(j.peor);
+    }
   });
 });

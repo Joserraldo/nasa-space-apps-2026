@@ -30,6 +30,7 @@ describe("Sonidos de la colonia", () => {
     comprobar(crearSonidoRefugio, archivosRefugio, [
       "paso", "paso", "paso", "paso", "paso", "toma", "engancha", "abre", "llena",
       "sienta", "levanta", "descuelga", "cuelga", "cajon", "cierra", "abreRetrete", "cierraRetrete",
+      "sacaComida", "guardaComida", "sacaJuego", "guardaJuego",
     ]);
   });
 
