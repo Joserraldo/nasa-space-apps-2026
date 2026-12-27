@@ -1,6 +1,6 @@
 // Cuánto se mueve la palma de un cuadro a otro (1/60 s), vista desde el cuerpo de la niña. Ninguno debe pasar de 8 cm.
-// Con `npm run dev` andando, desde colonia-marte/: node tests/visual/saltos-mano.mjs <puerto> <entrada|afuera|casa|refugio> <uso,uso>
-// Usos: entrada cepillo,aspiradora,casco,valvula,adentro · afuera desplegar,girar,barrer,cuerda,antena · casa cortina0,tapa,luz,lectura,rejilla · refugio 0 a 9
+// Con `npm run dev` andando, desde colonia-marte/: node tests/visual/saltos-mano.mjs <puerto> <entrada|afuera|casa|refugio|vital> <uso,uso>
+// Usos: entrada cepillo,aspiradora,casco,valvula,adentro · afuera desplegar,girar,barrer,cuerda,antena · casa cortina0,tapa,luz,lectura,rejilla · refugio 0 a 9 · vital tubo,llave
 import { createRequire } from "node:module"; const { chromium } = createRequire(process.cwd()+"/x.js")("@playwright/test"); const [port,mundo,usos]=process.argv.slice(2);
 const b=await chromium.launch({args:["--use-angle=d3d11","--enable-gpu","--ignore-gpu-blocklist"]});const p=await(await b.newContext({viewport:{width:320,height:180}})).newPage(),er=[];p.on("pageerror",e=>er.push(e.message));await p.goto(`http://127.0.0.1:${port}/spikes/mundos/index.html?mundo=${mundo}&paso`);await p.waitForFunction(m=>window[m],mundo,{timeout:60000});
 console.log(await p.evaluate(([mundo,usos])=>{const e=window[mundo],B=e.banco,A=B.acciones,q=B.quien,V=q.pos.constructor,H=1/60,o=[];let s=777;const al=()=>(s=s*48271%2147483647)/2147483647;
@@ -13,6 +13,7 @@ console.log(await p.evaluate(([mundo,usos])=>{const e=window[mundo],B=e.banco,A=
      if(uso==="cuerda")manda=()=>{const pu=[[-4.3,-3.5],[-5,-2],[-4.9,-.85],[-4.85,.55],[-5.45,1.6],[-6.35,2.85]],c=B.camara.matrixWorld.elements,l=Math.hypot(c[0],c[2]),rx=c[0]/l,rz=c[2]/l,S=A.oficios.cuerda.s;let ac=0,j=0;for(;j<4;j++){const L=Math.hypot(pu[j+1][0]-pu[j][0],pu[j+1][1]-pu[j][1]);if(ac+L>S)break;ac+=L;}const L=Math.hypot(pu[j+1][0]-pu[j][0],pu[j+1][1]-pu[j][1]),wx=(pu[j+1][0]-pu[j][0])/L,wz=(pu[j+1][1]-pu[j][1])/L;return[wx*rx+wz*rz,wx*rz-wz*rx];};}
    else if(mundo==="casa"){const m=uso.startsWith("cortina")?B.ajustes.cortinas[+uso.slice(7)]:B.ajustes[uso];m.v=m.meta=v%2;e.poner(0,-.3+al()*.6,al()*6.28);}
    else if(mundo==="refugio"){const c=B.estado.columnas[+uso];Object.assign(c,{baja:0,enganchada:false,llave:0,agua:0});const a=al()*6.28;e.poner(1.2*Math.sin(a),1.2*Math.cos(a),al()*6.28);}
+   else if(mundo==="vital"){const n=v%2;Object.assign(B.estado,uso==="tubo"?{toma:n,giro:n,llave:0,agua:0}:{toma:1,giro:1,llave:n,agua:n});e.poner(-.6+al()*1.2,-1.8+al()*3.6,al()*6.28);}
    for(let k=0;k<20;k++)e.paso(H);const an={D:q.palma("D",new V),I:q.palma("I",new V)};
    if(mundo==="entrada"){A.uso=uso;A.fase="va";A.t=A.llega=A.n=A.espera=0;A.asas=null;A.suelta=A.esta=false;}else if(mundo==="afuera")A.usar({que:uso,i:uso==="antena"||uso==="cuerda"?0:1});else A.empezar(mundo==="refugio"?+uso:uso);
    let t=0,fin=0;const tope=uso==="barrer"||uso==="aspiradora"?50:uso==="girar"||uso==="antena"||uso==="cuerda"?16:30;
