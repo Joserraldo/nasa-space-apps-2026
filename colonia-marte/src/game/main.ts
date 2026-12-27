@@ -8,6 +8,7 @@ import { llegada } from "../ui/organisms/llegada";
 import { cargarNave, nave } from "../ui/organisms/nave";
 import { crearPausa } from "../ui/organisms/pausa";
 import { CLAVE_BROTE, guardarBrote, leerBrote } from "../scenes/llegada/recorrido";
+import { lineaDeIris } from "./iris-brote";
 import type { Efecto } from "../audio/efectos";
 import { grabacionDe } from "../audio/grabados";
 import { crearMezclador } from "../audio/mezclador";
@@ -404,7 +405,9 @@ export function mountJuego(): void {
 
   function escena(paginaDialogo?: number, foco = false, conservarPose = false): void {
     const actual = juego!;
-    const datos = escenaActual(actual);
+    const base = escenaActual(actual);
+    // S1: Iris nombra el lugar donde se plantó el brote (iris-brote.ts).
+    const datos = { ...base, linea: lineaDeIris(base.id, base.linea, leerBrote(almacen)) };
     if (datos.id==="c3-cosecha") anticiparComedor();
     const idioma = idiomaDe(ajustes);
     const sala = SALAS[datos.sala];
