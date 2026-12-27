@@ -60,6 +60,7 @@ Con otros procesos usando la gráfica se vieron corridas de 55 a 65 ms; la tabla
 ## Pruebas
 - `npx vitest run tests/unit/casa-interior`: correspondencia con la tela, sitios libres y al alcance, largo de la tela de cortina, cinta con y sin aire.
 - Cada uso desde 20 posiciones al azar: las nueve cosas, ninguna se queda. Mediana de 6 a 11 s, incluido caminar hasta allá; la mano queda a 6 cm o menos.
+- La mano no salta: mientras usa cualquiera de las cosas, la palma se mueve menos de 8 cm entre dos cuadros, vista desde su cuerpo (`tests/visual/saltos-mano.mjs`). Quedan saltos sueltos de hasta 15,6 cm al arrancar a caminar, con las dos manos libres: son del cuerpo (`andar.ts`), no de lo que agarra.
 - Tres minutos caminando al azar: ni la niña ni la cámara entran en un mueble.
 - En la página con reloj real: caminar, tocar **E** y correr una cortina, sin errores.
 - Suite completa: en Windows solo fallan tres de `audio-carpetas`, que ya vienen en la base y en el CI pasan.

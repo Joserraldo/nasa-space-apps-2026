@@ -61,7 +61,7 @@ export class Acciones {
     if (this.uso) { this.suelta = true; return; } const c = this.aMano(); if (!c || !this.q.apoyada) return; this.empezar(c);
   }
   /** Does this very thing, wherever she is. */
-  empezar(c: Cosa): void { this.uso = c; this.t = this.llega = 0; this.suelta = this.esta = false; this.fase = "va"; this.junta = this.parada = this.sinAvance = 0; this.cerca = 99; }
+  empezar(c: Cosa): void { this.uso = c; this.sostiene = this.t = this.llega = 0; this.suelta = this.esta = false; this.fase = "va"; this.junta = this.parada = this.sinAvance = 0; this.cerca = 99; }
   /** Walking away is letting go. */
   dejar(dt: number, anda: boolean): void { this.sostiene = anda ? this.sostiene + dt : 0; if (this.uso && this.sostiene > .15) this.suelta = true; }
   fin(): void { if (this.uso) { const m = this.mueve(this.uso); m.ritmo = 1; } this.uso = null; this.fase = ""; this.llega = 0; }

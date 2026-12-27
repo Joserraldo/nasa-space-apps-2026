@@ -57,6 +57,17 @@ Distancia de la palma y los dedos a la hoja, cada tercio de segundo mientras se 
 
 Se mide desde el centro de la palma y los huesos de los dedos, no desde la piel: con la mano cerrada en el borde, que tiene 6 cm de grueso, da de 0 a 4 cm.
 
+### La mano no salta
+Palma entre dos cuadros (1/60 s), vista desde su cuerpo. Se mide con `tests/visual/saltos-mano.mjs`, tres usos de cada cosa (dos de la aspiradora):
+
+| Uso | Antes | Ahora |
+|---|---|---|
+| Cepillar el traje | 57 saltos, el peor de 41,8 cm | 0; lo más, 6,6 cm |
+| Aspirar | 9 saltos, el peor de 50,8 cm | 0; lo más, 6,6 cm |
+| Casco y válvula | sin saltos | 0; lo más, 6,6 cm |
+
+Eran dos causas. El peso de la mano pasaba de 0 a 1 en un cuadro: ahora `src/scenes/colonia/manos.ts` hace que una mano llegue, cambie de sitio y suelte de a poco, aunque la escena se lo pida de golpe. Y el cepillo colgaba con el pulgar hacia atrás, más de lo que gira un antebrazo, así que el cálculo saltaba entre dos soluciones: ahora cuelga con el pulgar arriba y las cerdas abajo.
+
 ## Pruebas
 - `npx vitest run tests/unit/entrada`: 39 de 39.
 - Cepillo, aspiradora, válvula y casco, 20 veces cada uno desde posiciones al azar, y las cinco maneras de mover una puerta, 5 veces cada una: ninguna se queda.

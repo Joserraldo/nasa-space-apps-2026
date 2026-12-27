@@ -9,6 +9,7 @@ import { cargarPersona } from "../../personas/persona";
 import { Seguidora } from "../../personas/seguir";
 import { crearExterior } from "../entrada/exterior";
 import { Obra } from "../entrada/obra";
+import { ManosSuaves } from "../manos";
 import { Acciones, type Cosa, type SucesoAccion } from "./acciones";
 import { altoLampara, casco, LAMPARAS } from "./casco";
 import { crearCortinas } from "./cortinas";
@@ -67,7 +68,7 @@ export async function crearCasa(contenedor: HTMLElement, reducir: boolean, ocurr
   const observador = new ResizeObserver(encuadrar); observador.observe(contenedor); encuadrar();
 
   // --- what it is set to and her hands --------------------------------------------------------------------------------
-  const estado = crearEstado(), acciones = new Acciones(quien, estado, (s) => ocurre(s));
+  const estado = crearEstado(), acciones = new Acciones(quien, estado, (s) => ocurre(s)), manos = new ManosSuaves(quien);
   const suave = (t: number) => t * t * (3 - 2 * t), a = new Color(), b = new Color();
   const mezcla = (x: string, y: string, k: number, en: Color) => en.copy(a.set(x)).lerp(b.set(y), k);
   let calida = -1;
@@ -106,7 +107,7 @@ export async function crearCasa(contenedor: HTMLElement, reducir: boolean, ocurr
     camara.position.copy(ojo); camara.lookAt(aux);
   }
   function paso(dt: number) {
-    acciones.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada) pide.set(0, 0, 0); const encara = acciones.antes(dt, pide);
+    acciones.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada) pide.set(0, 0, 0); const encara = acciones.antes(dt, pide); manos.paso(dt);
     const x0 = quien.pos.x, z0 = quien.pos.z; quien.avanzar(dt, pide, encara);
     chocar(quien.pos, [], borde, MUEBLES); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
     // Shadows are drawn anew every other picture, one lamp at a time.
@@ -128,12 +129,12 @@ export async function crearCasa(contenedor: HTMLElement, reducir: boolean, ocurr
     /** Does it. Once more, or walking away, leaves it. */
     usar() { acciones.usar(); },
     estado: () => ({ cortinas: estado.cortinas.map((c) => c.v), tapa: estado.tapa.v, luz: estado.luz.v, lectura: estado.lectura.v, rejilla: estado.rejilla.v, cinta: rejilla.caida, uso: acciones.uso, fase: acciones.fase, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
-    poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); vista.poner(rumbo); corte = true; },
+    poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); manos.olvida(); vista.poner(rumbo); corte = true; },
     paso, pintar(dt: number) { paso(dt); dibujar(); },
     /** A free look, for tests and pictures: from `o` to `h`, in metres of the room. */
     mirar(o: readonly [number, number, number], h: readonly [number, number, number], fov = 50) { camara.position.set(...o); camara.lookAt(...h); camara.fov = fov; camara.updateProjectionMatrix(); camara.updateMatrixWorld(true); dibujar(); },
     banco: { camara, renderer, escena, tinta, luz, focos, quien, persona, material, acciones, vista, ajustes: estado, cortinas, fijo },
-    dispose() { observador.disconnect(); persona.dispose(); for (const x of propios) x.dispose(); renderer.dispose(); renderer.domElement.remove(); }, reducir,
+    dispose() { observador.disconnect(); persona.dispose(); for (const x of [...propios, ...focos]) x.dispose(); renderer.dispose(); renderer.domElement.remove(); }, reducir,
   };
 }
 const cilindro = (r: number, largo: number): CylinderGeometry => new CylinderGeometry(r, r, largo, 14);
