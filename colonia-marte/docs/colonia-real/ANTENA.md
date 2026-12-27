@@ -26,6 +26,7 @@ La escena pregunta a `recibir` (`src/game/antena.ts`) con el plato dibujado, de 
 
 ## Medidas
 - **Las dos manos** quedan a 0,1 cm de la barra durante todo el uso, medido cada tercio de segundo.
+- **La mano no salta:** entre dos cuadros la palma se mueve 5,8 cm como mucho, vista desde su cuerpo, en tres usos (`tests/visual/saltos-mano.mjs`).
 - **Encontrar la señal** tardó 15 y 17 s jugando con una regla simple: seguir hacia donde mejora. Falta ver cuánto tarda un niño.
 - **Desde 20 sitios al azar:** nunca se queda atascada.
 - **Fluidez** (gráfica integrada AMD, 1280 × 720, una ronda; el máximo es 26,3 ms), con paneles, cables y antena:
