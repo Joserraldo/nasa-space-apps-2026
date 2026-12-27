@@ -61,7 +61,7 @@ if (mundo === "llegada") {
   if (!q.has("paso")) requestAnimationFrame(cuadro);
   Object.assign(window, { casa: s }); document.title = "listo";
 } else if (mundo === "refugio") {
-  // The storm shelter: walk with the keys or by dragging; E, or a touch, works the bag at hand. `window.refugio` is for the tests; `&paso` leaves the clock to them.
+  // The storm shelter: walk with the keys or by dragging; E, or a touch, works what is at hand (a bag, the bench, the lantern, the drawer). `window.refugio` is for the tests; `&paso` leaves the clock to them.
   const s = await crearRefugio(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
   const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
   let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };

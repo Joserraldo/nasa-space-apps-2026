@@ -4,7 +4,7 @@ import { cabeza, cara, disco, losa, nervio, type Sobre } from "../entrada/forma"
 import { alReves, en, HECHOS, Obra, tubo, type Hecho } from "../entrada/obra";
 import { caja } from "../casa/formas";
 import { tela } from "../casa/pintura";
-import { ALTO, ARRIBA, BANCO, BOLSA, COLUMNAS, enColumna, LLAVE, MEDIDOR, PARTES, PUERTA, R, TUBERIA } from "./medidas";
+import { ALTO, ARRIBA, BANCO, BOLSA, CAJON, COLUMNAS, enColumna, enRayo, LINTERNA, LLAVE, MEDIDOR, PARTES, PUERTA, R, TUBERIA } from "./medidas";
 
 const CASCO: Hecho = { color: "#b9b6ae", gasto: .5, brillo: .3 }, PISO: Hecho = { color: "#a39c90", gasto: .9, brillo: .25 }, JUNTA: Hecho = { color: "#5d5852" }, AGUA: Hecho = { color: "#3f7797", gasto: .5, brillo: .4 };
 const PASO = Math.PI * 2 / PARTES;
@@ -76,8 +76,24 @@ function agua(o: Obra): void {
   for (const s of [-1, 1]) o.pon(caja(.02, .33, .32, .004), HECHOS.blanca, en(2.03 * Math.sin(s * .50), .175, 2.03 * Math.cos(s * .50), 0, s * .50));
   // A shelf under the main, all round: things to eat and blankets go in it, and it stops her feet short of the pipe.
   const M: Sobre = (u, v, w) => ({ p: new Vector3((BOLSA.r - .05 - w) * Math.sin(u), v, (BOLSA.r - .05 - w) * Math.cos(u)), n: new Vector3(-Math.sin(u), 0, -Math.cos(u)) });
-  COLUMNAS.forEach((a) => { o.pon(losa(M, a - .255, a + .255, .03, .33, .0, .02, .006, 6), HECHOS.blanca); o.pon(losa(M, a - .06, a + .06, .235, .265, .014, .014, .005, 2), HECHOS.oscuro); });
+  COLUMNAS.forEach((a, i) => { if (i === CAJON.columna) hueco(o, M, a); else { o.pon(losa(M, a - .255, a + .255, .03, .33, .0, .02, .006, 6), HECHOS.blanca); o.pon(losa(M, a - .06, a + .06, .235, .265, .014, .014, .005, 2), HECHOS.oscuro); } });
   o.pon(losa(plano(0, 1), .48, Math.PI * 2 - .48, BOLSA.r - .05, R, .345, .015, .004, 60), HECHOS.aluminio);
+}
+/** Where the drawer goes: the shelf stays at both sides of it, and it runs on two rails between two walls. */
+function hueco(o: Obra, M: Sobre, a: number): void {
+  const i = CAJON.columna, r = CAJON.frente + .02, aqui = (x: number) => a - x / r;
+  for (const [u0, u1] of [[a - .255, aqui(CAJON.x1) - .003], [aqui(CAJON.x0) + .003, a + .255]] as const) o.pon(losa(M, u0, u1, .03, .33, .0, .02, .006, 4), HECHOS.blanca);
+  o.pon(losa(M, aqui(CAJON.x1), aqui(CAJON.x0), .012, .036, .0, .02, .005, 6), HECHOS.acero);
+  for (const x of [CAJON.x0 - .008, CAJON.x1 + .008]) { o.pon(caja(.008, .30, .26, .002), HECHOS.acero, en(...enColumna(i, x, .175, BOLSA.r - CAJON.frente - .15), 0, a + Math.PI)); o.pon(caja(.012, .014, .26, .002), HECHOS.aluminio, en(...enColumna(i, x + (x < 0 ? .014 : -.014), .075, BOLSA.r - CAJON.frente - .15), 0, a + Math.PI)); }
+}
+/** The bracket of the lantern: an arm from the wall with a lip that holds the grip, a brace under it, and the cable that charges it from the ring under the ceiling. */
+function percha(o: Obra): void {
+  const { a, r, y, agarre } = LINTERNA, abajo = y - agarre - .006, p = (d: number, h: number, x = 0) => enRayo(a, d, h, x);
+  o.pon(tubo([p(R, abajo), p(r + .05, abajo), p(r + .032, abajo + .004), p(r + .030, abajo + .040)], .007, 8), HECHOS.acero);
+  o.pon(tubo([p(R, abajo - .17), p(2.02, abajo)], .006, 6), HECHOS.acero);
+  o.pon(caja(.075, .26, .016, .006), HECHOS.aluminio, en(...p(R - .012, abajo - .08), 0, a + Math.PI));
+  for (const h of [abajo + .03, abajo - .19]) o.pon(new CylinderGeometry(.008, .008, .008, 8), HECHOS.acero, en(...p(R - .023, h), Math.PI / 2, a + Math.PI));
+  o.pon(tubo([p(R - .02, abajo + .05, .02), p(R - .014, 1.5, .025), p(R - .014, ALTO - .10, .02), p(R - .18, ALTO - .025, .01), p(LAMPARA.r, ALTO - .03)], .006, 6), HECHOS.oscuro);
 }
 /** Place of the glass, right of the bags. */
 export const VIDRIO = .495;
@@ -93,4 +109,4 @@ function medidor(o: Obra): void {
   for (let k = 0; k < 4; k++) o.pon(new CylinderGeometry(.005, .005, y1 - y0, 6), HECHOS.aluminio, en(...punto(r + .014, k * Math.PI / 2 + .4, (y0 + y1) / 2)));
   for (let k = 1; k < 10; k++) o.pon(new TorusGeometry(r + .010, k === 5 ? .0055 : .003, 5, 24), HECHOS.acero, en(0, y0 + (y1 - y0) * k / 10, 0, Math.PI / 2));
 }
-export function cuarto(o: Obra): void { casco(o); entrada(o); banco(o); agua(o); lampara(o); medidor(o); }
+export function cuarto(o: Obra): void { casco(o); entrada(o); banco(o); agua(o); lampara(o); medidor(o); percha(o); }

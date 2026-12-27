@@ -1,7 +1,7 @@
 /** What she does in the shelter with her hands: pulls a rolled bag down, hooks it, opens its tap and turns to see the meter go down. */
 import { Vector3 } from "three";
 import type { Caminante } from "../../personas/andar";
-import { vuelta } from "../../personas/seguir";
+import { Andada } from "./andada";
 import type { Estado } from "./estado";
 import { rodeo } from "./lugar";
 import { BARRA, CELDAS, COLUMNAS, enColumna, LLAVE, MEDIDOR, sitioDe, type Sitio } from "./medidas";
@@ -17,7 +17,8 @@ export class Acciones {
   /** How much each hand is there, 0 to 1. */
   readonly llega = { D: 0, I: 0 };
   private t = 0; private suelta = false; private sostiene = 0;
-  constructor(private q: Caminante, readonly estado: Estado, private ocurre: (s: SucesoAccion) => void) {}
+  private readonly andada: Andada;
+  constructor(private q: Caminante, readonly estado: Estado, private ocurre: (s: SucesoAccion) => void) { this.andada = new Andada(q); }
   get ocupada(): boolean { return this.uso !== null; }
   /** The column whose bar she holds: it does not go up by itself. */
   get tiene(): number { return this.uso !== null && (this.fase === "baja" || this.fase === "abre") ? this.uso : -1; }
@@ -35,7 +36,7 @@ export class Acciones {
     return mejor;
   }
   usar(): void { if (this.uso !== null) { this.suelta = true; return; } const c = this.aMano(); if (c !== null && this.q.apoyada) this.empezar(c); }
-  empezar(i: number): void { this.uso = i; this.enLlave_ = false; this.sostiene = this.t = this.llega.D = this.llega.I = 0; this.suelta = this.esta = false; this.fase = "va"; this.junta = this.parada = this.sinAvance = 0; this.cerca = 99; }
+  empezar(i: number): void { this.uso = i; this.enLlave_ = false; this.sostiene = this.t = this.llega.D = this.llega.I = 0; this.suelta = false; this.fase = "va"; this.andada.reiniciar(); }
   /** Walking away is letting go. */
   dejar(dt: number, anda: boolean): void { this.sostiene = anda ? this.sostiene + dt : 0; if (this.uso !== null && this.sostiene > .15) this.suelta = true; }
   fin(): void { this.uso = null; this.fase = ""; this.llega.D = this.llega.I = 0; }
@@ -43,26 +44,12 @@ export class Acciones {
   private enLlave_ = false;
   private pasa(f: Acciones["fase"]): void { this.fase = f; this.t = 0; }
 
-  // --- walking to a place: the same way as in the entrance, where what it guards against is told ------------------------
-  private readonly ultima = new Vector3(); private readonly iba = new Vector3(); private readonly alzado = [0, 0];
-  private esta = false; private parada = 0; private sinAvance = 0; private cerca = 0; private junta = 0;
-  private a(s: Sitio, dt: number, vel: number, pide: Vector3): { listo: boolean; encara: number | undefined } {
-    const q = this.q, dx = s.x - q.pos.x, dz = s.z - q.pos.z, d = Math.hypot(dx, dz);
-    if (d < .06 || Math.hypot(q.pos.x - this.ultima.x, q.pos.z - this.ultima.z) > .04) { this.ultima.copy(q.pos); this.parada = 0; } else this.parada += dt;
-    q.pies.forEach((p, i) => { this.alzado[i] = p.vuela ? this.alzado[i]! + dt : 0; }); const colgado = d > .06 && Math.max(...this.alzado) > 1.3;
-    if (d < .06 || d < this.cerca - .04 || Math.hypot(s.x - this.iba.x, s.z - this.iba.z) > .04) { this.cerca = d; this.iba.set(s.x, 0, s.z); this.sinAvance = 0; } else this.sinAvance += dt;
-    if ((this.parada > .55 || colgado || this.sinAvance > 1.2) && this.junta <= 0) { this.alzado.fill(0); this.parada = this.sinAvance = 0; this.cerca = d; this.junta = 1.6; } this.junta = Math.max(0, this.junta - dt);
-    if (this.junta > 1.15) { pide.set(0, 0, 0); this.parada = 0; return { listo: false, encara: undefined }; }
-    if (d > .03) pide.set(dx, 0, dz).multiplyScalar(Math.min(vel, d * (vel > .9 ? 9 : 3)) / d); else pide.set(0, 0, 0);
-    this.esta = d < (this.esta ? .12 : .06);
-    return { listo: this.esta && Math.abs(vuelta(s.rumbo, q.rumbo)) < .14, encara: d > .06 && this.junta > 0 ? undefined : d < .70 || vel > .6 ? s.rumbo : undefined };
-  }
   /** Before her pose. Writes in `pide` the way she goes and returns the heading she keeps. */
   antes(dt: number, pide: Vector3): number | undefined {
     const q = this.q, i = this.uso; q.manos.D = q.manos.I = null; const k = Math.min(1, dt * 7);
     if (i === null) { q.inclina -= q.inclina * k; q.baja -= q.baja * k; return undefined; }
     this.t += dt; const c = this.estado.columnas[i]!, s = sitioDe(i), va = this.fase === "va" ? rodeo(q.pos, s) : s;
-    const r = this.a(this.fase === "mira" || this.fase === "acaba" ? { x: q.pos.x, z: q.pos.z, rumbo: s.rumbo } : va, dt, .75, pide); let encara = r.encara; if (va !== s) { r.listo = false; encara = undefined; }
+    const r = this.andada.hacia(this.fase === "mira" || this.fase === "acaba" ? { x: q.pos.x, z: q.pos.z, rumbo: s.rumbo } : va, dt, .75, pide); let encara = r.encara; if (va !== s) { r.listo = false; encara = undefined; }
     const quiere = { D: 0, I: 0 };
     if (this.fase === "va") {
       if (r.listo && !this.suelta) quiere.D = quiere.I = 1; if (c.enganchada) { quiere.D = 0; }
