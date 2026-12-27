@@ -6,6 +6,8 @@ El lugar 3 de `COLONIA-REAL.md`: el cuerpo de tela que se infla en Jezero, visto
 - **Código:** `src/scenes/colonia/casa/`. `crearCasa(contenedor, reducir, ocurre)` tiene la misma forma que `crearEntrada`, de la que reusa las formas, el exterior y la cuenta de aire de la cámara. No se tocó `entrada/` ni `src/scenes/personas/`.
 - **Todavía no está conectada al capítulo 2:** solo se abre en la página de prueba.
 
+[Video de la niña usando seis cosas](casa.mp4) (49 s, grabado cuadro a cuadro).
+
 Capturas a 1 y 2 m (las dos de abajo a la derecha, con la luz cálida, que después se subió un poco):
 
 ![Nueve vistas](casa-1m.jpg)
@@ -43,25 +45,24 @@ Los enlaces existen (consultados en la API de imágenes de NASA); la comparació
 | Ventana con tapa | [s130e009694](https://images.nasa.gov/details/s130e009694) y [iss031e112292](https://images.nasa.gov/details/iss031e112292) | tapa por ventana que se abre y se cierra | las de la cúpula se cierran por fuera, con perillas |
 
 ## Medidas de rendimiento
-Gráfica integrada AMD, 1280 × 720, mediana de cinco. Piso: 26,3 ms.
+Gráfica integrada AMD, 1280 × 720, una sola ronda. Piso: 26,3 ms.
 
 | Lugar | ms |
 |---|---|
-| Al empezar | 24,4 |
-| Ante una litera | 24,3 |
-| Ante la ventana | 22,9 |
-| Ante la llave | 21,5 |
-| Ante la rejilla | 21,8 |
-| Hacia la puerta | 22,6 |
+| Al empezar | 19,1 |
+| Entre las literas | 19,9 |
+| Hacia la cúpula | 21,2 |
+| Ante la ventana | 18,8 |
+| Ante su litera | 22,1 |
 
-Con otros procesos usando la gráfica se vieron corridas de 55 a 65 ms; la tabla es sin eso. Escenario: 96 mil triángulos, sin archivos que descargar. Con la niña y las sombras, 1,27 millones.
+Con otros procesos usando la gráfica se vieron corridas de 55 a 65 ms; la tabla es sin eso. Escenario: 96 mil triángulos, sin archivos que descargar. Con la niña y las sombras, unos 736 mil.
 
 ## Pruebas
 - `npx vitest run tests/unit/casa-interior`: correspondencia con la tela, sitios libres y al alcance, largo de la tela de cortina, cinta con y sin aire.
 - Cada uso desde 20 posiciones al azar: las nueve cosas, ninguna se queda. Mediana de 6 a 11 s, incluido caminar hasta allá; la mano queda a 6 cm o menos.
 - Tres minutos caminando al azar: ni la niña ni la cámara entran en un mueble.
 - En la página con reloj real: caminar, tocar **E** y correr una cortina, sin errores.
-- Suite completa: 823 de 826. Fallan `escenario3d-coverage`, `mars-greenhouse` y `validate-pieces`, las mismas tres que anota ENTRADA.md.
+- Suite completa: en Windows solo fallan tres de `audio-carpetas`, que ya vienen en la base y en el CI pasan.
 
 **Sin probar:** celular y tableta de verdad (solo una ventana angosta), el portátil de Jose, sonido, y dentro del capítulo 2.
 

@@ -54,7 +54,9 @@ export async function crearCasa(contenedor: HTMLElement, reducir: boolean, ocurr
   const quien = persona.c, l = persona.luz;
   quien.suelo = () => 0; quien.plantar(0, 1.25, 0); quien.ocurre = (s) => { if (s === "paso") ocurre("paso"); };
   const nada = guardar(new MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: FrontSide })), sombras = persona.sombra(nada);
-  for (const { malla } of sombras) { malla.castShadow = true; malla.frustumCulled = malla.matrixAutoUpdate = false; escena.add(alLugar(malla)); }
+  for (const { malla } of sombras) { malla.castShadow = true; malla.frustumCulled = malla.matrixAutoUpdate = false; escena.add(alLugar(malla));
+    // They are there for the shadow maps alone: in the picture itself they take no points.
+    malla.onBeforeRender = (_r, _e, _c, g) => { g.setDrawRange(0, 0); }; malla.onAfterRender = (_r, _e, _c, g) => { g.setDrawRange(0, Infinity); }; }
   escena.add(persona.raiz);
   l.uSol.value.set(.15, .95, .25).normalize(); l.uTras.value.set(-.3, .5, -.8).normalize();
 
