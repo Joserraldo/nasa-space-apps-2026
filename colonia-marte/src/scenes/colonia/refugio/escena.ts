@@ -1,0 +1,123 @@
+/** The storm shelter, played with the body: a round room that she closes with bags of water, one by one, while the meter in the middle goes down. */
+import { Color, CylinderGeometry, FrontSide, Group, HemisphereLight, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SpotLight, TorusGeometry, Vector3, WebGLRenderer } from "three";
+import { chocar, VELOCIDAD } from "../../jezero/recorrido";
+import { alLugar, Ritmo, Tinta } from "../../llegada/ilustracion";
+import { grano } from "../../llegada/recursos";
+import { Orbita } from "../../personas/orbita";
+import { cargarPersona } from "../../personas/persona";
+import { Seguidora } from "../../personas/seguir";
+import { crearLuz, crearPintura } from "../casa/pintura";
+import { Obra } from "../entrada/obra";
+import { Acciones, type SucesoAccion } from "./acciones";
+import { crearBolsas } from "./bolsas";
+import { cuarto, LAMPARA } from "./cuarto";
+import { avanzar, crearEstado } from "./estado";
+import { aire, borde, camino, REDONDOS } from "./lugar";
+import { entra } from "./medidor";
+import { ALTO, COLUMNAS, MEDIDOR } from "./medidas";
+
+export type SucesoRefugio = SucesoAccion | "paso";
+/** `ocurre` tells what is heard and what is done: a hook that holds, a tap, a step. */
+export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoRefugio) => void = () => {}) {
+  const persona = await cargarPersona("exploradora");
+  const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.toneMapping = NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.domElement.setAttribute("aria-hidden", "true"); contenedor.append(renderer.domElement);
+  const escena = new Scene(), camara = new PerspectiveCamera(58, 1, .04, 30), propios: { dispose(): void }[] = [], guardar = <T extends { dispose(): void }>(x: T): T => { propios.push(x); return x; };
+  const luz = crearLuz(guardar(grano())), material = crearPintura(luz, guardar), tinta = guardar(new Tinta(luz.uGrano.value)), ritmo = new Ritmo();
+  tinta.clima({ tinte: [1, 1, 1], saturacion: 1.03, luz: .9, lejos: [6, 26] }); tinta.rincon.value = .9; luz.uSat.value = 1.03;
+  luz.uTinte.value.set(1.08, .98, .92); luz.uLuz.value = .92; luz.uCalida.value = .55;
+
+  // --- light: the ring lamp, as three lights that look outwards ---------------------------------------------------------
+  const focos = [0, 1, 2].map((k) => { const a = k * Math.PI * 2 / 3 + .5, l = new SpotLight("#ffd3a0", 6.5, 0, 1.28, .75, 1.1); l.position.set(LAMPARA.r * .8 * Math.sin(a), LAMPARA.y - .03, LAMPARA.r * .8 * Math.cos(a)); l.target.position.set(2 * Math.sin(a), .75, 2 * Math.cos(a)); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = .08; l.shadow.camera.far = 3.6; l.shadow.bias = -.0015; l.shadow.normalBias = .014; l.shadow.radius = 3; escena.add(alLugar(l), l.target); return l; });
+  escena.add(alLugar(new HemisphereLight("#e8c9a8", "#7a5a4a", 1.75)));
+  const tubo = new Mesh(guardar(new TorusGeometry(LAMPARA.r, .021, 8, 48).rotateX(Math.PI / 2)), guardar(new MeshBasicMaterial({ color: "#ffe2b0" }))); tubo.position.y = LAMPARA.y; escena.add(alLugar(tubo));
+
+  // --- pieces ---------------------------------------------------------------------------------------------------------
+  const obra = new Obra(); cuarto(obra); const fijo = obra.malla(material, guardar);
+  // First only its depth: walls behind walls are then never painted.
+  const previa = new Mesh(fijo.geometry, guardar(new MeshBasicMaterial({ colorWrite: false }))); previa.renderOrder = -2; fijo.add(previa);
+  // The bags and she go before the walls: what they cover of them is not painted.
+  fijo.renderOrder = 1;
+  const bolsas = crearBolsas(material, guardar(new MeshBasicMaterial({ color: "#4fa3d8" })), guardar), raiz = new Group(); raiz.add(fijo, ...bolsas.map((b) => b.raiz)); escena.add(alLugar(raiz));
+  // The meter: a column of light as high as what comes in, over the dark glass of what is stopped.
+  const alto = MEDIDOR.y1 - MEDIDOR.y0, hueco = new Mesh(guardar(new CylinderGeometry(MEDIDOR.radio - .004, MEDIDOR.radio - .004, alto, 20)), guardar(new MeshBasicMaterial({ color: "#2b3340" }))), brasa = guardar(new MeshBasicMaterial({ color: "#e8561c" })), nivel = new Mesh(guardar(new CylinderGeometry(MEDIDOR.radio, MEDIDOR.radio, 1, 24).translate(0, .5, 0)), brasa);
+  hueco.position.y = (MEDIDOR.y0 + MEDIDOR.y1) / 2; nivel.position.y = MEDIDOR.y0; escena.add(alLugar(hueco), nivel);
+  // A pale collar rides on top of it, to be followed from any side of the room; a dark one stays where the meter was when she came in.
+  const aro = guardar(new TorusGeometry(MEDIDOR.radio + .022, .009, 8, 28).rotateX(Math.PI / 2)), corre = new Mesh(aro, guardar(new MeshBasicMaterial({ color: "#fff3d6" }))), queda = new Mesh(aro, hueco.material); escena.add(corre, queda);
+
+  // --- the child ------------------------------------------------------------------------------------------------------
+  const quien = persona.c, l = persona.luz;
+  quien.suelo = () => 0; quien.plantar(0, 1.25, 0); quien.ocurre = (s) => { if (s === "paso") ocurre("paso"); };
+  const nada = guardar(new MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: FrontSide })), sombras = persona.sombra(nada);
+  for (const { malla } of sombras) { malla.castShadow = true; malla.frustumCulled = malla.matrixAutoUpdate = false; escena.add(alLugar(malla));
+    // They are there for the shadow maps alone: in the picture itself they take no points.
+    malla.onBeforeRender = (_r, _e, _c, g) => { g.setDrawRange(0, 0); }; malla.onAfterRender = (_r, _e, _c, g) => { g.setDrawRange(0, Infinity); }; }
+  escena.add(persona.raiz);
+  l.sol.value.setRGB(1.18, .98, .78); l.cielo.value.setRGB(.50, .44, .44); l.suelo.value.setRGB(.36, .26, .24); l.contra.value.setRGB(.70, .56, .44);
+
+  function encuadrar() {
+    const w = contenedor.clientWidth || 1, h = contenedor.clientHeight || 1, d = Math.min(devicePixelRatio, ritmo.nivel === 2 ? 2 : 1.25);
+    renderer.setPixelRatio(d); renderer.setSize(w, h, false); tinta.medir(w, h, d); luz.uTrama.value = 3.5 * h * d / 1080; camara.aspect = w / h; camara.updateProjectionMatrix();
+  }
+  const observador = new ResizeObserver(encuadrar); observador.observe(contenedor); encuadrar();
+
+  // --- the bags, the meter and her hands ------------------------------------------------------------------------------
+  const estado = crearEstado(), acciones = new Acciones(quien, estado, (s) => ocurre(s)), color = [new Color("#e0a020"), new Color("#e8481c")] as const;
+  let parte = entra(estado.columnas.map((c) => c.agua));
+  function mostrar() {
+    estado.columnas.forEach((c, i) => bolsas[i]!.poner(c)); parte = entra(estado.columnas.map((c) => c.agua));
+    nivel.scale.y = alto * parte; corre.position.y = MEDIDOR.y0 + alto * parte; brasa.color.copy(color[0]).lerp(color[1], Math.min(1, Math.max(0, (parte - .66) / .30)));
+  }
+
+  // --- walking and camera ---------------------------------------------------------------------------------------------
+  const vista = new Seguidora(), quiere = new Vector3(), pide = new Vector3(), pecho = new Vector3(), ojo = new Vector3(), sitio = new Vector3(), mira = new Vector3(0, 0, -1), atras = new Vector3(), aux = new Vector3(), obraOjo = new Vector3(), obraMira = new Vector3();
+  const orbita = new Orbita((p, q, r) => camino(p, q, r, aire), aire, ALTO - .14), detras = (r: number) => orbita.hay(pecho, r, 1.6), suave = (t: number) => t * t * (3 - 2 * t);
+  let anda = false, corte = true, enObra = 0, giro = 48, vez = 0;
+  function filmar(dt: number) {
+    pecho.copy(quien.pos).setY(quien.pos.y + .20).lerp(quien.alMundo(aux.copy(quien.e.P("cabeza"))), .66);
+    if (corte) orbita.cortar(); vista.seguir(dt, quien.rumbo, anda, false, detras);
+    const r = vista.rumbo, cerca = orbita.paso(dt, pecho, r, vista.velocidad, camara.aspect < 1 ? 2.0 : 1.6, sitio); atras.set(Math.sin(r), 0, Math.cos(r)); ojo.copy(sitio);
+    aux.copy(pecho).setY(pecho.y - .10).addScaledVector(atras, -1 * (1 - cerca * .6)).sub(ojo).normalize(); mira.lerp(aux, corte || reducir ? 1 : 1 - Math.exp(-dt * 9)).normalize(); corte = false;
+    // At work she is seen from her right side, going round the bench; then from farther round, with her and the meter in the same picture.
+    const i = acciones.uso, trabaja = i !== null && acciones.fase !== "va", ve = acciones.fase === "mira" || acciones.fase === "acaba";
+    if (trabaja) { if (enObra < .02) giro = 48; giro += ((ve ? 84 : 48) - giro) * (reducir ? 1 : 1 - Math.exp(-dt * 2.2)); const a = COLUMNAS[i]! - giro * Math.PI / 180, k = (giro - 48) / 36; obraOjo.set(1.42 * Math.sin(a), 1.12 + .22 * k, 1.42 * Math.cos(a)); aux.set(0, 1.34, 0); obraMira.copy(quien.pos).setY(.74).addScaledVector(atras.set(Math.sin(COLUMNAS[i]!), 0, Math.cos(COLUMNAS[i]!)), .12).lerp(aux, .52 * k); }
+    enObra = Math.min(1, Math.max(0, enObra + dt * 1.4 * (trabaja ? 1 : -1))); if (reducir) enObra = +trabaja;
+    aux.copy(ojo).add(mira); if (enObra > 0) { const k = suave(enObra); ojo.lerp(obraOjo, k); aux.lerp(obraMira, k); }
+    // On the way from one place to the other it does not go through the bench.
+    const lejos = Math.hypot(ojo.x, ojo.z); if (enObra > 0 && lejos < .95) { const k = .95 / Math.max(lejos, .01); ojo.x *= k; ojo.z *= k; }
+    camara.position.copy(ojo); camara.lookAt(aux);
+  }
+  function paso(dt: number) {
+    acciones.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada) pide.set(0, 0, 0); const encara = acciones.antes(dt, pide);
+    const x0 = quien.pos.x, z0 = quien.pos.z; quien.avanzar(dt, pide, encara);
+    chocar(quien.pos, REDONDOS, borde, []); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
+    // Shadows are drawn anew one light at a time.
+    vez = (vez + 1) % 3; focos.forEach((s, i) => { s.shadow.autoUpdate = false; if (vez === i || corte) s.shadow.needsUpdate = true; });
+    // The light on her comes from the lamp in the middle.
+    aux.copy(quien.pos).multiplyScalar(-1).setY(1.35).normalize(); l.uSol.value.copy(aux); l.uTras.value.set(-aux.x, .45, -aux.z).normalize();
+    avanzar(estado, dt, acciones.tiene); persona.aplicar(dt); mostrar(); filmar(dt);
+  }
+  function dibujar() {
+    persona.raiz.updateMatrixWorld(true); for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; }
+    quien.pies.forEach((p, i) => (i ? tinta.pieB : tinta.pieA).set(p.tobillo.x, p.tobillo.y - .06, p.tobillo.z));
+    if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara);
+  }
+  mostrar(); queda.position.y = corre.position.y;
+  return {
+    /** `x` to the right and `y` ahead, from -1 to 1. */
+    caminar(x: number, y: number) { const d = vista.leer(x, y); anda = Math.hypot(d.x, d.y) > .12; quiere.set(d.x, 0, -d.y); if (quiere.lengthSq() > 1) quiere.normalize(); quiere.multiplyScalar(VELOCIDAD); },
+    saltar() { if (!acciones.ocupada) quien.saltar(); },
+    /** The column at hand that still wants water, or null. */
+    aMano: (): number | null => acciones.aMano(),
+    /** Does it. Once more, or walking away, leaves it. */
+    usar() { acciones.usar(); },
+    /** `entra`: part of a storm that comes through the wall, 1 with no bags. */
+    estado: () => ({ columnas: estado.columnas.map((c) => ({ ...c })), entra: parte, uso: acciones.uso, fase: acciones.fase, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
+    poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); vista.poner(rumbo); corte = true; },
+    paso, pintar(dt: number) { paso(dt); dibujar(); },
+    /** A free look, for tests and pictures: from `o` to `h`, in metres of the room. */
+    mirar(o: readonly [number, number, number], h: readonly [number, number, number], fov = 50) { camara.position.set(...o); camara.lookAt(...h); const antes = camara.fov; camara.fov = fov; camara.updateProjectionMatrix(); camara.updateMatrixWorld(true); dibujar(); camara.fov = antes; camara.updateProjectionMatrix(); },
+    banco: { camara, renderer, escena, tinta, luz, focos, quien, persona, material, acciones, vista, estado, fijo },
+    dispose() { observador.disconnect(); persona.dispose(); for (const x of propios) x.dispose(); renderer.dispose(); renderer.domElement.remove(); }, reducir,
+  };
+}
