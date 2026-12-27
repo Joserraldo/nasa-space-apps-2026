@@ -20,7 +20,7 @@ export class Acciones {
   constructor(private q: Caminante, readonly estado: Estado, private ocurre: (s: SucesoAccion) => void) {}
   get ocupada(): boolean { return this.uso !== null; }
   /** The column whose bar she holds: it does not go up by itself. */
-  get tiene(): number { return this.uso !== null && this.fase === "baja" ? this.uso : -1; }
+  get tiene(): number { return this.uso !== null && (this.fase === "baja" || this.fase === "abre") ? this.uso : -1; }
 
   /** Bar of a column, where a hand takes it: 1 right, -1 left. */
   enBarra(i: number, lado: 1 | -1, salida = new Vector3()): Vector3 { const c = this.estado.columnas[i]!; return salida.set(...enColumna(i, lado * BARRA.manos, BARRA.arriba + (BARRA.abajo - BARRA.arriba) * c.baja, BARRA.fuera)); }
@@ -35,10 +35,12 @@ export class Acciones {
     return mejor;
   }
   usar(): void { if (this.uso !== null) { this.suelta = true; return; } const c = this.aMano(); if (c !== null && this.q.apoyada) this.empezar(c); }
-  empezar(i: number): void { this.uso = i; this.t = this.llega.D = this.llega.I = 0; this.suelta = this.esta = false; this.fase = "va"; this.junta = this.parada = this.sinAvance = 0; this.cerca = 99; }
+  empezar(i: number): void { this.uso = i; this.enLlave_ = false; this.sostiene = this.t = this.llega.D = this.llega.I = 0; this.suelta = this.esta = false; this.fase = "va"; this.junta = this.parada = this.sinAvance = 0; this.cerca = 99; }
   /** Walking away is letting go. */
   dejar(dt: number, anda: boolean): void { this.sostiene = anda ? this.sostiene + dt : 0; if (this.uso !== null && this.sostiene > .15) this.suelta = true; }
   fin(): void { this.uso = null; this.fase = ""; this.llega.D = this.llega.I = 0; }
+  /** Whether her right hand has gone over to the tap. */
+  private enLlave_ = false;
   private pasa(f: Acciones["fase"]): void { this.fase = f; this.t = 0; }
 
   // --- walking to a place: the same way as in the entrance, where what it guards against is told ------------------------
@@ -61,28 +63,28 @@ export class Acciones {
     if (i === null) { q.inclina -= q.inclina * k; q.baja -= q.baja * k; return undefined; }
     this.t += dt; const c = this.estado.columnas[i]!, s = sitioDe(i), va = this.fase === "va" ? rodeo(q.pos, s) : s;
     const r = this.a(this.fase === "mira" || this.fase === "acaba" ? { x: q.pos.x, z: q.pos.z, rumbo: s.rumbo } : va, dt, .75, pide); let encara = r.encara; if (va !== s) { r.listo = false; encara = undefined; }
-    const quiere = { D: 0, I: 0 }; let enLlave = 0;
+    const quiere = { D: 0, I: 0 };
     if (this.fase === "va") {
       if (r.listo && !this.suelta) quiere.D = quiere.I = 1; if (c.enganchada) { quiere.D = 0; }
       if (this.suelta && this.llega.I <= 0) { this.fin(); return encara; }
-      if (r.listo && this.llega.I >= 1) { this.ocurre("toma"); this.pasa(c.enganchada ? "abre" : "baja"); }
+      else if (r.listo && !this.suelta && this.llega.I >= 1) { this.ocurre("toma"); this.pasa(c.enganchada ? "abre" : "baja"); }
     } else if (this.fase === "baja") {
       quiere.D = quiere.I = 1; if (this.suelta) this.pasa("acaba");
       else { c.baja = Math.min(1, c.baja + dt / 1.5 * Math.min(1, .35 + this.t * 2) * (c.baja > .85 ? .6 : 1)); if (c.baja >= 1) { c.enganchada = true; this.ocurre("engancha"); this.pasa("abre"); } }
     } else if (this.fase === "abre") {
       // Her left hand stays on the bar; the right one goes from it to the tap.
-      quiere.I = 1; enLlave = +(this.t > .40); quiere.D = this.t > .22 && this.t < .40 ? 0 : 1; if (this.t <= .22) quiere.D = 0;
-      if (this.suelta && c.llave <= 0) this.pasa("acaba"); else if (this.t > .85) { if (c.llave <= 0) this.ocurre("abre"); c.llave = Math.min(1, c.llave + dt / .7); if (c.llave >= 1 && this.t > 1.75) this.pasa("mira"); }
+      quiere.I = 1; if (this.t > .40) this.enLlave_ = true; quiere.D = this.t > .22 && this.t < .40 ? 0 : 1; if (this.t <= .22) quiere.D = 0;
+      if (this.suelta && c.llave < .5) this.pasa("acaba"); else if (this.t > .85) { if (c.llave <= 0) this.ocurre("abre"); c.llave = Math.min(1, c.llave + dt / .7); if (c.llave >= 1 && this.t > 1.75) this.pasa("mira"); }
     } else if (this.fase === "mira") {
-      if (this.t > .35) encara = s.rumbo + Math.PI; enLlave = 1;
-      if (this.suelta) { this.fin(); return encara; } if (c.agua >= CELDAS) { this.ocurre("llena"); this.pasa("acaba"); }
-    } else { if (c.enganchada) encara = s.rumbo + Math.PI; enLlave = 1; if (this.llega.D <= 0 && this.llega.I <= 0 && (this.t > .9 || this.suelta)) { this.fin(); return encara; } }
+      if (this.t > .35) encara = s.rumbo + Math.PI;
+      if (this.suelta || c.agua >= CELDAS) this.pasa("acaba");
+    } else { if (c.llave > .5) encara = s.rumbo + Math.PI; if (this.llega.D <= 0 && this.llega.I <= 0 && (this.t > .9 || this.suelta)) { this.fin(); return encara; } }
     for (const l of ["D", "I"] as const) this.llega[l] = Math.min(1, Math.max(0, this.llega[l] + dt * RITMO * (quiere[l] > .5 ? 1 : -1.6)));
 
     // Hands: both round the bar, thumbs towards each other; the right one then round the tap, thumb to its end.
     const mira = new Vector3(Math.sin(COLUMNAS[i]!), 0, Math.cos(COLUMNAS[i]!)).applyAxisAngle(Y, -q.rumbo), derecha = new Vector3(-mira.z, 0, mira.x), barra = this.enBarra(i, 1), p = new Vector3();
     const dedos = mira.clone().setY(.25 - .55 * c.baja).normalize();
-    if (this.llega.D > 0 && !enLlave) q.manos.D = q.empunar("D", q.alCuerpo(barra.clone()), dedos, derecha.clone().negate(), .012, suave(this.llega.D));
+    const enLlave = this.enLlave_; if (this.llega.D > 0 && !enLlave) q.manos.D = q.empunar("D", q.alCuerpo(barra.clone()), dedos, derecha.clone().negate(), .012, suave(this.llega.D));
     if (this.llega.D > 0 && enLlave) { const g = Math.PI / 2 * (1 - c.llave), eje = derecha.clone().multiplyScalar(-Math.sin(g)).setY(Math.cos(g)).normalize(), d = mira.clone().addScaledVector(eje, -mira.dot(eje)).normalize(); q.manos.D = q.empunar("D", q.alCuerpo(this.enLlave(i, p)), d, eje, .010, suave(this.llega.D)); }
     if (this.llega.I > 0) q.manos.I = q.empunar("I", q.alCuerpo(this.enBarra(i, -1, p)), dedos.clone(), derecha.clone(), .012, suave(this.llega.I));
     const w = Math.max(this.llega.D, this.llega.I), alto = this.fase === "abre" || c.enganchada ? LLAVE.y : barra.y, hondo = Math.min(1, Math.max(0, (BARRA.arriba - alto) / (BARRA.arriba - LLAVE.y)));

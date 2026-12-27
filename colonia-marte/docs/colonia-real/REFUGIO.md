@@ -41,6 +41,8 @@ No encontramos una foto de un refugio así ya construido. El cuarto es un concep
 
 ## Medidas
 - **Manos:** a 0,5 cm o menos de la barra y de la llave, medido cada tercio de segundo.
+- **La mano no salta:** entre dos cuadros la palma se mueve 7,4 cm como mucho, vista desde su cuerpo, en seis usos (`tests/visual/saltos-mano.mjs`; antes 10,1 cm).
+- **Soltar a la mitad:** una llave a medio abrir se cierra sola, y el aviso de que una bolsa se llenó llega aunque la niña ya se haya ido.
 - **40 usos desde sitios al azar:** nunca se atasca ni cruza el banco. Mediana 13,7 s, peor 17,2 s, contando la caminata.
 - **Fluidez** (gráfica integrada AMD, 1280 × 720, dos rondas; el máximo es 26,3 ms):
 
