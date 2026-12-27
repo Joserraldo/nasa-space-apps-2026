@@ -44,7 +44,7 @@ if (mundo === "llegada") {
   Object.assign(window, { jezero: s });
   document.title = "listo";
 } else if (mundo === "afuera") {
-  // The panels on the same ground: E or a touch uses what is at hand. `window.afuera` is for the tests.
+  // Panels and cables on the same ground: E or a touch uses what is at hand. `window.afuera` is for the tests.
   const s = await crearAfuera(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
   const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => s.usar(si) });
   let antes = performance.now();

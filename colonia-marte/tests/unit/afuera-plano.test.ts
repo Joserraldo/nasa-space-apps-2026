@@ -1,9 +1,11 @@
+import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { SOL } from "../../src/scenes/jezero/acuarela";
 import { borde, rocas } from "../../src/scenes/jezero/terreno";
-import { PANEL, PANELES } from "../../src/scenes/colonia/afuera/medidas";
+import { camino, CLAVIJA, type Cable } from "../../src/scenes/colonia/afuera/cables";
+import { CENTRAL, CUERDA, CUERDA_HUECO, PANEL, PANELES } from "../../src/scenes/colonia/afuera/medidas";
 
-const sitios = [...PANELES.flatMap((p) => [p.en, p.mando])];
+const sitios = [...PANELES.flatMap((p) => [p.en, p.mando]), CENTRAL, ...CUERDA];
 
 describe("plano de afuera", () => {
   it("todo está en suelo caminable y sin roca debajo", () => {
@@ -22,5 +24,23 @@ describe("plano de afuera", () => {
   });
   it("el mando queda fuera de lo que barre cualquier panel", () => {
     for (const p of PANELES) for (const q of PANELES) expect(Math.hypot(p.mando.x - q.en.x, p.mando.z - q.en.z)).toBeGreaterThan(PANEL.barrido + .4);
+  });
+  it("por el hueco de la cuerda cabe la niña", () => {
+    const a = CUERDA[CUERDA_HUECO]!, b = CUERDA[CUERDA_HUECO + 1]!;
+    expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(1);
+  });
+});
+
+describe("cables", () => {
+  const suelo = (x: number, z: number) => .05 * Math.sin(x) + .03 * Math.cos(z);
+  const cable: Cable = { de: { p: new Vector3(0, .3, 0), n: new Vector3(1, 0, 0) }, a: { p: new Vector3(3, .4, 1), n: new Vector3(-1, 0, 0) }, por: [{ x: 1.5, z: 2 }], grueso: .02, color: "#000", marca: "#fff" };
+  const via = camino(cable, suelo);
+  it("sale de una clavija y llega a la otra", () => {
+    expect(via[0]!.distanceTo(cable.de.p)).toBeCloseTo(CLAVIJA, 6);
+    expect(via.at(-1)!.distanceTo(cable.a.p)).toBeCloseTo(CLAVIJA, 6);
+  });
+  it("va entero, sin saltos, apoyado en el suelo", () => {
+    for (let i = 1; i < via.length; i++) expect(via[i]!.distanceTo(via[i - 1]!)).toBeLessThan(.35);
+    for (const p of via.slice(3, -3)) expect(p.y - suelo(p.x, p.z)).toBeCloseTo(.018, 6);
   });
 });

@@ -24,3 +24,15 @@ export const PANEL = {
   barrido: .76,
 } as const;
 export const MANDO = { alto: .72, volante: .095, /** The rail for her left hand. */ baranda: .145 } as const;
+export const CENTRAL: Punto = { x: -5.95, z: -.55 };
+/** The inlet of the house, said in the axes of the house (the door looks to +z). */
+export const TOMA_CASA = { u: 2.22, w: 2.78 } as const;
+/** The guide rope: from near the steps of the house, past the hub, to the panels. One stretch is left open, to cross by: at chest height a rope is a wall. */
+export const CUERDA: readonly Punto[] = [{ x: -4.3, z: -3.5 }, { x: -5.0, z: -2.0 }, { x: -4.9, z: -.85 }, { x: -4.85, z: .55 }, { x: -5.45, z: 1.6 }, { x: -6.35, z: 2.85 }];
+/** Which stretch is the opening, counted from 0. */
+export const CUERDA_HUECO = 2;
+export const CUERDA_ALTO = .62;
+/** Cables lie on the ground: from where to where, through these places. */
+export const RECORRIDOS = {
+  casa: [{ x: -5.0, z: -.45 }, { x: -4.2, z: .15 }, { x: -3.5, z: .05 }],
+} as const;
