@@ -4,6 +4,8 @@ Un cilindro de metal acostado, de 4,4 × 6 m, con cinco muebles de máquinas a c
 
 Para verlo: `npm run dev` y abrir `/spikes/mundos/index.html?mundo=vital`. **E** o un toque usa lo que está a mano.
 
+[Video de la manguera y la llave, 18 s](soporte-vital.mp4)
+
 ![Las manos y los lados](soporte-vital.jpg)
 
 ## Qué hace la niña
@@ -76,7 +78,7 @@ La escena tiene un tipo `Vista` con los mismos nombres que `vistaVital` de `src/
 - **Lo fijo:** 93 mil triángulos.
 - `npx vitest run tests/unit/vital.test.ts`: 10 de 10. En la suite completa fallan 3 de `audio-carpetas`, que ya fallaban en Windows.
 
-- **Fluidez** (gráfica integrada AMD, 1280 × 720, dos rondas, con un juego abierto a la vez): de 20,6 a 21,9 ms en cinco lugares. El máximo es 26,3 ms.
+- **Fluidez** (gráfica integrada AMD, 1280 × 720, dos rondas, con un juego abierto a la vez): de 19,2 a 21,0 ms en cinco lugares. El máximo es 26,3 ms.
 
 **Sin probar:** celular, iPad, la laptop de Jose, con un niño de verdad, y la pantalla vertical.
 

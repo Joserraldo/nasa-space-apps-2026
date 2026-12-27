@@ -21,6 +21,44 @@ const caja = document.createElement("div");
 caja.style.cssText = "position:fixed;inset:0";
 document.body.append(caja);
 const correr = (n: number, f: (dt: number, i: number) => void) => { for (let i = 0; i < n; i++) f(1 / 60, i); };
+type Sala = {
+  caminar(x: number, y: number): void;
+  usar(): void;
+  saltar(): void;
+  pintar(dt: number): void;
+  dispose(): void;
+};
+
+async function abrirSala(nombre: string, crear: (zona: HTMLElement, reducir: boolean) => Promise<Sala>) {
+  // The pointer listeners belong to this removable zone. cerrar() removes the window listeners.
+  const zona = document.createElement("div");
+  zona.style.cssText = "position:absolute;inset:0";
+  caja.append(zona);
+  const s = await crear(zona, matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const mando = crearMando(zona, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
+  let antes = performance.now(), pendiente: number | undefined, cerrado = false;
+  const cuadro = (ahora: number) => {
+    const d = mando.leer();
+    s.caminar(d.x, d.y);
+    s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000)));
+    antes = ahora;
+    if (!cerrado) pendiente = requestAnimationFrame(cuadro);
+  };
+  const liberar = s.dispose.bind(s);
+  s.dispose = () => {
+    if (cerrado) return;
+    cerrado = true;
+    if (pendiente !== undefined) cancelAnimationFrame(pendiente);
+    mando.soltar();
+    mando.cerrar();
+    zona.remove();
+    if (Reflect.get(window, nombre) === s) Reflect.deleteProperty(window, nombre);
+    liberar();
+  };
+  if (!q.has("paso")) pendiente = requestAnimationFrame(cuadro);
+  Object.assign(window, { [nombre]: s });
+}
+
 if (mundo === "llegada") {
   const v = llegada({ t: (k) => textos[k] ?? k, decir: () => {}, clic: () => {}, elegir: (l) => { document.title = `planted ${l}`; }, terminar: () => { document.title = "end"; }, pausar: () => {}, reducir: false });
   caja.append(v.root);
@@ -48,32 +86,15 @@ if (mundo === "llegada") {
   document.title = "listo";
 } else if (mundo === "entrada") {
   // Entrance of the colony: walk with the keys or by dragging; E, or a touch, uses what is at hand. `window.entrada` is for the tests; `&paso` leaves the clock to them.
-  const s = await crearEntrada(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
-  let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
-  if (!q.has("paso")) requestAnimationFrame(cuadro);
-  Object.assign(window, { entrada: s }); document.title = "listo";
+  await abrirSala(mundo, crearEntrada);
 } else if (mundo === "casa") {
   // The house from inside: walk with the keys or by dragging; E, or a touch, uses what is at hand. `window.casa` is for the tests; `&paso` leaves the clock to them.
-  const s = await crearCasa(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
-  let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
-  if (!q.has("paso")) requestAnimationFrame(cuadro);
-  Object.assign(window, { casa: s }); document.title = "listo";
+  await abrirSala(mundo, crearCasa);
 } else if (mundo === "refugio") {
   // The storm shelter: walk with the keys or by dragging; E, or a touch, works what is at hand (a bag, the bench, the lantern, the drawer). `window.refugio` is for the tests; `&paso` leaves the clock to them.
-  const s = await crearRefugio(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
-  let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
-  if (!q.has("paso")) requestAnimationFrame(cuadro);
-  Object.assign(window, { refugio: s }); document.title = "listo";
+  await abrirSala(mundo, crearRefugio);
 } else if (mundo === "vital") {
-  // Life support: walk with the keys or by dragging; E, or a touch, works the hose or the tap at hand. `window.vital` is for the tests; `&paso` leaves the clock to them.
-  const s = await crearVital(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
-  let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
-  if (!q.has("paso")) requestAnimationFrame(cuadro);
-  Object.assign(window, { vital: s }); document.title = "listo";
+  await abrirSala(mundo, crearVital);
 } else if (mundo === "portada") {
   const s = await crearLlegada(caja, false);
   correr(900, (dt, i) => { if (i < 170) s.caminar(1, 0); else if (i < 600) s.caminar(.0, 1); if (i === 620) s.asomar(null); s.pintar(dt); });
