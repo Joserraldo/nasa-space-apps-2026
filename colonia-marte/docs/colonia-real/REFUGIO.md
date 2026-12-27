@@ -68,6 +68,8 @@ No encontramos una foto de un refugio así ya construido. El cuarto es un concep
 | Detrás del medidor | 24,4 |
 | Ante la pared | 23,2 |
 
+  Con el banco, la linterna y el cajón mide lo mismo que antes, comparado por turnos. Ese día había un juego abierto en el equipo y las dos versiones daban unos 2,5 ms de más (hasta 27,2 ms junto al medidor), así que falta repetirlo con el equipo libre.
+
 - `npx vitest run tests/unit/refugio`: 20 de 20.
 - En la suite completa hay 1002 pruebas. Fallan tres de `audio-carpetas`, solo en Windows, que ya venían en la base; con la máquina ocupada, alguna de `nave` o de la estación se pasa del tiempo y sola pasa.
 
