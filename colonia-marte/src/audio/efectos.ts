@@ -1,9 +1,11 @@
 /** Efectos por evento (docs/referenciapau/AUDIO.md §4 y los de la intro). Todos generados por código. */
+import { pisadaArena, pisadaMetal } from "./jezero";
 import { nota, ruido } from "./sintesis";
 
 export type Efecto =
   | "boton" | "aceptada" | "rechazada" | "gasto" | "beneficio" | "dano" | "recursoBajo" | "alerta"
   | "irisDanada" | "moduloInstalado" | "moduloOperativo" | "telemetriaEnviada" | "telemetriaRecibida" | "paso"
+  | "pasoArena1" | "pasoArena2" | "pasoArena3" | "pasoArena4" | "pasoMetal1" | "pasoMetal2" | "pasoMetal3" | "pasoMetal4"
   | "motor" | "pulso" | "iris" | "clic" | "mapa" | "confirmar"
   /** La nave (sin peso) y la llegada al hangar: los avisa la escena de Paula con `ocurre(suceso)`. */
   | "toca" | "vuelta" | "atrapa" | "gota" | "junta" | "faros" | "tambores" | "grua" | "compuerta" | "suelta" | "tierra" | "llave";
@@ -30,6 +32,15 @@ export const EFECTOS: Record<Efecto, { dura: number; receta: Receta }> = {
   telemetriaEnviada: { dura: 0.3, receta: (c, d, en) => nota(c, d, { hz: 880, hasta: 1320, en, dura: 0.3, volumen: 0.12, onda: "sine" }) },
   telemetriaRecibida: { dura: 0.45, receta: notas([[1047, 0, 0.14], [784, 0.12, 0.12], [1319, 0.24, 0.2]], 0.13, "sine") },
   paso: { dura: 0.08, receta: (c, d, en) => ruido(c, d, { en, dura: 0.08, volumen: 0.04, corte: 500 }) },
+  // Pisadas: arena de Jezero y metal de la nave. Sonido grabado; si falla, estas recetas por código.
+  pasoArena1: { dura: 0.7, receta: (c, d, en) => pisadaArena(c, d, { en, variante: 0 }) },
+  pasoArena2: { dura: 0.7, receta: (c, d, en) => pisadaArena(c, d, { en, variante: 1 }) },
+  pasoArena3: { dura: 0.7, receta: (c, d, en) => pisadaArena(c, d, { en, variante: 2 }) },
+  pasoArena4: { dura: 0.7, receta: (c, d, en) => pisadaArena(c, d, { en, variante: 3 }) },
+  pasoMetal1: { dura: 0.7, receta: (c, d, en) => pisadaMetal(c, d, { en, variante: 0 }) },
+  pasoMetal2: { dura: 0.7, receta: (c, d, en) => pisadaMetal(c, d, { en, variante: 1 }) },
+  pasoMetal3: { dura: 0.7, receta: (c, d, en) => pisadaMetal(c, d, { en, variante: 2 }) },
+  pasoMetal4: { dura: 0.7, receta: (c, d, en) => pisadaMetal(c, d, { en, variante: 3 }) },
   motor: { dura: 5.5, receta: (c, d, en) => { ruido(c, d, { en, dura: 5.5, volumen: 0.28, corte: 90, hasta: 420, ataque: 1.4 }); nota(c, d, { hz: 44, hasta: 58, en, dura: 5.5, volumen: 0.18, onda: "sine", ataque: 1.6 }); } },
   pulso: { dura: 0.8, receta: (c, d, en) => [0, 0.4].forEach((t) => nota(c, d, { hz: 523, en: en + t, dura: 0.35, volumen: 0.09, onda: "sine" })) },
   iris: { dura: 0.6, receta: notas([[659, 0, 0.14], [880, 0.12, 0.14], [1319, 0.26, 0.3]], 0.12, "sine") },
