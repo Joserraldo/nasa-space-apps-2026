@@ -46,7 +46,9 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
   quien.suelo = piso; quien.plantar(0, .70, 0); quien.ocurre = (s) => { if (s === "paso") ocurre("paso"); };
   l.uSol.value.set(.1, .95, .3).normalize(); l.uTras.value.set(-.3, .5, -.8).normalize(); l.sol.value.setRGB(1.25, 1.08, .90); l.cielo.value.setRGB(.55, .50, .66); l.suelo.value.setRGB(.42, .32, .32); l.contra.value.setRGB(.7, .62, .6);
   const nada = guardar(new MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: FrontSide })), sombras = persona.sombra(nada);
-  for (const { malla } of sombras) { malla.castShadow = true; malla.frustumCulled = malla.matrixAutoUpdate = false; escena.add(alLugar(malla)); }
+  for (const { malla } of sombras) { malla.castShadow = true; malla.frustumCulled = malla.matrixAutoUpdate = false; escena.add(alLugar(malla));
+    // They are there for the shadow maps alone: in the picture itself they take no points.
+    malla.onBeforeRender = (_r, _e, _c, g) => { g.setDrawRange(0, 0); }; malla.onAfterRender = (_r, _e, _c, g) => { g.setDrawRange(0, Infinity); }; }
   escena.add(persona.raiz);
 
   function encuadrar() {
