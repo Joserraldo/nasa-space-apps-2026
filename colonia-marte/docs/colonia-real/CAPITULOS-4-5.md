@@ -26,7 +26,7 @@ Los costos (E: energía; V: aire, agua y comida) son valores de juego, no datos 
 
 | Con las manos | Qué responde | Qué aprende |
 |---|---|---|
-| Gira la antena con el volante, de oído | El ruido se limpia. Sale el informe | La señal tarda en llegar |
+| Gira el plato de la antena con las dos manos, de oído | El ruido se limpia. Sale el informe | La señal tarda en llegar |
 | Lleva la batería de regreso a su cuna y la traba | Luz verde: «regreso reservado» | Dejar un plan |
 | Se pone el traje y cierra la escotilla del vehículo | Vuela al polo (corte) | Sin la Tierra, decide el equipo |
 | Enchufa el cable de la estación y espera, o carga las baterías a pulso | Esperar gasta V. Las baterías gastan E | Tiempo o energía |
@@ -45,10 +45,11 @@ Los costos (E: energía; V: aire, agua y comida) son valores de juego, no datos 
 
 ## La primera pieza que propongo construir
 
-**Seguir el cable en plena tormenta hasta el rover.** Es tu idea y cambia más lo que hace la niña: camina, agarra y busca. Prueba lo que más dudas tiene (ver poco sin asustar, manos sobre el cable). Aprovecha Jezero y la cuerda guía ya armada. Incluye tormenta, cable, batería del atajo y un rover simple. No incluye garaje ni refugio.
+**Seguir el cable en plena tormenta hasta el rover.** Es la idea que venía en el encargo y la que más cambia lo que hace la niña: camina, agarra y busca. Prueba lo que más dudas tiene (ver poco sin asustar, manos sobre el cable). Aprovecha Jezero y la cuerda guía ya armada. Incluye tormenta, cable, batería del atajo y un rover simple. No incluye garaje ni refugio.
 
 ## Para que Paula decida
 
 1. En la tormenta, ¿cuánto se ve? Propongo ver sus manos, el próximo poste y la luz del rover.
-2. El hielo lejano hoy siempre pierde. ¿Lo dejamos como riesgo, o pedimos a Jose que la reserva de capítulos anteriores permita ganarlo?
-3. ¿La niña mide 1,12 m o 1,3 m? El encargo dice 1,12; `COLONIA-REAL.md` §1 dice 1,3. Las alturas de palancas y volantes dependen de eso.
+2. El hielo lejano hoy siempre pierde. ¿Lo dejamos como riesgo, o José cambia la reserva para que se pueda ganar?
+
+Las alturas se piensan para una niña de 1,12 m, medida en el juego.
