@@ -187,6 +187,8 @@ export class Acciones {
     const y = _a.copy(d).normalize(), z = _b.copy(cara).addScaledVector(y, -cara.dot(y)).normalize(), x = _c.crossVectors(y, z);
     // Moved, never put: from her side to the face and back it takes the time an arm takes.
     const k = 1 - Math.exp(-this.dt * 16); pa.escoba.position.lerp(en, k); pa.escoba.quaternion.slerp(_q.setFromRotationMatrix(_m.makeBasis(x, y, z)), k);
+    // It is in her hand: it never stays farther than her arm goes.
+    const hombro = this.q.alMundo(this.q.e.P("brazoD").clone()), lejos = pa.escoba.position.distanceTo(hombro); if (lejos > .29) pa.escoba.position.lerp(hombro, 1 - .29 / lejos);
   }
   /** Carried at her side, head up. */
   private colgando(pa: Panel): void {
