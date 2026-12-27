@@ -28,6 +28,14 @@ describe("bolsas", () => {
     c.baja = 1; c.enganchada = true; pasar(1); expect(c.agua).toBe(0); expect(c.baja).toBe(1);
     c.llave = 1; pasar(LLENAR / 2); expect(c.agua).toBeCloseTo(CELDAS / 2, 1); pasar(LLENAR); expect(c.agua).toBe(CELDAS);
   });
+  it("avisa una sola vez que se llenó, aunque la niña ya no esté", () => {
+    const e = crearEstado([]), c = e.columnas[2]!, avisos: number[] = []; Object.assign(c, { baja: 1, enganchada: true, llave: 1 });
+    for (let i = 0; i < LLENAR * 120; i++) avisos.push(...avanzar(e, 1 / 60)); expect(avisos).toEqual([2]);
+  });
+  it("una llave soltada a medio abrir se cierra sola, y abierta se queda", () => {
+    const e = crearEstado([]), [a, b] = e.columnas as [typeof e.columnas[0], typeof e.columnas[0]]; Object.assign(a, { baja: 1, enganchada: true, llave: .4 }); Object.assign(b, { baja: 1, enganchada: true, llave: .8 });
+    for (let i = 0; i < 30; i++) avanzar(e, 1 / 60); expect(a.llave).toBe(0); expect(a.agua).toBe(0); expect(b.llave).toBe(.8); expect(b.agua).toBeGreaterThan(0);
+  });
   it("llena tiene el grueso que cuenta el medidor y vacía casi nada", () => {
     let mas = 0, vacia = 0; for (let u = -1; u <= 1; u += .1) for (let v = -1; v <= 1; v += .1) { mas = Math.max(mas, bulto(u, v, 1)); vacia = Math.max(vacia, bulto(u, v, 0)); }
     expect(mas * 2).toBeGreaterThan(BOLSA.grueso * .95); expect(mas * 2).toBeLessThan(BOLSA.grueso * 1.15); expect(vacia).toBeLessThan(.03);
