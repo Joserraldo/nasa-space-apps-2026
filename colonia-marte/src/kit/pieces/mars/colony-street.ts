@@ -307,7 +307,7 @@ export function registerColonyStreet(registry: PieceRegistry) {
       standard: { layout: "road", path: standard },
       plaza: { layout: "plaza", size: [4.5, 4.5], lanes: [[[-1.22, -1.80], [-1.22, 1.80]]] },
     },
-    metadata: { category: "furniture", pivot: "base-center" },
+    metadata: { category: "prop", pivot: "base-center" },
     build: spec => alignBaseCenter(buildColonyPaving(spec)),
   });
 }
