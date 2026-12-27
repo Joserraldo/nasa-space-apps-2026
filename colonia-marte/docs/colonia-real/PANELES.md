@@ -32,7 +32,8 @@ La escena no calcula energía. Lo que hacen las manos entra en `desplegarPanel`,
 | [Última foto de InSight](https://images.nasa.gov/details/PIA25287) | color del polvo sobre las celdas | allá nadie los pudo barrer |
 
 ## Medidas
-- **Manos, cada tercio de segundo:** girando, a 2,4 cm o menos de lo que agarran. Barriendo, la mano más cercana queda casi siempre a menos de 1 cm y en el peor momento a 5,1 cm, al cambiar de tramo.
+- **Manos, cada tercio de segundo:** girando, a 2,4 cm o menos de lo que agarran. Barriendo, la mano más cercana queda casi siempre a menos de 1 cm y en el peor momento a 5,2 cm, al cambiar de tramo.
+- **La mano no salta** (palma entre dos cuadros, vista desde su cuerpo; `tests/visual/saltos-mano.mjs`): barriendo dos veces había 70 saltos de más de 8 cm, el peor de 62,3 cm; ahora 0, y lo más que se mueve son 7,0 cm. `src/scenes/colonia/manos.ts` hace que una mano llegue, cambie de sitio y suelte de a poco, aunque la escena se lo pida de golpe. Además, el mango sale de la cadera y no del hombro, para que las muñecas no se doblen de más.
 - **Desde sitios al azar:** desplegar y girar, 20 veces cada una; barrer, 10. Ninguna se queda atascada. Barrer tarda 26 s de mediana y 43 s en el peor caso.
 - **Fluidez** (gráfica integrada AMD, 1280 × 720, una ronda; el máximo es 26,3 ms): entre 18,8 y 25,6 ms sin el arreglo de sombra de #505.
 - `npx vitest run tests/unit/afuera`: 10 de 10.
