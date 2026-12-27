@@ -1,5 +1,6 @@
 /** The lantern she takes down and the drawer she pulls out, with what is kept in it: food in pouches and a board game. */
-import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, PointLight, SphereGeometry, TorusGeometry, type Material } from "three";
+import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, PointLight, SphereGeometry, TorusGeometry, Vector3, type Material } from "three";
+import { CONTENIDO } from "./alcance";
 import { caja } from "../casa/formas";
 import { en, HECHOS, Obra, torno, tubo, type Hecho } from "../entrada/obra";
 import { BOLSA, CAJON, COLUMNAS, enColumna, LINTERNA, RETRETE } from "./medidas";
@@ -26,13 +27,35 @@ export function obraCajon(): Obra {
   o.pon(caja(ancho - .03, .075, .012, .005), CHAPA, en(0, .132, -.020 - fondo));
   const piso = .106;
   // Food, to the left.
-  bolsita(o, BOLSITA[0]!, -.150, piso, -.085, .12); bolsita(o, BOLSITA[1]!, -.070, piso, -.090, -.10); bolsita(o, BOLSITA[2]!, -.112, piso + .030, -.135, .5); bolsita(o, BOLSITA[1]!, -.148, piso, -.200, -.2); bolsita(o, BOLSITA[0]!, -.068, piso, -.205, .15);
-  // A board game, to the right: the board with its squares, the pieces on it and a die.
-  const x0 = .085, z0 = -.135, lado = .190;
-  o.pon(caja(lado, .014, lado, .006), TABLERO, en(x0, piso + .007, z0));
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2 === 0) o.pon(caja(.030, .004, .030, .002), CASILLA, en(x0 + (i - 2) * .033, piso + .015, z0 + (j - 2) * .033));
-  [[-2, -2], [0, -1], [1, 1], [2, -2], [-1, 2], [2, 0]].forEach(([i, j], k) => { const h = FICHA[k % 3]!, x = x0 + i! * .033, z = z0 + j! * .033; o.pon(torno([[0, 0], [.012, 0], [.011, .005], [.005, .018], [.007, .022], [0, .022]], 14), h, en(x, piso + .016, z)); o.pon(new SphereGeometry(.0085, 12, 8), h, en(x, piso + .043, z)); });
-  o.pon(caja(.030, .030, .030, .008), PAPEL, en(x0 + .030, piso + .031, z0 + .060, 0, .6)); for (const [x, z] of [[-.007, -.007], [0, 0], [.007, .007]]) o.pon(new SphereGeometry(.0032, 6, 4), HECHOS.oscuro, en(x0 + .030 + x!, piso + .046, z0 + .060 + z!));
+  bolsita(o, BOLSITA[0]!, -.150, piso, -.085, .12); bolsita(o, BOLSITA[1]!, -.070, piso, -.090, -.10); bolsita(o, BOLSITA[1]!, -.148, piso, -.200, -.2); bolsita(o, BOLSITA[0]!, -.068, piso, -.205, .15);
+  return o;
+}
+
+/** A handle is part of the object, so it keeps its position relative to the hands. */
+function asa(o: Obra, x: number, y: number, z: number, largo: number): void {
+  o.pon(new CylinderGeometry(.008, .008, largo, 10), HECHOS.agarre, en(x, y, z, 0, 0, Math.PI / 2));
+}
+/** The top pouch hangs by two straps attached to its welded ends. */
+function obraComida(): Obra {
+  const o = new Obra(), { asaX, asaY, asaZ } = CONTENIDO.comida, giro = .5;
+  bolsita(o, BOLSITA[2]!, 0, 0, 0, giro);
+  asa(o, asaX, asaY, asaZ, .05);
+  for (const s of [-1, 1]) {
+    o.pon(tubo([[s * .058 * Math.sin(giro), .018, s * .058 * Math.cos(giro)], [asaX + s * .021, asaY, asaZ]], .003, 6), HECHOS.tela);
+  }
+  return o;
+}
+/** The board, counters and die travel together. Its origin is the underside of the tray. */
+function obraJuego(): Obra {
+  const o = new Obra(), lado = .190, { asaX, asaY, asaZ } = CONTENIDO.juego;
+  for (const x of [-asaX, asaX]) {
+    asa(o, x, asaY, asaZ, .052);
+    for (const d of [-.020, .020]) o.pon(new CylinderGeometry(.004, .004, asaY - .010, 6), HECHOS.acero, en(x + d, (asaY + .010) / 2, asaZ));
+  }
+  o.pon(caja(lado, .014, lado, .006), TABLERO, en(0, .007, 0));
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2 === 0) o.pon(caja(.030, .004, .030, .002), CASILLA, en((i - 2) * .033, .015, (j - 2) * .033));
+  [[-2, -2], [0, -1], [1, 1], [2, -2], [-1, 2], [2, 0]].forEach(([i, j], k) => { const h = FICHA[k % 3]!, x = i! * .033, z = j! * .033; o.pon(torno([[0, 0], [.012, 0], [.011, .005], [.005, .018], [.007, .022], [0, .022]], 14), h, en(x, .016, z)); o.pon(new SphereGeometry(.0085, 12, 8), h, en(x, .043, z)); });
+  o.pon(caja(.030, .030, .030, .008), PAPEL, en(.030, .031, .060, 0, .6)); for (const [x, z] of [[-.007, -.007], [0, 0], [.007, .007]]) o.pon(new SphereGeometry(.0032, 6, 4), HECHOS.oscuro, en(.030 + x!, .046, .060 + z!));
   return o;
 }
 /** The lantern round its grip, which runs along z: two straps down to the cap, a round glass in a cage and the base. */
@@ -74,17 +97,29 @@ export function crearEnseres(material: Material, guardar: Guardar) {
   const a = COLUMNAS[CAJON.columna]!, cajon = obraCajon().malla(material, guardar);
   cajon.position.set(...enColumna(CAJON.columna, (CAJON.x0 + CAJON.x1) / 2, 0, BOLSA.r - CAJON.frente)); cajon.rotation.y = a + Math.PI;
   const cerrado = cajon.position.clone();
+  const comida = obraComida().malla(material, guardar), juego = obraJuego().malla(material, guardar);
+  const enCajon = (malla: Mesh, centro: typeof CONTENIDO[keyof typeof CONTENIDO]) => {
+    malla.quaternion.copy(cajon.quaternion);
+    const local = new Vector3(centro.x, centro.y, centro.z).applyQuaternion(cajon.quaternion);
+    malla.position.addVectors(cerrado, local);
+    return local;
+  };
+  const lugarComida = enCajon(comida, CONTENIDO.comida), lugarJuego = enCajon(juego, CONTENIDO.juego);
   const farol = new Group(), cuerpo = obraLinterna().malla(material, guardar), vidrio = new Mesh(guardar(torno([[.022, -.136], [.031, -.122], [.035, -.100], [.030, -.080], [.020, -.066]], 24)), guardar(new MeshBasicMaterial({ color: "#ffe6a8" }))), arilla = new Mesh(guardar(new TorusGeometry(.037, .002, 5, 24).rotateX(Math.PI / 2)), vidrio.material);
   // So small that the shadow maps would only speckle it black.
   cuerpo.receiveShadow = false; arilla.position.y = -.100; farol.add(cuerpo, vidrio, arilla);
   // Its light goes with it; dim while it charges on the bracket.
   const luz = new PointLight("#ffd08a", .15, 2.8, 1.5);
   const retrete = crearRetrete(material, guardar);
-  return { piezas: [cajon, farol, retrete.base] as readonly (Mesh | Group)[], luz,
+  return { piezas: [cajon, farol, retrete.base, comida, juego] as readonly (Mesh | Group)[], luz, comida, juego,
     /** `sale` 0 to 1; `asa`: where the grip is; `rumbo`: the way the grip runs; `mano`: whether she has it. */
-    poner(sale: number, asa: { x: number; y: number; z: number }, rumbo: number, mano: boolean, dt: number, abierto = 0): void {
+    poner(sale: number, asa: { x: number; y: number; z: number }, rumbo: number, mano: boolean, dt: number, abierto = 0, contenido: "comida" | "juego" | null = null, objeto?: Vector3): void {
       retrete.poner(abierto);
       cajon.position.set(cerrado.x - Math.sin(a) * CAJON.saca * sale, cerrado.y, cerrado.z - Math.cos(a) * CAJON.saca * sale);
+      if (contenido === "comida" && objeto) comida.position.copy(objeto);
+      else comida.position.addVectors(cajon.position, lugarComida);
+      if (contenido === "juego" && objeto) juego.position.copy(objeto);
+      else juego.position.addVectors(cajon.position, lugarJuego);
       farol.position.set(asa.x, asa.y, asa.z); farol.rotation.y = rumbo;
       luz.position.set(asa.x, asa.y - .10, asa.z); luz.intensity += ((mano ? 2.4 : .15) - luz.intensity) * Math.min(1, dt * 4);
     },

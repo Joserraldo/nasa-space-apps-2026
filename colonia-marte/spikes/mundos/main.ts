@@ -25,6 +25,8 @@ const correr = (n: number, f: (dt: number, i: number) => void) => { for (let i =
 type Sala = {
   caminar(x: number, y: number): void;
   usar(): void;
+  tocar?(x: number, y: number): void;
+  sacar?(cosa: "comida" | "juego"): void;
   saltar(): void;
   pintar(dt: number): void;
   dispose(): void;
@@ -43,7 +45,12 @@ async function abrirSala<T>(nombre: string, crear: (zona: HTMLElement, reducir: 
     zona.remove();
     throw error;
   }
-  const mando = crearMando(zona, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
+  const elegir = (e: KeyboardEvent) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (e.key === "1" || e.key === "2") s.sacar?.(e.key === "1" ? "comida" : "juego");
+  };
+  if (s.sacar) window.addEventListener("keydown", elegir);
+  const mando = crearMando(zona, { activo: () => true, tocar: (x, y) => s.tocar ? s.tocar(x, y) : s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
   let antes = performance.now(), pendiente: number | undefined, cerrado = false;
   const cuadro = (ahora: number) => {
     const d = mando.leer();
@@ -57,6 +64,7 @@ async function abrirSala<T>(nombre: string, crear: (zona: HTMLElement, reducir: 
     if (cerrado) return;
     cerrado = true;
     if (pendiente !== undefined) cancelAnimationFrame(pendiente);
+    window.removeEventListener("keydown", elegir);
     mando.soltar();
     mando.cerrar();
     audio?.cerrar();

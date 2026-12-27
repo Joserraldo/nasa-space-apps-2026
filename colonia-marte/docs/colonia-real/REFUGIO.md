@@ -6,6 +6,8 @@ Para verlo: `npm run dev` y abrir `/spikes/mundos/index.html?mundo=refugio`. **E
 
 [Video con sonido del banco, el cajón, el retrete y la linterna, 40 s](refugio-usos.mp4)
 
+[Video con sonido del cajón, 34 s](cajon.mp4): saca y guarda una bolsa de comida y el juego de mesa.
+
 [Video, 26 s](refugio.mp4): cierra dos columnas.
 
 ![Las manos y los lados](refugio.jpg)
@@ -28,6 +30,7 @@ Hay diez columnas. Encuentra cuatro llenas y le quedan seis [D].
 | Banco | Camina hasta él, se da vuelta, da un paso atrás y se sienta de espaldas al medidor, con las manos en los muslos | Otra vez E, o caminar |
 | Linterna | La descuelga de su brazo, junto a la última columna. La lleva en la mano derecha y alumbra | E: va al gancho y la cuelga |
 | Cajón | Se agacha, lo abre con la mano y mira dentro: comida en bolsitas y un juego de mesa | Queda abierto. Otra vez E lo cierra |
+| Comida o juego | Con el cajón abierto, tecla **1** (comida) o **2** (juego), o un toque sobre la cosa. La levanta de sus asas, la mira y la devuelve | Vuelve sola a los 2 s, o antes con E o al caminar |
 | Retrete de emergencia [D] | Bajo la séptima columna, tira del asa roja y baja el asiento con su bolsa | E lo recoge. Puede soltarlo a mitad de camino |
 
 - Con la linterna en la mano solo puede colgarla: las bolsas, el banco, el cajón y el retrete piden las manos.
@@ -71,6 +74,8 @@ No encontramos una foto de un refugio así ya construido. El cuarto es un concep
 | Detrás del medidor | 24,7 |
 | Ante la pared | 24,0 |
 
+Con el cajón nuevo y el equipo libre, dos rondas: 22,2 al entrar, 19,6 mirando el medidor, 23,5 junto a él y 22,3 ante la pared.
+
 Con otro juego abierto, el máximo de las dos rondas bajó de 26,9 a 24,7 ms. La tubería tiene 3360 triángulos menos. Se mantienen el suavizado de cuatro muestras de la sala y los mapas de sombras de 1024. Se desactivó el suavizado del lienzo final, por lo que el borde del traje puede verse algo más dentado.
 
 - `npx vitest run tests/unit/refugio`: 23 de 23.
@@ -87,6 +92,7 @@ Medido con su esqueleto, cuadro por cuadro (1/60 s), en `tests/unit/refugio-usos
 | Del hombro a la muñeca | 26 cm | 30 cm |
 
 - En el navegador, `tests/visual/saltos-mano.mjs` con las diez columnas, `banco`, `linterna` y `cajon`: ningún salto de más de 8 cm; el peor, 7,4 cm. El guion devuelve la linterna al gancho antes de probar el cajón y comprueba que cada uso empiece.
+- **Comida y juego:** la mano queda a menos de 7 cm del asa en todo el recorrido, no atraviesan el frente del cajón y vuelven a su sitio aunque se suelten a la mitad (`tests/unit/refugio-usos.test.ts`). El mayor salto de la palma es 4,1 cm.
 - **10 usos al azar de cada cosa**: nunca se atasca. El peor tarda 7,6 s (banco), 7,9 s (linterna) y 11,1 s (cajón).
 - **30 usos cortados a la mitad** y 20 de bolsas cortadas: tampoco se atasca ni salta la mano.
 - **Sentada:** cadera a 42 cm de alto sobre el asiento de 35,5 cm, rodillas dobladas más de 40° y pies en el piso.
@@ -96,7 +102,7 @@ Medido con su esqueleto, cuadro por cuadro (1/60 s), en `tests/unit/refugio-usos
 ## Provisorio
 - Del retrete solo se ensaya el despliegue y la recogida.
 - Hay una sola linterna. Su luz da un reflejo cálido al traje, pero no proyecta sombras propias.
-- La comida y el juego se ven, pero todavía no se sacan del cajón.
+- La comida se saca, se mira y se guarda, pero no se come. El juego de mesa tampoco se juega.
 - Sentada queda hacia el borde del asiento, porque la mochila ocupa el fondo.
 - El visor reproduce pasos, bolsas, banco, cajón, linterna y retrete con las grabaciones existentes. El audio se activa con una tecla o un toque y se detiene al cerrar la sala. Falta conectarlo al mezclador del juego.
 - La tubería entra por el lado del soporte vital, pero todavía no gasta el agua de sus tanques.
