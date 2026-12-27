@@ -4,7 +4,7 @@
 import { createRequire } from "node:module"; const { chromium } = createRequire(process.cwd()+"/x.js")("@playwright/test"); const [port,mundo,usos]=process.argv.slice(2);
 const b=await chromium.launch({args:["--use-angle=d3d11","--enable-gpu","--ignore-gpu-blocklist"]});const p=await(await b.newContext({viewport:{width:320,height:180}})).newPage(),er=[];p.on("pageerror",e=>er.push(e.message));await p.goto(`http://127.0.0.1:${port}/spikes/mundos/index.html?mundo=${mundo}&paso`);await p.waitForFunction(m=>window[m],mundo,{timeout:60000});
 console.log(await p.evaluate(([mundo,usos])=>{const e=window[mundo],B=e.banco,q=B.quien,V=q.pos.constructor,H=1/60,o=[];let s=777;const al=()=>(s=s*48271%2147483647)/2147483647;
- for(const uso of usos){const otra=mundo==="refugio"&&isNaN(+uso),A=otra?B.usos:B.acciones;let n8=0,peor=0,cu=0,cuadros=0,donde={},T=0,mal=0;const veces=uso==="barrer"||uso==="aspiradora"?2:3;
+ for(const uso of usos){const otra=mundo==="refugio"&&isNaN(+uso),A=otra?B.usos:B.acciones;let n8=0,peor=0,cu=0,cuadros=0,donde={},T=0,mal=0;const veces=otra&&uso==="linterna"?4:uso==="barrer"||uso==="aspiradora"?2:3;
   for(let v=0;v<veces;v++){let manda=()=>[0,0];
    if(mundo==="entrada"){const E=B.esclusa;for(const c of["afuera","adentro"]){const h=E.puertas[c];h.abre=h.meta=0;h.vel=0;h.seguros=1;h.giro=0;}E.presion=E.aguja=65;E.valvula=0;if(uso==="cepillo"||uso==="aspiradora")0;e.poner(-.2+al()*.4,.2+al()*.5,al()*6.28);}
    else if(mundo==="afuera"){const P=B.paneles,i=1,pa=P[i];if(uso==="girar"||uso==="barrer")pa.abre=1;else if(uso==="desplegar")pa.abre=0;if(uso==="barrer"){pa.capa.d.fill(.7);pa.pintar?.(true);}
@@ -16,8 +16,9 @@ console.log(await p.evaluate(([mundo,usos])=>{const e=window[mundo],B=e.banco,q=
    else if(mundo==="refugio"){const c=B.estado.columnas[+uso];Object.assign(c,{baja:0,enganchada:false,llave:0,agua:0});const a=al()*6.28;e.poner(1.2*Math.sin(a),1.2*Math.cos(a),al()*6.28);}
    for(let k=0;k<20;k++)e.paso(H);const an={D:q.palma("D",new V),I:q.palma("I",new V)};
    if(mundo==="entrada"){A.uso=uso;A.fase="va";A.t=A.llega=A.n=A.espera=0;A.asas=null;A.suelta=A.esta=false;}else if(mundo==="afuera")A.usar({que:uso,i:uso==="antena"||uso==="cuerda"?0:1});else A.empezar(mundo==="refugio"&&!otra?+uso:uso);
+   if(otra && A.uso!==uso)throw Error("No empezó "+uso);
    let t=0,fin=0;const tope=uso==="barrer"||uso==="aspiradora"?50:uso==="girar"||uso==="antena"||uso==="cuerda"?16:30;
-   while(t<tope+4&&fin<50){const[x,y]=A.uso!==null&&A.fase!=="va"?manda(t):[0,0];e.caminar(x,y);if(t>=tope&&A.uso!==null&&!fin){A.usar();}if(t>=tope-H&&t<tope)A.usar();e.paso(H);t+=H;if(A.uso===null)fin++;
+   while(t<tope+4&&fin<50){const[x,y]=A.uso!==null&&A.fase!=="va"?manda(t):[0,0];e.caminar(x,y);if(otra&&A.fase==="sentada"&&A.t>=1)A.usar();if(t>=tope&&A.uso!==null&&!fin){A.usar();}if(t>=tope-H&&t<tope)A.usar();e.paso(H);t+=H;if(A.uso===null)fin++;
     for(const l of["D","I"]){const w=q.palma(l,new V),d=w.distanceTo(an[l])*100;an[l]=w;if(d>peor){peor=d;donde.p=`${l} ${A.fase||"libre"} a ${t.toFixed(1)} s`;}if(d>8)n8++;}cuadros++;}
    if(A.uso!==null){mal++;A.fin?.();}T+=t;}
   o.push(`${mundo}/${uso}`.padEnd(20)+` saltos >8 cm: ${n8} en ${cuadros} cuadros; el peor ${peor.toFixed(1)} cm (${donde.p}); ${(T/veces).toFixed(1)} s por uso${mal?"; NO ACABA "+mal:""}`);}

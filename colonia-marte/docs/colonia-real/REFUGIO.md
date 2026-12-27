@@ -4,6 +4,8 @@ Un cuarto redondo de 4,4 m que la niña cierra con bolsas de agua (lugar 5 de [`
 
 Para verlo: `npm run dev` y abrir `/spikes/mundos/index.html?mundo=refugio`. **E** o un toque usa lo que está a mano: una bolsa, el banco, la linterna o el cajón.
 
+[Video del banco, el cajón y la linterna, 29 s](refugio-usos.mp4)
+
 [Video, 26 s](refugio.mp4): cierra dos columnas.
 
 ![Las manos y los lados](refugio.jpg)
@@ -68,7 +70,7 @@ No encontramos una foto de un refugio así ya construido. El cuarto es un concep
 | Detrás del medidor | 24,4 |
 | Ante la pared | 23,2 |
 
-  Con el banco, la linterna y el cajón mide lo mismo que antes, comparado por turnos. Ese día había un juego abierto en el equipo y las dos versiones daban unos 2,5 ms de más (hasta 27,2 ms junto al medidor), así que falta repetirlo con el equipo libre.
+  Con el banco, la linterna y el cajón mide lo mismo que antes, comparado por turnos. Ese día había un juego abierto en el equipo y las dos versiones daban unos 2,5 ms de más (hasta 27,2 ms junto al medidor), y en la nueva medición del interior con un juego abierto se llegó a 27,4 ms junto al medidor. Falta repetirlo con el equipo libre.
 
 - `npx vitest run tests/unit/refugio`: 20 de 20.
 - En la suite completa hay 1002 pruebas. Fallan tres de `audio-carpetas`, solo en Windows, que ya venían en la base; con la máquina ocupada, alguna de `nave` o de la estación se pasa del tiempo y sola pasa.
@@ -83,7 +85,7 @@ Medido con su esqueleto, cuadro por cuadro (1/60 s), en `tests/unit/refugio-usos
 | Codo, lo menos doblado al agarrar | 30° | |
 | Del hombro a la muñeca | 26 cm | 30 cm |
 
-- En el navegador, `tests/visual/saltos-mano.mjs` con las diez columnas, `banco`, `linterna` y `cajon`: ningún salto de más de 8 cm; el peor, 7,5 cm.
+- En el navegador, `tests/visual/saltos-mano.mjs` con las diez columnas, `banco`, `linterna` y `cajon`: ningún salto de más de 8 cm; el peor, 7,4 cm. El guion devuelve la linterna al gancho antes de probar el cajón y comprueba que cada uso empiece.
 - **10 usos al azar de cada cosa**: nunca se atasca. El peor tarda 7,6 s (banco), 7,9 s (linterna) y 11,1 s (cajón).
 - **30 usos cortados a la mitad** y 20 de bolsas cortadas: tampoco se atasca ni salta la mano.
 - **Sentada:** cadera a 42 cm de alto sobre el asiento de 35,5 cm, rodillas dobladas más de 40° y pies en el piso.
