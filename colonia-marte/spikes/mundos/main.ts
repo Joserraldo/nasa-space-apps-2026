@@ -1,5 +1,8 @@
 /** Bench for the living scenes without the rest of the game: ?mundo=vital|refugio|casa|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { audioSala } from "./audio";
+import { archivosRefugio, crearSonidoRefugio } from "../../src/audio/refugio";
+import { archivosVital, crearSonidoVital } from "../../src/audio/vital";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
 import { crearCasa } from "../../src/scenes/colonia/casa/escena";
@@ -29,12 +32,19 @@ type Sala = {
   dispose(): void;
 };
 
-async function abrirSala(nombre: string, crear: (zona: HTMLElement, reducir: boolean) => Promise<Sala>) {
+async function abrirSala<T>(nombre: string, crear: (zona: HTMLElement, reducir: boolean, ocurre: (aviso: T) => void) => Promise<Sala>, audio?: ReturnType<typeof audioSala<T>>) {
   // The pointer listeners belong to this removable zone. cerrar() removes the window listeners.
   const zona = document.createElement("div");
   zona.style.cssText = "position:absolute;inset:0";
   caja.append(zona);
-  const s = await crear(zona, matchMedia("(prefers-reduced-motion: reduce)").matches);
+  let s: Sala;
+  try {
+    s = await crear(zona, matchMedia("(prefers-reduced-motion: reduce)").matches, audio?.ocurre ?? (() => {}));
+  } catch (error) {
+    audio?.cerrar();
+    zona.remove();
+    throw error;
+  }
   const mando = crearMando(zona, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
   let antes = performance.now(), pendiente: number | undefined, cerrado = false;
   const cuadro = (ahora: number) => {
@@ -51,6 +61,7 @@ async function abrirSala(nombre: string, crear: (zona: HTMLElement, reducir: boo
     if (pendiente !== undefined) cancelAnimationFrame(pendiente);
     mando.soltar();
     mando.cerrar();
+    audio?.cerrar();
     zona.remove();
     if (Reflect.get(window, nombre) === s) Reflect.deleteProperty(window, nombre);
     liberar();
@@ -92,9 +103,9 @@ if (mundo === "llegada") {
   await abrirSala(mundo, crearCasa);
 } else if (mundo === "refugio") {
   // The storm shelter: walk with the keys or by dragging; E, or a touch, works what is at hand (a bag, the bench, the lantern, the drawer). `window.refugio` is for the tests; `&paso` leaves the clock to them.
-  await abrirSala(mundo, crearRefugio);
+  await abrirSala(mundo, crearRefugio, audioSala(archivosRefugio, crearSonidoRefugio));
 } else if (mundo === "vital") {
-  await abrirSala(mundo, crearVital);
+  await abrirSala(mundo, crearVital, audioSala(archivosVital, crearSonidoVital));
 } else if (mundo === "portada") {
   const s = await crearLlegada(caja, false);
   correr(900, (dt, i) => { if (i < 170) s.caminar(1, 0); else if (i < 600) s.caminar(.0, 1); if (i === 620) s.asomar(null); s.pintar(dt); });

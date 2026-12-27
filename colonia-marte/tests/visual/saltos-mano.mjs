@@ -1,6 +1,6 @@
 // Cuánto se mueve la palma de un cuadro a otro (1/60 s), vista desde el cuerpo de la niña. Ninguno debe pasar de 8 cm.
 // Con `npm run dev` andando, desde colonia-marte/: node tests/visual/saltos-mano.mjs <puerto> <entrada|afuera|casa|refugio|vital> <uso,uso>
-// Usos: entrada cepillo,aspiradora,casco,valvula,adentro · afuera desplegar,girar,barrer,cuerda,antena · casa cortina0,tapa,luz,lectura,rejilla · refugio 0 a 9,banco,linterna,cajon · vital tubo,llave
+// Usos: entrada cepillo,aspiradora,casco,valvula,adentro · afuera desplegar,girar,barrer,cuerda,antena · casa cortina0,tapa,luz,lectura,rejilla · refugio 0 a 9,banco,linterna,cajon,retrete · vital tubo,llave
 import { createRequire } from "node:module"; const { chromium } = createRequire(process.cwd()+"/x.js")("@playwright/test"); const [port,mundo,usos]=process.argv.slice(2);
 const b=await chromium.launch({args:["--use-angle=d3d11","--enable-gpu","--ignore-gpu-blocklist"]});const p=await(await b.newContext({viewport:{width:320,height:180}})).newPage(),er=[];p.on("pageerror",e=>er.push(e.message));await p.goto(`http://127.0.0.1:${port}/spikes/mundos/index.html?mundo=${mundo}&paso`);await p.waitForFunction(m=>window[m],mundo,{timeout:60000});
 console.log(await p.evaluate(([mundo,usos])=>{const e=window[mundo],B=e.banco,q=B.quien,V=q.pos.constructor,H=1/60,o=[];let s=777;const al=()=>(s=s*48271%2147483647)/2147483647;

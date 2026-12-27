@@ -4,7 +4,7 @@ Un cilindro de metal acostado, de 4,4 × 6 m, con cinco muebles de máquinas a c
 
 Para verlo: `npm run dev` y abrir `/spikes/mundos/index.html?mundo=vital`. **E** o un toque usa lo que está a mano.
 
-[Video de la manguera y la llave, 18 s](soporte-vital.mp4)
+[Video con sonido de la manguera y la llave, 19 s](soporte-vital.mp4)
 
 ![Las manos y los lados](soporte-vital.jpg)
 
@@ -84,7 +84,7 @@ La escena tiene un tipo `Vista` con los mismos nombres que `vistaVital` de `src/
 
 ## Provisorio
 - Los números de los niveles son de muestra.
-- No suena.
+- El visor reproduce los pasos, el agarre de la manguera, el acople y la llave tras una tecla o un toque. Usa grabaciones existentes. Falta conectarlo al mezclador del juego.
 - La bolsa de salmuera y el filtro de aire se ven, pero no se cambian (**B** y **C** en la ficha).
 - El procesador de orina no se mueve. El ventilador tampoco gira.
 - Los tableros y los cajones no se abren.

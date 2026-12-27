@@ -2,7 +2,7 @@
 import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, PointLight, SphereGeometry, TorusGeometry, type Material } from "three";
 import { caja } from "../casa/formas";
 import { en, HECHOS, Obra, torno, tubo, type Hecho } from "../entrada/obra";
-import { BOLSA, CAJON, COLUMNAS, enColumna, LINTERNA } from "./medidas";
+import { BOLSA, CAJON, COLUMNAS, enColumna, LINTERNA, RETRETE } from "./medidas";
 
 type Guardar = <T extends { dispose(): void }>(x: T) => T;
 const CHAPA: Hecho = { color: "#c9c4b8", gasto: .5, brillo: .3 }, FONDO: Hecho = { color: "#8d877c", brillo: .1 };
@@ -45,6 +45,31 @@ export function obraLinterna(): Obra {
   o.pon(torno([[0, -.170], [.030, -.170], [.042, -.164], [.044, -.146], [.034, -.134], [0, -.134]], 24), HECHOS.roja);
   return o;
 }
+/** A dry emergency toilet: hinge on the shelf, oval seat, side grip and a collapsible collection pouch. */
+function crearRetrete(material: Material, guardar: Guardar) {
+  const r = RETRETE, base = new Group(), soporte = new Obra(), marco = new Obra();
+  base.position.set(...enColumna(r.columna, r.x, r.y, BOLSA.r - r.frente));
+  base.rotation.y = COLUMNAS[r.columna]! + Math.PI;
+  for (const lado of [-1, 1]) {
+    soporte.pon(caja(.035, .095, .10, .008), HECHOS.acero, en(lado * .095, -.025, -.035));
+    marco.pon(caja(.027, .095, .027, .008), HECHOS.aluminio, en(lado * .066, .046, 0));
+  }
+  soporte.pon(new CylinderGeometry(.016, .016, .27, 12), HECHOS.agarre, en(0, 0, 0, 0, 0, Math.PI / 2));
+  marco.pon(new TorusGeometry(.112, .027, 10, 36).scale(1, .94, .65), PAPEL, en(0, .145, 0));
+  marco.pon(tubo([[-.134, .13, 0], [-.157, .16, 0], [-.153, r.alto, 0], [-.133, r.alto, 0]], .009, 8), HECHOS.acero);
+  marco.pon(new CylinderGeometry(.011, .011, .112, 12), HECHOS.roja, en(r.mango, r.alto, 0, 0, 0, Math.PI / 2));
+  const asiento = marco.malla(material, guardar);
+  const bolsa = new Obra().pon(torno([[0, -.205], [.074, -.205], [.086, -.185], [.096, -.052], [.108, -.018], [.098, 0], [.088, -.018], [.081, -.055], [.068, -.178], [0, -.181]], 24), TABLERO).malla(material, guardar);
+  bolsa.rotation.x = -Math.PI / 2;
+  bolsa.position.set(0, .145, .008);
+  asiento.add(bolsa);
+  base.add(soporte.malla(material, guardar), asiento);
+  return { base, poner(abierto: number) {
+    asiento.rotation.x = abierto * Math.PI / 2;
+    bolsa.scale.y = .08 + .92 * abierto;
+  } };
+}
+
 export function crearEnseres(material: Material, guardar: Guardar) {
   const a = COLUMNAS[CAJON.columna]!, cajon = obraCajon().malla(material, guardar);
   cajon.position.set(...enColumna(CAJON.columna, (CAJON.x0 + CAJON.x1) / 2, 0, BOLSA.r - CAJON.frente)); cajon.rotation.y = a + Math.PI;
@@ -54,9 +79,11 @@ export function crearEnseres(material: Material, guardar: Guardar) {
   cuerpo.receiveShadow = false; arilla.position.y = -.100; farol.add(cuerpo, vidrio, arilla);
   // Its light goes with it; dim while it charges on the bracket.
   const luz = new PointLight("#ffd08a", .15, 2.8, 1.5);
-  return { piezas: [cajon, farol] as readonly (Mesh | Group)[], luz,
+  const retrete = crearRetrete(material, guardar);
+  return { piezas: [cajon, farol, retrete.base] as readonly (Mesh | Group)[], luz,
     /** `sale` 0 to 1; `asa`: where the grip is; `rumbo`: the way the grip runs; `mano`: whether she has it. */
-    poner(sale: number, asa: { x: number; y: number; z: number }, rumbo: number, mano: boolean, dt: number): void {
+    poner(sale: number, asa: { x: number; y: number; z: number }, rumbo: number, mano: boolean, dt: number, abierto = 0): void {
+      retrete.poner(abierto);
       cajon.position.set(cerrado.x - Math.sin(a) * CAJON.saca * sale, cerrado.y, cerrado.z - Math.cos(a) * CAJON.saca * sale);
       farol.position.set(asa.x, asa.y, asa.z); farol.rotation.y = rumbo;
       luz.position.set(asa.x, asa.y - .10, asa.z); luz.intensity += ((mano ? 2.4 : .15) - luz.intensity) * Math.min(1, dt * 4);

@@ -2,9 +2,9 @@
 
 Un cuarto redondo de 4,4 m que la niña cierra con bolsas de agua (lugar 5 de [`COLONIA-REAL.md`](../COLONIA-REAL.md)). Todavía no está conectado a ningún capítulo.
 
-Para verlo: `npm run dev` y abrir `/spikes/mundos/index.html?mundo=refugio`. **E** o un toque usa lo que está a mano: una bolsa, el banco, la linterna o el cajón.
+Para verlo: `npm run dev` y abrir `/spikes/mundos/index.html?mundo=refugio`. **E** o un toque usa lo que está a mano: una bolsa, el banco, la linterna, el cajón o el retrete plegable.
 
-[Video del banco, el cajón y la linterna, 29 s](refugio-usos.mp4)
+[Video con sonido del banco, el cajón, el retrete y la linterna, 40 s](refugio-usos.mp4)
 
 [Video, 26 s](refugio.mp4): cierra dos columnas.
 
@@ -28,8 +28,9 @@ Hay diez columnas. Encuentra cuatro llenas y le quedan seis [D].
 | Banco | Camina hasta él, se da vuelta, da un paso atrás y se sienta de espaldas al medidor, con las manos en los muslos | Otra vez E, o caminar |
 | Linterna | La descuelga de su brazo, junto a la última columna. La lleva en la mano derecha y alumbra | E: va al gancho y la cuelga |
 | Cajón | Se agacha, lo abre con la mano y mira dentro: comida en bolsitas y un juego de mesa | Queda abierto. Otra vez E lo cierra |
+| Retrete de emergencia [D] | Bajo la séptima columna, tira del asa roja y baja el asiento con su bolsa | E lo recoge. Puede soltarlo a mitad de camino |
 
-- Con la linterna en la mano solo puede colgarla: las bolsas, el banco y el cajón piden las manos.
+- Con la linterna en la mano solo puede colgarla: las bolsas, el banco, el cajón y el retrete piden las manos.
 - La linterna se carga en su brazo: el cable sube hasta la lámpara del techo [D].
 - Solo abre un cajón, el que está bajo la cuarta columna.
 - Para sentarse no hizo falta cambiar `personas/`: después de su postura, `usos.ts` corre la cadera 21,5 cm atrás y 11 cm abajo y vuelve a doblar las piernas con los pies donde estaban.
@@ -65,17 +66,17 @@ No encontramos una foto de un refugio así ya construido. El cuarto es un concep
 
 | Lugar | ms |
 |---|---|
-| Al entrar | 23,1 |
-| Mientras se llena una bolsa | 19,8 |
-| Detrás del medidor | 24,4 |
-| Ante la pared | 23,2 |
+| Al entrar | 23,8 |
+| Mientras se llena una bolsa | 20,8 |
+| Detrás del medidor | 24,7 |
+| Ante la pared | 24,0 |
 
-  Con el banco, la linterna y el cajón mide lo mismo que antes, comparado por turnos. Ese día había un juego abierto en el equipo y las dos versiones daban unos 2,5 ms de más (hasta 27,2 ms junto al medidor), y en la nueva medición del interior con un juego abierto se llegó a 27,4 ms junto al medidor. Falta repetirlo con el equipo libre.
+Con otro juego abierto, el máximo de las dos rondas bajó de 26,9 a 24,7 ms. La tubería tiene 3360 triángulos menos. Se mantienen el suavizado de cuatro muestras de la sala y los mapas de sombras de 1024. Se desactivó el suavizado del lienzo final, por lo que el borde del traje puede verse algo más dentado.
 
-- `npx vitest run tests/unit/refugio`: 20 de 20.
+- `npx vitest run tests/unit/refugio`: 23 de 23.
 - En la suite completa hay 1002 pruebas. Fallan tres de `audio-carpetas`, solo en Windows, que ya venían en la base; con la máquina ocupada, alguna de `nave` o de la estación se pasa del tiempo y sola pasa.
 
-### Banco, linterna y cajón
+### Banco, linterna, cajón y retrete
 Medido con su esqueleto, cuadro por cuadro (1/60 s), en `tests/unit/refugio-usos.test.ts`:
 
 | Medida | Peor caso | Límite |
@@ -93,11 +94,11 @@ Medido con su esqueleto, cuadro por cuadro (1/60 s), en `tests/unit/refugio-usos
 **Sin probar:** celular, iPad y la laptop de Jose.
 
 ## Provisorio
-- **Falta de la ficha:** el retrete de emergencia.
-- Hay una sola linterna. Su luz no hace sombras ni alumbra a la niña.
+- Del retrete solo se ensaya el despliegue y la recogida.
+- Hay una sola linterna. Su luz da un reflejo cálido al traje, pero no proyecta sombras propias.
 - La comida y el juego se ven, pero todavía no se sacan del cajón.
 - Sentada queda hacia el borde del asiento, porque la mochila ocupa el fondo.
-- No suena. La escena avisa `toma`, `engancha`, `abre`, `llena`, `sienta`, `levanta`, `descuelga`, `cuelga`, `cajon` y `cierra` para quien lleve el audio.
+- El visor reproduce pasos, bolsas, banco, cajón, linterna y retrete con las grabaciones existentes. El audio se activa con una tecla o un toque y se detiene al cerrar la sala. Falta conectarlo al mezclador del juego.
 - La tubería entra por el lado del soporte vital, pero todavía no gasta el agua de sus tanques.
 - La escotilla está cerrada y no se usa.
 - La tierra de encima no se ve desde adentro.

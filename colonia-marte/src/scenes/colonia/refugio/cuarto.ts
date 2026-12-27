@@ -56,7 +56,20 @@ const punto = (r: number, a: number, y: number): [number, number, number] => [r 
 /** The main: it comes in by the side of the hatch, goes round behind the taps and ends at the other side. */
 function agua(o: Obra): void {
   const a0 = 27 * Math.PI / 180, a1 = Math.PI * 2 - a0, via: [number, number, number][] = [[.80, TUBERIA.y, PUERTA.z], [.805, TUBERIA.y, PUERTA.z - .10]]; for (let k = 0; k <= 60; k++) via.push(punto(TUBERIA.r, a0 + .03 + (a1 - a0 - .06) * k / 60, TUBERIA.y));
-  o.pon(tubo(via, TUBERIA.radio, 10), AGUA);
+  // Keep all the rings round the tight bend at the hatch. Along the broad arc a ring
+  // every 12 cm suffices (about 1 mm deviation). Obra expands only the indexed faces.
+  const lados = 10, principal = tubo(via, TUBERIA.radio, lados);
+  const paso = lados + 1, fin = principal.getAttribute("position").count / paso - 1;
+  const indices: number[] = [];
+  for (let i = 0; i < fin;) {
+    const j = Math.min(fin, i + (i < 14 ? 1 : 3));
+    for (let k = 0; k < lados; k++) {
+      const a = i * paso + k, b = j * paso + k;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    i = j;
+  }
+  o.pon(principal.setIndex(indices), AGUA);
   o.pon(new TorusGeometry(.036, .012, 6, 18), HECHOS.acero, en(.80, TUBERIA.y, PUERTA.z - .012)); o.pon(new CylinderGeometry(.030, .030, .03, 14), HECHOS.acero, en(...punto(TUBERIA.r, a1 - .02, TUBERIA.y), Math.PI / 2, a1 + Math.PI / 2));
   COLUMNAS.forEach((a, i) => {
     const m = (x: number, y: number, f: number, rx = 0, rz = 0) => en(...enColumna(i, x, y, f), rx, a + Math.PI, rz), L = LLAVE;
