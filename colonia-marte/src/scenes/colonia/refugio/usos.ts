@@ -4,10 +4,10 @@ import type { Caminante } from "../../personas/andar";
 import { vuelta } from "../../personas/seguir";
 import { Andada } from "./andada";
 import { rodeo } from "./lugar";
-import { BOLSA, CAJON, COLUMNAS, enColumna, enRayo, LINTERNA, SENTADA, type Sitio } from "./medidas";
+import { BOLSA, CAJON, COLUMNAS, enColumna, enRayo, LINTERNA, RETRETE, SENTADA, type Sitio } from "./medidas";
 
-export type Cosa = "banco" | "linterna" | "cajon";
-export type SucesoUso = "sienta" | "levanta" | "descuelga" | "cuelga" | "cajon" | "cierra";
+export type Cosa = "banco" | "linterna" | "cajon" | "retrete";
+export type SucesoUso = "sienta" | "levanta" | "descuelga" | "cuelga" | "cajon" | "cierra" | "abreRetrete" | "cierraRetrete";
 export type FaseUso = "" | "va" | "gira" | "atras" | "sienta" | "sentada" | "levanta" | "sale" | "toma" | "saca" | "pone" | "tira" | "mira" | "deja";
 // A weight goes in by itself with soft ends (`moverBrazo`): it is given straight, and slowly enough that no frame moves a palm 8 cm.
 const RITMO = 1 / .55, DELANTE = new Vector3(0, 0, -1), ABAJO = new Vector3(0, -1, 0);
@@ -21,6 +21,15 @@ export const sitioCajon = (): Sitio => { const [x, , z] = enColumna(CAJON.column
 /** The middle of the handle of the drawer, `sale` from 0 shut to 1 open. */
 export const enMango = (sale: number, salida = new Vector3()): Vector3 => salida.set(...enColumna(CAJON.columna, CAJON.mango, CAJON.y, BOLSA.r - CAJON.frente + .022 + CAJON.saca * sale));
 
+export const sitioRetrete = (): Sitio => {
+  const [x, , z] = enColumna(RETRETE.columna, -.28, 0, BOLSA.r - 1.57);
+  return { x, z, rumbo: COLUMNAS[RETRETE.columna]! + Math.PI };
+};
+export function enAsaRetrete(apertura: number): Vector3 {
+  const r = RETRETE, a = apertura * Math.PI / 2;
+  return new Vector3(...enColumna(r.columna, r.x + r.mango, r.y + r.alto * Math.cos(a), BOLSA.r - r.frente + r.alto * Math.sin(a)));
+}
+
 export class Usos {
   uso: Cosa | null = null;
   fase: FaseUso = "";
@@ -29,6 +38,7 @@ export class Usos {
   readonly asa = new Vector3(...enRayo(LINTERNA.a, LINTERNA.r, LINTERNA.y));
   /** The drawer, 0 shut to 1 open. */
   cajon = 0;
+  retrete = 0;
   /** How much each hand is there, and how much of sitting there is in her, 0 to 1. */
   readonly llega = { D: 0, I: 0 };
   sentada = 0;
@@ -45,7 +55,7 @@ export class Usos {
     if (this.linterna === "mano") return { cosa: "linterna", nota: -1 };
     const p = this.q.pos, mide = (s: Sitio) => Math.hypot(s.x - p.x, s.z - p.z) + .10 * (1 - Math.cos(this.q.rumbo - s.rumbo));
     let mejor: { cosa: Cosa; nota: number } | null = null; const pon = (cosa: Cosa, nota: number, hasta: number) => { if (nota < hasta && (!mejor || nota < mejor.nota)) mejor = { cosa, nota }; };
-    pon("linterna", mide(sitioLinterna()), .65); pon("cajon", mide(sitioCajon()), .65); pon("banco", Math.hypot(p.x, p.z) - .84, .34);
+    pon("linterna", mide(sitioLinterna()), .65); pon("cajon", mide(sitioCajon()), .65); pon("retrete", mide(sitioRetrete()), .60); pon("banco", Math.hypot(p.x, p.z) - .84, .34);
     return mejor;
   }
   usar(): void { if (this.uso !== null) { this.suelta = true; return; } const c = this.aMano(); if (c && this.q.apoyada) this.empezar(c.cosa); }
@@ -53,7 +63,7 @@ export class Usos {
     // With the lantern in her hand there is only hanging it.
     if (this.linterna === "mano" && c !== "linterna") return;
     this.uso = c; this.fase = "va"; this.t = this.via = 0; this.suelta = false; this.andada.reiniciar(); this.angulo = Math.atan2(this.q.pos.x, this.q.pos.z);
-    this.abre = this.cajon < .5; this.desde = this.cajon;
+    this.desde = c === "retrete" ? this.retrete : this.cajon; this.abre = this.desde < .5;
   }
   /** Walking away is letting go. */
   dejar(dt: number, anda: boolean): void { this.sostiene = anda ? this.sostiene + dt : 0; if (this.uso !== null && this.sostiene > .15) this.suelta = true; }
@@ -136,21 +146,22 @@ export class Usos {
 
   // --- the drawer -------------------------------------------------------------------------------------------------------
   private cajonero(dt: number, pide: Vector3): number | undefined {
-    const q = this.q, s = sitioCajon(), va = this.fase === "va" ? rodeo(q.pos, s) : s; const r = this.andada.hacia(va, dt, .75, pide); let encara = r.encara; if (va !== s) { r.listo = false; encara = undefined; }
+    const plegable = this.uso === "retrete", columna = plegable ? RETRETE.columna : CAJON.columna;
+    const q = this.q, s = plegable ? sitioRetrete() : sitioCajon(), va = this.fase === "va" ? rodeo(q.pos, s) : s; const r = this.andada.hacia(va, dt, .75, pide); let encara = r.encara; if (va !== s) { r.listo = false; encara = undefined; }
     let quiere = 0, abajo = 0;
     if (this.fase === "va") { if (this.suelta) { this.fin(); return encara; } if (r.listo && (Math.hypot(s.x - q.pos.x, s.z - q.pos.z) < .065 || this.t > 9)) this.pasa("toma"); }
-    else if (this.fase === "toma") { quiere = this.t > .25 ? 1 : 0; abajo = 1; if (this.suelta) this.pasa("deja"); else if (this.llega.D >= 1 && this.t > .9) { this.pasa("tira"); this.ocurre(this.abre ? "cajon" : "cierra"); } }
-    else if (this.fase === "tira") { quiere = 1; abajo = 1; if (this.suelta) this.pasa("deja"); else { this.cajon = this.desde + (+this.abre - this.desde) * suave(this.t / 1.1); if (this.t >= 1.15) this.pasa(this.abre ? "mira" : "deja"); } }
+    else if (this.fase === "toma") { quiere = this.t > .25 ? 1 : 0; abajo = 1; if (this.suelta) this.pasa("deja"); else if (this.llega.D >= 1 && this.t > .9) { this.pasa("tira"); this.ocurre(plegable ? (this.abre ? "abreRetrete" : "cierraRetrete") : (this.abre ? "cajon" : "cierra")); } }
+    else if (this.fase === "tira") { quiere = 1; abajo = 1; if (this.suelta) this.pasa("deja"); else { this[plegable ? "retrete" : "cajon"] = this.desde + (+this.abre - this.desde) * suave(this.t / 1.1); if (this.t >= 1.15) this.pasa(this.abre ? "mira" : "deja"); } }
     else if (this.fase === "mira") { abajo = .65; if (this.suelta || this.t > 2.2) this.pasa("deja"); }
     else { abajo = 0; if (this.llega.D <= 0 && this.agacha < .02) { this.fin(); return encara; } }
     if (this.fase !== "va") pide.set(0, 0, 0);
     this.llega.D = Math.min(1, Math.max(0, this.llega.D + dt * RITMO * (quiere ? 1 : -1)));
     this.agacha = hacia(this.agacha, abajo, dt * 1.6);
     const k = suave(this.agacha); q.baja = .20 * k; q.inclina = .46 * k;
-    const c = COLUMNAS[CAJON.columna]!, mira = new Vector3(Math.sin(c), 0, Math.cos(c)).applyAxisAngle(new Vector3(0, 1, 0), -q.rumbo), derecha = new Vector3(-mira.z, 0, mira.x);
-    const mango = q.alCuerpo(enMango(this.cajon));
+    const c = COLUMNAS[columna]!, mira = new Vector3(Math.sin(c), 0, Math.cos(c)).applyAxisAngle(new Vector3(0, 1, 0), -q.rumbo), derecha = new Vector3(-mira.z, 0, mira.x);
+    const mango = q.alCuerpo(plegable ? enAsaRetrete(this.retrete) : enMango(this.cajon));
     if (this.llega.D > 0) q.manos.D = q.empunar("D", mango, mira.clone().setY(-.75).normalize(), derecha.clone().negate(), .011, this.llega.D);
-    if (this.fase !== "va") { const ve = this.fase === "mira" ? q.alCuerpo(new Vector3(...enColumna(CAJON.columna, .10, .10, BOLSA.r - CAJON.frente + .10))) : mango; q.mira.lerp(ve.sub(q.e.P("cabeza")).normalize(), .8 * Math.min(1, this.agacha * 1.5)).normalize(); }
+    if (this.fase !== "va") { const ve = this.fase === "mira" ? q.alCuerpo(new Vector3(...enColumna(columna, .10, plegable ? RETRETE.y : .10, BOLSA.r - CAJON.frente + .10))) : mango; q.mira.lerp(ve.sub(q.e.P("cabeza")).normalize(), .8 * Math.min(1, this.agacha * 1.5)).normalize(); }
     return encara;
   }
 

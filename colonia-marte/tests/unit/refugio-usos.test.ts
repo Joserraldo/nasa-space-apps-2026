@@ -8,22 +8,22 @@ import { Esqueleto, type Lado } from "../../src/scenes/personas/esqueleto";
 import { ManosSuaves } from "../../src/scenes/colonia/manos";
 import { Acciones } from "../../src/scenes/colonia/refugio/acciones";
 import { avanzar, crearEstado } from "../../src/scenes/colonia/refugio/estado";
-import { borde, CON_CAJON, REDONDOS } from "../../src/scenes/colonia/refugio/lugar";
+import { borde, obstaculos } from "../../src/scenes/colonia/refugio/lugar";
 import { BANCO, CAJON, LINTERNA, SENTADA } from "../../src/scenes/colonia/refugio/medidas";
-import { sitioCajon, sitioLinterna, Usos, type Cosa } from "../../src/scenes/colonia/refugio/usos";
+import { sitioCajon, sitioLinterna, sitioRetrete, Usos, type Cosa } from "../../src/scenes/colonia/refugio/usos";
 
 function jugar() {
   const padres = datos.padres as Record<string, string | null>, juntas = datos.juntas as unknown as Record<string, [number, number, number]>, orden: string[] = [];
   const bajar = (n: string) => { orden.push(n); for (const h of Object.keys(padres)) if (padres[h] === n) bajar(h); };
   bajar("cadera");
   const q = new Caminante(new Esqueleto(orden.map((n) => ({ nombre: n, padre: padres[n] ?? null, reposo: new Vector3(...juntas[n]!) })))), e = q.e;
-  const estado = crearEstado(), acciones = new Acciones(q, estado, () => {}), usos = new Usos(q), manos = new ManosSuaves(q), pide = new Vector3(), antes: Partial<Record<Lado, Vector3>> = {};
+  const estado = crearEstado(), acciones = new Acciones(q, estado, () => {}), sucesos: string[] = [], usos = new Usos(q, (s) => sucesos.push(s)), manos = new ManosSuaves(q), pide = new Vector3(), antes: Partial<Record<Lado, Vector3>> = {};
   /** Worst of each thing in all the frames: a jump of a palm in her frame, a hand off what it holds, a straight elbow, a wrist too far from its shoulder (all in cm or degrees). */
   const peor = { salto: 0, lejos: 0, codo: 180, alcance: 0, falta: 0 };
   function paso(anda = false, x = 0, z = 0) {
     const dt = 1 / 60; acciones.dejar(dt, anda); usos.dejar(dt, anda); q.mira.set(0, -.03, -1); pide.set(x, 0, z); if (acciones.ocupada || usos.ocupada) pide.set(0, 0, 0);
     const columna = acciones.antes(dt, pide), encara = usos.antes(dt, pide) ?? columna; manos.paso(dt); const x0 = q.pos.x, z0 = q.pos.z; q.avanzar(dt, pide, encara);
-    chocar(q.pos, usos.arrimada ? [] : usos.cajon > .3 && usos.uso !== "cajon" && acciones.uso !== 3 ? CON_CAJON : REDONDOS, borde, []); if (Math.hypot(q.pos.x - x0 - q.vel.x * dt, q.pos.z - z0 - q.vel.z * dt) > 1e-4) q.frenada(x0, z0, dt);
+    chocar(q.pos, usos.arrimada ? [] : obstaculos(usos.cajon > .3 && usos.uso !== "cajon" && acciones.uso !== 3, usos.retrete > .15), borde, []); if (Math.hypot(q.pos.x - x0 - q.vel.x * dt, q.pos.z - z0 - q.vel.z * dt) > 1e-4) q.frenada(x0, z0, dt);
     avanzar(estado, dt, acciones.tiene); usos.despues();
     for (const l of ["D", "I"] as const) {
       const p = q.palma(l); if (antes[l]) peor.salto = Math.max(peor.salto, p.distanceTo(antes[l]!) * 100); antes[l] = p;
@@ -36,7 +36,7 @@ function jugar() {
   }
   const hasta = (cuando: () => boolean, s = 30) => { let k = 0; while (!cuando() && k < s * 60) { paso(); k++; } return cuando(); };
   const poner = (x: number, z: number, rumbo: number) => { q.plantar(x, z, rumbo); manos.olvida(); antes.D = antes.I = undefined; for (let i = 0; i < 20; i++) paso(); };
-  return { q, e, usos, acciones, peor, paso, hasta, poner };
+  return { q, e, sucesos, usos, acciones, peor, paso, hasta, poner };
 }
 let semilla = 7; const azar = () => (semilla = semilla * 48271 % 2147483647) / 2147483647;
 const rodilla = (j: ReturnType<typeof jugar>, l: Lado) => { const e = j.e; return e.P(`pierna${l}`).clone().sub(e.P(`muslo${l}`)).angleTo(e.P(`pie${l}`).clone().sub(e.P(`pierna${l}`))) * 180 / Math.PI; };
@@ -73,7 +73,7 @@ describe("el cajón", () => {
 });
 describe("con la linterna en la mano", () => {
   it("no se sienta ni abre el cajón: primero la cuelga", () => {
-    const j = jugar(); j.usos.linterna = "mano"; for (const c of ["banco", "cajon"] as const) { j.usos.empezar(c); expect(j.usos.ocupada).toBe(false); }
+    const j = jugar(); j.usos.linterna = "mano"; for (const c of ["banco", "cajon", "retrete"] as const) { j.usos.empezar(c); expect(j.usos.ocupada).toBe(false); }
     expect(j.usos.aMano()?.cosa).toBe("linterna");
   });
 });
@@ -86,7 +86,7 @@ describe("las bolsas, con la misma medida", () => {
   });
 });
 describe("diez usos al azar de cada cosa", () => {
-  it.each(["banco", "linterna", "cajon"] as const)("%s: nunca se atasca", (cosa: Cosa) => {
+  it.each(["banco", "linterna", "cajon", "retrete"] as const)("%s: nunca se atasca", (cosa: Cosa) => {
     const j = jugar(); let tarda = 0;
     for (let n = 0; n < 10; n++) {
       const a = azar() * 6.28, r = .9 + azar() * .7; j.poner(r * Math.sin(a), r * Math.cos(a), azar() * 6.28); j.usos.empezar(cosa); let k = 0;
@@ -101,6 +101,36 @@ describe("diez usos al azar de cada cosa", () => {
       const cosa = (["banco", "linterna", "cajon"] as const)[n % 3]!, a = azar() * 6.28, r = .9 + azar() * .7; if (!j.usos.ocupada) j.poner(r * Math.sin(a), r * Math.cos(a), azar() * 6.28); j.usos.empezar(cosa);
       const corta = Math.floor(azar() * 400); for (let k = 0; k < corta && j.usos.ocupada; k++) j.paso(); j.usos.usar(); expect(j.hasta(() => !j.usos.ocupada, 20), `${cosa} en ${j.usos.fase}`).toBe(true);
     }
+    revisa(j.peor);
+  });
+});
+
+describe("el retrete plegable", () => {
+  it("abre y cierra por el asa, sin mover el cajón", () => {
+    const j = jugar(), s = sitioRetrete();
+    j.poner(s.x, s.z, s.rumbo);
+    for (const abierto of [1, 0]) {
+      expect(j.usos.aMano()?.cosa).toBe("retrete");
+      j.usos.usar();
+      expect(j.hasta(() => !j.usos.ocupada, 8)).toBe(true);
+      expect(j.usos.retrete).toBe(abierto);
+      expect(j.usos.cajon).toBe(0);
+    }
+    expect(j.sucesos).toEqual(["abreRetrete", "cierraRetrete"]);
+    revisa(j.peor);
+  });
+  it("permite interrumpir la apertura y volver a plegarlo", () => {
+    const j = jugar(), s = sitioRetrete();
+    j.poner(s.x, s.z, s.rumbo);
+    j.usos.usar();
+    expect(j.hasta(() => j.usos.retrete > .65, 4)).toBe(true);
+    j.usos.usar();
+    const parcial = j.usos.retrete;
+    expect(j.hasta(() => !j.usos.ocupada, 3)).toBe(true);
+    expect(j.usos.retrete).toBe(parcial);
+    j.usos.usar();
+    expect(j.hasta(() => !j.usos.ocupada, 5)).toBe(true);
+    expect(j.usos.retrete).toBe(0);
     revisa(j.peor);
   });
 });

@@ -50,3 +50,6 @@ export const LINTERNA = { a: 330 * grados, r: 1.79, y: .90, agarre: .009 } as co
 export const CAJON = { columna: 3, x0: -.10, x1: .34, mango: -.02, y: .295, frente: 1.87, saca: .22 } as const;
 /** A point said by angle and distance from the middle, `x` metres to the right of who looks outwards. */
 export function enRayo(a: number, r: number, y: number, x = 0): [number, number, number] { return [r * Math.sin(a) - x * Math.cos(a), y, r * Math.cos(a) + x * Math.sin(a)]; }
+
+/** Fold-down dry toilet under a pre-filled column. Local +y rotates towards the room around the hinge. [D] */
+export const RETRETE = { columna: 6, x: .12, y: .255, frente: 1.80, mango: -.195, alto: .234 } as const;

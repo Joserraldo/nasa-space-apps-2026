@@ -13,9 +13,9 @@ import { Acciones, type SucesoAccion } from "./acciones";
 import { crearBolsas } from "./bolsas";
 import { cuarto, LAMPARA } from "./cuarto";
 import { avanzar, crearEstado } from "./estado";
-import { aire, borde, camino, CON_CAJON, REDONDOS } from "./lugar";
+import { aire, borde, camino, obstaculos } from "./lugar";
 import { entra } from "./medidor";
-import { ALTO, BOLSA, CAJON, COLUMNAS, enRayo, LINTERNA, MEDIDOR, sitioDe } from "./medidas";
+import { ALTO, BOLSA, CAJON, COLUMNAS, enRayo, LINTERNA, MEDIDOR, RETRETE, sitioDe } from "./medidas";
 import { crearEnseres } from "./enseres";
 import { Usos, type Cosa, type SucesoUso } from "./usos";
 
@@ -23,7 +23,8 @@ export type SucesoRefugio = SucesoAccion | SucesoUso | "paso";
 /** `ocurre` tells what is heard and what is done: a hook that holds, a tap, the lantern taken down, a step. */
 export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoRefugio) => void = () => {}) {
   const persona = await cargarPersona("exploradora");
-  const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  // Tinta already draws the room with 4x MSAA. Leave the final canvas single-sampled.
+  const renderer = new WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
   renderer.toneMapping = NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.domElement.setAttribute("aria-hidden", "true"); contenedor.append(renderer.domElement);
   const escena = new Scene(), camara = new PerspectiveCamera(58, 1, .04, 30), propios: { dispose(): void }[] = [], guardar = <T extends { dispose(): void }>(x: T): T => { propios.push(x); return x; };
   const luz = crearLuz(guardar(grano())), material = crearPintura(luz, guardar), tinta = guardar(new Tinta(luz.uGrano.value)), ritmo = new Ritmo();
@@ -76,7 +77,7 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
   }
   let parte = entra(estado.columnas.map((c) => c.agua));
   function mostrar(dt = 1) {
-    enseres.poner(usos.cajon, usos.asa, usos.linterna === "mano" ? quien.rumbo : LINTERNA.a + Math.PI, usos.linterna === "mano", dt);
+    enseres.poner(usos.cajon, usos.asa, usos.linterna === "mano" ? quien.rumbo : LINTERNA.a + Math.PI, usos.linterna === "mano", dt, usos.retrete);
     estado.columnas.forEach((c, i) => bolsas[i]!.poner(c)); parte = entra(estado.columnas.map((c) => c.agua));
     nivel.scale.y = alto * parte; corre.position.y = MEDIDOR.y0 + alto * parte; brasa.color.copy(color[0]).lerp(color[1], Math.min(1, Math.max(0, (parte - .66) / .30)));
   }
@@ -90,7 +91,7 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
     if (usos.uso === null || usos.fase === "va" || usos.fase === "gira") return false;
     if (usos.uso === "banco") { const a = Math.atan2(quien.pos.x, quien.pos.z); obraOjo.set(...enRayo(a + .80, 1.62, 1.02)); obraMira.set(...enRayo(a, .66, .50)); }
     else if (usos.uso === "linterna") { obraOjo.set(...enRayo(LINTERNA.a, 1.22, 1.12, .92)); obraMira.set(...enRayo(LINTERNA.a, 1.68, .68)); }
-    else { const c = COLUMNAS[CAJON.columna]!; obraOjo.set(...enRayo(c, BOLSA.r - .74, 1.05, .52)); obraMira.set(...enRayo(c, 1.72, .26, .02)); }
+    else { const c = COLUMNAS[usos.uso === "retrete" ? RETRETE.columna : CAJON.columna]!; obraOjo.set(...enRayo(c, BOLSA.r - .74, 1.05, .52)); obraMira.set(...enRayo(c, 1.72, .26, .02)); }
     return true;
   }
   function filmar(dt: number) {
@@ -111,11 +112,14 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
   function paso(dt: number) {
     acciones.dejar(dt, anda); usos.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada || usos.ocupada) pide.set(0, 0, 0); const columna = acciones.antes(dt, pide), encara = usos.antes(dt, pide) ?? columna; manos.paso(dt);
     const x0 = quien.pos.x, z0 = quien.pos.z; quien.avanzar(dt, pide, encara);
-    chocar(quien.pos, usos.arrimada ? [] : usos.cajon > .3 && usos.uso !== "cajon" && acciones.uso !== CAJON.columna ? CON_CAJON : REDONDOS, borde, []); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
+    chocar(quien.pos, usos.arrimada ? [] : obstaculos(usos.cajon > .3 && usos.uso !== "cajon" && acciones.uso !== CAJON.columna, usos.retrete > .15), borde, []); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
     // Shadows are drawn anew one light at a time.
     vez = (vez + 1) % 3; focos.forEach((s, i) => { s.shadow.autoUpdate = false; if (vez === i || corte) s.shadow.needsUpdate = true; });
     // The light on her comes from the lamp in the middle.
     aux.copy(quien.pos).multiplyScalar(-1).setY(1.35).normalize(); l.uSol.value.copy(aux); l.uTras.value.set(-aux.x, .45, -aux.z).normalize();
+    // Warm bounce from the lantern onto the underside of the suit.
+    const rebote = Math.max(0, enseres.luz.intensity - .15) * .07;
+    l.suelo.value.setRGB(.36 + rebote, .26 + .68 * rebote, .24 + .32 * rebote);
     for (const _ of avanzar(estado, dt, acciones.tiene)) ocurre("llena"); usos.despues(); persona.aplicar(dt); mostrar(dt); filmar(dt);
   }
   function dibujar() {
@@ -128,12 +132,12 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
     /** `x` to the right and `y` ahead, from -1 to 1. */
     caminar(x: number, y: number) { const d = vista.leer(x, y); anda = Math.hypot(d.x, d.y) > .12; quiere.set(d.x, 0, -d.y); if (quiere.lengthSq() > 1) quiere.normalize(); quiere.multiplyScalar(VELOCIDAD); },
     saltar() { if (!acciones.ocupada && !usos.ocupada) quien.saltar(); },
-    /** What is at hand: a column that still wants water (its number), "banco", "linterna", "cajon", or null. */
+    /** What is at hand: a column that still wants water (its number), "banco", "linterna", "cajon", "retrete", or null. */
     aMano: cerca,
     /** Does it. Once more, or walking away, leaves it. */
     usar() { if (acciones.ocupada) { acciones.usar(); return; } if (usos.ocupada) { usos.usar(); return; } const c = cerca(); if (c === null || !quien.apoyada) return; if (typeof c === "number") acciones.empezar(c); else usos.empezar(c); },
     /** `entra`: part of a storm that comes through the wall, 1 with no bags. */
-    estado: () => ({ columnas: estado.columnas.map((c) => ({ ...c })), entra: parte, uso: acciones.uso ?? usos.uso, fase: acciones.fase || usos.fase, linterna: usos.linterna, cajon: usos.cajon, sentada: usos.sentada, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
+    estado: () => ({ columnas: estado.columnas.map((c) => ({ ...c })), entra: parte, uso: acciones.uso ?? usos.uso, fase: acciones.fase || usos.fase, linterna: usos.linterna, cajon: usos.cajon, retrete: usos.retrete, sentada: usos.sentada, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
     poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); manos.olvida(); vista.poner(rumbo); corte = true; },
     paso, pintar(dt: number) { paso(dt); dibujar(); },
     /** A free look, for tests and pictures: from `o` to `h`, in metres of the room. */
