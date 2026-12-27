@@ -76,7 +76,9 @@ La escena tiene un tipo `Vista` con los mismos nombres que `vistaVital` de `src/
 - **Lo fijo:** 93 mil triángulos.
 - `npx vitest run tests/unit/vital.test.ts`: 10 de 10. En la suite completa fallan 3 de `audio-carpetas`, que ya fallaban en Windows.
 
-**Sin probar:** milisegundos por cuadro, celular, iPad, la laptop de Jose, con un niño de verdad, y la pantalla vertical.
+- **Fluidez** (gráfica integrada AMD, 1280 × 720, dos rondas, con un juego abierto a la vez): de 20,6 a 21,9 ms en cinco lugares. El máximo es 26,3 ms.
+
+**Sin probar:** celular, iPad, la laptop de Jose, con un niño de verdad, y la pantalla vertical.
 
 ## Provisorio
 - Los números de los niveles son de muestra.
