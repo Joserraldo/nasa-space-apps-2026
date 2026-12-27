@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { corteDelAire, crearSonidoCasa, SUCESOS_CASA_CON_SONIDO, volumenDelAire, type SucesoCasa } from "../../src/audio/casa";
-import { CAUDAL_NORMAL_L_MIN, crearSonidoInvernadero, mezclaDeInvernadero, type VistaSonora } from "../../src/audio/invernadero";
+import { existsSync } from "node:fs";
+import type { Muestras } from "../../src/audio/muestras";
+import { corteDelAire, crearSonidoCasa, MUESTRAS_CASA, SUCESOS_CASA_CON_SONIDO, volumenDelAire, type SucesoCasa } from "../../src/audio/casa";
+import { CAUDAL_NORMAL_L_MIN, crearSonidoInvernadero, MUESTRAS_INVERNADERO, mezclaDeInvernadero, type VistaSonora } from "../../src/audio/invernadero";
 
 /** Los avisos que da la casa (`SucesoCasa` de src/scenes/jezero/casa.ts). */
 const AVISOS_CASA: SucesoCasa[] = ["abreAire", "cierraAire", "cruje", "sopla", "tendida", "llena", "gira", "vacia", "puerta", "entra"];
@@ -173,5 +175,97 @@ describe("sonido del invernadero: lo que programa", () => {
     s.actualizar(vista(["normal"], { humedad: 85 })); s.parar();
     const tras = e.osciladores; s.avanzar(5);
     expect(e.osciladores).toBe(tras);
+  });
+});
+
+describe("casa e invernadero: con grabaciones de ElevenLabs", () => {
+  const muestrasFalsas = (listas = true) => {
+    const sonadas: { archivo: string; volumen: number; corteHz?: number }[] = [];
+    const lazos: Record<string, { ajustes: { v: number; c?: number }[]; parado: boolean }> = {};
+    const m: Muestras = {
+      lista: () => listas,
+      una: (archivo, o) => { if (!listas) return false; sonadas.push({ archivo, ...o }); return true; },
+      lazo: (archivo) => { if (!listas) return null; const l = lazos[archivo] ??= { ajustes: [], parado: false }; return { ajustar: (v, c) => { l.ajustes.push({ v, c }); }, parar: () => { l.parado = true; } }; },
+    };
+    return { m, sonadas, lazos };
+  };
+
+  it("los archivos de las grabaciones existen en public/audio", () => {
+    for (const ruta of [...Object.values(MUESTRAS_CASA), ...Object.values(MUESTRAS_INVERNADERO)]) expect(existsSync(`public/audio/${ruta}`), ruta).toBe(true);
+  });
+
+  it("casa: el aire entra con la grabación en lazo, se calma al llenarse y se corta con «cierraAire»", () => {
+    const { ctx } = contextoFalso(); const f = muestrasFalsas();
+    const s = crearSonidoCasa(ctx, {} as AudioNode, f.m);
+    s.ocurre("abreAire");
+    s.actualizar(0); s.actualizar(1);
+    const l = f.lazos[MUESTRAS_CASA.aire]!;
+    expect(l.ajustes.at(-1)!.v).toBeLessThan(l.ajustes[0]!.v);
+    expect(l.ajustes.at(-1)!.c!).toBeLessThan(l.ajustes[0]!.c!);
+    s.ocurre("cierraAire");
+    expect(l.parado).toBe(true);
+  });
+
+  it("casa: el crujido y el «llena» suenan con la grabación, sin agudos de más", () => {
+    const { ctx } = contextoFalso(); const f = muestrasFalsas();
+    const s = crearSonidoCasa(ctx, {} as AudioNode, f.m);
+    s.ocurre("cruje"); s.ocurre("llena");
+    expect(f.sonadas.map((x) => x.archivo)).toEqual([MUESTRAS_CASA.cruje, MUESTRAS_CASA.llena]);
+    expect(f.sonadas.every((x) => x.corteHz! <= 3200)).toBe(true);
+  });
+
+  it("casa: sin grabaciones cargadas suenan las recetas por código", () => {
+    const { ctx, e } = contextoFalso(); const f = muestrasFalsas(false);
+    const s = crearSonidoCasa(ctx, {} as AudioNode, f.m);
+    s.ocurre("cruje"); s.ocurre("abreAire");
+    expect(f.sonadas).toHaveLength(0);
+    expect(e.picos.length).toBeGreaterThan(0);
+    expect(e.fuentes.filter((x) => x.loop)).toHaveLength(1);
+  });
+
+  it("invernadero: con filtro limpio suena la bomba normal; con filtros tapados, la forzada", () => {
+    const { ctx } = contextoFalso(); const f = muestrasFalsas();
+    const s = crearSonidoInvernadero(ctx, {} as AudioNode, f.m);
+    s.actualizar(vista(["normal", "normal", "normal"]));
+    const normal = f.lazos[MUESTRAS_INVERNADERO.bomba]!, tapada = f.lazos[MUESTRAS_INVERNADERO.bombaTapada]!;
+    expect(normal.ajustes.at(-1)!.v).toBeGreaterThan(0);
+    expect(tapada.ajustes.at(-1)!.v).toBe(0);
+    s.actualizar(vista(["forzada", "forzada", "forzada"]));
+    expect(tapada.ajustes.at(-1)!.v).toBeGreaterThan(0);
+    expect(normal.ajustes.at(-1)!.v).toBe(0);
+  });
+
+  it("invernadero: el agua y el ventilador siguen caudal y viento, y todo se apaga al parar", () => {
+    const { ctx } = contextoFalso(); const f = muestrasFalsas();
+    const s = crearSonidoInvernadero(ctx, {} as AudioNode, f.m);
+    s.actualizar(vista(["normal", "normal", "normal"], { vientoMs: 0 }));
+    s.actualizar(vista(["normal", "normal", "normal"], { vientoMs: 1.5 }));
+    const aire = f.lazos[MUESTRAS_INVERNADERO.ventilador]!.ajustes;
+    expect(aire[0]!.v).toBe(0);
+    expect(aire.at(-1)!.v).toBeGreaterThan(0);
+    expect(f.lazos[MUESTRAS_INVERNADERO.agua]!.ajustes.at(-1)!.v).toBeGreaterThan(0);
+    s.parar();
+    for (const l of Object.values(f.lazos)) expect(l.parado).toBe(true);
+  });
+
+  it("invernadero: las gotas usan la grabación y no suenan sin humedad", () => {
+    const { ctx } = contextoFalso(); const f = muestrasFalsas();
+    const s = crearSonidoInvernadero(ctx, {} as AudioNode, f.m);
+    s.actualizar(vista(["normal"], { humedad: 85 })); s.avanzar(1);
+    expect(f.sonadas.length).toBeGreaterThanOrEqual(1);
+    expect(f.sonadas.every((x) => x.archivo === MUESTRAS_INVERNADERO.gota)).toBe(true);
+    const antes = f.sonadas.length;
+    s.actualizar(vista(["normal"], { humedad: 20 })); s.avanzar(5);
+    expect(f.sonadas).toHaveLength(antes);
+  });
+
+  it("invernadero: sin grabaciones sigue sonando todo por código", () => {
+    const { ctx, e } = contextoFalso(); const f = muestrasFalsas(false);
+    const s = crearSonidoInvernadero(ctx, {} as AudioNode, f.m);
+    s.actualizar(vista(["forzada"], { humedad: 85 }));
+    const antes = e.osciladores;
+    s.avanzar(1);
+    expect(e.osciladores).toBeGreaterThan(antes);
+    expect(e.objetivos.filter((o) => o.tipo === "tono").length).toBeGreaterThan(0);
   });
 });

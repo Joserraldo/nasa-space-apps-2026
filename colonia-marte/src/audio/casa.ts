@@ -6,6 +6,7 @@
  * Lo que pasa dentro de la cápsula (la válvula, el volante, la cámara que se vacía) suena como en una casa.
  */
 import { ruidoEnLazo } from "./lazo";
+import type { ManijaDeLazo, Muestras } from "./muestras";
 import { hz, nota, ruido } from "./sintesis";
 
 export type SucesoCasa = "abreAire" | "cierraAire" | "cruje" | "sopla" | "tendida" | "llena" | "gira" | "vacia" | "puerta" | "entra";
@@ -19,6 +20,13 @@ const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const volumenDelAire = (llenado: number): number => 0.26 * (1 - 0.65 * clamp(llenado));
 /** Tono del aire que entra: se vuelve más grave a medida que la tela se llena [D]. */
 export const corteDelAire = (llenado: number): number => 2600 - 1400 * clamp(llenado);
+
+/** Grabaciones de ElevenLabs (public/audio/efectos). Si no cargan, suenan las recetas por código. */
+export const MUESTRAS_CASA = {
+  aire: "efectos/casa-aire-entra-lazo.m4a",
+  cruje: "efectos/casa-tela-cruje.m4a",
+  llena: "efectos/casa-llena.m4a",
+} as const;
 
 export interface SonidoCasa {
   ocurre(suceso: SucesoCasa): void;
@@ -65,7 +73,7 @@ const RECETAS: Partial<Record<SucesoCasa, Receta>> = {
 /** Los avisos que suenan solos; `abreAire` y `cierraAire` abren y cierran el aire que entra. */
 export const SUCESOS_CASA_CON_SONIDO: readonly SucesoCasa[] = [...(Object.keys(RECETAS) as SucesoCasa[]), "abreAire", "cierraAire"];
 
-export function crearSonidoCasa(ctx: BaseAudioContext, destino: AudioNode): SonidoCasa {
+export function crearSonidoCasa(ctx: BaseAudioContext, destino: AudioNode, muestras?: Muestras): SonidoCasa {
   const salida = ctx.createGain();
   salida.gain.value = 1;
   salida.connect(destino);
@@ -73,13 +81,17 @@ export function crearSonidoCasa(ctx: BaseAudioContext, destino: AudioNode): Soni
 
   // El aire que entra a la tela: ruido en lazo mientras la válvula esté abierta.
   let aire: { fuente: AudioBufferSourceNode; gain: GainNode; filtro: BiquadFilterNode } | null = null;
+  let aireGrabado: ManijaDeLazo | null = null;
   const apuntar = () => {
+    aireGrabado?.ajustar(2 * volumenDelAire(llenado), Math.min(CORTE_AFUERA_HZ, corteDelAire(llenado)));
     if (!aire) return;
     aire.gain.gain.setTargetAtTime(volumenDelAire(llenado), ctx.currentTime, 0.06);
     aire.filtro.frequency.setTargetAtTime(Math.min(CORTE_AFUERA_HZ, corteDelAire(llenado)), ctx.currentTime, 0.06);
   };
   function abrirAire(): void {
-    if (aire) return;
+    if (aire || aireGrabado) return;
+    const g = muestras?.lazo(MUESTRAS_CASA.aire, { volumen: 2 * volumenDelAire(llenado), corteHz: Math.min(CORTE_AFUERA_HZ, corteDelAire(llenado)) });
+    if (g) { aireGrabado = g; return; }
     const fuente = ruidoEnLazo(ctx, 5531);
     const filtro = ctx.createBiquadFilter(); filtro.type = "bandpass"; filtro.Q.value = 0.7;
     const gain = ctx.createGain(); gain.gain.value = 0;
@@ -89,6 +101,7 @@ export function crearSonidoCasa(ctx: BaseAudioContext, destino: AudioNode): Soni
     apuntar();
   }
   function cerrarAire(): void {
+    if (aireGrabado) { aireGrabado.parar(); aireGrabado = null; return; }
     if (!aire) return;
     aire.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
     try { aire.fuente.stop(ctx.currentTime + 0.6); } catch { /* ya parado */ }
@@ -100,6 +113,9 @@ export function crearSonidoCasa(ctx: BaseAudioContext, destino: AudioNode): Soni
       if (parado) return;
       if (suceso === "abreAire") { abrirAire(); return; }
       if (suceso === "cierraAire") { cerrarAire(); return; }
+      // Afuera el aire es fino: las grabaciones también pierden los agudos.
+      if (suceso === "cruje" && muestras?.una(MUESTRAS_CASA.cruje, { volumen: 0.5, corteHz: CORTE_AFUERA_HZ })) return;
+      if (suceso === "llena" && muestras?.una(MUESTRAS_CASA.llena, { volumen: 0.6, corteHz: CORTE_AFUERA_HZ })) return;
       RECETAS[suceso]?.(ctx, salida, ctx.currentTime + 0.005, contador++);
     },
     actualizar(nivel) { llenado = clamp(nivel); if (!parado) apuntar(); },

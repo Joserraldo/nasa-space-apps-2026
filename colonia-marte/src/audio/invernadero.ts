@@ -9,6 +9,7 @@
  *  [D]  decisión de diseño; se puede discutir.
  */
 import { ruidoEnLazo } from "./lazo";
+import type { ManijaDeLazo, Muestras } from "./muestras";
 import { nota } from "./sintesis";
 
 /** Caudal de un canal con la bomba y el filtro limpios, L/min (el mismo que usa `cultivo-hidroponico.ts`). */
@@ -55,6 +56,15 @@ export function mezclaDeInvernadero(v: VistaSonora): MezclaInvernadero {
   };
 }
 
+/** Grabaciones de ElevenLabs (public/audio/efectos). Si no cargan, suenan los sonidos por código. */
+export const MUESTRAS_INVERNADERO = {
+  bomba: "efectos/invernadero-bomba-lazo.m4a",
+  bombaTapada: "efectos/invernadero-bomba-filtro-tapado-lazo.m4a",
+  agua: "efectos/invernadero-agua-canal-lazo.m4a",
+  ventilador: "efectos/invernadero-ventilador-lazo.m4a",
+  gota: "efectos/invernadero-gota.m4a",
+} as const;
+
 export interface SonidoInvernadero {
   /** Se llama cuando cambia lo que se ve: bomba, filtro, viento. */
   actualizar(v: VistaSonora): void;
@@ -63,7 +73,7 @@ export interface SonidoInvernadero {
   parar(): void;
 }
 
-export function crearSonidoInvernadero(ctx: BaseAudioContext, destino: AudioNode): SonidoInvernadero {
+export function crearSonidoInvernadero(ctx: BaseAudioContext, destino: AudioNode, muestras?: Muestras): SonidoInvernadero {
   const salida = ctx.createGain();
   salida.gain.value = 1;
   salida.connect(destino);
@@ -102,6 +112,12 @@ export function crearSonidoInvernadero(ctx: BaseAudioContext, destino: AudioNode
 
   for (const f of [o1, o2, o3, cav, agua, lfoAgua, aire, lfoAire]) f.start();
 
+  // Grabaciones en lazo: se piden la primera vez que ya están cargadas; mientras no, suena lo sintetizado.
+  const lazos: Partial<Record<keyof typeof MUESTRAS_INVERNADERO, ManijaDeLazo>> = {};
+  const lazoDe = (clave: "bomba" | "bombaTapada" | "agua" | "ventilador"): ManijaDeLazo | null => {
+    if (!lazos[clave]) { const l = muestras?.lazo(MUESTRAS_INVERNADERO[clave], { volumen: 0 }); if (l) lazos[clave] = l; }
+    return lazos[clave] ?? null;
+  };
   let ritmoGotas = 0, acumulado = 0, nGota = 0, parado = false;
   const fuentes = [o1, o2, o3, cav, agua, lfoAgua, aire, lfoAire];
 
@@ -109,16 +125,26 @@ export function crearSonidoInvernadero(ctx: BaseAudioContext, destino: AudioNode
     actualizar(v) {
       if (parado) return;
       const m = mezclaDeInvernadero(v), t = ahora();
-      gBomba.gain.setTargetAtTime(m.bomba.volumen, t, 0.15);
-      o1.frequency.setTargetAtTime(m.bomba.hz, t, 0.25);
-      o2.frequency.setTargetAtTime(m.bomba.hz * 2, t, 0.25);
-      o3.frequency.setTargetAtTime(m.bomba.hz * 1.5, t, 0.25);
-      gAspera.gain.setTargetAtTime(m.bomba.aspereza, t, 0.15);
-      gAgua.gain.setTargetAtTime(m.agua.volumen, t, 0.2);
-      fAgua.frequency.setTargetAtTime(m.agua.corteHz, t, 0.2);
-      gAire.gain.setTargetAtTime(m.ventilador.volumen, t, 0.3);
-      profAire.gain.setTargetAtTime(m.ventilador.volumen * 0.35, t, 0.3);
-      fAire.frequency.setTargetAtTime(m.ventilador.corteHz, t, 0.3);
+      const bN = lazoDe("bomba"), bF = lazoDe("bombaTapada"), grabAgua = lazoDe("agua"), grabAire = lazoDe("ventilador");
+
+      // Bomba: con las dos grabaciones se mezclan según cuántos filtros están tapados; si no, los tonos por código.
+      if (bN && bF) {
+        const forzada = m.bomba.aspereza > 0 ? Math.min(1, m.bomba.aspereza / 0.09) : 0;
+        bN.ajustar(3 * m.bomba.volumen * (1 - forzada)); bF.ajustar(3 * m.bomba.volumen * forzada);
+        gBomba.gain.setTargetAtTime(0, t, 0.15); gAspera.gain.setTargetAtTime(0, t, 0.15);
+      } else {
+        gBomba.gain.setTargetAtTime(m.bomba.volumen, t, 0.15);
+        o1.frequency.setTargetAtTime(m.bomba.hz, t, 0.25);
+        o2.frequency.setTargetAtTime(m.bomba.hz * 2, t, 0.25);
+        o3.frequency.setTargetAtTime(m.bomba.hz * 1.5, t, 0.25);
+        gAspera.gain.setTargetAtTime(m.bomba.aspereza, t, 0.15);
+      }
+      // Agua que corre.
+      if (grabAgua) { grabAgua.ajustar(2 * m.agua.volumen, m.agua.corteHz); gAgua.gain.setTargetAtTime(0, t, 0.2); }
+      else { gAgua.gain.setTargetAtTime(m.agua.volumen, t, 0.2); fAgua.frequency.setTargetAtTime(m.agua.corteHz, t, 0.2); }
+      // Ventilador.
+      if (grabAire) { grabAire.ajustar(2.5 * m.ventilador.volumen, m.ventilador.corteHz); gAire.gain.setTargetAtTime(0, t, 0.3); profAire.gain.setTargetAtTime(0, t, 0.3); }
+      else { gAire.gain.setTargetAtTime(m.ventilador.volumen, t, 0.3); profAire.gain.setTargetAtTime(m.ventilador.volumen * 0.35, t, 0.3); fAire.frequency.setTargetAtTime(m.ventilador.corteHz, t, 0.3); }
       ritmoGotas = m.goteoPorSegundo;
     },
     avanzar(segundos) {
@@ -127,6 +153,7 @@ export function crearSonidoInvernadero(ctx: BaseAudioContext, destino: AudioNode
       let programadas = 0;
       while (acumulado >= 1 && programadas < 6) {
         acumulado -= 1; programadas++;
+        if (muestras?.una(MUESTRAS_INVERNADERO.gota, { volumen: 0.25 + (nGota % 3) * 0.08 })) { nGota++; continue; }
         const hzGota = 880 + (nGota % 5) * 130;
         // Las gotas caen espaciadas dentro del tramo, sin ritmo fijo [D].
         const cuando = ahora() + ((nGota * 0.37) % 1) * Math.min(segundos, 0.5);
@@ -140,6 +167,7 @@ export function crearSonidoInvernadero(ctx: BaseAudioContext, destino: AudioNode
       parado = true;
       salida.gain.setTargetAtTime(0, ahora(), 0.1);
       for (const f of fuentes) { try { f.stop(ahora() + 0.5); } catch { /* ya parada */ } }
+      for (const l of Object.values(lazos)) l?.parar();
     },
   };
 }
