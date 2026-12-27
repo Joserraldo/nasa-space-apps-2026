@@ -6,6 +6,7 @@ import { grano } from "../../llegada/recursos";
 import { Orbita } from "../../personas/orbita";
 import { cargarPersona } from "../../personas/persona";
 import { Seguidora } from "../../personas/seguir";
+import { ManosSuaves } from "../manos";
 import { Acciones, type Cosa, type SucesoAccion, type Util } from "./acciones";
 import { Enseres } from "./banco";
 import { Esclusa, type Suceso } from "./esclusa";
@@ -58,7 +59,7 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
   const observador = new ResizeObserver(encuadrar); observador.observe(contenedor); encuadrar();
   // --- the machine, the dust and her hands ----------------------------------------------------------------------------
   const esclusa = new Esclusa(), polvo = new Polvo(), util = (objeto: Util["objeto"], r: { position: Vector3; quaternion: Quaternion }, radio: number): Util => ({ objeto, lugar: r.position.clone(), giro: r.quaternion.clone(), radio });
-  const reposo = enseres.reposo, acciones = new Acciones(quien, esclusa, polvo, { cepillo: util(enseres.cepillo, reposo.cepillo, .013), boquilla: util(enseres.boquilla, reposo.boquilla, .016), casco: util(enseres.casco, enseres.casco, .02) }, (s) => ocurre(s));
+  const reposo = enseres.reposo, acciones = new Acciones(quien, esclusa, polvo, { cepillo: util(enseres.cepillo, reposo.cepillo, .013), boquilla: util(enseres.boquilla, reposo.boquilla, .016), casco: util(enseres.casco, enseres.casco, .02) }, (s) => ocurre(s)), manos = new ManosSuaves(quien);
   esclusa.ocurre = (s, cual) => ocurre(s, cual);
   const suciedad = ensuciar(persona.mallas.filter((m) => m.name !== "" && !/ojo|cabeza|piel|pelo/i.test(m.name)).map((m) => m.material as Material)), vidrio = persona.raiz.children.find((o) => o.renderOrder === 20);
   escena.add(crearExterior(guardar));
@@ -93,7 +94,7 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
   }
   function paso(dt: number) {
     hojas[0] = cajaHoja("afuera", esclusa.puertas.afuera.abre); hojas[1] = cajaHoja("adentro", esclusa.puertas.adentro.abre);
-    acciones.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada) pide.set(0, 0, 0); const encara = acciones.antes(dt, pide);
+    acciones.dejar(dt, anda); quien.mira.set(0, -.03, -1); pide.copy(quiere); if (acciones.ocupada) pide.set(0, 0, 0); const encara = acciones.antes(dt, pide); manos.paso(dt);
     const x0 = quien.pos.x, z0 = quien.pos.z, mueve = acciones.mueve; quien.avanzar(dt, pide, encara);
     chocar(quien.pos, [], borde, [...MUROS, ...(mueve === "adentro" ? angostos : muebles), ...hojas.filter((_, i) => mueve !== (i ? "adentro" : "afuera"))]); if (Math.hypot(quien.pos.x - x0 - quien.vel.x * dt, quien.pos.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
     // Shadows are drawn anew every other picture. The lamp of the other side keeps its own: with the wall shut nothing there moves, and with the leaf open one picture in four is enough.
@@ -117,7 +118,7 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
     /** Does it. Once more, or walking away, leaves it. */
     usar() { acciones.usar(); },
     estado: () => ({ presion: esclusa.presion, aguja: esclusa.aguja, silba: esclusa.silbando, afuera: { ...esclusa.puertas.afuera }, adentro: { ...esclusa.puertas.adentro }, limpio: polvo.limpio(), masas: { ...polvo.resumen() }, conCasco: acciones.conCasco, uso: acciones.uso, dentro, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
-    poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); vista.poner(rumbo); corte = true; },
+    poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); manos.olvida(); vista.poner(rumbo); corte = true; },
     paso, pintar(dt: number) { paso(dt); dibujar(); },
     /** A free look, for tests and pictures: from `o` to `h`, in metres of the room. */
     mirar(o: readonly [number, number, number], h: readonly [number, number, number], fov = 50) { camara.position.set(...o); camara.lookAt(...h); camara.fov = fov; camara.updateProjectionMatrix(); camara.updateMatrixWorld(true); dibujar(); },
