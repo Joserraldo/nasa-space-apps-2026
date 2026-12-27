@@ -108,19 +108,61 @@ export function quebradas(rumbo: number, d: number): number {
 }
 
 export interface Roca extends Redondo { /** Shape, turn and how flat it is. */ forma: number; giro: number; chata: number; choca: boolean }
-/** Rocks: none on the ways nor in the clearings; more of them by the scarp and at the foot of the wall. */
+/**
+ * Rocks: none on the ways nor in the clearings. They lie in families — one big block, what broke off it and its gravel — with more of them by
+ * the scarp and at the foot of the wall, and a few on their own. Forms are those of `piedras.ts`.
+ */
 export function rocas(): Roca[] {
   let s = SEMILLA;
   const azar = () => (s = (s * 16807) % 2147483647) / 2147483647, r: Roca[] = [];
-  for (let i = 0; i < 5200 && r.length < 900; i++) {
-    const x = -58 + azar() * 104, z = -46 + azar() * 104, b = borde(x, z), pie = suave((z - 26) / 14) * (1 - suave((z - 60) / 8));
-    if (azar() > .16 + .55 * Math.exp(-(((b - .6) / 2.2) ** 2)) + .5 * pie) continue;
-    const talla = .05 + .95 * azar() ** 3.2 * (b > -1 || pie > .5 ? 1 : .6), choca = talla > .13;
+  const pieDe = (z: number) => suave((z - 26) / 14) * (1 - suave((z - 60) / 8));
+  /** How likely a stone is here. */
+  const hay = (x: number, z: number) => .10 + .55 * Math.exp(-(((borde(x, z) - .6) / 2.2) ** 2)) + .6 * pieDe(z);
+  const poner = (x: number, z: number, talla: number, forma: number, giro = azar() * Math.PI * 2): Roca | null => {
+    const choca = talla > .13, chata = .8 + azar() * .3;
+    if (x < -60 || x > 48 || z < -48 || z > 60) return null;
     const sitio = Math.min(...SITIO_IDS.map((id) => Math.hypot(x - SITIOS[id].en[0], z - SITIOS[id].en[1]) - SITIOS[id].claro));
-    if (choca && (aSenda(x, z) < 1.3 + talla || sitio < talla || Math.hypot(x - INICIO[0], z - INICIO[1]) < 4.5)) continue;
-    if (Math.hypot(x - ROVER.en[0], z - ROVER.en[1]) < 2.6 + talla) continue;
-    if (choca && r.some((o) => o.choca && Math.hypot(o.x - x, o.z - z) < (o.r + talla) * .8)) continue;
-    r.push({ x, z, r: talla, forma: Math.floor(azar() * 3), giro: azar() * Math.PI * 2, chata: .55 + azar() * .3, choca });
+    // The clearings stay bare but for grit: the plate has to lie flat there.
+    if (talla > .05 && sitio < talla) return null;
+    if (choca && (aSenda(x, z) < 1.3 + talla || Math.hypot(x - INICIO[0], z - INICIO[1]) < 4.5)) return null;
+    if (Math.hypot(x - ROVER.en[0], z - ROVER.en[1]) < 2.6 + talla) return null;
+    // Loose stone does not rest on a slope steeper than it can.
+    const e = .4, cae = Math.hypot(altura(x + e, z) - altura(x - e, z), altura(x, z + e) - altura(x, z - e)) / (2 * e);
+    if (cae > (choca ? .65 : .9)) return null;
+    // Between two that stop her there is room to pass: no pockets to get caught in.
+    if (choca && r.some((o) => o.choca && Math.hypot(o.x - x, o.z - z) < o.r + talla + .5)) return null;
+    // A ventifact points into the wind, wherever it lies.
+    const roca = { x, z, r: talla, forma, giro: forma === 5 ? -.593 + (azar() - .5) * .35 : giro, chata, choca };
+    r.push(roca);
+    return roca;
+  };
+  const forma = () => Math.floor(azar() * 8);
+  // Families. The blocks of one of them often come from the same rock, so they share their shape.
+  for (let i = 0, familias = 0; i < 4000 && familias < 130; i++) {
+    const x = -58 + azar() * 104, z = -46 + azar() * 104;
+    if (azar() > hay(x, z)) continue;
+    // Away from the ways there is room for landmarks: blocks up to her chest, two or three together.
+    const orilla = borde(x, z) > -1 || pieDe(z) > .5, hito = aSenda(x, z) > 3.5 && azar() < .6;
+    const grande = hito ? .6 + .45 * azar() ** 1.5 : orilla ? .3 + .6 * azar() ** 2 : .22 + .3 * azar() ** 2, suya = forma();
+    const jefa = poner(x, z, grande, suya);
+    if (!jefa) continue;
+    familias++;
+    // Broken off it, a little further.
+    for (let n = 1 + Math.floor(azar() * 2) + (hito ? 1 : 0); n > 0; n--) {
+      const a = azar() * Math.PI * 2, d = grande * (1.5 + 1.2 * azar()) + .7;
+      poner(x + Math.cos(a) * d, z + Math.sin(a) * d, grande * (hito ? .4 + .35 * azar() : .22 + .3 * azar()), azar() < .55 ? suya : forma());
+    }
+    // And its gravel, against its foot: most of it downwind.
+    for (let n = 4 + Math.floor(azar() * 7 * grande + azar() * 5); n > 0; n--) {
+      const a = azar() < .5 ? .593 + (azar() - .5) * 2.2 : azar() * Math.PI * 2, d = grande * (.95 + .7 * azar() ** 1.5) + .03;
+      poner(x + Math.cos(a) * d, z + Math.sin(a) * d, .03 + .085 * azar() ** 2, azar() < .5 ? suya : forma());
+    }
+  }
+  // A few on their own.
+  for (let i = 0, sueltas = 0; i < 3000 && sueltas < 50; i++) {
+    const x = -58 + azar() * 104, z = -46 + azar() * 104;
+    if (azar() > hay(x, z) + .08) continue;
+    if (poner(x, z, .08 + .25 * azar() ** 2, forma())) sueltas++;
   }
   return r;
 }
