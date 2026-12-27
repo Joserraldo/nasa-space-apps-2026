@@ -106,4 +106,38 @@ describe("la casa entera", () => {
     expect(con.sala.co2ppm).toBeLessThan(sin);
     expect(vital.filtroAire).toBeGreaterThan(0);
   });
+
+  it("el CO₂ no se limpia dos veces: la cuenta de masa cierra con la limpieza real", () => {
+    const horas = 10;
+    const cultivo = crearMezcla(undefined, 0.5);       // trae el limpiador de reemplazo prendido (intercambioPorHora 0,15)
+    const k = cultivo.sala.volumenM3 * 1.13e-3;        // g de CO₂ por ppm
+    const antesG = cultivo.sala.co2ppm * k;
+    const vital0 = crearVital();
+    const { cultivo: despues, vital } = avanzarCasa(vital0, cultivo, horas, avanzarCultivo);
+    const quitadoG = (vital.filtroAire - vital0.filtroAire) * 6000;
+    const sinReemplazo = structuredClone(cultivo); sinReemplazo.sala.intercambioPorHora = 0;
+    const solo = avanzarCultivo(sinReemplazo, horas);   // plantas y gente, sin ninguna limpieza
+    const generadoNetoG = solo.sala.co2ppm * k - antesG; // lo que cambia el CO₂ sin limpiar (suma de gente menos plantas)
+    // Cambio real = lo que entra sin limpiar - lo que sacó la limpieza real (con pasos de 1 h hay una diferencia pequeña).
+    expect(despues.sala.co2ppm * k - antesG).toBeCloseTo(generadoNetoG - quitadoG, -2);
+    expect(despues.sala.intercambioPorHora).toBe(0.15);  // el reemplazo se devuelve como estaba
+    expect(cultivo.sala.co2ppm).toBe(1100);              // y no se toca lo que se recibe
+  });
+
+  it("con la limpieza apagada el CO₂ sube de verdad (ya no lo limpia el reemplazo)", () => {
+    const cultivo = crearMezcla(undefined, 0.5);
+    const apagada = crearVital({ limpiezaEncendida: false });
+    const { cultivo: despues } = avanzarCasa(apagada, cultivo, 12, avanzarCultivo);
+    expect(despues.sala.co2ppm).toBeGreaterThan(1100);
+  });
+
+  it("con la limpieza prendida y el filtro cambiado, el CO₂ de la sala se estabiliza entre 600 y 1600 ppm (filtro cambiado cada 6 h)", () => {
+    let v = crearVital(), c = crearMezcla(undefined, 0.5);
+    for (let tramo = 0; tramo < 20; tramo++) { // cinco días, cambiando el filtro cada 6 h
+      ({ vital: v, cultivo: c } = avanzarCasa(v, c, 6, avanzarCultivo));
+      v = cambiarFiltroAire(v);
+    }
+    expect(c.sala.co2ppm).toBeGreaterThan(600);
+    expect(c.sala.co2ppm).toBeLessThan(1600);
+  });
 });

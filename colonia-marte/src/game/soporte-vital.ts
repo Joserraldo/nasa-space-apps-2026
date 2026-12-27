@@ -24,6 +24,8 @@ const SALMUERA_L_H = 0.5;
 const AGUA_L_H = 5;
 const GENERADOR_O2_G_H = 250;
 const LIMPIEZA_CO2_G_H = 300;
+/** El aire pasa por la limpieza a este ritmo: en cada hora saca esta fracción del CO₂ que hay (nunca más que `LIMPIEZA_CO2_G_H`) [D]. */
+const LIMPIEZA_FRACCION_H = 0.25;
 /** CO₂ que aguanta un filtro antes de saturarse, g. */
 const FILTRO_CO2_G = 6000;
 const BOLSA_SALMUERA_L = 20;
@@ -134,7 +136,8 @@ export function avanzarVital(e: Vital, horas: number, co2G = Infinity): Resultad
 
     // Limpieza de aire: saca CO₂ y el filtro se satura.
     if (aireEncendido) {
-      const saca = Math.min(LIMPIEZA_CO2_G_H * dt * k * (1 - v.filtroAire), co2Hay);
+      const alAire = co2Hay * (1 - Math.exp(-LIMPIEZA_FRACCION_H * dt * k));
+      const saca = Math.min(LIMPIEZA_CO2_G_H * dt * k * (1 - v.filtroAire), alAire * (1 - v.filtroAire), co2Hay);
       co2Hay -= saca; co2Quitado += saca;
       v.filtroAire = clamp(v.filtroAire + saca / FILTRO_CO2_G);
     }
@@ -179,14 +182,27 @@ export function vistaVital(v: Vital): VistaVital {
 // ---------------------------------------------------------------- con el invernadero
 
 /**
- * La casa entera durante `horas`: el invernadero y el soporte vital comparten el aire. La limpieza saca el CO₂ de la sala
- * y el agua que sudaron las plantas ya vuelve a los tanques del invernadero (lo hace `cultivo-hidroponico`).
- * Devuelve los dos estados nuevos.
+ * La casa entera durante `horas`: el invernadero y el soporte vital comparten el aire.
+ * El CO₂ de la sala lo saca solo la limpieza de aire de este módulo. El "limpiador de reemplazo" de la sala
+ * (`co2ObjetivoPpm` e `intercambioPorHora`, que existe para probar el invernadero solo) se apaga mientras corre la casa:
+ * si no, el CO₂ se limpiaría dos veces. Se avanza de hora en hora para que la limpieza vea el CO₂ que de verdad hay.
+ * El agua que sudaron las plantas ya vuelve a los tanques del invernadero (lo hace `cultivo-hidroponico`).
+ * Devuelve los dos estados nuevos y no toca los que recibe.
  */
 export function avanzarCasa(vital: Vital, cultivo: Cultivo, horas: number, avanzarCultivo: (c: Cultivo, h: number) => Cultivo): { vital: Vital; cultivo: Cultivo } {
-  const c = avanzarCultivo(cultivo, horas);
-  const co2G = c.sala.co2ppm * c.sala.volumenM3 * G_CO2_POR_PPM_M3;
-  const r = avanzarVital(vital, horas, co2G);
-  c.sala.co2ppm = Math.max(0, c.sala.co2ppm - r.co2RemovidoG / (c.sala.volumenM3 * G_CO2_POR_PPM_M3));
-  return { vital: r.estado, cultivo: c };
+  const intercambio = cultivo.sala.intercambioPorHora;
+  let v = vital, c = cultivo, falta = Math.max(0, horas);
+  while (falta > 1e-9) {
+    const dt = Math.min(1, falta);
+    const sinReemplazo = structuredClone(c);
+    sinReemplazo.sala.intercambioPorHora = 0;
+    c = avanzarCultivo(sinReemplazo, dt);
+    const r = avanzarVital(v, dt, c.sala.co2ppm * c.sala.volumenM3 * G_CO2_POR_PPM_M3);
+    c.sala.co2ppm = Math.max(0, c.sala.co2ppm - r.co2RemovidoG / (c.sala.volumenM3 * G_CO2_POR_PPM_M3));
+    v = r.estado;
+    falta -= dt;
+  }
+  if (c === cultivo) return { vital: v, cultivo: structuredClone(cultivo) };
+  c.sala.intercambioPorHora = intercambio;
+  return { vital: v, cultivo: c };
 }
