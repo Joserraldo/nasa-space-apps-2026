@@ -5,6 +5,7 @@
 import type { Level, SettingsState, VolumeKey } from "../ui/state/settings";
 import { idiomaDe } from "../game/i18n";
 import { crearEfectos, type Efecto } from "./efectos";
+import { cargadorDelJuego } from "./muestras";
 import { ARCHIVOS, crearAlmacen, grabacionDe, type Almacen, type Archivos, type Cargar } from "./grabados";
 import { crearReproductor, type Tema } from "./musica";
 import { crearVoz, type Sintesis } from "./voz";
@@ -30,11 +31,7 @@ export function entornoDelNavegador(): Entorno {
     sintesis: typeof speechSynthesis === "undefined" ? null : speechSynthesis,
     crearFrase: (texto) => new SpeechSynthesisUtterance(texto),
     cada: (ms, tarea) => { const id = setInterval(tarea, ms); return () => clearInterval(id); },
-    cargar: async (ruta) => {
-      const respuesta = await fetch(ruta);
-      if (!respuesta.ok) throw new Error(`audio: ${respuesta.status}`);
-      return respuesta.arrayBuffer();
-    },
+    cargar: cargadorDelJuego,
   };
 }
 

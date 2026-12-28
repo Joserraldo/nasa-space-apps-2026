@@ -1,0 +1,342 @@
+{
+  "version": 1,
+  "nota": "De dónde salió cada archivo de public/. Una entrada por archivo o por carpeta (ruta que termina en /); gana la más específica. «sin confirmar» significa que nadie lo ha verificado: no es un dato. Una prueba falla si un archivo de public/ no tiene entrada.",
+  "entradas": [
+    {
+      "ruta": "audio/efectos/",
+      "autor": "ElevenLabs, generado por Santiago (kcitas) con el modelo eleven_text_to_sound_v3, 26 nov, 25 dic y 27 dic 2026",
+      "licencia": "Términos de ElevenCreative de ElevenLabs (plan Starter). Permiten usarlos dentro de un juego, no ofrecerlos como archivos sueltos o en una biblioteca; este repo es público: decisión abierta en #488",
+      "enlace": "https://elevenlabs.io/creative-terms",
+      "modificado": true,
+      "nota": "Normalizados, recortados y pasados a AAC. Catálogo con el pedido de cada sonido: docs/SONIDOS.md."
+    },
+    {
+      "ruta": "audio/musica/",
+      "autor": "ElevenLabs, generado por Santiago (kcitas) el 26 nov 2026",
+      "licencia": "sin confirmar",
+      "enlace": "https://elevenlabs.io/eleven-music-model-specific-terms",
+      "modificado": "sin confirmar",
+      "nota": "Los términos de Eleven Music del plan Starter son de uso individual y no hablan de repos públicos: confirmar antes de publicar. Modelo exacto: sin confirmar."
+    },
+    {
+      "ruta": "audio/voz/",
+      "autor": "ElevenLabs (voces sintéticas), generado por Santiago (kcitas) el 26 nov 2026. Elenco: Ingrid (narradora), Daniela Valentina (Iris), Diana (Tess), Luz Dary (Nia), Azul (Vera), Lucciano (Control)",
+      "licencia": "Términos de Servicio de ElevenLabs; sin confirmar para repos públicos",
+      "enlace": "https://elevenlabs.io/terms-of-use",
+      "modificado": "sin confirmar",
+      "nota": "No son voces de menores ni de personas reales del equipo. Las voces nuevas esperan: ver docs/audio/PEDIDO-ELEVENLABS.md (#488)."
+    },
+    {
+      "ruta": "nasa/pia10953.jpg",
+      "autor": "NASA/JPL (catálogo PIA10953)",
+      "licencia": "Medios de NASA: uso permitido con crédito y sin dar a entender que NASA lo respalda; sin confirmar si trae terceros",
+      "enlace": "https://photojournal.jpl.nasa.gov/catalog/PIA10953",
+      "modificado": "sin confirmar",
+      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026."
+    },
+    {
+      "ruta": "nasa/pia24683.jpg",
+      "autor": "NASA/JPL (catálogo PIA24683)",
+      "licencia": "Medios de NASA: uso permitido con crédito y sin dar a entender que NASA lo respalda; sin confirmar si trae terceros",
+      "enlace": "https://photojournal.jpl.nasa.gov/catalog/PIA24683",
+      "modificado": "sin confirmar",
+      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026."
+    },
+    {
+      "ruta": "nasa/pia24802.jpg",
+      "autor": "NASA/JPL (catálogo PIA24802)",
+      "licencia": "Medios de NASA: uso permitido con crédito y sin dar a entender que NASA lo respalda; sin confirmar si trae terceros",
+      "enlace": "https://photojournal.jpl.nasa.gov/catalog/PIA24802",
+      "modificado": "sin confirmar",
+      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026."
+    },
+    {
+      "ruta": "nasa/pia24921.jpg",
+      "autor": "NASA/JPL (catálogo PIA24921)",
+      "licencia": "Medios de NASA: uso permitido con crédito y sin dar a entender que NASA lo respalda; sin confirmar si trae terceros",
+      "enlace": "https://photojournal.jpl.nasa.gov/catalog/PIA24921",
+      "modificado": "sin confirmar",
+      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026."
+    },
+    {
+      "ruta": "nasa/jezero.jpg",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "modificado": "sin confirmar",
+      "nota": "Por el nombre parece una imagen de NASA del cráter Jezero; no se sabe cuál. Subida por María Paula."
+    },
+    {
+      "ruta": "nasa/mars.jpg",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "modificado": "sin confirmar",
+      "nota": "Por el nombre parece una imagen de NASA de Marte; no se sabe cuál. Subida por María Paula."
+    },
+    {
+      "ruta": "posters/",
+      "autor": "NASA/JPL-Caltech (por el nombre de los archivos)",
+      "licencia": "Medios de NASA; sin confirmar",
+      "enlace": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "modificado": "sin confirmar",
+      "nota": "Dos carteles (nasa-farmers-wanted, nasa-mars-visions). Subidos por María Paula el 22 dic 2026; no sé el enlace exacto de cada uno."
+    },
+    {
+      "ruta": "jezero-dining.jpg",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "sin confirmar",
+      "modificado": "sin confirmar",
+      "nota": "Subida por María Paula el 22 dic 2026."
+    },
+    {
+      "ruta": "references/",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "sin confirmar",
+      "modificado": "sin confirmar",
+      "nota": "Tres imágenes de referencia (tripulación, exterior, interior) subidas por María Paula el 26 nov 2026. Si son generadas con IA o de terceros: sin confirmar."
+    },
+    {
+      "ruta": "decals/",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Tres SVG (pictogramas, pantallas, etiquetas) subidos por María Paula el 29 nov 2026; parecen hechos para el juego, pero sin confirmar."
+    },
+    {
+      "ruta": "models/jezero/perseverance.glb",
+      "autor": "NASA/JPL-Caltech (Mars Perseverance Rover, 3D Model)",
+      "licencia": "Medios de NASA (sin respaldo de NASA)",
+      "enlace": "https://science.nasa.gov/resource/mars-perseverance-rover-3d-model/",
+      "modificado": true,
+      "nota": "Menos triángulos, partes ocultas quitadas, logos de NASA y JPL cubiertos, repintado con desgaste y polvo, partes móviles separadas (CREDITS.md)."
+    },
+    {
+      "ruta": "models/jezero/perseverance-color.webp",
+      "autor": "NASA/JPL-Caltech (Mars Perseverance Rover, 3D Model)",
+      "licencia": "Medios de NASA (sin respaldo de NASA)",
+      "enlace": "https://science.nasa.gov/resource/mars-perseverance-rover-3d-model/",
+      "modificado": true,
+      "nota": "Textura repintada con desgaste y polvo (CREDITS.md)."
+    },
+    {
+      "ruta": "models/jezero/",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Casa, Iris y plato (modelos y texturas). Subidos por María Paula el 25 dic 2026; parecen hechos para el juego, pero sin confirmar."
+    },
+    {
+      "ruta": "models/characters/eva.glb",
+      "autor": "MrLentereng, sobre «Astronaut low poly» de ThunderWare Games",
+      "licencia": "CC0 1.0",
+      "enlace": "https://mrlentereng.itch.io/rigged-low-poly-astronaut",
+      "modificado": false,
+      "nota": "Malla sin tocar, coloreada por región con la paleta del proyecto (CREDITS.md)."
+    },
+    {
+      "ruta": "models/characters/teo.glb",
+      "autor": "Quaternius (Ultimate Modular Men Pack), vía Poly Pizza",
+      "licencia": "CC0",
+      "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Men-Pack-ZiH8muWqwQ",
+      "modificado": true,
+      "nota": "Cuerpo de astronauta con la cabeza de Business Man; mallas sin editar, solo cambio de paleta y piezas (CREDITS.md)."
+    },
+    {
+      "ruta": "models/characters/nia.glb",
+      "autor": "Quaternius (Ultimate Modular Women Pack), vía Poly Pizza",
+      "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
+      "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
+      "modificado": true,
+      "nota": "Mallas sin editar; cambios de paleta, piezas intercambiadas y sin la pistola ni los clips de combate (CREDITS.md)."
+    },
+    {
+      "ruta": "models/characters/tess.glb",
+      "autor": "Quaternius (Ultimate Modular Women Pack), vía Poly Pizza",
+      "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
+      "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
+      "modificado": true,
+      "nota": "Mallas sin editar; cambios de paleta, piezas intercambiadas y sin la pistola ni los clips de combate (CREDITS.md)."
+    },
+    {
+      "ruta": "models/characters/vera.glb",
+      "autor": "Quaternius (Ultimate Modular Women Pack), vía Poly Pizza",
+      "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
+      "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
+      "modificado": true,
+      "nota": "Mallas sin editar; cambios de paleta, piezas intercambiadas y sin la pistola ni los clips de combate (CREDITS.md)."
+    },
+    {
+      "ruta": "models/characters/base-a.glb",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Cuerpo base de la tripulación; por CREDITS.md vendría de Quaternius, pero sin confirmar."
+    },
+    {
+      "ruta": "models/personas/exploradora.glb",
+      "autor": "LowPolyBoy (Space Adventure), con adaptaciones del equipo",
+      "licencia": "CC BY 4.0",
+      "enlace": "https://sketchfab.com/3d-models/space-adventure-2c1541b4d8084bef95417bca7702eb7b",
+      "modificado": true,
+      "nota": "Cara y botas de Space Adventure; esqueleto, cuello, ojos, rulos, manos y ropa cambiados. Manos de Human Base Meshes (Blender Studio, CC0), cuerpo de MakeHuman (CC0), gestos de Rain Rig (Blender Foundation, CC BY 4.0), caminar de 100STYLE (Ian Mason, CC BY 4.0) y escalera de CMU Mocap. Detalle en CREDITS.md."
+    },
+    {
+      "ruta": "models/personas/nia.glb",
+      "autor": "Quaternius (Ultimate Modular Women Pack), vía Poly Pizza",
+      "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
+      "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
+      "modificado": true,
+      "nota": "Ver CREDITS.md."
+    },
+    {
+      "ruta": "models/personas/nia.webp",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Textura de la persona; sin confirmar."
+    },
+    {
+      "ruta": "models/personas/tess.glb",
+      "autor": "Quaternius (Ultimate Modular Women Pack), vía Poly Pizza",
+      "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
+      "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
+      "modificado": true,
+      "nota": "Ver CREDITS.md."
+    },
+    {
+      "ruta": "models/personas/tess.webp",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Textura de la persona; sin confirmar."
+    },
+    {
+      "ruta": "models/personas/vera.glb",
+      "autor": "Quaternius (Ultimate Modular Women Pack), vía Poly Pizza",
+      "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
+      "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
+      "modificado": true,
+      "nota": "Ver CREDITS.md."
+    },
+    {
+      "ruta": "models/personas/vera.webp",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Textura de la persona; sin confirmar."
+    },
+    {
+      "ruta": "models/personas/",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Niña, niño y traje (modelos y texturas). Subidos por María Paula el 22 dic 2026; sin confirmar."
+    },
+    {
+      "ruta": "models/llegada/",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Hangar, invernadero, nave y vivienda (modelos y texturas). Subidos por María Paula el 22 dic 2026; parecen hechos para el juego, pero sin confirmar."
+    },
+    {
+      "ruta": "models/props/artemis-ocss-suit.glb",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Por el nombre parece el traje OCSS de Artemis; puede venir de los modelos 3D de NASA, pero sin confirmar."
+    },
+    {
+      "ruta": "models/props/artemis-tan-suit.glb",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Por el nombre parece un traje de Artemis; sin confirmar."
+    },
+    {
+      "ruta": "models/props/",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Muebles y piezas de las salas (cantina y piezas v24 a v32). Subidos por María Paula el 22 dic 2026; sin confirmar."
+    },
+    {
+      "ruta": "ui/illustrations/",
+      "autor": "Ilustraciones de Codex (IA), integradas por María Paula el 27 nov 2026",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": true,
+      "nota": "Portada e intro. docs/ia-uso.md las registra como ilustraciones de Codex; la licencia que da esa herramienta a lo generado: sin confirmar."
+    },
+    {
+      "ruta": "ui/v2/CREDITOS.md",
+      "autor": "El equipo (Paula)",
+      "licencia": "Texto propio",
+      "enlace": "",
+      "modificado": false,
+      "nota": "Créditos de las imágenes de este directorio."
+    },
+    {
+      "ruta": "ui/v2/",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Pantallas del menú: carteles, parches, mapas, carga, logo (restyle del 22 dic 2026). Si son ilustraciones generadas con IA o de terceros: sin confirmar."
+    },
+    {
+      "ruta": "ui/portraits/",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Retratos de los diálogos, subidos por María Paula el 26 nov 2026; sin confirmar."
+    },
+    {
+      "ruta": "ui/letra/little-leap.woff",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Letra dibujada a mano para los títulos; sin confirmar."
+    },
+    {
+      "ruta": "ui/letra/",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Pinceles, póster y portada; sin confirmar."
+    },
+    {
+      "ruta": "ui/jezero-esquema.svg",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Esquema de Jezero; subido por María Paula el 27 nov 2026; sin confirmar."
+    },
+    {
+      "ruta": "favicon.svg",
+      "autor": "sin confirmar",
+      "licencia": "sin confirmar",
+      "enlace": "",
+      "modificado": "sin confirmar",
+      "nota": "Subido por María Paula el 26 nov 2026; sin confirmar."
+    }
+  ]
+}

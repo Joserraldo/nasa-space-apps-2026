@@ -1,5 +1,7 @@
 name: Despliegue (Cloudflare Workers)
-# Cada merge a develop publica la PREVIEW (Worker nasa-space-apps-2026-preview).
+# Cada merge a feat/c2-primera-casa (donde se trabaja la colonia) publica la PREVIEW
+# (Worker nasa-space-apps-2026-preview), que es la que muestra hackaton-nasa.trakatra.lat.
+# develop ya no publica ahí: pondría de nuevo la pantalla de Solar Shield en el dominio.
 # Cada merge a main publica PRODUCCIÓN (Worker nasa-space-apps-2026).
 # Cada merge a feat/ui-escenarios publica el preview del rediseño (Worker nasa-space-apps-2026-escenarios).
 # Solo se publica si pasan tipos y pruebas. Sin los secretos CLOUDFLARE_API_TOKEN y
@@ -8,7 +10,7 @@ name: Despliegue (Cloudflare Workers)
 # (así la clave de la IA no depende de que alguien corra `wrangler secret put` a mano).
 on:
   push:
-    branches: [develop, main, feat/ui-escenarios]
+    branches: [main, feat/ui-escenarios, feat/c2-primera-casa]
   workflow_dispatch:
 
 permissions:
@@ -21,7 +23,7 @@ concurrency:
 jobs:
   desplegar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -45,12 +47,18 @@ jobs:
         if: steps.hay.outputs.ok == 'true'
         run: npm run typecheck && npm test
 
+      # La colonia es una app aparte: `npm test` de la raíz no la incluye. Son los mismos pasos que en ci.yml.
+      - name: Tipos y pruebas de la colonia (si fallan, no se publica)
+        if: steps.hay.outputs.ok == 'true'
+        working-directory: colonia-marte
+        run: npm ci && npx tsc --noEmit && npm test -- --testTimeout=30000
+
       - name: Construir la pantalla
         if: steps.hay.outputs.ok == 'true'
         run: npm run build
 
-      - name: Publicar preview (develop)
-        if: steps.hay.outputs.ok == 'true' && github.ref_name == 'develop'
+      - name: Publicar preview (feat/c2-primera-casa)
+        if: steps.hay.outputs.ok == 'true' && github.ref_name == 'feat/c2-primera-casa'
         working-directory: infra/worker
         run: npx --yes wrangler@4 deploy --env preview
 
@@ -66,7 +74,7 @@ jobs:
 
       # La clave va por stdin: nunca aparece en el comando ni en el log (GitHub la enmascara igual).
       - name: Clave de la IA al Worker de preview
-        if: steps.hay.outputs.ok == 'true' && github.ref_name == 'develop' && env.BAI_API_KEY != ''
+        if: steps.hay.outputs.ok == 'true' && github.ref_name == 'feat/c2-primera-casa' && env.BAI_API_KEY != ''
         working-directory: infra/worker
         run: printf %s "$BAI_API_KEY" | npx --yes wrangler@4 secret put BAI_API_KEY --env preview
 

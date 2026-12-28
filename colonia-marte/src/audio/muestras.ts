@@ -4,6 +4,10 @@
  * `una` y `lazo` devuelven false/null y simplemente no suena (se vuelve a pedir en el siguiente aviso).
  */
 import { crearAlmacen, type Cargar } from "./grabados";
+import { crearCargador } from "./paquetes";
+
+/** Un cargador para todo el juego: así cada paquete de efectos se baja una sola vez. */
+export const cargadorDelJuego: Cargar = crearCargador();
 
 export interface ManijaDeLazo {
   /** Cambia volumen (0 a 1) y, si se da, hasta dónde llegan los agudos (Hz). */
@@ -25,10 +29,8 @@ export interface Muestras {
   lazo(archivo: string, opciones: { volumen: number; corteHz?: number }): ManijaDeLazo | null;
 }
 
-const descargar: Cargar = (ruta) => fetch(ruta).then((r) => { if (!r.ok) throw new Error(ruta); return r.arrayBuffer(); });
-
 /** `archivos` son rutas como `efectos/entrada-puerta-cierra.m4a`; se empiezan a cargar de una vez. */
-export function crearMuestras(ctx: BaseAudioContext, destino: AudioNode, archivos: readonly string[], cargar: Cargar = descargar): Muestras {
+export function crearMuestras(ctx: BaseAudioContext, destino: AudioNode, archivos: readonly string[], cargar: Cargar = cargadorDelJuego): Muestras {
   const almacen = crearAlmacen(ctx, cargar);
   for (const a of archivos) void almacen.pedir(a);
 
