@@ -223,9 +223,10 @@ Se propone así para que nadie toque los mismos archivos.
 
 | Quién | Qué | Dónde |
 |---|---|---|
-| José | 1) La entrada con su esclusa. 2) La casa por dentro. 3) Paneles, cables y antena afuera | `src/scenes/colonia/entrada/`, `casa/`, `afuera/` |
-| Santiago | 1) La física del cultivo. 2) El circuito de agua y aire. 3) Sus sonidos | `src/game/cultivo-hidroponico.ts`, `src/game/soporte-vital.ts`, `src/audio/` |
-| Paula y Claude | 1) El invernadero. 2) Sala común y taller. 3) Conectar todo al juego | `src/scenes/colonia/invernadero/` y el resto |
+| José | 1) La entrada con su esclusa. 2) El refugio y el soporte vital. 3) La casa, desde el plano. 4) Cables y antena afuera | `src/scenes/colonia/entrada/`, `refugio/`, `vital/`, `casa/`, `afuera/` |
+| Daniel | 1) La física de Marte en un solo lugar. 2) La energía a escala. 3) La sala común. 4) El taller | `src/game/fisica-marte.ts`, `src/scenes/colonia/comun/`, `taller/` |
+| Santiago | Los cálculos (cultivo, agua, aire, clima, guardado) y los sonidos | `src/game/`, `src/audio/` |
+| Paula y Claude | Los personajes y el invernadero | `src/scenes/personas/`, `src/scenes/colonia/invernadero/` |
 
 `src/scenes/personas/` no se toca: si el paso falla, se avisa.
 
