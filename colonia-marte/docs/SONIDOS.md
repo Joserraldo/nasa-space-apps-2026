@@ -19,6 +19,10 @@ public/audio/
     antena/           comunicaciones
 ```
 
+## Paquetes: los efectos no se publican sueltos
+
+Al construir (`npm run build`), `tools/empaquetar-audio.ts` junta los efectos de cada área en un solo archivo `dist/audio/efectos/<área>.pak` (con su índice) y borra los sueltos de `dist/`. El juego baja un paquete por área y saca cada sonido de ahí (`src/audio/paquetes.ts`). Voces y música siguen sueltas. En desarrollo (`npm run dev`) no hay paquetes: el juego abre cada archivo suelto de `public/`, así que agregar un sonido sigue siendo igual que antes. La prueba `paquetes-audio.test.ts` construye el juego y comprueba que en `dist/` solo queden los `.pak`.
+
 ## Cómo agregar un sonido
 
 1. Generarlo en ElevenLabs (SFX) y bajarlo.
@@ -74,7 +78,8 @@ La nave y la llegada al hangar (avisos de la escena de Paula con `ocurre(suceso)
 | `llave.m4a` | Llave en la cerradura | `llave` | A small metal key turning in a lock, two bright crisp clicks, no voice, no music |
 
 ### `efectos/pasos/`
-Pisadas: arena de Jezero y metal de la nave (4 de cada una, rotan para no repetirse)
+Pisadas: arena de Jezero y metal de la nave (4 de cada una, rotan para no repetirse).
+Las 8 están igualadas a −26 LUFS (diferencia de 0,3 o menos entre ellas y picos bajo −3 dBFS): antes la arena salía unos 15 dB más baja que el metal y disparejas entre sí. Si agregas una pisada, iguálala igual (`ffmpeg -af ebur128` para medir).
 
 | Archivo | Qué es | Se usa en | Texto con que se generó |
 | --- | --- | --- | --- |

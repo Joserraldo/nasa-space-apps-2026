@@ -1,34 +1,17 @@
 /** Sand thrown by a footstep. On Mars there is hardly any air to hold it: every grain draws an arc and falls, nothing floats. */
 import { Color, DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, Matrix4, Object3D, type Material } from "three";
+import { GRAVEDAD, levantar, lugar, type Grano } from "../../game/fisica-marte";
 import { COLOR } from "./acuarela";
 
-/** Metres per second squared, the same as in the walk (personas/andar.ts). */
-export const GRAVEDAD = 3.71;
+export { GRAVEDAD, levantar, lugar, vuelo, type Grano } from "../../game/fisica-marte";
 export const GRANOS = 60;
 /** Steps whose sand can be in the air at once; the longest arc lasts less than two steps. */
 const TANDAS = 4;
 /** Seconds a grain rests on the ground while it sinks into it. */
 const QUEDA = .35;
 
-export interface Grano { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; cae: number; talla: number }
-/** Seconds until a grain thrown from the ground is back at the same height. */
-export const vuelo = (vy: number): number => 2 * vy / GRAVEDAD;
-
 /** The foot that has just touched the ground: it was in the air before this step of the walk and no longer is. */
 export const queCae = <P extends { vuela: boolean }>(volaban: readonly boolean[], pies: readonly P[]): P | undefined => pies.find((p, i) => volaban[i] && !p.vuela);
-
-/** Grains of one step: most go back and to the sides, low, as the sole pushes the sand. `rumbo` is where she looks (0 is -z). */
-export function levantar(x: number, y: number, z: number, rumbo: number, azar: () => number): Grano[] {
-  return Array.from({ length: GRANOS }, () => {
-    const a = rumbo + (azar() - .5) * 4.4, v = .12 + .42 * azar(), vy = .32 + .62 * azar() ** 1.6;
-    return { x: x + Math.sin(a) * .05, y, z: z + Math.cos(a) * .05, vx: Math.sin(a) * v, vy, vz: Math.cos(a) * v, t: 0, cae: vuelo(vy), talla: .0035 + .005 * azar() ** 2 };
-  });
-}
-/** Where a grain is now. After the fall it stays where it landed. */
-export function lugar(g: Grano): { x: number; y: number; z: number } {
-  const t = Math.min(g.t, g.cae);
-  return { x: g.x + g.vx * t, y: g.y + g.vy * t - GRAVEDAD / 2 * t * t, z: g.z + g.vz * t };
-}
 
 export class Arena {
   readonly malla: InstancedMesh;
@@ -52,7 +35,7 @@ export class Arena {
   }
   pisar(x: number, y: number, z: number, rumbo: number): void {
     // How long each one falls depends on the ground it meets, which may be lower or higher than the foot.
-    levantar(x, Math.max(y, this.suelo(x, z)), z, rumbo, this.azar).forEach((g, i) => { this.granos[this.tanda * GRANOS + i] = { ...g, cae: Infinity }; });
+    levantar(x, Math.max(y, this.suelo(x, z)), z, rumbo, this.azar, GRANOS).forEach((g, i) => { this.granos[this.tanda * GRANOS + i] = { ...g, cae: Infinity }; });
     this.tanda = (this.tanda + 1) % TANDAS;
     this.malla.visible = true;
   }

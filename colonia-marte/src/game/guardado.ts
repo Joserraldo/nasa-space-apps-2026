@@ -1,4 +1,5 @@
 /** Partida guardada en `colonia.progress.*` (Ajustes la borra con «Reset progress»). */
+import { CLAVE_BROTE } from "../scenes/llegada/recorrido";
 import { GameStateSchema } from "../../../contracts/src/index";
 import { ColoniaSchema, recuperarColonia } from "./colonia";
 import { CAPITULOS, capituloEn } from "./historia";
@@ -62,5 +63,5 @@ export function memoriaValida(m: unknown): MemoriaTripulacion {
 }
 
 export function borrar(almacen: Pick<Storage, "removeItem">): void {
-  try { almacen.removeItem(CLAVE_PARTIDA); } catch { /* Nada que hacer. */ }
+  try { almacen.removeItem(CLAVE_PARTIDA); almacen.removeItem(CLAVE_BROTE); } catch { /* Nada que hacer. */ }
 }
