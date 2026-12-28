@@ -35,7 +35,7 @@ export const GANCHOS = { y: 1.18, angulos: [Math.PI + .50, Math.PI + .66] } as c
 export const ARO_CASCO = { a: Math.PI + .86, y: .98 } as const;
 /** Kilopascals. The air of the houses goes from 56.5 to 70.3 [F2]; outside there is about 0.65. */
 export const PRESION = { casa: 65, marte: .65, tope: 80 } as const;
-export const G = 3.71;
+export { GRAVEDAD as G } from "../../../game/fisica-marte";
 /** A place on the curved wall, `dentro` metres in from it. */
 export const enPared = (a: number, dentro = 0): { x: number; z: number } => ({ x: (R - dentro) * Math.sin(a), z: (R - dentro) * Math.cos(a) });
 /** Degrees, from the free edge, of the stiffeners on the pushed face of a leaf: clear of the window and the arrows. */

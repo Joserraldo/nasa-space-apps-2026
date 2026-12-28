@@ -1,4 +1,5 @@
 import { caminar, prepararPaseo } from "./paseo";
+import { marcarEscena } from "./medidor";
 import { CLIMAS_SOBRE, TintaSobre } from "../scenes/llegada/ilustracion";
 import { grano } from "../scenes/llegada/recursos";
 /**
@@ -539,6 +540,7 @@ export function crearEscenario3d(contenedor: HTMLElement): Escenario3d {
   function mostrar(id: EscenarioId, ambiente: string): void {
     const nuevo = listos.get(id);
     if (!nuevo) throw new Error(`escenario sin preparar: ${id}`);
+    marcarEscena(id);
     if (!rendering) {
       rendering = createRendering(contenedor, { showStats: false });
       rendering.stats.dom.hidden = true;

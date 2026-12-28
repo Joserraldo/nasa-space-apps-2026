@@ -4,7 +4,7 @@ Un solo Worker de Cloudflare sirve la pantalla (`ui/dist`) y la API (`/api/*`). 
 
 | Entorno | Worker | Se publica cuando |
 |---|---|---|
-| Preview | `nasa-space-apps-2026-preview` | se fusiona un PR a `develop` |
+| Preview | `nasa-space-apps-2026-preview` | se fusiona un PR a `feat/c2-primera-casa` (es la que muestra `hackaton-nasa.trakatra.lat`) |
 | Rediseño | `nasa-space-apps-2026-escenarios` | se fusiona un PR a `feat/ui-escenarios` (usa la base de preview) |
 | Producción | `nasa-space-apps-2026` | se fusiona a `main` |
 
@@ -48,9 +48,9 @@ Las migraciones viven en `migrations/` y son versionadas: nunca se edita una ya 
 Desde ahí, `.github/workflows/deploy.yml` publica solo si pasan tipos y pruebas.
 
 ## Secretos de la API
-**`BAI_API_KEY` se sube solo:** si existe como secreto de GitHub (Settings → Secrets → Actions), `deploy.yml` lo copia al Worker en cada despliegue (preview desde develop, producción desde main). Para cambiar la clave basta `gh secret set BAI_API_KEY` y volver a desplegar (`gh workflow run deploy.yml --ref develop`).
+**`BAI_API_KEY` se sube solo:** si existe como secreto de GitHub (Settings → Secrets → Actions), `deploy.yml` lo copia al Worker en cada despliegue (preview desde feat/c2-primera-casa, producción desde main). Para cambiar la clave basta `gh secret set BAI_API_KEY` y volver a desplegar (`gh workflow run deploy.yml --ref feat/c2-primera-casa`).
 
-A mano (solo si hace falta, o para `NASA_API_KEY`): desde `infra/worker/` en la rama `develop`, en Git Bash, con `npx wrangler login` hecho en la cuenta dueña del Worker. Wrangler pide el valor y no lo muestra:
+A mano (solo si hace falta, o para `NASA_API_KEY`): desde `infra/worker/` en la rama `feat/c2-primera-casa`, en Git Bash, con `npx wrangler login` hecho en la cuenta dueña del Worker. Wrangler pide el valor y no lo muestra:
 
 ```
 npx wrangler secret put BAI_API_KEY                 # producción

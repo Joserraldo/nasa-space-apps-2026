@@ -4,8 +4,9 @@
  */
 import { Color, Group, Matrix4, Mesh, MeshBasicMaterial, Quaternion, ShaderMaterial, SphereGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { GRAVEDAD } from "../../game/fisica-marte";
 import type { Caminante } from "../personas/andar";
-export const G = 3.71, RADIO = .17, BOLA = .018, CORRE = .158 - BOLA, ROCE = .0022, BARRA = .195, ALTO_BARRA = .0165, CARA = .011;
+export const G = GRAVEDAD, RADIO = .17, BOLA = .018, CORRE = .158 - BOLA, ROCE = .0022, BARRA = .195, ALTO_BARRA = .0165, CARA = .011;
 export interface Rueda { x: number; z: number; vx: number; vz: number; t: number; /** Seconds it took to reach the rim, once it has. */ llega: number | null }
 export const nuevaRueda = (): Rueda => ({ x: 0, z: 0, vx: 0, vz: 0, t: 0, llega: null });
 /** One step of the ball on a plate that falls `ax`, `az` metres for each metre along its own axes. */
