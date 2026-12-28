@@ -1,5 +1,6 @@
 /** Small physics for the arrival, all under Martian gravity (NASA Mars Fact Sheet: 3.71 m/s2; Earth 9.81). */
-export const GRAVEDAD = 3.71;
+import { GRAVEDAD } from "../../game/fisica-marte";
+export { GRAVEDAD };
 
 /** Seconds a drop takes to fall a height, starting at rest. */
 export const caida = (altura: number, g = GRAVEDAD) => Math.sqrt((2 * altura) / g);

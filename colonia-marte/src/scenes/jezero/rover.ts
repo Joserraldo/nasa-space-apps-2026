@@ -5,7 +5,8 @@
  */
 import { BufferGeometry, CapsuleGeometry, Group, MeshBasicMaterial, Mesh, Object3D, Quaternion, Vector3, type Material } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-export const RUEDA = .235, EJES = .36, VIA = .42, G = 3.71;
+import { GRAVEDAD } from "../../game/fisica-marte";
+export const RUEDA = .235, EJES = .36, VIA = .42, G = GRAVEDAD;
 const Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0);
 type Suelo = (x: number, z: number) => number;
 /** Height of the axle of a wheel that rests on uneven ground: the round of the wheel cannot go through anything. */

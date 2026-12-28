@@ -2,13 +2,14 @@
  * What the right hand does in the greenhouse, written as the place its palm must be; the arm of the person follows.
  * Positions are metres in the frame of the body: x to the right, y up, -z forward.
  */
+import { GRAVEDAD } from "../../game/fisica-marte";
 import { mezcla } from "./recorrido";
 
 export type V3 = [number, number, number];
 /** From the base of the tin to where the palm holds it. */
 export const ALTO_AGARRE = .055;
 /** Seconds of the planting gesture. The sprout is let go five centimetres above its place. */
-export const CAIDA = .05, SUELTA = 1.5, TOCA = SUELTA + Math.sqrt(2 * CAIDA / 3.71);
+export const CAIDA = .05, SUELTA = 1.5, TOCA = SUELTA + Math.sqrt(2 * CAIDA / GRAVEDAD);
 /** Seconds of the valve gesture: the hand arrives, turns the wheel and lets go. */
 export const LLEGA_LLAVE = 1.1, FIN_GIRO = 2;
 export const ARO = .045;
