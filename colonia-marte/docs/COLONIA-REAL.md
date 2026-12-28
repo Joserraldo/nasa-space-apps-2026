@@ -2,7 +2,7 @@
 
 Pedido de María Paula, 26 dic 2026: **las salas y el exterior viejos cambian por completo.** No se repintan. Se rehacen con la forma, la física, las herramientas y los detalles que plantean los científicos y arquitectos de NASA. La acuarela va encima.
 
-Estado: propuesta, falta su visto bueno. Se lee junto con `CALIDAD-ESCENARIOS.md`.
+Estado: propuesta, falta su visto bueno. Se lee junto con `CALIDAD-ESCENARIOS.md` y con [`colonia-real/ESTANDARES.md`](colonia-real/ESTANDARES.md), que dice con qué medidas y con qué pruebas se construye.
 
 **De dónde sale cada dato**
 - **[F1]** a **[F12]**: fuente leída. Lista al final.
