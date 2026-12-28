@@ -6,7 +6,7 @@ import { bulto, cojin } from "../../src/scenes/colonia/refugio/bolsas";
 import { cuarto } from "../../src/scenes/colonia/refugio/cuarto";
 import { avanzar, crearEstado, LLENAR } from "../../src/scenes/colonia/refugio/estado";
 import { aire, borde, REDONDOS, rodeo } from "../../src/scenes/colonia/refugio/lugar";
-import { AGUA_IGUAL, entra, pasa, TORMENTA } from "../../src/scenes/colonia/refugio/medidor";
+import { AGUA_IGUAL, CUBRE, entra, pasa, TORMENTA } from "../../src/scenes/colonia/refugio/medidor";
 import { ALTO, BANCO, BOLSA, CELDAS, COLUMNAS, enColumna, PARTES, R, sitioDe } from "../../src/scenes/colonia/refugio/medidas";
 
 describe("medidor del refugio", () => {
@@ -18,7 +18,7 @@ describe("medidor del refugio", () => {
   it("cada bolsa lo baja, y con todas nunca llega a cero", () => {
     const l = COLUMNAS.map(() => 0); let antes = entra(l); expect(antes).toBe(1);
     for (let i = 0; i < l.length; i++) for (let k = 1; k <= CELDAS; k++) { l[i] = k; const e = entra(l); expect(e).toBeLessThan(antes); antes = e; }
-    expect(antes).toBeGreaterThan(.6); expect(antes).toBeCloseTo(1 - COLUMNAS.length / PARTES * (1 - pasa(BOLSA.grueso * 100)));
+    expect(CUBRE).toBeGreaterThan(.55); expect(CUBRE).toBeLessThan(.62); expect(antes).toBeGreaterThan(.6); expect(antes).toBeCloseTo(1 - CUBRE * COLUMNAS.length / PARTES * (1 - pasa(BOLSA.grueso * 100)));
   });
 });
 describe("bolsas", () => {
