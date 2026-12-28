@@ -11,7 +11,7 @@ import { alLugar } from "../../llegada/ilustracion";
 import { ManosSuaves } from "../manos";
 import { Acciones, type Cosa, type Datos, type Pide, type SucesoAccion } from "./acciones";
 import { SeguirCuerda } from "./accion-cuerda";
-import { Red, type Cable, type Enchufe } from "./cables";
+import { Red, tomasDeCasa, type Cable, type Enchufe } from "./cables";
 import { C, celdas, gastado, preparar, trama } from "./forma";
 import { Campo } from "./energia";
 import { azDe, enRuta, type Circulo } from "./fisica";
@@ -50,7 +50,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   const rayo = new Raycaster(V(pieToma.x, yToma, pieToma.z).addScaledVector(lado, 1), lado.clone().negate()); rayo.layers.enableAll();
   const toca = rayo.intersectObjects(paredes, false)[0], muro = toca ? toca.point : V(pieToma.x, yToma, pieToma.z).addScaledVector(lado, -1);
   const aCentral = V(central.x - pieToma.x, 0, central.z - pieToma.z).normalize();
-  const toma: Enchufe = { p: V(pieToma.x, yToma, pieToma.z).addScaledVector(aCentral, .08), n: aCentral };
+  const { central: toma, casa: tomaMuro } = tomasDeCasa(V(pieToma.x, yToma, pieToma.z), aCentral, lado.clone().negate());
   const cables: Cable[] = [];
   const socalo = (puesto: { position: Vector3 }, ry: number): Enchufe => { const n = V(-Math.sin(ry), 0, -Math.cos(ry)); return { p: V(0, .045, 0).add(puesto.position).addScaledVector(n, .14), n }; };
   const RUTAS = [[{ x: -6.5, z: -2.8 }, { x: -6.5, z: -1.2 }], [{ x: -7.25, z: -.45 }], [{ x: -7.95, z: 2.35 }, { x: -7.0, z: .7 }]];
@@ -60,7 +60,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
     cables.push({ de: socalo(p.puesto, p.ry), a: { p: V(q.x - .07, q.y + .18, q.z - .075), n: V(-1, 0, 0) }, grueso: .011, color: C.goma, marca: [C.blanca, C.amarillo, C.azul][i]! });
   });
   cables.push({ de: enCentral(.25, .22, 0, 1, 0), a: toma, por: RECORRIDOS.casa, grueso: .024, color: C.naranja, marca: C.rojo, banderas: true });
-  cables.push({ de: { p: V(pieToma.x, yToma, pieToma.z).addScaledVector(lado, -.08), n: lado.clone().negate() }, a: { p: muro.clone(), n: lado.clone() }, grueso: .022, color: C.naranja, marca: C.rojo });
+  cables.push({ de: tomaMuro, a: { p: muro.clone(), n: lado.clone() }, grueso: .022, color: C.naranja, marca: C.rojo });
   const lejosDe = (p: { x: number; z: number }, x: number, z: number, d: number) => Math.hypot(x - p.x, z - p.z) > d;
   const sitioBandera = (x: number, z: number) => PANELES.every((p) => lejosDe(p.en, x, z, 1.35) && lejosDe(p.mando, x, z, .8)) && lejosDe(CENTRAL, x, z, .6) && enRuta(CUERDA, { x, z }).lejos > .65;
   const red = new Red(cables, central, toma, piso, sitioBandera, metal, preparar(pintura("#ffffff"), trama(guardar)), preparar(pintura("#e8dcc4"), null, false), guardar);
