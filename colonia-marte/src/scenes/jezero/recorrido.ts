@@ -63,6 +63,17 @@ export const CAJA_ROVER: Caja = { x: ROVER.en[0], z: ROVER.en[1], rumbo: ROVER.r
 /** Its arm reaches out over the ground in front, at the height of her chest. */
 export const CAJA_BRAZO: Caja = (() => { const u = -.32, v = -1.98, s = Math.sin(ROVER.rumbo), c = Math.cos(ROVER.rumbo); return { x: ROVER.en[0] + u * c + v * s, z: ROVER.en[1] - u * s + v * c, rumbo: ROVER.rumbo, medioX: .40, medioZ: .46 }; })();
 
+/** Metres from `p` towards (`dx`, `dz`), of length one, until a body of that radius touches the box. Infinity if it never does. */
+export function hastaCaja(p: { x: number; z: number }, dx: number, dz: number, c: Caja, radio: number): number {
+  const s = Math.sin(c.rumbo), k = Math.cos(c.rumbo), ox = p.x - c.x, oz = p.z - c.z;
+  let entra = -Infinity, sale = Infinity;
+  for (const [o, d, m] of [[ox * k - oz * s, dx * k - dz * s, c.medioX + radio], [ox * s + oz * k, dx * s + dz * k, c.medioZ + radio]] as const) {
+    if (Math.abs(d) < 1e-9) { if (Math.abs(o) >= m) return Infinity; continue; }
+    const a = (-m - o) / d, b = (m - o) / d; entra = Math.max(entra, Math.min(a, b)); sale = Math.min(sale, Math.max(a, b));
+  }
+  return sale <= Math.max(0, entra) ? Infinity : Math.max(0, entra);
+}
+
 /** Pushes a body out of round things and of the rover, and keeps it inside the walkable ground. `borde` is negative inside. */
 export function chocar(p: { x: number; z: number }, redondos: readonly Redondo[], borde: (x: number, z: number) => number, cajas: readonly Caja[] = [CAJA_ROVER, CAJA_BRAZO]): void {
   for (let vez = 0; vez < 4; vez++) {
