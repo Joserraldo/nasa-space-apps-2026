@@ -1,6 +1,7 @@
 /**
  * Audios grabados (public/audio, generados con ElevenLabs). archivos.json dice cuál corresponde a cada
- * texto, efecto y tema. Si falta uno o no carga, el juego usa la voz del navegador y el sonido por código.
+ * texto, efecto y tema. Si falta una voz o no carga, el juego usa la voz del navegador; un efecto o una música que falte
+ * no suena (ya no hay sonidos sintetizados). Catálogo: docs/SONIDOS.md.
  */
 import archivos from "./archivos.json";
 import type { Idioma } from "../game/i18n";
