@@ -1,5 +1,5 @@
 // Un solo Worker sirve la pantalla (Colonia en Marte, colonia-marte/dist) y la API (/api/*).
-// Producción: Worker "nasa-space-apps-2026" (rama main). Preview: "nasa-space-apps-2026-preview" (rama develop).
+// Producción: Worker "nasa-space-apps-2026" (rama main). Preview: "nasa-space-apps-2026-preview" (rama feat/c2-primera-casa; es la que muestra el dominio).
 // Rediseño: "nasa-space-apps-2026-escenarios" (rama feat/ui-escenarios).
 // Las claves NUNCA van aquí: se suben con `npx wrangler secret put <NOMBRE>` (ver infra/worker/README.md).
 {
