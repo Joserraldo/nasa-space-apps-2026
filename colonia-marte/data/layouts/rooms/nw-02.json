@@ -24,8 +24,8 @@
     ],
     "west": [
       { "id": "ST-W02", "params": { "mode": "vertical", "accent": "cyan" } },
-      { "id": "ST-W03", "params": { "style": "reinforced" } },
-      { "id": "ST-W03", "params": { "style": "standard" } },
+      { "id": "ST-W03", "params": { "style": "marsSurface" } },
+      { "id": "ST-W03", "params": { "style": "marsSurface" } },
       { "id": "ST-W07", "params": { "pattern": "chevron" } }
     ],
     "east": [
@@ -36,7 +36,7 @@
     ]
   },
   "floor": {
-    "default": { "id": "ST-F03", "params": { "pattern": "angular" } },
+    "default": { "id": "ST-F01", "params": { "style": "seamless" } },
     "overrides": [
       { "cell": [1, 0], "id": "ST-F03", "params": { "pattern": "grate" } },
       { "cell": [2, 0], "id": "ST-F03", "params": { "pattern": "grate" } },
@@ -45,96 +45,107 @@
       { "cell": [2, 1], "id": "ST-F01", "params": { "style": "dark" } },
       { "cell": [1, 2], "id": "ST-F01", "params": { "style": "dark" } },
       { "cell": [2, 2], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [4, 1], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [4, 2], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [5, 0], "id": "ST-F01", "params": { "style": "dark" } },
-      { "cell": [3, 1], "id": "ST-F01", "params": { "style": "accent" } },
-      { "cell": [3, 2], "id": "ST-F01", "params": { "style": "accent" } }
+      { "cell": [4, 1], "id": "ST-F01", "params": { "style": "standard" } },
+      { "cell": [4, 2], "id": "ST-F01", "params": { "style": "standard" } },
+      { "cell": [5, 0], "id": "ST-F01", "params": { "style": "standard" } }
     ]
   },
   "ceiling": {
-    "default": { "id": "ST-R01", "params": { "layout": "twin" } },
+    "default": { "id": "ST-R01", "params": { "layout": "plain" } },
     "overrides": [
       { "cell": [1, 1], "span": [2, 2], "id": "ST-R06", "params": { "mode": "grow" } },
-      { "cell": [3, 1], "span": [2, 2], "id": "ST-R06", "params": { "mode": "starry" } },
-      { "cell": [0, 1], "id": "ST-R05", "params": { "mode": "cyan" } },
-      { "cell": [0, 2], "id": "ST-R05", "params": { "mode": "cyan" } },
-      { "cell": [5, 1], "id": "ST-R04", "params": { "tone": "cyan" } },
-      { "cell": [5, 2], "id": "ST-R05", "params": { "mode": "cyan" } }
+      { "cell": [3, 1], "span": [2, 2], "id": "ST-R06", "params": { "mode": "grow" } },
+      { "cell": [0, 1], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [0, 2], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [5, 1], "id": "ST-R01", "params": { "layout": "single" } },
+      { "cell": [5, 2], "id": "ST-R01", "params": { "layout": "single" } }
     ]
   },
   "pieces": [
-    { "id": "ST-C01", "position": [2.0, 0, 0.28], "rot": 0, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [8.0, 0, 0.28], "rot": 0, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [10.0, 0, 0.28], "rot": 0, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [0.3, 0, 2.0], "rot": 90, "params": { "accent": "cyan" } },
-    { "id": "ST-C01", "position": [0.3, 0, 6.0], "rot": 90, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [2.0, 0, 0.34], "rot": 0, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [8.0, 0, 0.34], "rot": 0, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [0.34, 0, 2.0], "rot": 90, "params": { "accent": "cyan" } },
+    { "id": "ST-C01", "position": [0.34, 0, 6.0], "rot": 90, "params": { "accent": "cyan" } },
 
-    { "id": "NW-02-C", "position": [2.85, 0, 0.82], "rot": 0, "params": { "level": "full" } },
+    { "id": "NW-02-C", "position": [2.95, 0, 0.82], "rot": 0, "params": { "level": "full" } },
     { "id": "NW-02-C", "position": [4.95, 0, 0.82], "rot": 0, "params": { "level": "full" } },
-    { "id": "NW-02-C", "position": [7.05, 0, 0.82], "rot": 0, "params": { "level": "low" } },
+    { "id": "NW-02-C", "position": [6.95, 0, 0.82], "rot": 0, "params": { "level": "low" } },
 
-    { "id": "NW-01-C", "position": [3.2, 2.34, 0.86], "rot": 0, "params": { "shape": "elbow" } },
-    { "id": "NW-01-C", "position": [5.1, 2.54, 0.86], "rot": 0, "params": { "shape": "straight" } },
-    { "id": "NW-01-C", "position": [7.0, 2.34, 0.86], "rot": 180, "params": { "shape": "elbow" } },
+    { "id": "NW-01-C", "position": [3.95, 2.58, 0.72], "rot": 0, "params": { "shape": "straight" } },
+    { "id": "NW-01-C", "position": [5.95, 2.58, 0.72], "rot": 0, "params": { "shape": "straight" } },
+
+    { "id": "AP-05", "position": [1.05, 1.32, 0.20], "rot": 0, "params": { "variant": "lab-guide" } },
+    { "id": "AP-05", "position": [0.22, 1.56, 7.0], "rot": 90, "params": { "variant": "sign-bio-water" } },
 
     { "id": "NW-02-A", "position": [3.25, 0, 2.55], "rot": 0, "params": { "powered": true } },
     { "id": "NW-02-B", "position": [2.85, 0.31, 2.55], "rot": 0, "params": { "crop": "lettuce", "size": "large", "seed": 1 } },
-    { "id": "NW-02-B", "position": [3.55, 0.31, 2.55], "rot": 0, "params": { "crop": "lettuce", "size": "medium", "seed": 2 } },
+    { "id": "NW-02-B", "position": [3.55, 0.31, 2.55], "rot": 0, "params": { "crop": "pakchoi", "size": "large", "seed": 2 } },
     { "id": "NX-05", "position": [2.85, 0.95, 2.55], "rot": 0, "params": { "crop": "tomato", "stage": "harvest", "seed": 3 } },
-    { "id": "NX-05", "position": [3.55, 0.95, 2.55], "rot": 0, "params": { "crop": "tomato", "stage": "plant", "seed": 4 } },
-    { "id": "NW-02-B", "position": [2.85, 1.59, 2.55], "rot": 0, "params": { "crop": "potato", "size": "large", "seed": 5 } },
-    { "id": "NX-05", "position": [3.55, 1.59, 2.55], "rot": 0, "params": { "crop": "lettuce", "stage": "sprout", "seed": 6 } },
+    { "id": "NW-02-B", "position": [3.55, 0.95, 2.55], "rot": 0, "params": { "crop": "zinnia", "size": "large", "seed": 4 } },
+    { "id": "NW-02-B", "position": [2.85, 1.59, 2.55], "rot": 0, "params": { "crop": "wheat", "size": "large", "seed": 5 } },
+    { "id": "NW-02-B", "position": [3.55, 1.59, 2.55], "rot": 0, "params": { "crop": "pepper", "size": "large", "seed": 6 } },
 
     { "id": "NW-02-A", "position": [5.55, 0, 2.55], "rot": 0, "params": { "powered": true } },
-    { "id": "NX-05", "position": [5.15, 0.31, 2.55], "rot": 0, "params": { "crop": "tomato", "stage": "harvest", "seed": 7 } },
+    { "id": "NW-02-B", "position": [5.15, 0.31, 2.55], "rot": 0, "params": { "crop": "kale", "size": "large", "seed": 7 } },
     { "id": "NW-02-B", "position": [5.85, 0.31, 2.55], "rot": 0, "params": { "crop": "lettuce", "size": "large", "seed": 8 } },
-    { "id": "NW-02-B", "position": [5.15, 0.95, 2.55], "rot": 0, "params": { "crop": "potato", "size": "medium", "seed": 9 } },
-    { "id": "NX-05", "position": [5.85, 0.95, 2.55], "rot": 0, "params": { "crop": "potato", "stage": "harvest", "seed": 10 } },
-    { "id": "NX-05", "position": [5.15, 1.59, 2.55], "rot": 0, "params": { "crop": "lettuce", "stage": "plant", "seed": 11 } },
-    { "id": "NX-05", "position": [5.85, 1.59, 2.55], "rot": 0, "params": { "crop": "tomato", "stage": "sprout", "seed": 12 } },
+    { "id": "NW-02-B", "position": [5.15, 0.95, 2.55], "rot": 0, "params": { "crop": "radish", "size": "large", "seed": 9 } },
+    { "id": "NW-02-B", "position": [5.85, 0.95, 2.55], "rot": 0, "params": { "crop": "zinnia", "size": "large", "seed": 10 } },
+    { "id": "NW-02-B", "position": [5.15, 1.59, 2.55], "rot": 0, "params": { "crop": "pepper", "size": "large", "seed": 11 } },
+    { "id": "NW-02-B", "position": [5.85, 1.59, 2.55], "rot": 0, "params": { "crop": "wheat", "size": "large", "seed": 12 } },
 
     { "id": "NW-02-A", "position": [3.25, 0, 4.75], "rot": 0, "params": { "powered": true } },
-    { "id": "NW-02-B", "position": [2.85, 0.31, 4.75], "rot": 0, "params": { "crop": "lettuce", "size": "large", "seed": 13 } },
+    { "id": "NW-02-B", "position": [2.85, 0.31, 4.75], "rot": 0, "params": { "crop": "pakchoi", "size": "large", "seed": 13 } },
     { "id": "NX-05", "position": [3.55, 0.31, 4.75], "rot": 0, "params": { "crop": "tomato", "stage": "harvest", "seed": 14 } },
-    { "id": "NW-02-B", "position": [2.85, 0.95, 4.75], "rot": 0, "params": { "crop": "potato", "size": "large", "seed": 15 } },
-    { "id": "NW-02-B", "position": [3.55, 0.95, 4.75], "rot": 0, "params": { "crop": "lettuce", "size": "medium", "seed": 16 } },
-    { "id": "NX-05", "position": [2.85, 1.59, 4.75], "rot": 0, "params": { "crop": "tomato", "stage": "plant", "seed": 17 } },
-    { "id": "NX-05", "position": [3.55, 1.59, 4.75], "rot": 0, "params": { "crop": "potato", "stage": "sprout", "seed": 18 } },
+    { "id": "NW-02-B", "position": [2.85, 0.95, 4.75], "rot": 0, "params": { "crop": "kale", "size": "large", "seed": 15 } },
+    { "id": "NW-02-B", "position": [3.55, 0.95, 4.75], "rot": 0, "params": { "crop": "lettuce", "size": "large", "seed": 16 } },
+    { "id": "NW-02-B", "position": [2.85, 1.59, 4.75], "rot": 0, "params": { "crop": "zinnia", "size": "large", "seed": 17 } },
+    { "id": "NW-02-B", "position": [3.55, 1.59, 4.75], "rot": 0, "params": { "crop": "wheat", "size": "large", "seed": 18 } },
 
     { "id": "NW-02-A", "position": [5.55, 0, 4.75], "rot": 0, "params": { "powered": true } },
-    { "id": "NX-05", "position": [5.15, 0.31, 4.75], "rot": 0, "params": { "crop": "lettuce", "stage": "harvest", "seed": 19 } },
-    { "id": "NX-05", "position": [5.85, 0.31, 4.75], "rot": 0, "params": { "crop": "tomato", "stage": "harvest", "seed": 20 } },
+    { "id": "NW-02-B", "position": [5.15, 0.31, 4.75], "rot": 0, "params": { "crop": "radish", "size": "large", "seed": 19 } },
+    { "id": "NW-02-B", "position": [5.85, 0.31, 4.75], "rot": 0, "params": { "crop": "kale", "size": "large", "seed": 20 } },
     { "id": "NW-02-B", "position": [5.15, 0.95, 4.75], "rot": 0, "params": { "crop": "lettuce", "size": "large", "seed": 21 } },
-    { "id": "NX-05", "position": [5.85, 0.95, 4.75], "rot": 0, "params": { "crop": "potato", "stage": "plant", "seed": 22 } },
-    { "id": "NX-05", "position": [5.15, 1.59, 4.75], "rot": 0, "params": { "crop": "tomato", "stage": "seed", "seed": 23 } },
-    { "id": "NW-02-B", "position": [5.85, 1.59, 4.75], "rot": 0, "params": { "crop": "lettuce", "size": "small", "seed": 24 } },
+    { "id": "NX-05", "position": [5.85, 0.95, 4.75], "rot": 0, "params": { "crop": "lettuce", "stage": "sprout", "seed": 22 } },
+    { "id": "NW-02-B", "position": [5.15, 1.59, 4.75], "rot": 0, "params": { "crop": "zinnia", "size": "large", "seed": 23 } },
+    { "id": "NW-02-B", "position": [5.85, 1.59, 4.75], "rot": 0, "params": { "crop": "pepper", "size": "large", "seed": 24 } },
 
-    { "id": "CR-03", "position": [8.95, 0, 2.35], "rot": -25, "params": { "screen": "greenhouse" } },
-    { "id": "CF-02", "position": [9.28, 0, 3.12], "rot": 155, "params": { "accent": "cyan" } },
-    { "id": "PR-05", "position": [9.0, 1.76, 0.16], "rot": 0, "params": { "screen": "greenhouse", "mount": "wall" } },
+    { "id": "CR-03", "position": [9.05, 0, 2.05], "rot": 0, "params": { "screen": "energy", "view": "lab-analysis" } },
+    { "id": "CF-02", "position": [9.05, 0, 2.86], "rot": 180, "params": { "accent": "white" } },
+    { "id": "AP-08", "position": [9.56, 0.80, 2.05], "rot": -14, "params": { "style": "workstationClutter" } },
+    { "id": "AP-08", "position": [9.05, 1.24, 0.08], "rot": 0, "params": { "style": "acousticPatchWall" } },
+    { "id": "PR-05", "position": [11.82, 1.46, 3.85], "rot": -90, "params": { "screen": "greenhouse", "mount": "wall" } },
 
-    { "id": "AT-05", "position": [8.65, 0, 4.85], "rot": 0, "params": { "style": "edible", "seed": 2 } },
+    { "id": "AT-05", "position": [8.45, 0, 5.15], "rot": -16, "params": { "style": "edible", "seed": 2 } },
     { "id": "AT-05", "position": [1.15, 0, 3.65], "rot": 90, "params": { "style": "lush", "seed": 5 } },
     { "id": "CF-03", "position": [11.38, 0, 2.45], "rot": -90, "params": { "style": "compact" } },
+    { "id": "AP-08", "position": [11.38, 0.895, 2.22], "rot": -90, "params": { "style": "botanyPrepKit" } },
+    { "id": "AP-08", "position": [11.38, 0.895, 2.82], "rot": -90, "params": { "style": "herbPlanter" } },
     { "id": "PR-02", "position": [10.95, 0, 6.45], "rot": 0, "params": { "style": "octagonal" } },
-    { "id": "PR-01", "position": [10.95, 0.36, 6.45], "rot": 25, "params": { "fullness": "lush", "seed": 3 } }
+    { "id": "PR-01", "position": [10.95, 0.34, 6.45], "rot": 25, "params": { "fullness": "lush", "seed": 3 } },
+
+    { "id": "AP-08", "position": [10.95, 1.12, 7.77], "rot": 180, "params": { "style": "ctbCargoNet" } },
+    { "id": "AP-08", "position": [8.95, 1.22, 7.81], "rot": 180, "params": { "style": "dosimeterPanel" } },
+    { "id": "AP-08", "position": [3.88, 0.94, 7.82], "rot": 180, "params": { "style": "handrailGold" } },
+    { "id": "AP-08", "position": [6.12, 0.94, 7.82], "rot": 180, "params": { "style": "handrailGold" } },
+    { "id": "AP-08", "position": [7.00, 1.05, 7.82], "rot": 180, "params": { "style": "handrailBlue" } },
+    { "id": "AP-08", "position": [0.18, 0.72, 3.00], "rot": 90, "params": { "style": "handrailBlue" } },
+    { "id": "AP-08", "position": [0.18, 0.72, 5.00], "rot": 90, "params": { "style": "handrailBlue" } }
   ],
   "lights": [
-    { "position": [4.4, 2.45, 3.6], "color": "#faf8ff", "intensity": 3.4, "distance": 11.0, "decay": 2 },
-    { "position": [8.2, 2.45, 3.6], "color": "#faf8ff", "intensity": 3.2, "distance": 10.5, "decay": 2 },
-    { "position": [4.4, 1.35, 2.55], "color": "#ff62d6", "intensity": 1.65, "distance": 3.1, "decay": 2 },
-    { "position": [4.4, 1.35, 4.75], "color": "#ff62d6", "intensity": 1.65, "distance": 3.1, "decay": 2 },
-    { "position": [4.95, 0.16, 1.05], "color": "#20e0ff", "intensity": 1.15, "distance": 1.75, "decay": 2 },
-    { "position": [8.65, 0.16, 4.85], "color": "#20e0ff", "intensity": 1.1, "distance": 1.65, "decay": 2 }
+    { "position": [4.4, 2.48, 3.6], "color": "#fffaf2", "intensity": 2.45, "distance": 11.5, "decay": 2 },
+    { "position": [8.4, 2.48, 3.6], "color": "#f6f9ff", "intensity": 2.25, "distance": 11.0, "decay": 2 },
+    { "position": [4.4, 1.48, 2.55], "color": "#fff8ec", "intensity": 0.95, "distance": 2.8, "decay": 2 },
+    { "position": [4.4, 1.48, 4.75], "color": "#fff8ec", "intensity": 0.95, "distance": 2.8, "decay": 2 },
+    { "position": [4.95, 0.24, 1.05], "color": "#38d8f8", "intensity": 0.48, "distance": 1.85, "decay": 2 },
+    { "position": [8.45, 1.15, 5.15], "color": "#fffaf0", "intensity": 0.72, "distance": 2.4, "decay": 2 }
   ],
   "views": [
     {
       "id": "greenhouse-main",
-      "label": "View 1 (Indoor Greenhouse & Skylight Dome / v2-t017.10 + v3-t079.90)",
-      "position": [10.15, 1.72, 7.25],
-      "target": [4.55, 1.48, 2.25],
-      "fov": 58
+      "label": "View 1 (Indoor Greenhouse & Multi-Species Hydroponic Racks)",
+      "position": [7.27,1.36,6.68],
+      "target": [4.28,1.24,3.24],
+      "fov": 69
     },
     {
       "id": "greenhouse-tanks",

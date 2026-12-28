@@ -96,7 +96,7 @@ export class ColonyRenderBatches extends Group {
         batch.add(mesh);
       };
       for (const [geometry, matrices] of byGeometry) {
-        if (matrices.length > 3) {
+        if (matrices.length > 3 && (geometry.index?.count ?? geometry.attributes.position.count) > 360) {
           const instanced = new InstancedMesh(geometry, source.material, matrices.length);
           matrices.forEach((matrix, index) => instanced.setMatrixAt(index, matrix));
           instanced.instanceMatrix.needsUpdate = true;

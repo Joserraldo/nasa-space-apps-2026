@@ -1,0 +1,49 @@
+.crayon-open,.crayon-book button {
+  font: bold clamp(14px,1.35vw,20px) system-ui,sans-serif;
+  color:#eef4fa;background:#2f456f;border:0;border-radius:7px;
+  min-height:40px;padding:0 .65em;cursor:pointer;pointer-events:auto;
+}
+.crayon-open {
+  position:absolute;bottom:5%;left:50%;transform:translateX(-50%);
+  box-shadow:0 3px 0 #886526;white-space:nowrap;
+}
+.crayon-book {
+  margin:auto;padding:12px;border:1px solid #8db0d0;border-radius:16px;
+  background:#141c33;color:#eef4fa;font:600 clamp(16px,2vw,26px) system-ui,sans-serif;
+  width:min(96vw,1050px);max-width:98vw;max-height:98dvh;box-sizing:border-box;
+}
+.crayon-book::backdrop {background:#111c35b8;backdrop-filter:blur(5px)}
+.crayon-book header,.crayon-book footer {display:flex;align-items:center;gap:6px;justify-content:space-between}
+.crayon-book footer {justify-content:center;flex-wrap:wrap}
+.crayon-book button:focus-visible,.crayon-open:focus-visible {outline:3px solid #fff;outline-offset:2px}
+.crayon-book button:disabled {opacity:.55}
+.crayon-book button[aria-pressed=true],.crayon-book header button:last-child,.crayon-open {
+  background:#f2b544;color:#141c33;
+}
+.crayon-book canvas {
+  width:min(100%,(100dvh - 184px)*16/9);height:auto;aspect-ratio:16/9;
+  margin:14px auto;display:block;touch-action:none;cursor:crosshair;
+  background:radial-gradient(#d1b5884a .7px,transparent 1px) 0 0/4px 5px,#fff6de;
+  box-shadow:2px 3px #dbcfb7,4px 6px #988e7c;
+}
+.crayon-book :is(.wax,.width) {
+  display:grid;place-items:center;font-size:0;padding:0;width:clamp(36px,4vw,54px);
+}
+.crayon-book .wax {height:58px;background:transparent}
+.crayon-book .wax::before {
+  content:"";width:22px;height:clamp(34px,7dvh,50px);background:
+    linear-gradient(90deg,#0003,transparent 40%,#fff4 70%,#0002),
+    linear-gradient(transparent 32%,#141c33 32% 38%,#fff4 38% 78%,#141c33 78% 84%,transparent 84%),var(--wax);
+  clip-path:polygon(0 26%,35% 0,65% 0,100% 26%,100% 100%,0 100%);
+}
+.crayon-book .width::before {content:"";width:var(--dot);height:var(--dot);border-radius:50%;background:currentColor}
+@media (max-width:960px) {
+  .crayon-book {padding:6px}
+  .crayon-book footer {gap:3px}
+  .crayon-book button {padding:0 5px}
+  .crayon-book .wax {height:42px}
+  .crayon-book canvas {margin:8px auto;width:min(100%,(100dvh - 136px)*16/9)}
+}
+@media (max-width:720px) {
+  .crayon-book canvas {width:min(100%,(100dvh - 177px)*16/9)}
+}

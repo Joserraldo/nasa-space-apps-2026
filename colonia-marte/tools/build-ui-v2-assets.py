@@ -59,7 +59,7 @@ for w in (480, 960):
     save(fit(logo, w), f"logo-{w}.webp", quality=88)
 dawn = src("solar-shield-menu-dawn.png").convert("RGB")
 for w in (960, 1600):
-    save(fit(dawn, w), f"titulo-{w}.webp")
+    save(fit(dawn, w), f"titulo-{w}.webp", quality=88)
 
 # Printed paper tile.
 save(src("printed-paper-tile.png").convert("RGB").resize((512, 512), Image.LANCZOS), "papel.webp", quality=78, budget=40)
@@ -69,7 +69,7 @@ posters = {"c1": "chapter-poster-c1-v2.png", "c2": "chapter-poster-c2.png", "c3"
            "c4": "chapter-poster-c4.png", "c5": "chapter-poster-c5.png", "final": "chapter-poster-final-v2.png"}
 for key, name in posters.items():
     p = src(name).convert("RGB")
-    save(p.resize((480, 640), Image.LANCZOS), f"poster-{key}.webp")
+    save(p.resize((480, 640), Image.LANCZOS), f"poster-{key}.webp", quality=90)
 
 # Mission patches (approved: c2 flat print, c3, c4).
 patches = {"c2": "mars-lander-patch-screenprint.png", "c3": "mission-patch-c3-v2.png", "c4": "mission-patch-c4-v2.png", "c5": "mission-patch-c5.png"}
@@ -90,14 +90,20 @@ for key, name in banners.items():
         save(fit(Image.open(path).convert("RGB"), 700), f"lugar-{key}.webp", budget=60)
 c1 = src("chapter-poster-c1-v2.png").convert("RGB")
 save(c1.crop((0, 360, 1200, 875)).resize((700, 300), Image.LANCZOS), "lugar-orbita.webp", budget=60)
+# Map place cards cut from the approved panoramas (700x300, like the other place banners).
+for key, name in {"antena": "c5-antena-panorama.png", "puente": "c1-puente-panorama.png", "nave": "c1-crucero-panorama.png",
+                  "invernadero": "c3-invernadero-panorama.png", "brotes": "c3-brotes-panorama.png"}.items():
+    save(cover(src(name).convert("RGB"), 700, 300), f"lugar-{key}.webp", quality=88, budget=60)
 
-# Loading backgrounds (16:9, 1280x720): chapter poster crop + banners.
-c2 = src("chapter-poster-c2.png").convert("RGB")
-save(c2.crop((0, 170, 1200, 845)).resize((1280, 720), Image.LANCZOS), "carga-c2-1.webp")
-for i, key in enumerate(("delta", "sitio", "habitat"), start=2):
-    path = os.path.join(SRC, banners[key])
-    if os.path.exists(path):
-        save(cover(Image.open(path).convert("RGB"), 1280, 720), f"carga-c2-{i}.webp")
+# Loading backgrounds (16:9, full screen). Quality 90: at 82 the halftone in flat skies went soft (100 % crops, 2026-11-29).
+loading = {"c1-1": "c1-crucero-panorama.png", "c1-2": "c1-puente-panorama.png",
+           "c2-1": "c2-jezero-delta-panorama.png", "c2-2": "c2-guijarros-panorama.png", "c2-3": "c2-remolino-panorama.png",
+           "c2-4": "c2-mapa-habitat-v2.png",
+           "c3-1": "c3-invernadero-panorama.png", "c3-2": "c3-brotes-panorama.png",
+           "c4-1": "c4-muro-polvo-panorama.png", "c4-2": "c4-paneles-polvo-panorama.png", "c4-3": "c4-remolino-paneles-panorama.png",
+           "c5-1": "c5-antena-panorama.png", "c5-2": "c5-ocaso-azul-panorama.png", "final-1": "final-descenso-panorama.png"}
+for key, name in loading.items():
+    save(cover(src(name).convert("RGB"), 1280, 720), f"carga-{key}.webp", quality=90)
 
 # NASA photos for the map (public domain, see CREDITOS.md).
 jez = Image.open(os.path.join(NASA, "jezero-mro.jpg")).convert("L")

@@ -82,6 +82,8 @@
     { "id": "BR-04", "position": [5.00, 1.04, 0.24], "rot": 0, "params": { "screen": "colony-map", "view": "polar-zones" } },
     { "id": "AP-05", "position": [7.78, 1.24, 0.20], "rot": 0, "params": { "variant": "polar-guide" } },
     { "id": "AP-05", "position": [9.84, 1.34, 1.08], "rot": -90, "params": { "variant": "polar-plan" } },
+    { "id": "AP-05", "position": [2.25, 1.52, 0.22], "rot": 0, "params": { "variant": "sign-bio-water" } },
+    { "id": "AP-05", "position": [0.22, 1.52, 4.10], "rot": 90, "params": { "variant": "sign-airlock-o2" } },
     { "id": "CF-03", "position": [5.00, 0, 0.58], "rot": 0, "params": { "style": "standard" } },
     { "id": "AP-08", "position": [4.62, 0.895, 0.58], "rot": 0, "params": { "style": "labKit" } },
     { "id": "AP-08", "position": [5.42, 0.895, 0.58], "rot": -10, "params": { "style": "workstationClutter" } },
@@ -114,9 +116,9 @@
     {
       "id": "polar-main",
       "label": "View 1 (Polar Ice Station / Sealed Core Drill Chamber, Crystalline Ice Tanks, Polar Exterior Window & NEAR/FAR Map)",
-      "position": [4.65, 1.80, 8.70],
-      "target": [5.35, 1.15, 2.10],
-      "fov": 56
+      "position": [5.55,1.42,7.86],
+      "target": [3.94,1.34,4.04],
+      "fov": 68
     },
     {
       "id": "polar-drill",

@@ -162,12 +162,15 @@ export function registerStationProps(registry: PieceRegistry): void {
         group.add(boxAt([0.46, 0.04, 0.24], "darkGray", [0, 0, 0], 0.01, ["bottom"]));
         group.add(boxAt([0.12, 0.12, 0.08], "gray", [0, 0.04, 0], 0.012, ["bottom"]));
       }
-      group.add(boxAt([0.96, 0.58, 0.07], "deepSlate", [0, yOffset, 0], 0.018));
-      for (const x of [-0.45, 0.45]) {
-        group.add(boxAt([0.025, 0.42, 0.025], "cyan", [x, yOffset + 0.08, 0.036], 0.005));
+      // Sleek brushed-bevel recessed instrument wall display with matte lower switch bar.
+      group.add(boxAt([0.98, 0.58, 0.050], "gray", [0, yOffset, 0], 0.012));
+      group.add(boxAt([0.93, 0.53, 0.054], "hair", [0, yOffset + 0.025, 0.004], 0.010));
+      group.add(boxAt([0.84, 0.052, 0.018], "black", [0, yOffset + 0.036, 0.028], 0.005));
+      for (const [bx, col] of [[-0.24, "steelSlate"], [0.0, "steelSlate"], [0.24, "skin"]] as const) {
+        group.add(boxAt([0.060, 0.018, 0.014], col, [bx, yOffset + 0.052, 0.036], 0.005));
       }
-      const ui = screenMesh(0.84, 0.48, screen);
-      ui.position.set(0, yOffset + 0.29, 0.038);
+      const ui = screenMesh(0.84, 0.42, screen);
+      ui.position.set(0, yOffset + 0.315, 0.033);
       group.add(ui);
       return alignBaseCenter(group);
     },

@@ -66,7 +66,8 @@ describe("C3 · cultivo", () => {
     const fin = seguir(cargar(a)!);
     expect(fin).toMatchObject({ fase: "resultado", partida: { resultado: "exito" }, colonia: { cultivo: { bandeja: "cosechada", siguiente: "brote", cosechas: 1 } } });
     expect(estadoTarjeta(vistaDe(fin), "es").texto).toBe("Guardamos la primera cosecha. Están creciendo más hojas.");
-    expect(continuar(fin, DEFAULT_SETTINGS).fase).toBe("terminado");
+    // C3 ya no es el último capítulo: ganar lleva a la tarjeta de C4, con la bandeja de C3 heredada.
+    expect(continuar(fin, DEFAULT_SETTINGS)).toMatchObject({ fase: "tarjeta", capitulo: 3, colonia: { cultivo: { cosechas: 1 } } });
   });
 
   it.each([

@@ -1,0 +1,52 @@
+.llegada { position:absolute; inset:0; pointer-events:auto; overflow:hidden; background:#1a1130; font-size:clamp(21px,3.5vh,36px); }
+.llegada__escena, .llegada__escena canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.llegada__escena { opacity:0; }
+.llegada--lista .llegada__escena { opacity:1; transition:opacity 1.4s ease-out; }
+.llegada__capa { position:absolute; inset:0; pointer-events:none; }
+.llegada__capa > * { pointer-events:auto; }
+.llegada__velo { position:absolute; inset:0; pointer-events:none; background:#1a1130; opacity:0; transition:opacity .55s ease-in-out; }
+.llegada__velo--cerrado { opacity:1; }
+.llegada .llegada__saltar { position:absolute; right:3vw; top:3vh; font-size:.82em; }
+/* her title, once, over the hall */
+.llegada__cartel { position:absolute; left:50%; top:7vh; width:min(46vw,64vh); translate:-50% 0; opacity:0; pointer-events:none; filter:drop-shadow(0 0 16px #ffffff90) drop-shadow(0 4px 26px #3a1330); }
+.llegada__cartel svg { width:100%; height:auto; overflow:visible; }
+
+@keyframes llegada-cartel { 0% { opacity:0; translate:-50% 14px; } 24%,76% { opacity:1; translate:-50% 0; } 100% { opacity:0; translate:-50% -8px; } }
+/* walking hint on a brush mark */
+.llegada__andar { width:max-content; max-width:92vw; position:absolute; left:50%; bottom:5vh; translate:-50% 0; display:grid; justify-items:center; gap:.2em; transition:opacity .3s; }
+.llegada__andar--ida { opacity:0; pointer-events:none; }
+.llegada__camina { border:0; background:none; font:inherit; min-height:64px; cursor:pointer; transition:scale .16s; }
+.llegada__camina:hover { scale:1.03; } .llegada__camina:active { scale:.98; }
+.llegada__camina:focus-visible, .llegada__aro:focus-visible { outline:none; }
+.llegada__teclas { margin:0; font-size:.72em; text-shadow:0 1px 10px #1a1130; }
+@media (pointer:coarse) { .llegada__teclas { display:none; } }
+/* Iris: a band that fades, a thin line with a star, no box */
+.llegada__banda { position:absolute; inset:auto 0 0; display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); align-items:end; gap:2vw; padding:13vh 6vw 4.5vh; background:linear-gradient(transparent,#1d0f34c4 46%,#1d0f34f0); pointer-events:none; animation:llegada-sube .5s ease-out both; }
+.llegada__banda button { pointer-events:auto; }
+@keyframes llegada-sube { from { opacity:0; translate:0 12px; } }
+.llegada__nombre { position:relative; margin:0 0 .3em; padding-bottom:.22em; width:min(100%,9em); font-size:.86em; border-bottom:3px solid #fffaf0; color:#ffe3ae; }
+.llegada__nombre .leap-estrella { position:absolute; left:-.75em; bottom:-.36em; }
+.llegada__texto { margin:0; line-height:1.3; text-wrap:pretty; text-shadow:0 1px 10px #1a1130; }
+.llegada__lista { display:grid; gap:.1em; justify-items:start; }
+/* rings of light on what can be touched */
+.llegada__aro { position:absolute; left:-48px; top:-48px; width:96px; height:96px; border-radius:50%; padding:0; border:0; background:none; font:inherit; font-size:.86em; cursor:pointer; }
+.llegada__halo { position:absolute; inset:4px; border-radius:50%; background:radial-gradient(circle,#fff 0 9%,#ffe7ac 16%,#ffd27a66 34%,transparent 62%); }
+.llegada__halo::before, .llegada__halo::after { content:""; position:absolute; inset:15px; border:3px solid #fffaf0; border-radius:50%; opacity:.9; }
+.llegada__halo::after { inset:1px; border-width:2px; opacity:.55; }
+.llegada__rotulo { position:absolute; left:50%; top:88px; translate:-50% 0; width:max-content; transition:scale .16s; }
+.llegada__aro:is(:hover,:focus-visible) .llegada__rotulo { scale:1.08; }
+.llegada__aro:is(:hover,:focus-visible) .llegada__halo::before { border-color:#ffd27a; border-width:4px; }
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.ui-reduced-motion) .llegada__halo::before { animation:llegada-aro 2.2s ease-in-out infinite; }
+  html:not(.ui-reduced-motion) .llegada__halo::after { animation:llegada-aro 2.2s ease-in-out .35s infinite; }
+}
+@keyframes llegada-aro { 50% { scale:1.13; opacity:.45; } }
+@media (max-aspect-ratio:1/1) { .llegada__banda { grid-template-columns:1fr; gap:.6em; } .llegada__cartel { width:78vw; } }
+@media (max-height:500px) { .llegada { font-size:19px; } .llegada__banda { padding:9vh 5vw 3vh; } .llegada__halo { scale:.8; } .llegada__rotulo { top:78px; } }
+@media (prefers-reduced-motion:reduce) { .llegada--lista .llegada__escena, .llegada__velo { transition:none; } .llegada__banda { animation-duration:.01s; } }
+
+.llegada:is([data-paso=elegir],[data-paso=hangar]) .llegada__banda { grid-template-columns:minmax(0,36vw); }
+@media (max-aspect-ratio:1/1) { .llegada:is([data-paso=elegir],[data-paso=hangar]) .llegada__banda { grid-template-columns:1fr; } }
+/* these names go over their ring, away from their neighbour */
+.llegada__aro:is([data-id=grua],[data-id=rover],[data-id=luz]) .llegada__rotulo { top:auto; bottom:88px; }
+.llegada__aro--visto .llegada__halo { opacity:.55; }

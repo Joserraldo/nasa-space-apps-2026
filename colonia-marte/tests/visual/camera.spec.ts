@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("WS7 camera demo and pause in a visible window",async ({page}) => {
-  await page.goto("/");
+  await page.goto("/kit");
   await page.waitForFunction(() => window.__ws0?.metrics.frames>20);
   await page.getByRole("button",{name:"Reset view",exact:true}).click();
   await page.getByRole("button",{name:"Play camera demo",exact:true}).click();

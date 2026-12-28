@@ -17,6 +17,31 @@ export const ColoniaSchema = z.object({
     siguiente: z.enum(["vacia", "brote"]),
     cosechas: z.number().int().nonnegative(),
   }).optional(),
+  /** C3: la luz que eligió para la lechuga (el motor de cultivo no la guarda). */
+  luz: z.enum(["intensa", "suave"]).optional(),
+  /** C4: lo que decidió en la tormenta de polvo (polvo-c4.ts). */
+  polvo: z.object({
+    estantes: z.enum(["uno", "ambos"]).nullable(),
+    medidor: z.boolean(),
+    ruta: z.enum(["atajo", "balizas"]).nullable(),
+    garaje: z.boolean(),
+    refugio: z.boolean(),
+  }).optional(),
+  /** C5: lo que hizo en el silencio con la Tierra (silencio-c5.ts). */
+  silencio: z.object({
+    enviado: z.boolean(), plan: z.boolean(), traje: z.boolean(), volo: z.boolean(),
+    equipo: z.enum(["cargar", "baterias"]).nullable(),
+    ruta: z.enum(["cerca", "lejos"]).nullable(),
+    hielo: z.boolean(), vuelta: z.boolean(), muestra: z.boolean(), tanque: z.boolean(), radio: z.boolean(), iris: z.boolean(),
+  }).optional(),
+  /** Final: lo que hizo en «Llegan las familias» (final-familias.ts). */
+  final: z.object({
+    recorrido: z.boolean(), cosecha: z.boolean(), mesa: z.boolean(),
+    luces: z.enum(["baterias", "lamparas"]).nullable(),
+    aplazo: z.enum(["energia", "soporte_vital"]).nullable(),
+    aplazos: z.number().int().nonnegative(),
+    autorizado: z.boolean(), puerta: z.boolean(), completo: z.boolean(),
+  }).optional(),
 });
 
 export type Colonia = z.infer<typeof ColoniaSchema>;

@@ -1,4 +1,6 @@
 import { createHudFrame, createHudGlyph, createHudReplay, hudFrameContent, voiceText, type UIHudGlyph } from "../atoms/hud-atoms";
+import { paginateLine } from "../content/paginate-line";
+import { createDecisionCard } from "../molecules/decision-card";
 import { uiText, type UIStrings } from "../i18n";
 import type { UIRegistry } from "../registry";
 import { asRecord, pickEnum, pickString } from "../types";
@@ -56,67 +58,8 @@ interface CrewDialogueOptions {
   source?: string;
 }
 
-/**
- * Split a line into pages a 7-10 year old can read at a glance (R1): whole sentences only, at most two
- * per page and about `maxChars` characters. A single very long sentence keeps its own page.
- */
-export function paginateLine(text: string, maxChars = 96): string[] {
-  const sentences = (text.match(/[^.!?]+[.!?]+["')]*|[^.!?]+$/g) ?? [text]).map(t => t.trim()).filter(Boolean);
-  const pages: string[] = [];
-  let page: string[] = [];
-  for (const sentence of sentences) {
-    const candidate = [...page, sentence].join(" ");
-    if (page.length && (page.length >= 2 || candidate.length > maxChars)) { pages.push(page.join(" ")); page = []; }
-    page.push(sentence);
-  }
-  if (page.length) pages.push(page.join(" "));
-  return pages.length ? pages : [text];
-}
-
-function effectChip(effect: ReplyEffect): HTMLElement {
-  const chip = document.createElement("span");
-  chip.className = "ui-hud-reply__chip";
-  chip.dataset.direction = effect.direction;
-  chip.setAttribute("aria-hidden", "true");
-  const sign = effect.direction === "gain" ? "+" : "−";
-  chip.append(createHudGlyph(effect.glyph === "battery" ? "power" : effect.glyph, "ui-hud-reply__effect-icon"),
-    `${sign}${effect.amount === undefined ? "" : `${effect.amount} `}${effect.shortLabel}`);
-  return chip;
-}
-
-function appendEffects(button: HTMLButtonElement, id: string, effects: ReplyEffect[], laterLabel?: string): void {
-  const label = button.querySelector(".ui-hud-reply__label")!;
-  const content = document.createElement("span");
-  content.className = "ui-hud-reply__content";
-  const details = document.createElement("span");
-  details.className = "ui-hud-reply__comparison";
-  details.id = `reply-details-${id}`;
-  button.setAttribute("aria-describedby", details.id);
-  content.append(label);
-  if (laterLabel) {
-    details.hidden = true;
-    details.textContent = effects.map(effect => effect.label).join(". ");
-    for (const timing of ["now", "later"] as const) {
-      const chips = effects.filter(effect => effect.timing === timing).map(effectChip);
-      if (!chips.length) continue;
-      const row = document.createElement("span");
-      row.className = "ui-hud-reply__chips";
-      row.setAttribute("aria-hidden", "true");
-      if (timing === "later") row.append(voiceText("span", "ui-hud-reply__later", laterLabel));
-      row.append(...chips);
-      content.append(row);
-    }
-  } else {
-    button.setAttribute("aria-label", label.textContent!);
-    details.append(...effects.map(({ glyph, label }) => {
-      const item = voiceText("span", "ui-hud-reply__effect", label);
-      item.prepend(createHudGlyph(glyph, "ui-hud-reply__effect-icon"));
-      return item;
-    }));
-  }
-  content.append(details);
-  button.append(content);
-}
+/** Kept here for existing importers; the pagination lives in ui/content. */
+export { paginateLine } from "../content/paginate-line";
 
 export function createCrewDialogue(state: CrewDialogueState, onReply: (id: string, event: MouseEvent) => void = () => {}, strings?: UIStrings, options: CrewDialogueOptions = {}) {
   const text = uiText(strings);
@@ -167,7 +110,7 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
   if (options.onReplay) {
     const replay = createHudReplay(text("componente.dialogo.repetir"), () => options.onReplay?.(line.dataset.voiceLine!));
     if (popup) replay.dataset.ui = "crew-replay";
-    (popup ? portrait : head).append(replay);
+    head.append(replay);
   }
   const renderPage = (index: number) => {
     line.replaceChildren();
@@ -187,16 +130,19 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
   const availableReplies = state.replies.slice(0, 3);
   replies.dataset.count = String(availableReplies.length);
   replies.style.setProperty("--count", String(Math.max(1, availableReplies.length)));
-  availableReplies.forEach(reply => {
-    const button = createHudReply({ glyph: reply.glyph, label: reply.label, voiceLine: reply.voiceLine });
+  availableReplies.forEach((reply, index) => {
+    let button: HTMLButtonElement;
     if (popup) {
+      button = createHudReply({ glyph: reply.glyph, label: reply.label, voiceLine: reply.voiceLine });
       button.classList.add("ui-round-button", "ui-crew-dialogue__continue");
       button.dataset.ui = "crew-reply";
       button.setAttribute("aria-label", reply.label);
       button.replaceChildren(createHudGlyph("chevron", "ui-hud-reply__glyph"));
+    } else {
+      button = createDecisionCard({ index, id: reply.id, glyph: reply.glyph, label: reply.label,
+        voiceLine: reply.voiceLine, effects: reply.comparison });
     }
     if (options.managesReplyAudio) button.dataset.lecturaGestionada = "";
-    if (reply.comparison?.length) appendEffects(button, reply.id, reply.comparison, options.laterLabel);
     button.addEventListener("click", (event) => onReply(reply.id, event));
     replies.append(button);
   });
@@ -267,7 +213,7 @@ export function createCrewDialogue(state: CrewDialogueState, onReply: (id: strin
 }
 
 export const TESS_DISPENSER_DIALOGUE: CrewDialogueState = {
-  speaker: { id: "tess", name: "Tess", role: "Engineer", portrait: "/ui/portraits/tess.png", accent: "#D9A04E" },
+  speaker: { id: "tess", name: "Tess", role: "Engineer", portrait: "/ui/portraits/tess.webp", accent: "#D9A04E" },
   line: "The salad machine needs power. What should we do?",
   voiceLine: "The salad machine needs power. What should we do?",
   replies: [

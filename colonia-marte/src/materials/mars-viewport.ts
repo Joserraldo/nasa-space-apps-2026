@@ -458,3 +458,88 @@ export function drawMarsViewport(ctx: CanvasRenderingContext2D): void {
 
   ctx.restore();
 }
+
+/** Rich deep-space orbital view with diagonal Milky Way cosmic nebula, subtle sunlit Mars limb haze & optical glass vignette. */
+export function drawSpaceViewport(ctx: CanvasRenderingContext2D): void {
+  const W = ctx.canvas.width;
+  const H = ctx.canvas.height;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  // Rich orbital deep-space gradient with subtle cosmic nebula band & warm horizon scatter
+  const img = ctx.createImageData(W, H);
+  const data = img.data;
+  for (let py = 0; py < H; py++) {
+    const vNorm = py / H;
+    const skyGrad = smoothstep(0.0, 1.0, vNorm);
+    const baseR = mix(9, 20, skyGrad);
+    const baseG = mix(14, 28, skyGrad);
+    const baseB = mix(34, 58, skyGrad);
+    for (let px = 0; px < W; px++) {
+      const uNorm = px / W;
+      // Diagonal Milky Way dust cloud band
+      const bandCoord = (uNorm * 0.74 + vNorm * 0.66 - 0.68) * 4.2;
+      const band = Math.exp(-bandCoord * bandCoord * 1.8);
+      const neb = band * (0.42 + 0.58 * valueNoise3(uNorm * 8.5 + 1.4, vNorm * 6.5 - 0.9, 2.7));
+      // Very subtle distant orbital solar/Martian atmospheric scatter along bottom-right edge
+      const limbGlow = Math.exp(-Math.hypot((uNorm - 0.92) * 1.5, (vNorm - 0.96) * 2.1) * 3.4) * 0.42;
+      // Subtle optical multi-pane viewport inner vignette for depth
+      const edge = Math.hypot((uNorm - 0.5) * 1.75, (vNorm - 0.5) * 1.75);
+      const vig = 1.0 - smoothstep(0.75, 1.32, edge) * 0.42;
+
+      const r = (baseR + neb * 22 + limbGlow * 135) * vig;
+      const g = (baseG + neb * 24 + limbGlow * 86) * vig;
+      const b = (baseB + neb * 46 + limbGlow * 64) * vig;
+      const idx = (py * W + px) * 4;
+      data[idx] = clamp(Math.round(r), 0, 255);
+      data[idx + 1] = clamp(Math.round(g), 0, 255);
+      data[idx + 2] = clamp(Math.round(b), 0, 255);
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // Subtle distant spacecraft structural truss/solar-array silhouette along very low corner (adds scale & window depth!)
+  ctx.fillStyle = "rgba(18, 26, 40, 0.72)";
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  ctx.lineTo(W * 0.24, H * 0.86);
+  ctx.lineTo(W * 0.28, H * 0.89);
+  ctx.lineTo(W * 0.08, H);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(110, 146, 186, 0.22)";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // Crisp multi-magnitude starfield with subtle color temperature & 4-point optical diffraction glints
+  const rng = createSeededRng(9047);
+  for (let i = 0; i < 290; i++) {
+    const sx = rng() * W;
+    const sy = rng() * H;
+    const mag = rng();
+    const radius = mag > 0.95 ? 1.75 : mag > 0.74 ? 1.1 : 0.65;
+    const alpha = mag > 0.95 ? 0.95 : 0.28 + rng() * 0.55;
+    const tint = i % 5;
+    ctx.fillStyle =
+      tint === 0
+        ? `rgba(175, 224, 255, ${alpha})`
+        : tint === 1
+          ? `rgba(255, 232, 200, ${alpha})`
+          : `rgba(226, 238, 255, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    if (mag > 0.965) {
+      ctx.strokeStyle = `rgba(195, 232, 255, ${alpha * 0.42})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(sx - 4.5, sy);
+      ctx.lineTo(sx + 4.5, sy);
+      ctx.moveTo(sx, sy - 4.5);
+      ctx.lineTo(sx, sy + 4.5);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}

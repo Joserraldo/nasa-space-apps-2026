@@ -84,6 +84,8 @@
     { "id": "BR-04", "position": [0.24, 1.00, 5.30], "rot": 90, "params": { "screen": "colony-map", "view": "lab-analysis" } },
     { "id": "AP-05", "position": [1.85, 1.24, 0.20], "rot": 0, "params": { "variant": "lab-plan" } },
     { "id": "AP-05", "position": [10.22, 1.14, 0.20], "rot": 0, "params": { "variant": "lab-guide" } },
+    { "id": "AP-05", "position": [0.22, 1.56, 9.10], "rot": 90, "params": { "variant": "sign-med-lab" } },
+    { "id": "AP-05", "position": [11.78, 1.56, 1.25], "rot": -90, "params": { "variant": "sign-bio-water" } },
     { "id": "AP-08", "position": [9.22, 1.22, 0.20], "rot": 0, "params": { "style": "specimenShelf" } },
     { "id": "AP-08", "position": [0.20, 1.22, 1.55], "rot": 90, "params": { "style": "softStowage" } },
     { "id": "AP-08", "position": [0.24, 0, 10.65], "rot": 90, "params": { "style": "crewBookshelf" } },
@@ -135,9 +137,9 @@
     {
       "id": "lab-main",
       "label": "View 1 (Science Laboratory / v1-t012.40)",
-      "position": [6.45, 1.88, 11.10],
-      "target": [5.85, 1.08, 3.60],
-      "fov": 56
+      "position": [6.8,1.5,9.32],
+      "target": [5.4,1.1,5.52],
+      "fov": 62
     },
     {
       "id": "lab-chambers",

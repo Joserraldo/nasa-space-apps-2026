@@ -23,7 +23,7 @@ export function createWorldBeacon(onUse: () => void, strings?: UIStrings) {
   hint.dataset.voiceLine = text("componente.hud.pista");
   hint.hidden = true;
   const portrait = document.createElement("img");
-  portrait.src = "/ui/portraits/iris.png";
+  portrait.src = "/ui/portraits/iris.webp";
   portrait.alt = "";
   hint.append(portrait, text("componente.hud.pista"));
   hint.addEventListener("click", () => {
@@ -65,13 +65,25 @@ export function createWorldBeacon(onUse: () => void, strings?: UIStrings) {
       syncVisibility();
       if (previous !== model.target) restart();
     },
+    /** "Go there" from the map: the marker pulses and takes focus so the player sees where to go. */
+    guide() {
+      if (button.hidden) return;
+      stop();
+      button.classList.remove("is-guided");
+      void button.offsetWidth;
+      button.classList.add("is-pointed", "is-guided");
+      button.focus({ preventScroll: true });
+    },
     setTalking(value: boolean) {
       talking = value;
       syncVisibility();
       restart();
     },
     place(point: { x: number; y: number } | null) {
+      const cambio = visible !== (point !== null);
+      if (!point && !cambio) return;
       visible = point !== null;
+      if (visible && cambio) restart();
       syncVisibility();
       if (point) {
         button.style.setProperty("--beacon-x", `${point.x}px`);

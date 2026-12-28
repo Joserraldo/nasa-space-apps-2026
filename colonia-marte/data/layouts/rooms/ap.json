@@ -63,6 +63,7 @@
 
     { "id": "AP-05", "position": [3.82, 0.34, 0.22], "rot": 0, "params": { "variant": "sunset" } },
     { "id": "AP-05", "position": [7.82, 1.20, 1.48], "rot": -90, "params": { "variant": "cabin-plan" } },
+    { "id": "AP-05", "position": [7.82, 1.56, 4.72], "rot": -90, "params": { "variant": "sign-bio-water" } },
     { "id": "AP-08", "position": [5.28, 1.18, 0.20], "rot": 0, "params": { "style": "specimenShelf" } },
     { "id": "BA-03", "position": [2.72, 1.38, 0.20], "rot": 0, "params": { "tone": "warm" } },
     { "id": "PR-02", "position": [5.15, 0, 0.72], "rot": 0, "params": { "style": "octagonal" } },
@@ -94,9 +95,9 @@
     {
       "id": "ap-main",
       "label": "View 1 (Cozy Crew Cabin / Bed Niche, Porthole Window, Sunset Art, Study Desk & Personal Shelves)",
-      "position": [3.35, 1.44, 7.35],
-      "target": [4.25, 1.04, 1.75],
-      "fov": 58
+      "position": [5.62,1.35,6.64],
+      "target": [2.55,1.27,1.42],
+      "fov": 62
     },
     {
       "id": "ap-study",

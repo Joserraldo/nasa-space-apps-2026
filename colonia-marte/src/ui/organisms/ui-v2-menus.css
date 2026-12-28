@@ -63,7 +63,7 @@
   align-items: stretch;
   padding: 24px;
 }
-:root .ui-settings[open] { grid-template-columns: minmax(0, 600px) minmax(0, 320px); }
+
 :root .ui-pause:not(.ui-main-menu) .ui-pause__hex { display: none; }
 :root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage) .ui-pause__slab,
 :root .ui-settings .ui-pause__slab {
@@ -187,7 +187,7 @@
 /* ---------- Compact (phones in landscape) ---------- */
 @media (max-height: 620px) {
   :root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage)[open], :root .ui-settings[open] { grid-template-columns: minmax(0, 300px) minmax(0, 320px); padding: 10px; }
-  :root .ui-settings[open] { grid-template-columns: minmax(0, 1fr) minmax(0, 260px); }
+
   :root .ui-pause:not(.ui-main-menu):not(.ui-chapter-stage) :is(.ui-pause__slab, .ui-pause__side), :root .ui-settings :is(.ui-pause__slab, .ui-pause__side) { padding-top: 26px; padding-bottom: 16px; gap: 8px; }
   :root :is(.ui-pause, .ui-settings) .ui-pause__title { font-size: 1.75rem; margin-bottom: 4px; }
   :root :is(.ui-pause, .ui-settings) .ui-pause__item { min-height: 52px; font-size: 1rem; }
@@ -204,7 +204,7 @@
 /* ---------- Fixes after the live check ---------- */
 :root .ui-main-menu__title, :root .ui-main-menu__title * { font-size: 0 !important; color: transparent !important; text-shadow: none !important; }
 :root .ui-pause:not(.ui-main-menu) .ui-pause__status { display: none; }
-:root .ui-settings[open] { grid-template-columns: minmax(0, 640px) minmax(0, 300px); }
+:root .ui-pause.ui-settings:not(.ui-main-menu):not(.ui-chapter-stage)[open] { grid-template-columns: minmax(0, 640px) minmax(0, 300px); }
 :root .ui-settings .ui-pause__slab { gap: 14px; }
 :root .ui-settings__tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 :root .ui-settings__tabs .ui-hud-reply { min-height: 48px; padding: 0 10px; font-size: .8125rem; }
@@ -217,12 +217,6 @@
 :root .ui-settings .ui-pause__mission .ui-hud-tab { padding: 18px 20px; font: 700 1rem/1.3 "Exo 2", sans-serif; letter-spacing: 0; text-transform: none; color: var(--c5); }
 :root .ui-settings .ui-pause__mission .ui-hud-tab::before { content: "✓ "; color: var(--alert); }
 @media (max-height: 620px) {
-  :root .ui-settings[open] { grid-template-columns: minmax(0, 1fr) minmax(0, 220px); }
+  :root .ui-pause.ui-settings:not(.ui-main-menu):not(.ui-chapter-stage)[open] { grid-template-columns: minmax(0, 470px) minmax(0, 200px); }
   :root .ui-settings__tabs .ui-hud-reply { min-height: 44px; font-size: .75rem; }
 }
-/* Language screen: same title treatment (logo image, accessible text kept). */
-:root .ui-language-screen[open] { background: linear-gradient(90deg, rgb(20 28 51 / 88%) 0%, rgb(20 28 51 / 50%) 50%, transparent 75%), url("/ui/v2/titulo-1600.webp") 70% center / cover, var(--c1); }
-:root .ui-language-screen .ui-pause__hex { display: none; }
-:root .ui-language-screen__slab { background: none; clip-path: none; }
-:root .ui-language-screen__slab::before, :root .ui-language-screen__slab::after { display: none; }
-:root .ui-language-screen__title { width: min(460px, 100%); aspect-ratio: 2000 / 743; margin-bottom: 18px; font-size: 0 !important; color: transparent !important; background: url("/ui/v2/logo-960.webp") left center / contain no-repeat; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 55%)); }

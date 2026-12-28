@@ -130,15 +130,15 @@
     {
       "id": "v2-dispensers",
       "label": "View 1 (Dispensers / v2-t017.10)",
-      "position": [13.05, 1.6, 8.2],
-      "target": [10.1, 1.34, 1.1],
-      "fov": 53
+      "position": [7.36, 1.56, 6.13],
+      "target": [6.63, 1.38, 2.1],
+      "fov": 59
     },
     {
       "id": "v1-aisle",
       "label": "View 2 (Aisle / v1-t021.50)",
-      "position": [15.62, 1.62, 3.6],
-      "target": [3.2, 1.36, 3.2],
+      "position": [14.6, 1.62, 8.9],
+      "target": [6.8, 1.28, 3.65],
       "fov": 57
     }
   ]

@@ -22,10 +22,10 @@ body.menu-preview .preview-column > footer { display: none; }
   .ui-pause.ui-menu-screen { transition-duration: 180ms; }
   .ui-pause.ui-menu-screen[open] { transition-duration: 250ms; }
   .ui-menu-screen[open]:not(.ui-menu-screen--locale-change) :is(
-    .ui-pause__title, .ui-pause__list, .ui-language-screen__options, .ui-main-menu__language
+    .ui-pause__title, .ui-pause__list, .ui-main-menu__language
   ) { animation: ui-menu-arrive 250ms var(--ease-out) backwards; }
   .ui-menu-screen[open]:not(.ui-menu-screen--locale-change) .ui-main-menu__language { animation-delay: 90ms; }
-  .ui-menu-screen[open]:not(.ui-menu-screen--locale-change) :is(.ui-pause__list, .ui-language-screen__options) {
+  .ui-menu-screen[open]:not(.ui-menu-screen--locale-change) :is(.ui-pause__list) {
     animation-delay: 50ms;
   }
   .ui-menu-screen :is(.ui-pause__item, .ui-main-menu__language-option) { transition: transform 160ms var(--ease-out); }

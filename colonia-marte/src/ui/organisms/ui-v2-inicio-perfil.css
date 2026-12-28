@@ -1,0 +1,300 @@
+/* Explorer profile screens (docs/diseno-ui-v2/perfil: captura-elegir and captura-crear). */
+.ui-profiles__top { position: absolute; left: 0; right: 0; top: 0; height: calc(16 * var(--u)); }
+.ui-profiles__top i { height: auto; margin: 0; }
+.ui-profiles__top i:nth-child(1) { height: calc(5 * var(--u)); margin-bottom: calc(2 * var(--u)); }
+.ui-profiles__top i:nth-child(2) { height: calc(3 * var(--u)); margin-bottom: calc(2 * var(--u)); }
+.ui-profiles__top i:nth-child(3) { height: calc(4 * var(--u)); }
+.ui-profiles__title {
+  position: absolute;
+  left: calc(60 * var(--u));
+  top: calc(50 * var(--u));
+  font-size: max(24px, calc(46 * var(--u)));
+  line-height: 1;
+  text-transform: uppercase;
+}
+.ui-profiles__title b { color: var(--oxido); }
+.ui-profiles__back {
+  position: absolute;
+  right: calc(60 * var(--u));
+  top: calc(44 * var(--u));
+  height: max(48px, calc(52 * var(--u)));
+}
+.ui-profiles__go {
+  padding-right: calc(28 * var(--u));
+  position: absolute;
+  right: calc(60 * var(--u));
+  bottom: calc(30 * var(--u));
+  --pill-fs: max(15px, calc(18 * var(--u)));
+}
+.ui-profiles__note {
+  position: absolute;
+  left: calc(60 * var(--u));
+  bottom: calc(44 * var(--u));
+  font: 700 max(14px, calc(16 * var(--u))) / 1.2 "Exo 2", system-ui, sans-serif;
+  color: var(--c2);
+}
+
+/* Choose: ID badges hanging on a board */
+.ui-profiles__badges {
+  position: absolute;
+  left: calc(60 * var(--u));
+  right: calc(60 * var(--u));
+  top: calc(150 * var(--u));
+  display: flex;
+  gap: calc(26 * var(--u));
+}
+.ui-badge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: calc(250 * var(--u));
+  height: calc(380 * var(--u));
+  padding: calc(26 * var(--u)) calc(22 * var(--u)) calc(18 * var(--u));
+  border: 0;
+  border-radius: calc(12 * var(--u));
+  background: var(--c1);
+  color: var(--c5);
+  text-align: start;
+  cursor: pointer;
+  box-shadow: 0 calc(12 * var(--u)) calc(26 * var(--u)) rgb(20 28 51 / 30%);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 200ms var(--ease);
+}
+.ui-badge:hover { transform: rotate(0deg) translateY(-6px); }
+.ui-badge:active { transform: scale(0.97); }
+.ui-badge::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(-22 * var(--u));
+  width: calc(54 * var(--u));
+  height: calc(30 * var(--u));
+  margin-left: calc(-27 * var(--u));
+  border-radius: 8px;
+  border: 4px solid var(--c3);
+  border-bottom: 0;
+}
+.ui-badge__photo { flex: none; height: calc(190 * var(--u)); border-radius: calc(8 * var(--u)); }
+.ui-badge b {
+  margin-top: calc(16 * var(--u));
+  font: 900 max(16px, calc(26 * var(--u))) / 1 "Unbounded", "Exo 2", system-ui, sans-serif;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.ui-badge__rank {
+  margin-top: calc(12 * var(--u));
+  font: 700 max(14px, calc(15 * var(--u))) / 1.2 "Exo 2", system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--alert);
+}
+.ui-badge .ui-badge__patches { margin-top: auto; margin-left: calc(-4 * var(--u)); }
+.ui-badge__patches img, .ui-badge__patches i { width: calc(42 * var(--u)); height: calc(42 * var(--u)); }
+.ui-badge__patches i { border-width: 2px; }
+.ui-badge[aria-pressed="true"] {
+  transform: rotate(0deg) translateY(-6px);
+  box-shadow:
+    0 0 0 4px var(--c5), 0 0 0 7px var(--alert),
+    0 calc(18 * var(--u)) calc(32 * var(--u)) rgb(20 28 51 / 40%);
+}
+.ui-badge--new {
+  align-items: center;
+  justify-content: center;
+  gap: calc(14 * var(--u));
+  background: transparent;
+  color: var(--c2);
+  border: 3px dashed rgb(47 69 111 / 40%);
+  box-shadow: none;
+  text-align: center;
+  transform: none;
+}
+.ui-badge--new::before { display: none; }
+.ui-badge--new:hover { transform: translateY(-6px); }
+.ui-badge__plus {
+  display: grid;
+  place-items: center;
+  width: calc(76 * var(--u));
+  height: calc(76 * var(--u));
+  border-radius: 50%;
+  background: var(--c2);
+  color: var(--c5);
+}
+.ui-badge__plus svg { width: 50%; height: 50%; }
+.ui-badge__new-label {
+  font: 900 max(14px, calc(19 * var(--u))) / 1.2 "Unbounded", "Exo 2", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+
+/* Create: credential preview, steps, name field */
+.ui-create { position: absolute; inset: 0; }
+.ui-create__preview {
+  position: absolute;
+  left: calc(60 * var(--u));
+  top: calc(140 * var(--u));
+  width: calc(330 * var(--u));
+  height: calc(470 * var(--u));
+  padding: calc(24 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: var(--c1);
+  color: var(--c5);
+  box-shadow: 0 calc(12 * var(--u)) calc(26 * var(--u)) rgb(20 28 51 / 30%);
+  overflow: hidden;
+}
+.ui-create__photo { height: calc(260 * var(--u)); border-radius: calc(8 * var(--u)); }
+.ui-create__preview b {
+  display: block;
+  margin-top: calc(22 * var(--u));
+  font: 900 max(18px, calc(34 * var(--u))) / 1 "Unbounded", "Exo 2", system-ui, sans-serif;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.ui-create__preview b.is-empty { opacity: 0.45; }
+.ui-create__preview > span:last-child {
+  display: block;
+  margin-top: calc(14 * var(--u));
+  font: 700 max(14px, calc(15 * var(--u))) / 1 "Exo 2", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--alert);
+}
+.ui-create__steps {
+  position: absolute;
+  left: calc(440 * var(--u));
+  right: calc(60 * var(--u));
+  top: calc(140 * var(--u));
+  display: grid;
+  gap: calc(26 * var(--u));
+}
+.ui-create__step h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 900 max(14px, calc(18 * var(--u))) / 1 "Unbounded", "Exo 2", system-ui, sans-serif;
+  text-transform: uppercase;
+  color: var(--c2);
+}
+.ui-create__step h2 i {
+  display: grid;
+  place-items: center;
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  min-width: 26px;
+  min-height: 26px;
+  border-radius: 50%;
+  background: var(--c2);
+  color: var(--c5);
+  font-style: normal;
+  font-size: max(14px, calc(15 * var(--u)));
+}
+.ui-create__colors { display: flex; gap: calc(14 * var(--u)); margin-top: calc(14 * var(--u)); }
+.ui-create__colors button {
+  width: max(44px, calc(64 * var(--u)));
+  height: max(44px, calc(64 * var(--u)));
+  border-radius: 50%;
+  border: 4px solid var(--c5);
+  box-shadow: 0 0 0 2px rgb(47 69 111 / 30%);
+  cursor: pointer;
+  transition: transform 160ms var(--ease);
+}
+.ui-create__colors button:active { transform: scale(0.94); }
+.ui-create__colors button[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--alert); transform: scale(1.08); }
+.ui-create__namebox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: max(48px, calc(64 * var(--u)));
+  margin-top: calc(14 * var(--u));
+  padding: 0 calc(20 * var(--u));
+  border-radius: calc(12 * var(--u));
+  border: 3px solid var(--alert);
+  background: rgb(255 255 255 / 60%);
+}
+.ui-create__namebox:has([aria-invalid="true"]) { border-color: var(--oxido); }
+.ui-create__namebox input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--c1);
+  font: 900 max(18px, calc(26 * var(--u))) / 1 "Unbounded", "Exo 2", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+.ui-create__namebox input:focus-visible { outline: none; }
+.ui-create__namebox:has(input:focus-visible) { box-shadow: 0 0 0 4px rgb(242 181 68 / 35%); }
+.ui-create__namebox small {
+  margin-left: auto;
+  font: 700 max(14px, calc(15 * var(--u))) / 1.1 "Exo 2", system-ui, sans-serif;
+  color: var(--c2);
+  text-align: end;
+}
+.ui-create__ideas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.ui-create__ideas button {
+  min-height: 44px;
+  padding: 0 max(14px, calc(18 * var(--u)));
+  border-radius: 999px;
+  border: 2px solid rgb(47 69 111 / 40%);
+  background: transparent;
+  color: var(--c2);
+  font: 700 max(15px, calc(17 * var(--u))) / 1 "Exo 2", system-ui, sans-serif;
+  cursor: pointer;
+}
+.ui-create__ideas button:active { transform: scale(0.96); }
+.ui-create__safe, .ui-create__error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font: 600 max(14px, calc(16 * var(--u))) / 1.35 "Exo 2", system-ui, sans-serif;
+}
+.ui-create__safe { margin-top: calc(4 * var(--u)); background: rgb(47 69 111 / 8%); color: var(--c2); }
+.ui-create__error { background: rgb(201 106 60 / 14%); color: #8a3d1c; font-weight: 700; }
+.ui-create__error[hidden] { display: none; }
+.ui-create__safe svg, .ui-create__error svg { width: 22px; height: 22px; flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-badge, .ui-create__colors button { transition: none; }
+}
+
+/* ---------- Phone landscape ---------- */
+@media (max-height: 620px) {
+  .ui-profiles__top { height: 10px; }
+  .ui-profiles__title { left: 24px; top: 20px; }
+  .ui-profiles__back { right: 24px; top: 14px; }
+  .ui-profiles__note { left: 24px; bottom: 22px; }
+  .ui-profiles__go { right: 24px; bottom: 10px; --pill-fs: 16px; padding-right: 20px; }
+  .ui-profiles__badges { left: 24px; right: 24px; top: 74px; gap: 14px; }
+  .ui-badge { width: 160px; height: 232px; padding: 12px; border-radius: 10px; }
+  .ui-badge__sep { display: none; }
+  .ui-badge__rank { display: block; }
+  .ui-badge__role, .ui-badge__cap { display: block; }
+  .ui-badge--new { width: 120px; }
+  .ui-badge__photo img, .ui-create__photo img { width: auto; height: 100%; bottom: 0; }
+  .ui-badge::before { top: -14px; width: 36px; height: 20px; margin-left: -18px; }
+  .ui-badge__photo { height: 112px; border-radius: 6px; }
+  .ui-badge b { margin-top: 8px; font-size: 16px; }
+  .ui-badge__rank { margin-top: 6px; letter-spacing: 0.06em; line-height: 1.25; }
+  .ui-badge .ui-badge__patches { margin-left: 0; }
+  .ui-badge__patches img, .ui-badge__patches i { width: 30px; height: 30px; }
+  .ui-badge__plus { width: 52px; height: 52px; }
+  .ui-create__preview { left: 24px; top: 62px; width: 220px; height: 196px; padding: 12px; }
+  .ui-create__photo { height: 116px; }
+  .ui-create__preview b { margin-top: 10px; font-size: 18px; }
+  .ui-create__preview > span:last-child { margin-top: 8px; letter-spacing: 0.06em; }
+  .ui-create .ui-profiles__go {
+    left: 24px;
+    right: auto;
+    width: 220px;
+    padding-right: 14px;
+    --pill-fs: 15px;
+    line-height: 1.05;
+  }
+  .ui-create .ui-profiles__go .ui-pill__label { white-space: normal; }
+  .ui-create__steps { left: 270px; right: 24px; top: 62px; gap: 10px; }
+  .ui-create__colors { gap: 10px; margin-top: 8px; }
+  .ui-create__namebox { margin-top: 8px; }
+  .ui-create__ideas { margin-top: 8px; gap: 8px; }
+  .ui-create__safe, .ui-create__error { padding: 8px 12px; }
+}

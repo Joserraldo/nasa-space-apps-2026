@@ -9,6 +9,7 @@ import "./organisms/game-hud.css";
 import "./organisms/pause-menu.css";
 import "./organisms/crew-dialogue.css";
 import "./organisms/hud-round-one.css";
+import "./organisms/game-map.css";
 import "./molecules/hud-stepper.css";
 import "./molecules/hud-choice.css";
 import "./molecules/hud-hold-gate.css";
@@ -16,6 +17,7 @@ import "./organisms/settings-menu.css";
 import "./organisms/phase1.css";
 import "./organisms/loading.css";
 import "./organisms/ui-v2-menus.css";
+import "./organisms/ui-v2-pausa.css";
 
 import { registerAvatarAtoms } from "./atoms/avatar";
 import { registerButtonAtom } from "./atoms/button";

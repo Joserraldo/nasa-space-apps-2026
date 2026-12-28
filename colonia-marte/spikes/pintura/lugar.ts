@@ -1,0 +1,45 @@
+/** A corner of the colony at dusk: printed wall, round-cornered window over Jezero, bench with helmet and sprout, jacket on its hook. */
+import { BoxGeometry, CapsuleGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, PlaneGeometry, Shape, ShapeGeometry, ShaderMaterial, SphereGeometry, TorusGeometry, TubeGeometry, CatmullRomCurve3, Path, Vector2, Vector3, type BufferGeometry, type Material } from "three";
+import { M, RUIDO, U, fluir, guia, type Brocha, type Pigmento } from "./pincel";
+export interface Pieza { geo: BufferGeometry; mat: Material; brochas: Brocha[] }
+const redondo = (s: Shape | Path, x: number, y: number, w: number, h: number, r: number) => { s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+/* Mars sunset: dust scatters blue forward, so the glow around the Sun is blue inside a pink sky */
+const cielo = () => new ShaderMaterial({ uniforms: { ...U }, vertexShader: "varying vec3 w; void main(){ vec4 q = modelMatrix*vec4(position,1.); w = q.xyz; gl_Position = projectionMatrix*viewMatrix*q; }", fragmentShader: /* glsl */`varying vec3 w; ${RUIDO}
+  void main(){ vec2 p = w.xy; float z = (n2(vec2(p.x*5., p.y*1.6))-.5)*.5+(n2(vec2(p.x*14., p.y*2.5)+9.)-.5)*.25; float y = p.y+z*.35; vec3 c = mix(vec3(1.,.50,.30), vec3(.95,.30,.36), smoothstep(-.10,.50,y)); c = mix(c, vec3(.46,.14,.50), smoothstep(.40,1.25,y)); float d = length((p-vec2(1.02,.30))*vec2(1.,1.12)); c = mix(c, vec3(.34,.50,1.), exp(-d*d*9.)*.92); c = mix(c, vec3(.80,.92,1.), smoothstep(.13,.085,d)); 
+    c = mix(c, vec3(1.,.72,.52), smoothstep(.62,.9,n2(vec2(p.x*2.2+3., p.y*9.)))*.55*smoothstep(.0,.3,y)); gl_FragColor = vec4(c,1.);
+#include <colorspace_fragment>
+  }` });
+const loma = (base: number, alto: number, f: number, s: number, z: number, x0 = -2, x1 = 3.4) => { const c = new Shape(); c.moveTo(x0, -1.4); for (let i = 0; i <= 60; i++) { const x = x0 + (x1 - x0) * i / 60; c.lineTo(x, base + alto * (Math.sin(x * f + s) * .5 + Math.sin(x * f * 2.3 + s * 2) * .28 + Math.sin(x * f * 5.1 + s) * .10)); } c.lineTo(x1, -1.4); return new ShapeGeometry(c).applyMatrix4(M(0, 0, z)); };
+export const lugar = (): Pieza[] => {
+  const p: Pieza[] = [], pon = (geo: BufferGeometry, pig: Pigmento | Material, ...brochas: Brocha[]) => p.push({ geo, mat: "luz" in pig ? guia(pig) : pig, brochas }), V = fluir.vertical, H = fluir.horizontal, R = fluir.alrededor;
+  pon(new PlaneGeometry(7, 4.4).applyMatrix4(M(.8, .5, -3.4)), cielo(), { n: 1500, largo: .34, ancho: .070, fluye: V, orden: 1, vario: .8 }, { n: 700, largo: .15, ancho: .028, fluye: V, orden: 1.1, vario: 1.2, semilla: 3 });
+  pon(loma(.06, .16, 1.5, 1.2, -3.0), { luz: "#e77a86", medio: "#b4568f", sombra: "#7d3f97", rebote: "#d9668f", claro: .1 }, { n: 420, largo: .20, ancho: .040, fluye: fluir.diagonal, orden: 2, vario: .9 });
+  pon(loma(-.10, .12, 2.2, 3.4, -2.6), { luz: "#c2567f", medio: "#87398b", sombra: "#592c86", rebote: "#a7478e", claro: .05 }, { n: 420, largo: .17, ancho: .034, fluye: H, orden: 3 });
+  // a dome and a mast far away: somebody lives there
+  pon(new SphereGeometry(.17, 24, 14, 0, 6.3, 0, 1.6).applyMatrix4(M(.62, -.12, -2.5)), { luz: "#ffb98d", medio: "#d56a8c", sombra: "#7a3a97", rebote: "#c25b93", contra: "#a9c6ff" }, { n: 120, largo: .05, ancho: .016, fluye: R, orden: 4 });
+  pon(new CylinderGeometry(.006, .010, .55, 6).applyMatrix4(M(.92, .10, -2.5)), { luz: "#8a4a96", medio: "#6c3790", sombra: "#54307f", rebote: "#8a4a96" }, { n: 26, largo: .05, ancho: .008, fluye: V, orden: 4 });
+  // wall with the window cut out, thick printed frame
+  const muro = new Shape(); muro.moveTo(-2.4, -1.4); muro.lineTo(2.6, -1.4); muro.lineTo(2.6, 1.6); muro.lineTo(-2.4, 1.6); muro.closePath(); muro.holes.push(redondo(new Path(), -.06, -.17, 1.12, .82, .13) as Path);
+  pon(new ShapeGeometry(muro, 16).applyMatrix4(M(0, 0, -.80)), { luz: "#c86a9a", medio: "#8a3f93", sombra: "#4f2a86", rebote: "#7a3796", lavado: [-.55, .45, "#46247c"], claro: -.35 }, { n: 1500, largo: .16, ancho: .030, fluye: V, orden: 5, vario: 1 }, { n: 700, largo: .07, ancho: .012, fluye: V, orden: 5.1, vario: 1.5, semilla: 11 });
+  const marco = redondo(new Shape(), -.13, -.24, 1.26, .96, .19) as Shape; marco.holes.push(redondo(new Path(), -.06, -.17, 1.12, .82, .13) as Path);
+  pon(new ExtrudeGeometry(marco, { depth: .10, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 3, curveSegments: 14 }).applyMatrix4(M(0, 0, -.80)), { luz: "#ffc7a0", medio: "#ee8f8a", sombra: "#a24f97", rebote: "#d8729a", contra: "#ffe0bd" }, { n: 1300, largo: .055, ancho: .012, fluye: (q, _n, a) => Math.abs(q.y - .24) > .40 ? new Vector3(1, (a() - .5) * .2, 0) : new Vector3((a() - .5) * .2, 1, 0), orden: 6 });
+  // pipes along the wall
+  for (const [x, r, c] of [[-.62, .030, 0], [-.72, .020, 1], [-.80, .014, 0]] as const) pon(new CylinderGeometry(r, r, 3, 16).applyMatrix4(M(x, .1, -.72)), c ? { luz: "#ffb37e", medio: "#d3607f", sombra: "#6f3292", rebote: "#a4478f", lavado: [-.5, .3, "#54287f"] } : { luz: "#a98be6", medio: "#7450bd", sombra: "#442b8c", rebote: "#8a459a", lavado: [-.5, .3, "#3f2379"] }, { n: 260, largo: .06, ancho: .009, fluye: V, orden: 6.2 });
+  // jacket on its hook: the moon and the sprout
+  const cam = new LatheGeometry([[.10, -.15], [.130, -.14], [.125, -.08], [.112, .10], [.105, .24], [.085, .31], [.03, .34]].map(([x, y]) => new Vector2(x, y)), 40).applyMatrix4(M(-.36, .02, -.70)); const cp = cam.getAttribute("position"); for (let i = 0; i < cp.count; i++) { const x = cp.getX(i) + .36, y = cp.getY(i), k = Math.sin(Math.atan2(cp.getZ(i) + .70, x) * 7 + y * 6) * .010 * (1 - Math.max(0, y) * 1.6); cp.setX(i, -.36 + x * (1 + k * 5)); cp.setZ(i, -.70 + (cp.getZ(i) + .70) * .62 + k); } cam.computeVertexNormals();
+  pon(cam, { luz: "#9a93ff", medio: "#6a50d2", sombra: "#3b2596", rebote: "#8b3fa6", contra: "#ffab8e" }, { n: 800, largo: .042, ancho: .010, fluye: V, orden: 7 });
+  for (const s of [-1, 1]) pon(new CapsuleGeometry(.040, .26, 6, 16).applyMatrix4(M(-.36 + s * .125, .08, -.68, 0, 0, s * .16)), { luz: "#9a93ff", medio: "#644ac9", sombra: "#38238f", rebote: "#8b3fa6", contra: "#ffab8e" }, { n: 320, largo: .040, ancho: .009, fluye: V, orden: 7.1 });
+  pon(new SphereGeometry(.036, 24, 12).applyMatrix4(M(-.345, .10, -.618)).scale(1, 1, 1), { luz: "#ffe9c0", medio: "#ffc98f", sombra: "#e88f86", rebote: "#ffb48e" }, { n: 40, largo: .016, ancho: .006, fluye: R, orden: 7.2 });
+  // bench across the foreground
+  pon(new BoxGeometry(3.2, .05, .42, 40, 1, 6).applyMatrix4(M(.2, -.335, .12)), { luz: "#ffbf98", medio: "#e57f86", sombra: "#8d4398", rebote: "#a24a98", claro: .05 }, { n: 1500, largo: .10, ancho: .012, fluye: H, orden: 30 });
+  pon(new BoxGeometry(3.2, .5, .02, 40, 6, 1).applyMatrix4(M(.2, -.61, .32)), { luz: "#b1518f", medio: "#7a348f", sombra: "#46247c", rebote: "#6a2f8d", lavado: [-.62, -.36, "#341b69"] }, { n: 600, largo: .12, ancho: .020, fluye: H, orden: 30.1 });
+  // helmet: shell, ring and visor full of sky
+  const cx = .44, cy = -.215, cz = .10; pon(new SphereGeometry(.112, 40, 28).applyMatrix4(M(cx, cy, cz)), { luz: "#fff0dc", medio: "#f3a7a3", sombra: "#9257b4", rebote: "#d9739c", contra: "#a9c6ff" }, { n: 620, largo: .030, ancho: .0080, fluye: R, orden: 31 });
+  pon(new TorusGeometry(.090, .013, 12, 44).applyMatrix4(M(cx, -.303, cz, Math.PI / 2)), { luz: "#ffb37e", medio: "#e06a5e", sombra: "#8c3a80", rebote: "#b84c80" }, { n: 200, largo: .022, ancho: .005, fluye: R, orden: 31.1 });
+  pon(new SphereGeometry(.116, 40, 24, -.98, 1.62, .92, 1.0).applyMatrix4(M(cx, cy, cz, 0, .15)), { luz: "#ff9f86", medio: "#8a49b8", sombra: "#38238f", rebote: "#4f58d8", claro: .05, contra: "#cfe2ff" }, { n: 300, largo: .032, ancho: .0075, fluye: V, orden: 31.2, vario: 1.4 });
+  // mug with a sprout
+  const mx = .70, mz = .14; pon(new CylinderGeometry(.036, .031, .075, 28).applyMatrix4(M(mx, -.272, mz)), { luz: "#ffd9a8", medio: "#f2937c", sombra: "#9a4a96", rebote: "#d56a90", contra: "#a9c6ff" }, { n: 170, largo: .020, ancho: .0055, fluye: V, orden: 32 });
+  pon(new TubeGeometry(new CatmullRomCurve3([[mx, -.235, mz], [mx + .004, -.200, mz], [mx - .006, -.165, mz], [mx + .004, -.140, mz]].map(([x, y, z]) => new Vector3(x, y, z))), 16, .0030, 8), { luz: "#d6f08a", medio: "#6cbf7a", sombra: "#2f7a86", rebote: "#6cbf7a", claro: .3 }, { n: 60, largo: .010, ancho: .0028, fluye: V, orden: 32.1 });
+  for (const [s, y, g, r] of [[1, -.150, .55, .030], [-1, -.160, .50, .026], [1, -.182, .15, .017]] as const) pon(new SphereGeometry(r, 16, 10).scale(1, .34, .60).applyMatrix4(M(mx + s * r * .95, y + .012, mz + .004, 0, 0, s * g)), { luz: "#e4f78f", medio: "#7fce78", sombra: "#2f8289", rebote: "#58b486", contra: "#fff0b0", claro: .15 }, { n: 60, largo: .014, ancho: .0042, fluye: H, orden: 32.2 });
+  return p;
+};

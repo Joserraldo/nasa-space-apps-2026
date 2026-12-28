@@ -1,0 +1,23 @@
+{
+  "draw":"Draw with crayons","hang":"Hang drawing","back":"Back","erase":"Eraser","undo":"Undo","clear":"New sheet",
+  "gardenPage":"My first harvest on Mars","waterPage":"The journey of a drop of water",
+  "colors":["Red","Orange","Yellow","Green","Turquoise","Blue","Purple","Graphite"],
+  "sizes":["Thin","Medium","Thick"],"saveError":"Could not save on this device. Try again.",
+  "store":"Store lettuce", "stored":"Start another harvest",
+  "roots":"Look at the roots", "rootsOn":"Close the root window",
+  "ripe":"Find the ripe tomato", "ripeOn":"Hide the clue",
+  "pick":"Pick mature leaves", "pickOn":"Reset the plant",
+  "water":"Pour water", "waterOn":"Empty the cup",
+  "cycle":"Follow the water", "cycleOn":"See the roots",
+  "food":"Explore space meals", "foodOn":"See the space garden",
+  "rootsTitle":"Roots without soil", "rootsSub":"XROOTS tested ways to grow plants without soil in space.",
+  "rootA":"Leaf", "rootB":"Roots", "rootC":"Water + nutrients",
+  "waterTitle":"Where does water go?", "waterSub":"The station recovers moisture from the air and cleans the water.",
+  "waterA":"Moist air", "waterB":"Clean and test", "waterC":"Drinking water",
+  "gardenTitle":"A garden in orbit", "gardenSub":"Astronauts grew and ate lettuce on the space station.",
+  "gardenA":"LED light", "gardenB":"Lettuce", "gardenC":"Plant pillow",
+  "foodTitle":"Packing for Mars", "foodSub":"On Earth, NASA tested growing fresh food to add to packed meals.",
+  "foodA":"Packed meals", "foodB":"Fresh crops", "foodC":"A varied menu",
+  "moisture":"Moisture", "light":"Light", "growth":"Growth", "ripeDesc":"This red one is ripe", "ready":"Ready",
+  "waterDesc":"Cleaned and tested", "rootDesc":"Roots take in water", "pickDesc":"Leaves in the tray", "storedDesc":"Food stored"
+}

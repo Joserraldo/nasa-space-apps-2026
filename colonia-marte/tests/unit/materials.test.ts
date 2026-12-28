@@ -5,7 +5,11 @@ import { coloredGeometry } from "../../src/materials/uv";
 import { paletteUV, atlas, ATLAS_SIZE, TILE_SIZE } from "../../src/materials/atlas";
 import { materials, paletteMap, emissiveMap, sharedMaterials } from "../../src/materials/shared";
 import { previewGlow, previewOpaque } from "../../src/materials/preview";
-import { screenGeometry, screenTypes } from "../../src/materials/screens";
+import {
+  decalScreenGeometry, decalTypes, extraScreenGeometry, extraScreenKeys,
+  mealScreenGeometry, mealScreenTypes, screenGeometry, screenTypes,
+  wallBoardGeometry, wallBoardKeys,
+} from "../../src/materials/screens";
 import { createDemoRegistry } from "../../src/core/demo-pieces";
 import { validatePiece } from "../../tools/validate-pieces";
 
@@ -100,5 +104,23 @@ describe("screen atlas coordinates", () => {
     }
     expect(centers.size).toBe(8);
     expect(Array.from(plane.getAttribute("uv").array)).toEqual(original);
+  });
+
+  it("maps every screen, meal, decal, extra HUD, and wall board to a unique atlas cell", () => {
+    const origins = new Set<string>();
+    const plane = new PlaneGeometry();
+    const record = (geo: ReturnType<typeof screenGeometry>) => {
+      const uv = geo.getAttribute("uv");
+      origins.add(`${uv.getX(0).toFixed(5)},${uv.getY(0).toFixed(5)}`);
+    };
+    screenTypes.forEach(t => record(screenGeometry(plane, t)));
+    mealScreenTypes.forEach(t => record(mealScreenGeometry(plane, t)));
+    decalTypes.forEach(t => record(decalScreenGeometry(plane, t)));
+    extraScreenKeys.forEach(t => record(extraScreenGeometry(plane, t)));
+    wallBoardKeys.forEach(t => record(wallBoardGeometry(plane, t)));
+    expect(origins.size).toBe(
+      screenTypes.length + mealScreenTypes.length + decalTypes.length +
+      extraScreenKeys.length + wallBoardKeys.length,
+    );
   });
 });

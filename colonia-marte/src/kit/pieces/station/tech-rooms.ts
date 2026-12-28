@@ -1,6 +1,6 @@
 import { Group, Mesh } from "three";
 import {
-  extrudeProfile, geodesicHalf, panelInset, pipeRun, polygonRing, polygonShape, truncatedIcosa,
+  chamferRect, extrudeProfile, geodesicHalf, panelInset, pipeRun, polygonRing, polygonShape, truncatedIcosa,
 } from "../../primitives";
 import type { PieceRegistry } from "../../registry";
 import { materials } from "../../../materials/shared";
@@ -29,7 +29,7 @@ function parseTechFloor(input: unknown): TechFloorParams {
   return { mode: parseChoice(rec.mode, floorTileModes, "vented") };
 }
 
-const holoTopics = ["colony", "orbital", "common"] as const;
+const holoTopics = ["colony", "orbital", "common", "flight"] as const;
 interface HoloTableParams { topic: typeof holoTopics[number] }
 
 function parseHoloTable(input: unknown): HoloTableParams {
@@ -59,6 +59,37 @@ interface CoolingDuctParams { shape: typeof ductShapes[number] }
 function parseCoolingDuct(input: unknown): CoolingDuctParams {
   const rec = parseRecord(input, ["shape"]);
   return { shape: parseChoice(rec.shape, ductShapes, "straight") };
+}
+
+/** A bolted industrial mission planning table with a recessed Mars cartography chart (ZERO navy blue!). */
+function buildFlightPlanningTable(): Group {
+  const group = new Group();
+  for (const side of [-1, 1]) {
+    const x = side * 0.56;
+    group.add(boxAt([0.30, 0.065, 0.79], "black", [x, 0, 0], 0.020, ["bottom"]));
+    const leg = boxAt([0.16, 0.71, 0.42], "darkGray", [x, 0.04, 0], 0.024, ["bottom"]);
+    leg.rotation.z = side * 0.09;
+    group.add(leg);
+    group.add(boxAt([0.40, 0.030, 0.23], "hull", [side * 0.651, 0.832, 0], 0.012));
+    for (const z of [-0.123, 0.123]) {
+      group.add(boxAt([0.19, 0.038, 0.038], "black", [side * 0.651, 0.837, z], 0.008));
+    }
+  }
+  group.add(boxAt([0.92, 0.12, 0.24], "darkGray", [0, 0.59, 0], 0.020));
+  const rim = chamferRect(1.94, 1.15, 0.19);
+  rim.holes.push(chamferRect(1.09, 0.74, 0.09));
+  const deck = extrudedMesh(rim, 0.103, 0.015, "white", [0, 0.786, 0]);
+  deck.rotation.x = -Math.PI / 2;
+  group.add(deck);
+  group.add(boxAt([1.15, 0.070, 0.81], "black", [0, 0.727, 0], 0.020));
+  const chart = screenMesh(0.98, 0.605, "colony-map");
+  chart.rotation.x = -Math.PI / 2;
+  chart.position.set(0, 0.800, -0.025);
+  group.add(chart);
+  for (const x of [-0.22, 0, 0.22]) {
+    group.add(boxAt([0.090, 0.022, 0.024], x === 0 ? "red" : "hull", [x, 0.802, 0.323], 0.005));
+  }
+  return alignBaseCenter(group);
 }
 
 export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
@@ -160,6 +191,7 @@ export function registerTechAndAirlockPieces(registry: PieceRegistry): void {
     },
     metadata: { category: "furniture", pivot: "base-center" },
     build: ({ topic }) => {
+      if (topic === "flight") return buildFlightPlanningTable();
       const group = new Group();
       const isCommon = topic === "common";
       const sides = isCommon ? 10 : 8;

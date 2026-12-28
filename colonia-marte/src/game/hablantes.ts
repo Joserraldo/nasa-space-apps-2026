@@ -8,8 +8,8 @@ const FIJOS = {
   nia: CREW_SPEAKERS.nia,
   vera: CREW_SPEAKERS.vera,
   teo: CREW_SPEAKERS.teo,
-  iris: { id: "iris", name: "Iris", role: "", portrait: "/ui/portraits/iris.png", accent: "#75CEBA" },
-  control: { id: "control", name: "", role: "", portrait: "/ui/portraits/control.png", accent: "#6F8BC7" },
+  iris: { id: "iris", name: "Iris", role: "", portrait: "/ui/portraits/iris.webp", accent: "#75CEBA" },
+  control: { id: "control", name: "", role: "", portrait: "/ui/portraits/control.webp", accent: "#6F8BC7" },
 } satisfies Record<string, CrewSpeaker>;
 
 export type HablanteId = keyof typeof FIJOS;

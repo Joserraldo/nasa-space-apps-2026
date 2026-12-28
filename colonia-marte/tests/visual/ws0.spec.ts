@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test("WS0 visible scene, navigation, catalog and evidence",async ({page}) => {
   const errors:string[]=[];
   page.on("pageerror",error => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/kit");
   await page.waitForFunction(() => window.__ws0?.metrics.frames>20);
   await expect(page.locator("#metrics")).toContainText("draw calls");
   const base=await page.evaluate(() => ({...window.__ws0.metrics,visibility:document.visibilityState}));

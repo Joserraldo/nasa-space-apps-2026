@@ -1,8 +1,10 @@
 import { roundOneEn } from "./strings.en";
 import { roundOneEs } from "./strings.es";
+import { partidaEn, partidaEs } from "./strings.partida";
 
 export const extraEn = {
   ...roundOneEn,
+  ...partidaEn,
   "componente.hud.mapa.esquema": "Colony schematic: base, power, crops, shelter and radio.",
   "componente.ajustes.adultos.explicacion": "For grown-ups",
   "componente.ajustes.idioma.en": "English",
@@ -10,7 +12,7 @@ export const extraEn = {
   "componente.ajustes.leerBotones": "Read buttons aloud",
   "componente.dialogo.repetir": "Hear the dialogue again",
   "componente.hud.repetirObjetivo": "Hear the objective again",
-  "componente.menu.titulo": "SOLAR SHIELD",
+  "componente.menu.titulo": "Little Giant Leap",
   "componente.menu.continuar": "Continue",
   "componente.menu.nuevo": "New game",
   "componente.carga.progreso": "Loading progress",
@@ -26,6 +28,7 @@ export const extraEn = {
 };
 export const extraEs: Record<keyof typeof extraEn, string> = {
   ...roundOneEs,
+  ...partidaEs,
   "componente.hud.mapa.esquema": "Esquema de la colonia: base, energía, cultivos, refugio y radio.",
   "componente.ajustes.adultos.explicacion": "Para adultos",
   "componente.ajustes.idioma.en": "English",
@@ -33,7 +36,7 @@ export const extraEs: Record<keyof typeof extraEn, string> = {
   "componente.ajustes.leerBotones": "Leer botones en voz alta",
   "componente.dialogo.repetir": "Escuchar el diálogo otra vez",
   "componente.hud.repetirObjetivo": "Escuchar el objetivo otra vez",
-  "componente.menu.titulo": "SOLAR SHIELD",
+  "componente.menu.titulo": "Little Giant Leap",
   "componente.menu.continuar": "Continuar",
   "componente.menu.nuevo": "Nueva partida",
   "componente.carga.progreso": "Progreso de carga",

@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, ShapeUtils, Vector2 } from "three";
+import { PlaneGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, ShapeUtils, Vector2 } from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { materials } from "../../../materials/shared";
 import { coloredGeometry } from "../../../materials/uv";
@@ -23,8 +23,6 @@ export interface Plaza {
 }
 
 const tilePitch = 1.42;
-const joint = 0.055;
-const tileThickness = 0.052;
 const top = 0.052;
 
 export function plazaOutline({ size: [w, d], outline }: Plaza): Point[] {
@@ -87,8 +85,7 @@ function pavement(outline: Point[], width: number, depth: number, height: Height
   const triangles = ShapeUtils.triangulateShape(contour, []).map(face => face.map(index => outline[index]));
   const columns = Math.ceil(width / tilePitch), rows = Math.ceil(depth / tilePitch);
   const tileX = width / columns, tileZ = depth / rows;
-  const bases: number[] = [], baseFaces: number[] = [], edges: number[] = [], edgeFaces: number[] = [];
-  const mounts = [];
+  const bases: number[] = [], baseFaces: number[] = [];
   for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
     const x = col * tileX - width / 2, z = row * tileZ - depth / 2;
     const parts = triangles.map(polygon => clip(
@@ -97,40 +94,12 @@ function pavement(outline: Point[], width: number, depth: number, height: Height
     const covered = parts.reduce((sum, part) => sum + Math.abs(area(part)), 0);
     if (covered < 0.00001) continue;
     if (covered >= tileX * tileZ - 0.00001) {
-      addPatch(bases, baseFaces, [[x, z], [x + tileX, z], [x + tileX, z + tileZ], [x, z + tileZ]], height, top - 0.026);
-      const cx = x + tileX / 2, cz = z + tileZ / 2;
-      mounts.push(location(cx, height(cx, cz) + top - tileThickness / 2, cz));
-      continue;
-    }
-    const inset = joint / 2;
-    for (const part of parts) {
-      addPatch(bases, baseFaces, part, height, top - 0.026);
-      const face = clip(clip(clip(clip(part, 0, x + inset, 1), 0, x + tileX - inset, -1),
-        1, z + inset, 1), 1, z + tileZ - inset, -1);
-      addPatch(edges, edgeFaces, face, height, top);
+      addPatch(bases, baseFaces, [[x, z], [x + tileX, z], [x + tileX, z + tileZ], [x, z + tileZ]], height, top);
+    } else {
+      for (const part of parts) addPatch(bases, baseFaces, part, height, top);
     }
   }
-  // Palette `gray` modulated to true mid-gray slate (`Y ~ 115..124` under AMB-04 sun, never near-white!)
-  const slab = boxCenter([tileX - joint, tileThickness, tileZ - joint], "gray", [0, 0, 0], 0.014);
-  slab.geometry = slab.geometry.clone();
-  const paint = slab.geometry.getAttribute("color");
-  for (let i = 0; i < paint.count; i++) {
-    const isTop = slab.geometry.attributes.position.getY(i) > 0.022;
-    paint.setXYZ(i, isTop ? 0.36 : 0.26, isTop ? 0.38 : 0.28, isTop ? 0.42 : 0.31);
-  }
-  const slabs = repeatMesh(slab, "Beveled plaza slab grid", mounts);
-  const transform = new Matrix4();
-  mounts.forEach(({ position: { x, z } }, index) => {
-    slabs.getMatrixAt(index, transform);
-    // Preserve the joint spacing on slopes.
-    transform.elements[1] = (height(x + tileX / 2, z) - height(x - tileX / 2, z)) / tileX;
-    transform.elements[9] = (height(x, z + tileZ / 2) - height(x, z - tileZ / 2)) / tileZ;
-    slabs.setMatrixAt(index, transform);
-  });
-  slabs.instanceMatrix.needsUpdate = true;
-  slabs.computeBoundingBox();
-  slabs.computeBoundingSphere();
-  return { slabs, bed: surface(bases, baseFaces), edgeSlabs: surface(edges, edgeFaces) };
+  return surface(bases, baseFaces);
 }
 
 function perimeter(outline: Point[], height: (x: number, z: number, offset: number) => number, bands: readonly Point[]) {
@@ -307,22 +276,23 @@ function buildDistrictFloorDetails(spec: Plaza, outline: Point[], height: Height
 
 export function buildPlaza(spec: Plaza, height: Height = () => 0, embankment?: { grade: number; ground: Height }) {
   const outline = plazaOutline(spec);
-  const { slabs, bed, edgeSlabs } = pavement(outline, ...spec.size, height);
+  // A graded district platform is flat. Its outline alone defines the deck.
+  const bed = embankment
+    ? surface(outline.flatMap(([x,z]) => [x,embankment.grade + top,z]),
+        ShapeUtils.triangulateShape(outline.map(([x,z]) => new Vector2(x,z)), []).flatMap(([a,b,c]) => [a,c,b]))
+    : pavement(outline, ...spec.size, height);
   const curb = perimeter(outline, embankment ? () => embankment.grade : height,
     [[-0.086, top + 0.009], [0.03, top + 0.009], [0.108, 0.019]]);
   const layers: BufferGeometry[] = [
-    coloredGeometry(bed, "black"),
+    tintGeometry(coloredGeometry(bed, "gray"), 0.36, 0.38, 0.42),
     tintGeometry(coloredGeometry(curb, "darkGray"), 0.52, 0.54, 0.58),
   ];
-  if (edgeSlabs.index!.count) {
-    layers.push(tintGeometry(coloredGeometry(edgeSlabs, "gray"), 0.36, 0.38, 0.42));
-  }
   const extraLayers = buildDistrictFloorDetails(spec, outline, height);
   layers.push(...extraLayers);
   const combinedPaving = mergeGeometries(layers)!;
   const paving = mergeVertices(combinedPaving, 1e-6);
   combinedPaving.dispose();
-  for (const geometry of [...layers, bed, curb, edgeSlabs]) geometry.dispose();
+  for (const geometry of [...layers, bed, curb]) geometry.dispose();
   const bank = embankment
     ? perimeter(outline, (x, z, offset) => {
       const t = (offset - 0.09) / 4.11;
@@ -334,10 +304,10 @@ export function buildPlaza(spec: Plaza, height: Height = () => 0, embankment?: {
   group.name = "MI-01 Paved colony platform";
   const bankMesh = new Mesh(bank, materials.M_terrain);
   if (embankment) bankMesh.name = "District compacted regolith bank";
-  group.add(new Mesh(paving, materials.M_palette), bankMesh, slabs);
+  group.add(new Mesh(paving, materials.M_palette), bankMesh);
   const dashes = laneDashes(spec.lanes, height);
   if (dashes.length) {
-    const lamp = new Mesh(coloredGeometry(new BoxGeometry(0.104, 0.012, 0.46), "cyan"), materials.M_palette);
+    const lamp = new Mesh(coloredGeometry(new PlaneGeometry(0.104, 0.46).rotateX(-Math.PI / 2), "cyan"), materials.M_palette);
     group.add(repeatMesh(lamp, "Cyan plaza lane dashes", dashes));
   }
   return group;

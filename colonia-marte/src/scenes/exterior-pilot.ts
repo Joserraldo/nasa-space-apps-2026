@@ -12,6 +12,7 @@ import { createProductionRegistry } from "../kit/pieces";
 import { parseColonyPaving, streetClearance } from "../kit/pieces/mars/colony-street";
 import { plazaContains, plazaOutline } from "../kit/pieces/mars/colony-plaza";
 import { LANDING_PAD_CLEARANCE } from "../kit/pieces/mars/landing-pad";
+import { parseRoverTracks } from "../kit/pieces/mars/rover-tracks";
 import { paletteHex } from "../materials/palette";
 import { getScreens } from "../materials/screens";
 import { materials, terrainUniforms } from "../materials/shared";
@@ -20,22 +21,42 @@ import { createResolutionGovernor, deviceProfile } from "../navigation/mobile-op
 import { createNavigation } from "../navigation/mode-controller";
 import { createButton } from "../ui";
 import { buildColonyGroup, parseColonyLayout, type ColonyLayout, type ColonyViewSpec } from "./colony-layout";
+import { buildColonyZoneGroup } from "./colony-zone-loader";
 import { countColonyTriangles } from "./colony-batches";
 import { composeColonyLayout } from "./colony-district";
 import { selectColonyEnvironment } from "./colony-environment";
 import { createFamilyArrival } from "./colony-arrival";
 import { createOrbitalTransit } from "./colony-orbit";
 import { createMarsExteriorDynamics } from "./mars-dynamics";
+import { applyPolarAtmosphereCalibration, buildPolarIceFormations } from "./polar-outpost";
 
 export { buildColonyGroup, parseColonyLayout };
 
-function buildColonyExclusions(layout: ColonyLayout): RockExclusionZone[] {
+export function buildColonyExclusions(layout: ColonyLayout): RockExclusionZone[] {
   const zones: RockExclusionZone[] = [
     { x: 0, z: 2, radius: 11.4 },
     { x: -3.6, z: -10.2, radius: 6.4 },
   ];
   for (const item of layout.placements) {
     if (item.id.startsWith("MT-")) continue;
+    if (item.id === "NX-03") {
+      const { path } = parseRoverTracks(item.params ?? {});
+      const angle = MathUtils.degToRad(item.rot ?? 0);
+      const c = Math.cos(angle), s = Math.sin(angle);
+      const addTrackPoint = (lx: number, lz: number) =>
+        zones.push({ x: item.at[0] + lx * c + lz * s, z: item.at[1] + lz * c - lx * s, radius: 4.4 });
+      for (let i = 0; i < path.length - 1; i++) {
+        const [ax, az] = path[i];
+        const [bx, bz] = path[i + 1];
+        const segLen = Math.hypot(bx - ax, bz - az);
+        const steps = Math.max(1, Math.ceil(segLen / 2.2));
+        for (let k = 0; k <= steps; k++) {
+          const t = k / steps;
+          addTrackPoint(ax + (bx - ax) * t, az + (bz - az) * t);
+        }
+      }
+      continue;
+    }
     if (item.id === "MI-01") {
       const spec = parseColonyPaving(item.params ?? {});
       const angle = MathUtils.degToRad(item.rot ?? 0);
@@ -95,7 +116,11 @@ export function applyExteriorLightingCalibration(rendering: ReturnType<typeof cr
 export async function mountExteriorPilot(input: unknown = colonyJson): Promise<void> {
   const shell = createShell(false);
   const query = new URLSearchParams(location.search);
-  const rendering = createRendering(shell.viewport);
+  const full = query.get("full") === "1";
+  if (full) {
+    Object.assign(shell.viewport.style, { position: "fixed", inset: "0", width: "100%", height: "100%", zIndex: "20" });
+  }
+  const rendering = createRendering(shell.viewport, { showStats: full ? false : undefined });
   getScreens();
   const { renderer, scene, camera, composer, stats } = rendering;
   if (query.get("clean") === "1") stats.dom.style.display = "none";
@@ -116,30 +141,37 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
   skyMesh.material.depthWrite = false;
   scene.add(skyMesh);
 
+  const isPolar = layout.biome === "polar";
   const terrainOpts = { biome: layout.biome, seed: layout.terrainSeed, dem };
   const terrain = createTerrain(terrainOpts);
+  const iceFormations = isPolar ? buildPolarIceFormations(layout.terrainSeed) : undefined;
   const rockScatter = layout.biome === "jezero" ? createJezeroRockScatter({
     seed: layout.terrainSeed,
-    lod: 0,
+    lod: 1,
     dem,
     exclusions: buildColonyExclusions(layout),
   }) : undefined;
-  terrainUniforms.biome.value = layout.biome === "polar" ? 1 : 0;
+  terrainUniforms.biome.value = isPolar ? 1 : 0;
   terrainUniforms.useMask.value = 1;
   terrainUniforms.oxide.value.set(paletteHex("oxide"));
-  terrainUniforms.shade.value.set(paletteHex("regolithShade"));
+  terrainUniforms.shade.value.set(paletteHex(isPolar ? "oxide" : "regolithShade"));
   scene.add(terrain);
+  if (iceFormations) scene.add(iceFormations);
   if (rockScatter) scene.add(rockScatter);
 
   const preset = selectColonyEnvironment(layout, query);
   applyEnvironment(rendering, preset);
-  if (preset.id === "AMB-04") applyExteriorLightingCalibration(rendering);
+  if (isPolar) applyPolarAtmosphereCalibration(rendering);
+  else if (preset.id === "AMB-04") applyExteriorLightingCalibration(rendering);
   // Depth-aware upsampling keeps contact shadows without running AO at the full viewport size.
   rendering.ao.configuration.halfRes = true;
   // The colony is static. Reuse converged AO until the camera or visible geometry changes.
   rendering.ao.configuration.accumulate = true;
 
-  const colony = buildColonyGroup(layout, registry, dem, preset.id);
+  const polarZone = isPolar ? buildColonyZoneGroup(layout, registry) : undefined;
+  const jezeroColony = isPolar ? undefined : buildColonyGroup(layout, registry, dem, preset.id);
+  const colony = polarZone ?? jezeroColony!;
+  const padOffset = polarZone?.padHeight ?? 0;
   scene.add(colony);
   const dynamics = createMarsExteriorDynamics(layout, registry, terrainOpts, preset.id);
   scene.add(dynamics.group);
@@ -162,9 +194,9 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
     camera.fov = view.fov;
     const py = view.eyeHeight !== undefined
       ? terrainHeight(view.position[0], view.position[2], terrainOpts) + view.eyeHeight
-      : view.position[1];
+      : view.position[1] + padOffset;
     camera.position.set(view.position[0], py, view.position[2]);
-    navigation.orbit.target.fromArray(view.target);
+    navigation.orbit.target.set(view.target[0], view.target[1] + padOffset, view.target[2]);
     camera.updateProjectionMatrix();
     navigation.orbit.update();
     const landing = view.id === "family-arrival";
@@ -175,15 +207,20 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
     }
     const altitude = arrival?.show(landing, reducedMotion.matches);
     arrivalAltitude = landing ? altitude ?? null : null;
-    if (batchChapter || view.id === "main-entrance") colony.optimizeStaticRender(camera);
-    else colony.restoreStaticRender();
+    if (jezeroColony) {
+      if (batchChapter || view.id === "main-entrance") jezeroColony.optimizeStaticRender(camera);
+      else jezeroColony.restoreStaticRender();
+    } else {
+      camera.updateMatrixWorld();
+      colony.updateLods(camera);
+    }
     renderer.shadowMap.needsUpdate = true;
     rendering.ao.firstFrame();
     skyMesh.position.copy(camera.position);
     joystick.setVisible(false);
     shell.orbit.setAttribute("aria-pressed", "true");
     shell.walk.setAttribute("aria-pressed", "false");
-    shell.status.textContent = "EXTERIOR";
+    shell.status.textContent = isPolar ? "POLAR OUTPOST" : "EXTERIOR";
     shell.fade.style.opacity = "0";
   };
 
@@ -221,14 +258,18 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
   shell.reset.onclick = () => applyView(layout.views[0]);
   shell.orbit.onclick = () => applyView(layout.views[0]);
   shell.walk.onclick = () => {
-    if (!batchChapter) colony.restoreStaticRender();
+    if (jezeroColony && !batchChapter) jezeroColony.restoreStaticRender();
     arrival?.show(false, false);
     if (orbitalTransit) orbitalTransit.ship.visible = false;
     arrivalAltitude = null;
     renderer.shadowMap.needsUpdate = true;
     rendering.ao.firstFrame();
-    const y = terrainHeight(-5.2, 20.8, terrainOpts) + 1.5;
-    camera.position.set(-5.2, y, 20.8);
+    if (isPolar) {
+      camera.position.set(0, padOffset + 1.65, 10.5);
+    } else {
+      const y = terrainHeight(-5.2, 20.8, terrainOpts) + 1.5;
+      camera.position.set(-5.2, y, 20.8);
+    }
     navigation.setMode("walk");
     joystick.setVisible(true);
     shell.orbit.setAttribute("aria-pressed", "false");
@@ -238,9 +279,9 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
   };
 
   const profile = deviceProfile(matchMedia("(pointer: coarse)").matches, innerWidth, innerHeight, devicePixelRatio);
-  const applyRatio = (ratio: number) => { renderer.setPixelRatio(ratio); rendering.resize(); };
+  const applyRatio = (ratio: number) => rendering.applyPixelRatio(ratio);
   const governor = createResolutionGovernor(profile.maxPixelRatio, applyRatio);
-  shell.balanced.checked = profile.mode === "balanced";
+  shell.balanced.checked = profile.mode === "balanced" && query.get("quality") !== "high";
   applyRatio(profile.maxPixelRatio);
   shell.balanced.onchange = () => governor.reset();
 
@@ -256,7 +297,9 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
     calls: 0,
     triangles: 0,
     colonyTriangles: colony.detailedTriangles,
-    terrainTriangles: countColonyTriangles(terrain) + (rockScatter ? countColonyTriangles(rockScatter) : 0),
+    terrainTriangles: countColonyTriangles(terrain)
+      + (iceFormations ? countColonyTriangles(iceFormations) : 0)
+      + (rockScatter ? countColonyTriangles(rockScatter) : 0),
     materials: usedMats.size,
     fps: 0,
     frames: 0,
@@ -315,6 +358,7 @@ export async function mountExteriorPilot(input: unknown = colonyJson): Promise<v
     navigation.dispose();
     joystick.dispose();
     sky.dispose();
+    if (iceFormations) iceFormations.geometry.dispose();
     if (rockScatter) disposeRockScatter(rockScatter);
     colony.dispose();
     dynamics.dispose();

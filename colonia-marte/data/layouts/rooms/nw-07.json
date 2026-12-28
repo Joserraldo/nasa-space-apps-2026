@@ -77,6 +77,8 @@
     { "id": "BR-04", "position": [5.00, 1.04, 0.24], "rot": 0, "params": { "screen": "colony-map", "view": "vitals-monitor" } },
     { "id": "AP-05", "position": [2.55, 1.26, 0.20], "rot": 0, "params": { "variant": "med-guide" } },
     { "id": "AP-05", "position": [7.46, 1.30, 0.20], "rot": 0, "params": { "variant": "med-plan" } },
+    { "id": "AP-05", "position": [0.22, 1.50, 7.75], "rot": 90, "params": { "variant": "sign-med-lab" } },
+    { "id": "AP-05", "position": [9.78, 1.50, 6.60], "rot": -90, "params": { "variant": "sign-airlock-o2" } },
     { "id": "CF-03", "position": [5.00, 0, 0.58], "rot": 0, "params": { "style": "standard" } },
     { "id": "AP-08", "position": [4.68, 0.895, 0.58], "rot": 0, "params": { "style": "medKit" } },
     { "id": "AP-08", "position": [5.52, 0.895, 0.58], "rot": 0, "params": { "style": "herbPlanter" } },
@@ -115,9 +117,9 @@
     {
       "id": "medbay-main",
       "label": "View 1 (Infirmary / Diagnostic Scanner Bed, IV Vitals Carts, Clinical Triage Desk & Mars Surface Window)",
-      "position": [5.45, 1.78, 9.25],
-      "target": [5.00, 1.04, 3.35],
-      "fov": 56
+      "position": [5.01,1.48,7.92],
+      "target": [3.61,1.07,3.22],
+      "fov": 65
     },
     {
       "id": "medbay-scanner",

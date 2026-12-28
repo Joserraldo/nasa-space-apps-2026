@@ -1,0 +1,83 @@
+{
+  "capitulo": 4,
+  "mision": "jezero-polvo",
+  "escenas": [
+    {
+      "id": "c4-mapa", "paso": 1, "sala": "colonia-mapa", "hablante": "vera", "linea": "c4.mapa",
+      "respuestas": [
+        { "id": "ubicar", "texto": "c4.accion.ubicar", "icono": "map", "hace": { "tipo": "seguir" }, "irA": "c4-bateria-vera" },
+        { "id": "nasa", "texto": "c4.accion.nasa", "icono": "objective", "hace": { "tipo": "seguir" } }
+      ]
+    },
+    {
+      "id": "c4-nasa-polvo", "paso": 1, "sala": "colonia-mapa", "hablante": "vera", "linea": "c4.nasa.polvo",
+      "fuente": "c4.nasa.fuente.polvo", "urlFuente": "https://www.nasa.gov/missions/martian-dust-storm-grows-global-curiosity-captures-photos-of-thickening-haze/",
+      "respuestas": [
+        { "id": "ok", "texto": "juego.accion.seguir", "icono": "next", "hace": { "tipo": "seguir" } },
+        { "id": "cerrar", "texto": "c3.accion.cerrar", "icono": "back", "hace": { "tipo": "seguir" }, "irA": "c4-bateria-vera" }
+      ]
+    },
+    {
+      "id": "c4-nasa-ultima", "paso": 1, "sala": "colonia-mapa", "hablante": "vera", "linea": "c4.nasa.ultima",
+      "fuente": "c4.nasa.fuente.cierre", "urlFuente": "https://www.nasa.gov/news-release/nasas-record-setting-opportunity-rover-mission-on-mars-comes-to-end/",
+      "respuestas": [{ "id": "cerrar", "texto": "c3.accion.cerrar", "icono": "back", "hace": { "tipo": "seguir" } }]
+    },
+    {
+      "id": "c4-bateria-vera", "paso": 2, "sala": "colonia-energia", "hablante": "vera", "linea": "c4.bateria.vera",
+      "respuestas": [{ "id": "ok", "texto": "historia.listo", "icono": "next", "hace": { "tipo": "seguir" } }]
+    },
+    {
+      "id": "c4-bateria", "paso": 2, "sala": "colonia-energia", "hablante": "nia", "linea": "c4.bateria.nia",
+      "respuestas": [
+        { "id": "uno", "texto": "c4.accion.estanteUno", "icono": "battery", "hace": { "tipo": "polvo", "accion": "estante-uno" } },
+        { "id": "ambos", "texto": "c4.accion.estanteAmbos", "icono": "battery", "hace": { "tipo": "polvo", "accion": "estante-ambos" } }
+      ]
+    },
+    {
+      "id": "c4-medidor", "paso": 3, "sala": "colonia-garaje", "hablante": "iris", "linea": "c4.medidor.iris",
+      "respuestas": [
+        { "id": "medidor", "texto": "c4.accion.medidor", "icono": "objective", "hace": { "tipo": "polvo", "accion": "medidor" }, "irA": "c4-lectura" },
+        { "id": "tess", "texto": "c4.accion.tess", "icono": "tap", "hace": { "tipo": "seguir" } }
+      ]
+    },
+    {
+      "id": "c4-tess", "paso": 3, "sala": "colonia-garaje", "hablante": "tess", "linea": "c4.medidor.tess",
+      "respuestas": [{ "id": "medidor", "texto": "c4.accion.medidor", "icono": "objective", "hace": { "tipo": "polvo", "accion": "medidor" } }]
+    },
+    {
+      "id": "c4-lectura", "paso": 3, "sala": "colonia-garaje", "hablante": "tess", "linea": "c4.lectura",
+      "respuestas": [{ "id": "ok", "texto": "historia.listo", "icono": "next", "hace": { "tipo": "seguir" } }]
+    },
+    {
+      "id": "c4-traje", "paso": 4, "sala": "colonia-trajes", "hablante": "nia", "linea": "c4.traje",
+      "respuestas": [{ "id": "traje", "texto": "c4.accion.traje", "icono": "tap", "hace": { "tipo": "seguir" } }]
+    },
+    {
+      "id": "c4-esclusa", "paso": 4, "sala": "colonia-esclusa", "hablante": "nia", "linea": "c4.esclusa",
+      "respuestas": [{ "id": "salir", "texto": "c4.accion.salir", "icono": "next", "hace": { "tipo": "seguir" } }]
+    },
+    {
+      "id": "c4-ruta", "paso": 5, "sala": "colonia-exterior", "hablante": "tess", "linea": "c4.ruta",
+      "respuestas": [
+        { "id": "atajo", "texto": "c4.accion.atajo", "icono": "battery", "hace": { "tipo": "polvo", "accion": "atajo" } },
+        { "id": "balizas", "texto": "c4.accion.balizas", "icono": "map", "hace": { "tipo": "polvo", "accion": "balizas" } }
+      ]
+    },
+    {
+      "id": "c4-garaje", "paso": 6, "sala": "colonia-garaje", "hablante": "nia", "linea": "c4.garaje",
+      "respuestas": [{ "id": "garaje", "texto": "c4.accion.garaje", "icono": "tap", "hace": { "tipo": "polvo", "accion": "garaje" } }]
+    },
+    {
+      "id": "c4-refugio", "paso": 6, "sala": "colonia-refugio", "hablante": "nia", "linea": "c4.refugio",
+      "respuestas": [{ "id": "refugio", "texto": "c4.accion.refugio", "icono": "next", "hace": { "tipo": "polvo", "accion": "refugio" } }]
+    },
+    {
+      "id": "c4-cultivo-uno", "paso": 7, "sala": "colonia-invernadero", "hablante": "nia", "linea": "c4.cultivo.uno", "si": "un-estante",
+      "respuestas": [{ "id": "revisar", "texto": "c4.accion.revisar", "icono": "tap", "hace": { "tipo": "polvo", "accion": "revisar-cultivo" } }]
+    },
+    {
+      "id": "c4-cultivo-ambos", "paso": 7, "sala": "colonia-invernadero", "hablante": "nia", "linea": "c4.cultivo.ambos", "si": "ambos-estantes",
+      "respuestas": [{ "id": "revisar", "texto": "c4.accion.revisar", "icono": "tap", "hace": { "tipo": "polvo", "accion": "revisar-cultivo" } }]
+    }
+  ]
+}

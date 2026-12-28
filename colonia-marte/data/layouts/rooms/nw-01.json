@@ -109,9 +109,9 @@
     {
       "id": "servers-main",
       "label": "View 1 (Server & Holo Room / v1-t016.10)",
-      "position": [9.25, 1.68, 7.25],
-      "target": [4.85, 1.24, 2.2],
-      "fov": 56
+      "position": [8.74,1.45,6.74],
+      "target": [4.9,1.34,1.51],
+      "fov": 63
     },
     {
       "id": "servers-aisle",

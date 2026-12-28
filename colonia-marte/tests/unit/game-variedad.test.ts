@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, responder, type Juego } from "../../src/game/flujo";
+import { continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, reiniciar, responder, type Juego } from "../../src/game/flujo";
 import { cargar, guardar } from "../../src/game/guardado";
 import { traducir } from "../../src/game/i18n";
 import { MISION_JEZERO, MISION_VIAJE_MARTE, SEMILLA_DORADA, semillaDelDia } from "../../src/game/motor";
@@ -109,6 +109,16 @@ describe("variedad: dos partidas con semillas distintas", () => {
     expect(regionSugerida(B)).not.toBe(regionSugerida(A));
     console.log(`semilla ${A}: C1 ${a.partida.tormenta?.id} | C2 ${a2.partida.tormenta?.id} | región ${regionSugerida(A)}`);
     console.log(`semilla ${B}: C1 ${b.partida.tormenta?.id} | C2 ${b2.partida.tormenta?.id} | región ${regionSugerida(B)}`);
+  });
+
+  it("empezar de nuevo un capítulo conserva la tormenta de la partida", () => {
+    const j = nuevoJuego(DEFAULT_SETTINGS, B);
+    expect(reiniciar(j, DEFAULT_SETTINGS).semilla).toBe(B);
+    const c2 = continuar({ ...j, fase: "resultado", partida: { ...j.partida, resultado: "exito" } }, DEFAULT_SETTINGS);
+    const otra = reiniciar(c2, DEFAULT_SETTINGS);
+    expect(otra.capitulo).toBe(1);
+    expect(otra.semilla).toBe(B);
+    expect(otra.partida.tormenta).toEqual(c2.partida.tormenta);
   });
 
   it("la semilla sobrevive a guardar y cargar; sin ella se asume la dorada", () => {
