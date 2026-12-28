@@ -7,8 +7,9 @@
  *
  * One half is worked out, from the keel to the crown; the other is its mirror. Axes of the house: x to the side, y up, z towards the door.
  */
+import { GRAVEDAD as G } from "../../game/fisica-marte";
 export const NU = 33, NS = 78, RADIO = 1.72, EJE = 1.78, BOCA = 2.3, RECTO = 4.2, FONDO = 1.45, POLO = .30;
-const G = 3.71, /** Kilos for each square metre: many layers, and still light here. */ PESO = 3.0, DE = Math.PI / 180;
+const /** Kilos for each square metre: many layers, and still light here. */ PESO = 3.0, DE = Math.PI / 180;
 
 /** Outline of the full house, by the way walked along the cloth from the mouth: radius and place along the axis. */
 const PERFIL = (() => {

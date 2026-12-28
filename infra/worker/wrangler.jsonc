@@ -1,5 +1,5 @@
-// Un solo Worker sirve la pantalla (ui/dist) y la API (/api/*).
-// Producción: Worker "nasa-space-apps-2026" (rama main). Preview: "nasa-space-apps-2026-preview" (rama develop).
+// Un solo Worker sirve la pantalla (Colonia en Marte, colonia-marte/dist) y la API (/api/*).
+// Producción: Worker "nasa-space-apps-2026" (rama main). Preview: "nasa-space-apps-2026-preview" (rama feat/c2-primera-casa; es la que muestra el dominio).
 // Rediseño: "nasa-space-apps-2026-escenarios" (rama feat/ui-escenarios).
 // Las claves NUNCA van aquí: se suben con `npx wrangler secret put <NOMBRE>` (ver infra/worker/README.md).
 {
@@ -7,8 +7,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
-    // Salida real de `npm run build -w ui` (vite.config.ts: outDir "dist").
-    "directory": "../../ui/dist",
+    // Salida real de `npm run build` (raíz). Solar Shield (ui/) queda en el repo, pero no se publica.
+    "directory": "../../colonia-marte/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // El Worker corre primero: /api/* lo resuelve él y el resto se lo pasa a ASSETS.
