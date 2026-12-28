@@ -21,6 +21,7 @@ import { createProfileStorage } from "../ui/state/profiles";
 import { loadStartupSettings, resetProgress, saveSettings, SETTINGS_KEY, type SettingsState } from "../ui/state/settings";
 import { estadoDialogo, estadoHud, estadoTarjeta } from "./adaptador";
 import { muestraNumeros } from "./dificultad";
+import { iniciarMedidor, marcarEscena } from "./medidor";
 import { crearEscenario3d } from "./escenario3d";
 import { CLAVE_VIAJE, guardarViaje, leerViaje } from "../scenes/nave/viaje";
 import { preloadCanteen } from "../scenes/bespoke/canteen/props-loader";
@@ -64,6 +65,7 @@ function crear<K extends keyof HTMLElementTagNameMap>(tag: K, clase: string, tex
 }
 
 export function mountJuego(): void {
+  void iniciarMedidor();
   const almacenBase = almacenSeguro();
   // Each explorer has their own save slot; without an explorer the legacy key is untouched.
   const almacen = createProfileStorage(almacenBase, CLAVE_PARTIDA);
@@ -296,6 +298,7 @@ export function mountJuego(): void {
   }
 
   function verNave(): void {
+    marcarEscena("nave");
     limpiar();
     escenario.ocultar();
     esperar("juego.espera.nave");
@@ -316,6 +319,7 @@ export function mountJuego(): void {
   /** Before the third chapter the colony is awake: the child arrives, sees the hangar and plants the sprout of the trip. */
   let llegadaVista = false;
   function verLlegada(): void {
+    marcarEscena("llegada");
     limpiar();
     esperar("juego.espera.marte");
     mezclador.musica("curiosa");
@@ -334,6 +338,7 @@ export function mountJuego(): void {
   let exteriorSaltado = false;
   const SONIDOS_EXTERIOR: Partial<Record<SucesoJezero, Efecto>> = { paso: "paso", cae: "tierra", apoya: "suelta", abre: "llave", borde: "junta", clava: "tierra", abreAire: "vuelta", cruje: "toca", sopla: "suelta", tendida: "junta", llena: "moduloOperativo", gira: "llave", vacia: "vuelta", puerta: "compuerta" };
   function verExterior(): void {
+    marcarEscena("exterior");
     limpiar();
     escenario.ocultar();
     esperar("juego.espera.marte");
