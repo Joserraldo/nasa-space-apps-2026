@@ -19,6 +19,10 @@ public/audio/
     antena/           comunicaciones
 ```
 
+## Paquetes: los efectos no se publican sueltos
+
+Al construir (`npm run build`), `tools/empaquetar-audio.ts` junta los efectos de cada área en un solo archivo `dist/audio/efectos/<área>.pak` (con su índice) y borra los sueltos de `dist/`. El juego baja un paquete por área y saca cada sonido de ahí (`src/audio/paquetes.ts`). Voces y música siguen sueltas. En desarrollo (`npm run dev`) no hay paquetes: el juego abre cada archivo suelto de `public/`, así que agregar un sonido sigue siendo igual que antes. La prueba `paquetes-audio.test.ts` construye el juego y comprueba que en `dist/` solo queden los `.pak`.
+
 ## Cómo agregar un sonido
 
 1. Generarlo en ElevenLabs (SFX) y bajarlo.
