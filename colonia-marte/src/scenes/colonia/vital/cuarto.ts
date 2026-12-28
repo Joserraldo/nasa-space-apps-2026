@@ -37,7 +37,7 @@ function tapa(o: Obra, fin: 1 | -1): void {
   for (const r of [1.05, 1.72]) { const zz = fin * (RECTO + HONDO * Math.sqrt(1 - (r / R) ** 2) - .012); o.pon(new TorusGeometry(r, .014, 3, 44), HECHOS.aluminio, en(0, YE, zz)); for (let i = 0; i < 16; i++) { const t = i * Math.PI / 8, x = r * Math.cos(t), y = YE + r * Math.sin(t); if (y > .06) o.pon(new CylinderGeometry(.006, .011, .012, 6, 1, true), HECHOS.acero, en(x, y, zz - fin * .018, -fin * Math.PI / 2)); } }
   // Hatch: collar, leaf, ring of screws, wheel.
   const y = .72, z = fin * (RECTO + .16), H = cara(z, fin === 1 ? -1 : 1, 0, y), h = .55;
-  o.pon(disco(H, [[h + .13, -.1], [h + .11, .11], [h + .05, .12], [h + .03, .05], [h, .05], [h - .02, .01], [h - .09, .02], [.34, .035], [.32, .05], [.14, .055], [0, .055]], 44), HECHOS.blanca);
+  o.pon(disco(H, [[h + .13, -.27], [h + .11, .11], [h + .05, .12], [h + .03, .05], [h, .05], [h - .02, .01], [h - .09, .02], [.34, .035], [.32, .05], [.14, .055], [0, .055]], 44), HECHOS.blanca);
   for (let i = 0; i < 16; i++) { const t = i * Math.PI / 8 + .2; o.pon(cabeza(H, (h + .08) * Math.cos(t), (h + .08) * Math.sin(t), .116, .012, .007), HECHOS.acero); }
   const rueda = z - fin * .13;
   o.pon(new TorusGeometry(.14, .017, 8, 32), HECHOS.roja, en(0, y, rueda)); for (let k = 0; k < 3; k++) o.pon(new CylinderGeometry(.011, .011, .27, 8), HECHOS.roja, en(0, y, rueda, 0, 0, k * Math.PI / 3));

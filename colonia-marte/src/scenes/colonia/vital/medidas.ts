@@ -26,6 +26,10 @@ export function enRack(e: Equipo, u: number, y: number, f: number): [number, num
 /** The same on the left wall, said by the place along the room. */
 export const enLinea = (z: number, y: number, f: number): [number, number, number] => [-RACK.frente + f, y, z];
 
+/** Power socket on the crown of each rack: `u` of its cable, `y` of its top, `f` how far back. The board has a long one. [D] */
+export const TOMA = { y: 1.885, f: -.26, u: { orina: -.22, salmuera: .14, agua: -.10, oxigeno: .2, co2: .2, trazas: .2 } } as const;
+export const TOMA_TABLERO = { u0: -.29, u1: .25, f: -.14 } as const;
+
 /** The water line she works: tap, clear stretch, union, loose hose with its plug, port of the water processor. All on the left wall. */
 export const LINEA = { y: .70, f: .055, tanque: .26, llave: .10, visor: [.04, -.34], union: -.38 } as const;
 /** Lever of the tap: it points up when shut and along the pipe when open. */

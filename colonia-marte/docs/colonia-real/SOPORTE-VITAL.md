@@ -28,7 +28,11 @@ El orden es libre: el agua solo corre con las dos cosas hechas. La ficha dice "l
 La ficha nombra seis equipos y dice que son diez tarimas. El filtro de carbón, el tablero y los repuestos los pusimos nosotros [D].
 
 ## Tubos y cables
-Hay 23: 16 tubos y 7 cables. Cada uno sale de una máquina o de una pared y llega a otra, y una prueba lo revisa punta por punta.
+Hay 23: 16 tubos y 7 cables. Cada uno sale de una máquina o de una pared y llega a otra. La prueba mide cada punta contra las piezas de su máquina, sin contar el mueble: 1,2 cm como máximo. También exige que ninguno se meta dentro de otro.
+
+![Las conexiones de cerca](soporte-vital-conexiones.jpg)
+
+**Se rehízo tras una revisión independiente.** La prueba vieja solo miraba que la punta cayera cerca del mueble, y dejaba pasar 24 puntas al aire o escondidas y 14 cruces. Con las posiciones viejas, la prueba nueva falla. Ahora cada mueble tiene su toma de luz en el techo y un collar donde lo cruza un tubo.
 
 | Color | Qué lleva | De dónde a dónde |
 |---|---|---|
@@ -76,7 +80,7 @@ La escena tiene un tipo `Vista` con los mismos nombres que `vistaVital` de `src/
 - **Caminando 30 s:** no entra en los muebles.
 - **Lo que ella usa:** entre 0,5 y 0,8 m del piso. Las mirillas van de 0,34 a 1,52 m.
 - **Lo fijo:** 93 mil triángulos.
-- `npx vitest run tests/unit/vital.test.ts`: 10 de 10. En la suite completa fallan 3 de `audio-carpetas`, que ya fallaban en Windows.
+- `npx vitest run tests/unit/vital.test.ts`: 12 de 12. En la suite completa fallan 3 de `audio-carpetas`, que ya fallaban en Windows.
 
 - **Fluidez** (gráfica integrada AMD, 1280 × 720, dos rondas, con un juego abierto a la vez): de 19,2 a 21,0 ms en cinco lugares. El máximo es 26,3 ms.
 
@@ -85,6 +89,9 @@ La escena tiene un tipo `Vista` con los mismos nombres que `vistaVital` de `src/
 ## Provisorio
 - Los números de los niveles son de muestra.
 - El visor reproduce los pasos, el agarre de la manguera, el acople y la llave tras una tecla o un toque. Usa grabaciones existentes. Falta conectarlo al mezclador del juego.
+- **Escotillas:** no tienen ventana, señal de trabada ni válvula para igualar la presión, y `ESTANDARES.md` las pide. Van iguales a la entrada (#497), que María Paula quiere rediseñar.
+- La foto de las manos y el video son anteriores al cambio de los tubos.
+- La luz no está medida en lux. Falta algo que se vea usado o a medio arreglar.
 - La bolsa de salmuera y el filtro de aire se ven, pero no se cambian (**B** y **C** en la ficha).
 - El procesador de orina no se mueve. El ventilador tampoco gira.
 - Los tableros y los cajones no se abren.

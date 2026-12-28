@@ -6,7 +6,7 @@ import { CylinderGeometry, ExtrudeGeometry, Path, Shape, SphereGeometry, TorusGe
 import { cano, en, HECHOS, Obra, torno, type Hecho } from "../entrada/obra";
 import { caja as canteada } from "../comun/formas";
 import { tela } from "../comun/pintura";
-import { ENCHUFE, EQUIPOS, LINEA, pared, RACK, type Equipo } from "./medidas";
+import { ENCHUFE, EQUIPOS, LINEA, pared, RACK, TOMA, TOMA_TABLERO, type Equipo } from "./medidas";
 /** Edges are worked only where they are thick enough to be seen. */
 const caja = (x: number, y: number, z: number, canto = .006) => canteada(x, y, z, Math.min(x, y, z) < .022 ? 0 : canto);
 
@@ -69,6 +69,8 @@ export function icono(o: Obra, e: Equipo, x: number, y: number, z: number): void
 function frente(o: Obra, y0: number, y1: number, h: Hecho = TAPA, ancho = RACK.ancho - .08, x = 0, z = -.03): void {
   o.pon(caja(ancho, y1 - y0, .022, .01), h, en(x, (y0 + y1) / 2, z));
   for (const sx of [-1, 1]) for (const sy of [y0 + .025, y1 - .025]) perno(o, x + sx * (ancho / 2 - .025), sy, z + .012, .007);
+  // Two clips a side hold it to the plates of the rack.
+  if (!x && ancho === RACK.ancho - .08) for (const sx of [-1, 1]) for (const y of [y0 + .05, y1 - .05]) o.pon(caja(.034, .03, .012, .003), HECHOS.acero, en(sx * (ancho / 2 + .008), y, z - .008));
 }
 /** Back of a gauge: dark strip between brass ends, with a mark at every quarter. */
 function mirilla(o: Obra, u: number, y0: number, y1: number, f: number, r: number): void {
@@ -220,7 +222,7 @@ function energia(o: Obra): void {
 }
 /** Spares, strapped down: filter cartridges, a brine bag folded, tools and two drawers. */
 function repuestos(o: Obra): void {
-  for (const y of [.56, .98, 1.38]) { o.pon(caja(RACK.ancho - .06, .022, .36, .008), HECHOS.aluminio, en(0, y, -.2)); tubito(o, HECHOS.aluminio, .009, [[-.34, y + .09, -.02], [.34, y + .09, -.02]]); }
+  for (const y of [.56, .98, 1.38]) { o.pon(caja(RACK.ancho - .06, .022, .36, .008), HECHOS.aluminio, en(0, y, -.2)); tubito(o, HECHOS.aluminio, .009, [[-.372, y + .09, -.02], [.372, y + .09, -.02]]); }
   for (const x of [-.23, -.07, .09]) { o.pon(tanque(.068, .99, 1.31, 16), BLANCO, en(x, 0, -.18)); o.pon(new TorusGeometry(.07, .008, 4, 12), HECHOS.azul, en(x, 1.20, -.18, Math.PI / 2)); o.pon(new CylinderGeometry(.02, .02, .03, 10), HECHOS.laton, en(x, 1.33, -.18)); }
   o.pon(caja(.015, .31, .006, .002), tela("#c8a04a"), en(-.07, 1.15, -.105)); o.pon(caja(.40, .022, .006, .002), tela("#c8a04a"), en(-.07, 1.14, -.108));
   o.pon(caja(.20, .10, .22, .045), tela("#b9b3a2"), en(.22, 1.04, -.2, 0, .2));
@@ -230,9 +232,15 @@ function repuestos(o: Obra): void {
   o.pon(caja(.24, .20, .16, .06), tela("#6f8495"), en(-.1, 1.50, -.2)); o.pon(new SphereGeometry(.09, 18, 12), HECHOS.blanca, en(.18, 1.49, -.2));
 }
 const HACE: Record<Equipo, (o: Obra) => void> = { orina, salmuera, usada, agua, limpia, oxigeno, co2, trazas, energia, repuestos };
-export function maquinas(o: Obra): void {
-  for (const e of Object.keys(HACE) as Equipo[]) {
-    const uno = new Obra(), { lado, z } = EQUIPOS[e]; armazon(uno, e); HACE[e](uno);
-    o.suma(uno, en(lado * RACK.frente, 0, z, 0, -lado * Math.PI / 2));
-  }
+/** The box on the crown where the power comes in. */
+function toma(o: Obra, e: Equipo): void {
+  const y0 = RACK.alto - .012, alto = TOMA.y - y0;
+  if (e === "energia") { const { u0, u1, f } = TOMA_TABLERO; o.pon(caja(u1 - u0, alto, .10, .008), HECHOS.oscuro, en((u0 + u1) / 2, y0 + alto / 2, f)); }
+  else if (e in TOMA.u) o.pon(caja(.075, alto, .075, .008), HECHOS.oscuro, en(TOMA.u[e as keyof typeof TOMA.u], y0 + alto / 2, TOMA.f));
 }
+/** One machine in its place in the room, with its frame or without. */
+export function maquina(e: Equipo, conArmazon = true): Obra {
+  const uno = new Obra(), { lado, z } = EQUIPOS[e]; if (conArmazon) armazon(uno, e); HACE[e](uno); toma(uno, e);
+  return new Obra().suma(uno, en(lado * RACK.frente, 0, z, 0, -lado * Math.PI / 2));
+}
+export function maquinas(o: Obra): void { for (const e of Object.keys(HACE) as Equipo[]) o.suma(maquina(e)); }

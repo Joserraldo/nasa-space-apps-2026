@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MeshBasicMaterial, Vector3 } from "three";
+import { MeshBasicMaterial, Triangle, Vector3 } from "three";
 import { chocar, CUERPO } from "../../src/scenes/jezero/recorrido";
 import { Obra } from "../../src/scenes/colonia/entrada/obra";
 import { cuarto, enTapa } from "../../src/scenes/colonia/vital/cuarto";
 import { avanzar, AVANCE, conectado, corre, crearEstado, HASTA_UNION } from "../../src/scenes/colonia/vital/estado";
 import { aire, borde } from "../../src/scenes/colonia/vital/lugar";
 import { empunadura, enchufeEn, enPalanca } from "../../src/scenes/colonia/vital/manos";
-import { maquinas, MIRILLAS } from "../../src/scenes/colonia/vital/maquinas";
-import { ALTO, ENCHUFE, enLinea, EQUIPOS, LARGO, LINEA, R, RACK, SITIOS, YE, type Equipo } from "../../src/scenes/colonia/vital/medidas";
+import { maquina, maquinas, MIRILLAS } from "../../src/scenes/colonia/vital/maquinas";
+import { ALTO, ENCHUFE, enLinea, EQUIPOS, LARGO, LINEA, R, RACK, SITIOS, TOMA, YE, type Equipo } from "../../src/scenes/colonia/vital/medidas";
 import { COLORES, TUBOS, tubos, type Punta } from "../../src/scenes/colonia/vital/tubos";
 
 const pasar = (e: ReturnType<typeof crearEstado>, s: number, tiene = false) => { for (let i = 0; i < s * 60; i++) avanzar(e, 1 / 60, tiene); };
@@ -46,10 +46,27 @@ describe("tubos", () => {
     if (quien === "afuera") return Math.abs(Math.hypot(x!, y! - YE) - R) < .02;
     if (quien === "sala" || quien === "refugio") return Math.abs(z! - enTapa(quien === "sala" ? 1 : -1, x!, y!)[2]) < .02;
     if (quien === "union") return Math.abs(z! - LINEA.union) < .45 && y === LINEA.y;
-    const m = EQUIPOS[quien as Equipo]; return Math.sign(x!) === m.lado && Math.abs(x!) > RACK.frente - .12 && Math.abs(z! - m.z) <= .5 && y! < RACK.alto;
+    const m = EQUIPOS[quien as Equipo]; return Math.sign(x!) === m.lado && Math.abs(x!) > RACK.frente - .12 && Math.abs(z! - m.z) <= .5 && y! <= TOMA.y;
   };
   it("cada uno sale de un lugar y llega a otro", () => {
     for (const t of TUBOS) { expect(t.de).not.toBe(t.a); expect(llega(t.de, t.via[0]!), `${t.fluido} sale de ${t.de}`).toBe(true); expect(llega(t.a, t.via[t.via.length - 1]!), `${t.fluido} ${t.de} llega a ${t.a}`).toBe(true); }
+  });
+  it("cada punta toca una pieza de su máquina, sin contar el armazón", () => {
+    const T = new Triangle(), c = new Vector3(), q = new Vector3(), lejos: string[] = [];
+    for (const e of Object.keys(EQUIPOS) as Equipo[]) {
+      const g = maquina(e, false).malla(new MeshBasicMaterial(), (x) => x).geometry.getAttribute("position");
+      for (const t of TUBOS) for (const [quien, v] of [[t.de, t.via[0]!], [t.a, t.via[t.via.length - 1]!]] as const) {
+        if (quien !== e || t.aparte) continue; q.set(...v); let d = 9;
+        for (let i = 0; i < g.count; i += 3) { T.a.fromBufferAttribute(g, i); T.b.fromBufferAttribute(g, i + 1); T.c.fromBufferAttribute(g, i + 2); d = Math.min(d, T.closestPointToPoint(q, c).distanceTo(q)); }
+        if (d > .012) lejos.push(`${t.fluido} ${t.de}-${t.a} en ${e}: ${(d * 100).toFixed(1)} cm`);
+      }
+    }
+    expect(lejos).toEqual([]);
+  });
+  it("ninguno se mete dentro de otro", () => {
+    const puntos = TUBOS.map((t) => { const l: Vector3[] = []; for (let i = 0; i + 1 < t.via.length; i++) { const a = new Vector3(...t.via[i]!), b = new Vector3(...t.via[i + 1]!), n = Math.ceil(a.distanceTo(b) / .015); for (let k = 0; k <= n; k++) l.push(a.clone().lerp(b, k / n)); } return l; }), malos: string[] = [];
+    TUBOS.forEach((a, i) => TUBOS.forEach((b, j) => { if (j <= i || a.aparte || b.aparte) return; let d = 9; for (const p of puntos[i]!) for (const q of puntos[j]!) d = Math.min(d, p.distanceToSquared(q)); d = Math.sqrt(d) - a.radio - b.radio; if (d < .002) malos.push(`${a.fluido} ${a.de}-${a.a} y ${b.fluido} ${b.de}-${b.a}: ${(d * 1000).toFixed(0)} mm`); }));
+    expect(malos).toEqual([]);
   });
   it("cada máquina tiene al menos uno, y cada fluido su color", () => {
     for (const e of Object.keys(EQUIPOS)) if (e !== "repuestos") expect(TUBOS.some((t) => t.de === e || t.a === e), e).toBe(true);
