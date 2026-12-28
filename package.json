@@ -18,7 +18,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "dev": "npm run dev -w ui",
-    "build": "npm run build -w ui"
+    "build": "npm run build -w ui && npm run build:colonia",
+    "build:colonia": "npm ci --prefix colonia-marte && npm --prefix colonia-marte run build -- --base=/colonia/ --outDir=../ui/dist/colonia --emptyOutDir"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

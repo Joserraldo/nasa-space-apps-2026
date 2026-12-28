@@ -20,9 +20,22 @@ const json = (cuerpo: unknown, status = 200): Response =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
+// Colonia en Marte se publica en /colonia (ui/dist/colonia, ver "build:colonia" en el package.json de la raíz).
+// Su código pide audio, modelos e imágenes desde la raíz ("/models/..."): aquí se buscan dentro de /colonia.
+const CARPETAS_COLONIA = /^\/(audio|decals|models|nasa|posters|references|ui)\//;
+
+function pantalla(req: Request, env: Env): Promise<Response> {
+  const url = new URL(req.url);
+  if (CARPETAS_COLONIA.test(url.pathname)) url.pathname = `/colonia${url.pathname}`;
+  // Rutas internas (/colonia/menu): sin esto caerían en la portada, que es el index.html de Solar Shield.
+  else if (url.pathname.startsWith("/colonia/") && !url.pathname.includes(".")) url.pathname = "/colonia/";
+  else return env.ASSETS.fetch(req);
+  return env.ASSETS.fetch(new Request(url, req));
+}
+
 export async function enrutar(req: Request, env: Env, f: typeof fetch = fetch): Promise<Response> {
   const { pathname } = new URL(req.url);
-  if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+  if (!pathname.startsWith("/api/")) return pantalla(req, env);
 
   if (pathname === "/api/health") {
     // Solo dice QUÉ está configurado, nunca el valor de una clave.

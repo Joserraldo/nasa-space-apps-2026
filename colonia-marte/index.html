@@ -10,7 +10,7 @@
     </style>
     <script>
       // Apply the saved scale before the body or deferred stylesheet can paint.
-      if (/^\/(?:menu|hud-preview)\/?$/.test(location.pathname)) {
+      if (/^(?:\/colonia)?\/(?:menu|hud-preview)\/?$/.test(location.pathname)) {
         try {
           if (JSON.parse(localStorage.getItem("colonia.settings.v1"))?.bigText === true) {
             document.documentElement.classList.add("ui-big-text");

@@ -74,3 +74,14 @@ npx wrangler secret put NASA_API_KEY --env preview  # preview
 
 ## Pendiente (siguientes PRs)
 - KV para el límite por IP (hoy sin KV el límite no aplica).
+
+## Colonia en Marte en `/colonia`
+
+`npm run build` (raíz) construye Solar Shield en `ui/dist` (portada) y Colonia en Marte en `ui/dist/colonia`
+(script `build:colonia`, que instala sus dependencias porque está fuera de los workspaces).
+
+La colonia pide audio, modelos e imágenes desde la raíz (`/models/...`). El Worker busca esas carpetas dentro
+de `/colonia` (`CARPETAS_COLONIA` en `src/index.ts`). Si la colonia estrena una carpeta en `public/`, hay que
+añadirla ahí, y Solar Shield no puede usar ninguno de esos nombres en `ui/public/`.
+
+Probar en local: `npm run build` y luego, en `infra/worker`, `npx wrangler dev --local`; abrir `/` y `/colonia/`.

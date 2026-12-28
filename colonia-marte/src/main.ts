@@ -25,7 +25,8 @@ function waitForLoaderPaint(): Promise<void> {
   });
 }
 
-const path = location.pathname.replace(/\/$/, "");
+// Publicado en /colonia: las rutas se comparan sin ese prefijo (BASE_URL es "/" en local).
+const path = location.pathname.replace(import.meta.env.BASE_URL, "/").replace(/\/$/, "");
 let menu;
 if (path === "/menu") {
   performance.mark("menu-load-start");

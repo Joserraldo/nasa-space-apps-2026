@@ -30,3 +30,27 @@ describe("Worker: rutas", () => {
     expect(r.status).toBe(200);
   });
 });
+
+describe("colonia en /colonia", () => {
+  const rutaServida = async (ruta: string): Promise<string> => {
+    let servida = "";
+    const assets = { fetch: async (req: Request) => ((servida = new URL(req.url).pathname), new Response("ok")) };
+    await enrutar(new Request(`https://x.test${ruta}`), env({ ASSETS: assets }));
+    return servida;
+  };
+
+  it("busca dentro de /colonia lo que el juego pide desde la raíz", async () => {
+    expect(await rutaServida("/models/jezero/plato.webp")).toBe("/colonia/models/jezero/plato.webp");
+    expect(await rutaServida("/ui/portraits/iris.webp")).toBe("/colonia/ui/portraits/iris.webp");
+  });
+
+  it("las rutas internas de la colonia no caen en la portada", async () => {
+    expect(await rutaServida("/colonia/menu")).toBe("/colonia/");
+    expect(await rutaServida("/colonia/assets/main.js")).toBe("/colonia/assets/main.js");
+  });
+
+  it("no toca la portada ni los archivos de Solar Shield", async () => {
+    expect(await rutaServida("/")).toBe("/");
+    expect(await rutaServida("/retratos/iris.webp")).toBe("/retratos/iris.webp");
+  });
+});

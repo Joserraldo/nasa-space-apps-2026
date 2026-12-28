@@ -65,7 +65,7 @@ export async function mountMenuPreview({ loading, settings: initialSettings, sto
   stage.addEventListener("close", () => { if (!menu.dialog.open) showMenu(); });
   function showChapter(state: ChapterCardState): void {
     stage.replaceChildren(createChapterCard(state, {
-      onStart: chapter => location.assign(`/hud-preview?chapter=${chapter}`),
+      onStart: chapter => location.assign(`${import.meta.env.BASE_URL}hud-preview?chapter=${chapter}`),
       onNext: chapter => showChapter({ chapter, mode: "start" }),
       onMap: chapter => stage.dispatchEvent(new CustomEvent("colony-map-request", { detail: { chapter }, bubbles: true })),
     }, strings));
