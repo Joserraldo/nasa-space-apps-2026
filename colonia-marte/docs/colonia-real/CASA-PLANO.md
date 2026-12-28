@@ -16,7 +16,7 @@ Propuesta para que María Paula la apruebe o la cambie. **No hay nada modelado.*
 | Largo por dentro | 4,20 m rectos más la cúpula | 8,50 m |
 | Cuartos de 5,4 m³ que entran | 2 de 5 | 5, de 6,9 m³ |
 
-En la de hoy, cada cuarto necesitaría 2,78 m de largo. La cuenta la favorece: pasillo de 0,80 m, techo a 2,00 m y nada guardado en la pared. No cuenta la cúpula, donde tampoco cabe una cama y un paso.
+En la de hoy, cada cuarto necesitaría 2,78 m de largo. La cuenta la favorece: pasillo de 0,80 m, techo a 2,00 m y nada guardado en la pared. La cúpula no entra en esa cuenta: mide 1,45 m de fondo. Aunque fuera tan ancha y alta como el resto (5,65 m en total), entrarían 4, no 5.
 
 La casa crece hacia el oeste, donde el plano de la colonia no tiene nada. La casa que se infla en el capítulo 2 cambia de tamaño, o se queda como la primera y esta llega después. **Eso lo decide María Paula.**
 
@@ -30,14 +30,14 @@ La casa crece hacia el oeste, donde el plano de la colonia no tiene nada. La cas
 | Casi sin luz para dormir | Techo y puerta opacos; ningún cuarto da a la ventana. Falta medir los 0,02 lux cuando exista la luz | [N2] tabla 8.7-1 |
 | Carga contra las paredes | Bolsos de 25 cm de fondo; 1,1 m³ por cuarto | [N1], [D] |
 | Ningún cable cruza una puerta | El aire entra por encima de la escotilla; la electricidad va bajo el piso | [N2] V2 8030 y 8101 |
-| Cada tubo con principio y final | Aire: del muro de la escotilla a seis rejillas; el usado vuelve bajo el piso. Electricidad: del tablero a un enchufe por cuarto | [D] |
+| Cada tubo con principio y final | Aire: del muro de la escotilla a seis rejillas; el usado vuelve bajo el piso desde otras seis. Electricidad: del tablero a un enchufe por cuarto | [D] |
 
 ## Cómo se une con la sala común (#531)
 
 | Qué | Sala común | Casa |
 |---|---|---|
-| Aire limpio | Sale a 2,25 m de alto, 0,40 m al sur del centro (A3) | Entra ahí mismo y sube al ducto del pasillo |
-| Aire usado | Vuelve bajo el piso, a −0,22 m, al centro (A4) | El ducto sale a −0,24 m, al centro |
+| Aire limpio | Sale a 2,25 m de alto, 0,40 m al sur del centro (A3) | Entra ahí mismo y sigue a esa altura, sobre el pasillo |
+| Aire usado | Vuelve bajo el piso, a −0,22 m, al centro (A4) | Una rejilla en el piso de cada cuarto; el ducto sale a −0,22 m, al centro |
 | Escotilla | Hueco de 1,44 m, con el borde de abajo a 0,15 m | La de #497, redonda, con el borde a 0,03 m. **Hay que elegir una** |
 | Electricidad | **No hay línea hacia la casa.** Solo la luz de la escotilla (E7c) | El tablero necesita una |
 | Pared | Tierra encima | Tierra impresa. Falta dibujar cómo se juntan |
@@ -62,6 +62,12 @@ Fotos de NASA, en `https://images.nasa.gov/details/<código>`:
 - **Otra salida:** la casa tiene una sola puerta. No busqué todavía si la norma pide dos **[S]**.
 - **La ventana** es un hueco en la protección. No está calculado cuánto deja pasar **[S]**.
 - **Ruido:** no está calculado.
+- **Apoyos:** falta dibujar en qué se apoya la tela, que tiene 20 cm de hueco alrededor, también abajo **[S]**.
+- **Baño:** la casa no tiene. `COLONIA-REAL.md` tampoco dice dónde va.
+
+## Qué encontró el otro agente
+
+Un segundo agente rehízo las cuentas de volumen: dieron lo mismo. Encontró diez fallos de dibujo, ya corregidos. Los más graves: el corte estaba al revés que la planta, los enchufes flotaban en medio del cuarto y el aire usado no salía de ninguna rejilla. No volvió a revisar después de la corrección.
 
 ## Volver a dibujarlo
 
