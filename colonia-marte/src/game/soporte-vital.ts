@@ -81,7 +81,7 @@ export function crearVital(opciones: Partial<Vital> = {}): Vital {
 export const aguaVitalL = (v: Vital): number =>
   v.limpiaL + v.usadaL + v.orinaL + v.salmueraL + v.solidosL + v.sinProcesarL + v.alAireL + v.electrolizadoL;
 
-export interface Resultado { estado: Vital; co2RemovidoG: number; oxigenoG: number }
+export interface Resultado { estado: Vital; co2RemovidoG: number; oxigenoG: number; /** Electricidad que usaron los equipos en estas horas, Wh. */ consumoWh: number }
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
@@ -92,7 +92,7 @@ const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
  */
 export function avanzarVital(e: Vital, horas: number, co2G = Infinity, oxigenoPedidoGH = Infinity): Resultado {
   const v = structuredClone(e);
-  let falta = Math.max(0, horas), co2Quitado = 0, o2Hecho = 0, co2Hay = co2G;
+  let falta = Math.max(0, horas), co2Quitado = 0, o2Hecho = 0, co2Hay = co2G, usadoWh = 0;
   while (falta > 1e-9) {
     const dt = Math.min(1, falta); falta -= dt;
 
@@ -112,8 +112,10 @@ export function avanzarVital(e: Vital, horas: number, co2G = Infinity, oxigenoPe
     const oxigenoPide = v.generadorEncendido && v.limpiaL > 0 && oxigenoPedidoGH > 0;
     const aireEncendido = v.limpiezaEncendida && v.filtroAire < 1 && co2Hay > 0;
     const pide = (orinaPide ? WATTS.orina : 0) + (salmueraPide ? WATTS.salmuera : 0) + (aguaPide ? WATTS.agua : 0)
-      + (oxigenoPide ? WATTS.oxigeno : 0) + (aireEncendido ? WATTS.aire : 0);
+      // El generador gasta en proporción a lo que hace: si solo falta la mitad del oxígeno, usa la mitad de la electricidad.
+      + (oxigenoPide ? WATTS.oxigeno * Math.min(1, oxigenoPedidoGH / GENERADOR_O2_G_H) : 0) + (aireEncendido ? WATTS.aire : 0);
     const k = pide > 0 ? Math.min(1, v.potenciaW / pide) : 1;
+    usadoWh += pide * k * dt;
 
     // Procesador de orina: destila y deja salmuera.
     const orina = Math.min(v.orinaL, ORINA_L_H * dt * k);
@@ -156,7 +158,7 @@ export function avanzarVital(e: Vital, horas: number, co2G = Infinity, oxigenoPe
       v.filtroAire = clamp(v.filtroAire + saca / FILTRO_CO2_G);
     }
   }
-  return { estado: v, co2RemovidoG: co2Quitado, oxigenoG: o2Hecho };
+  return { estado: v, co2RemovidoG: co2Quitado, oxigenoG: o2Hecho, consumoWh: usadoWh };
 }
 
 // ---------------------------------------------------------------- manos
@@ -201,11 +203,11 @@ export function vistaVital(v: Vital): VistaVital {
  * (`co2ObjetivoPpm` e `intercambioPorHora`, que existe para probar el invernadero solo) se apaga mientras corre la casa:
  * si no, el CO₂ se limpiaría dos veces. Se avanza de hora en hora para que la limpieza vea el CO₂ que de verdad hay.
  * El agua que sudaron las plantas ya vuelve a los tanques del invernadero (lo hace `cultivo-hidroponico`).
- * Devuelve los dos estados nuevos y no toca los que recibe.
+ * Devuelve los dos estados nuevos y la electricidad que gastó el soporte vital (Wh), y no toca los que recibe.
  */
-export function avanzarCasa(vital: Vital, cultivo: Cultivo, horas: number, avanzarCultivo: (c: Cultivo, h: number) => Cultivo): { vital: Vital; cultivo: Cultivo } {
+export function avanzarCasa(vital: Vital, cultivo: Cultivo, horas: number, avanzarCultivo: (c: Cultivo, h: number) => Cultivo): { vital: Vital; cultivo: Cultivo; consumoWh: number } {
   const intercambio = cultivo.sala.intercambioPorHora;
-  let v = vital, c = cultivo, falta = Math.max(0, horas);
+  let v = vital, c = cultivo, falta = Math.max(0, horas), usadoWh = 0;
   while (falta > 1e-9) {
     const dt = Math.min(1, falta);
     const sinReemplazo = structuredClone(c);
@@ -217,10 +219,10 @@ export function avanzarCasa(vital: Vital, cultivo: Cultivo, horas: number, avanz
     const falta_o2GH = Math.max(0, v.personas * O2_PERSONA_G_H - deLasPlantasGH);
     const r = avanzarVital(v, dt, c.sala.co2ppm * c.sala.volumenM3 * G_CO2_POR_PPM_M3, falta_o2GH);
     c.sala.co2ppm = Math.max(0, c.sala.co2ppm - r.co2RemovidoG / (c.sala.volumenM3 * G_CO2_POR_PPM_M3));
-    v = r.estado;
+    v = r.estado; usadoWh += r.consumoWh;
     falta -= dt;
   }
-  if (c === cultivo) return { vital: v, cultivo: structuredClone(cultivo) };
+  if (c === cultivo) return { vital: v, cultivo: structuredClone(cultivo), consumoWh: usadoWh };
   c.sala.intercambioPorHora = intercambio;
-  return { vital: v, cultivo: c };
+  return { vital: v, cultivo: c, consumoWh: usadoWh };
 }
