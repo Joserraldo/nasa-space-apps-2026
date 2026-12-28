@@ -48,7 +48,7 @@ La fuente es [NASA TP-3079, de 1991](https://ntrs.nasa.gov/api/citations/1991000
 
 Juntando las tres, 16 cm de agua dejan pasar cerca del 64 % [C]. Es una cuenta nuestra: el informe no da la dosis detrás de agua en Marte.
 
-- **Nunca llega a cero.** Con todas las bolsas queda en 70 %, porque la entrada no tiene bolsas. Una pared de agua ayuda, pero no lo tapa todo.
+- **Nunca llega a cero.** Con todas las bolsas queda en 82 %. Las bolsas tapan el 49 % de la pared: la entrada no lleva, y cada columna deja 8 cm entre bolsas y pared libre arriba y abajo [C]. Antes decía 70 % porque contaba cada columna como si tapara su parte entera; lo encontró una revisión independiente. Una pared de agua ayuda, pero no lo tapa todo.
 - **Más allá de 16 cm no suponemos nada:** la curva se queda quieta.
 - Cada parte de la pared cuenta igual [D]. La tierra de arriba no entra en la cuenta.
 - La columna se llena en 6 s; de verdad tardaría minutos [D].
