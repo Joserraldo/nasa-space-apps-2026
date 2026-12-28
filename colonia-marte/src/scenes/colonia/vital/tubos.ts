@@ -1,7 +1,7 @@
 /** Every pipe and cable of the room: what it carries, what it leaves and where it gets to. Nothing here is for show. */
 import { CylinderGeometry, Quaternion, TorusGeometry, Vector3 } from "three";
 import { cano, en, HECHOS, Obra, type Hecho } from "../entrada/obra";
-import { caja as canteada } from "../casa/formas";
+import { caja as canteada } from "../comun/formas";
 import { enTapa } from "./cuarto";
 import { icono } from "./maquinas";
 import { ENCHUFE, enLinea, enRack, LINEA, pared, R, RECTO, YE, type Equipo } from "./medidas";

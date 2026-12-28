@@ -1,7 +1,7 @@
 /** What her hands move and what the water does: the loose hose with its plug, the lever of the tap and the two clear stretches. */
 import { BufferAttribute, BufferGeometry, CubicBezierCurve3, CylinderGeometry, DynamicDrawUsage, Group, Mesh, QuadraticBezierCurve3, SphereGeometry, TorusGeometry, Vector3, type Material } from "three";
 import { en, HECHOS, Obra, type Hecho } from "../entrada/obra";
-import { caja } from "../casa/formas";
+import { caja } from "../comun/formas";
 import type { Estado } from "./estado";
 import { HASTA_UNION } from "./estado";
 import { COLORES } from "./tubos";

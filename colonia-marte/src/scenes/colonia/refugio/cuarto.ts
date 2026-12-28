@@ -2,8 +2,8 @@
 import { CircleGeometry, CylinderGeometry, Path, Shape, ShapeGeometry, TorusGeometry, Vector3 } from "three";
 import { cabeza, cara, disco, losa, nervio, type Sobre } from "../entrada/forma";
 import { alReves, en, HECHOS, Obra, tubo, type Hecho } from "../entrada/obra";
-import { caja } from "../casa/formas";
-import { tela } from "../casa/pintura";
+import { caja } from "../comun/formas";
+import { tela } from "../comun/pintura";
 import { ALTO, ARRIBA, BANCO, BOLSA, CAJON, COLUMNAS, enColumna, enRayo, LINTERNA, LLAVE, MEDIDOR, PARTES, PUERTA, R, TUBERIA } from "./medidas";
 
 const CASCO: Hecho = { color: "#b9b6ae", gasto: .5, brillo: .3 }, PISO: Hecho = { color: "#a39c90", gasto: .9, brillo: .25 }, JUNTA: Hecho = { color: "#5d5852" }, AGUA: Hecho = { color: "#3f7797", gasto: .5, brillo: .4 };

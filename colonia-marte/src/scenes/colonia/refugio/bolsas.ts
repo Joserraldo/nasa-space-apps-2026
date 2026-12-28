@@ -1,7 +1,7 @@
 /** The columns of bags: three cushions that swell with water, the lowest one rolled up until she pulls it down. */
 import { BufferAttribute, BufferGeometry, CylinderGeometry, Group, Mesh, TorusGeometry, type Material } from "three";
-import { caja } from "../casa/formas";
-import { tela } from "../casa/pintura";
+import { caja } from "../comun/formas";
+import { tela } from "../comun/pintura";
 import { en, HECHOS, Obra, type Hecho } from "../entrada/obra";
 import { VIDRIO } from "./cuarto";
 import { celda, type Columna } from "./estado";

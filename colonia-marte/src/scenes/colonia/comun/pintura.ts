@@ -1,8 +1,11 @@
-/** Finish of the house: woven liner with its stitching, webbing, paint and metal from the numbers each point carries, with the washes of `ilustracion.ts` on top. */
+/** Finish of the rooms with soft walls: woven liner with its stitching, webbing, paint and metal from the numbers each point carries, with the washes of `ilustracion.ts` on top. */
 import { Color, DoubleSide, FrontSide, MeshLambertMaterial, Vector3, type Texture } from "three";
 import { crearUniformes, DECLARA, PINTA } from "../../llegada/ilustracion";
 import type { Hecho } from "../entrada/obra";
-import { LECTURA, R, YE } from "./medidas";
+import { EJE, RADIO } from "../../jezero/tela";
+
+/** Radius of the tube of cloth, height of its axis over the deck (1.20 m over the ground), and where a reading lamp hangs. */
+const R = RADIO, YE = EJE - 1.2, LECTURA = { x: .92, z: 1.80, y: .66 } as const;
 
 /** What is soft here. `brillo` below zero tells the shader it is woven: -1 cloth, -2 quilted liner, -3 webbing. */
 export const BLANDOS = {

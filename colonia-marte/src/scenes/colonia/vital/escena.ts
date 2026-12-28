@@ -6,7 +6,7 @@ import { grano } from "../../llegada/recursos";
 import { Orbita } from "../../personas/orbita";
 import { cargarPersona } from "../../personas/persona";
 import { Seguidora } from "../../personas/seguir";
-import { crearLuz, crearPintura, tela } from "../casa/pintura";
+import { crearLuz, crearPintura, tela } from "../comun/pintura";
 import { en, Obra } from "../entrada/obra";
 import { ManosSuaves } from "../manos";
 import { Acciones, type SucesoAccion } from "./acciones";

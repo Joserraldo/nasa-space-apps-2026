@@ -4,8 +4,8 @@
  */
 import { CylinderGeometry, ExtrudeGeometry, Path, Shape, SphereGeometry, TorusGeometry } from "three";
 import { cano, en, HECHOS, Obra, torno, type Hecho } from "../entrada/obra";
-import { caja as canteada } from "../casa/formas";
-import { tela } from "../casa/pintura";
+import { caja as canteada } from "../comun/formas";
+import { tela } from "../comun/pintura";
 import { ENCHUFE, EQUIPOS, LINEA, pared, RACK, type Equipo } from "./medidas";
 /** Edges are worked only where they are thick enough to be seen. */
 const caja = (x: number, y: number, z: number, canto = .006) => canteada(x, y, z, Math.min(x, y, z) < .022 ? 0 : canto);

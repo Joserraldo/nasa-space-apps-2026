@@ -1,11 +1,10 @@
-/** Bench for the living scenes without the rest of the game: ?mundo=vital|refugio|afuera|casa|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
+/** Bench for the living scenes without the rest of the game: ?mundo=vital|refugio|afuera|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { audioSala } from "./audio";
 import { archivosRefugio, crearSonidoRefugio } from "../../src/audio/refugio";
 import { archivosVital, crearSonidoVital } from "../../src/audio/vital";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
-import { crearCasa } from "../../src/scenes/colonia/casa/escena";
 import { crearEntrada } from "../../src/scenes/colonia/entrada/escena";
 import { crearRefugio } from "../../src/scenes/colonia/refugio/escena";
 import { crearVital } from "../../src/scenes/colonia/vital/escena";
@@ -107,9 +106,6 @@ if (mundo === "llegada") {
 } else if (mundo === "entrada") {
   // Entrance of the colony: walk with the keys or by dragging; E, or a touch, uses what is at hand. `window.entrada` is for the tests; `&paso` leaves the clock to them.
   await abrirSala(mundo, crearEntrada);
-} else if (mundo === "casa") {
-  // The house from inside: walk with the keys or by dragging; E, or a touch, uses what is at hand. `window.casa` is for the tests; `&paso` leaves the clock to them.
-  await abrirSala(mundo, crearCasa);
 } else if (mundo === "refugio") {
   // The storm shelter: walk with the keys or by dragging; E, or a touch, works what is at hand (a bag, the bench, the lantern, the drawer). `window.refugio` is for the tests; `&paso` leaves the clock to them.
   await abrirSala(mundo, crearRefugio, audioSala(archivosRefugio, crearSonidoRefugio));
