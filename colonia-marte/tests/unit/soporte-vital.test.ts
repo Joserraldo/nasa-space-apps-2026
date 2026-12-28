@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { avanzar as avanzarCultivo, crearMezcla } from "../../src/game/cultivo-hidroponico";
 import {
-  AGUA_POR_O2, abrirLlave, aguaVitalL, avanzarCasa, avanzarVital, cambiarBolsa, cambiarFiltroAire, conectarTubos, crearVital,
+  AGUA_POR_O2, FILTRO_CO2_G, abrirLlave, aguaVitalL, avanzarCasa, avanzarVital, cambiarBolsa, cambiarFiltroAire, conectarTubos, crearVital,
   ponerPotencia, RECUPERA_CON_SALMUERA, RECUPERA_SIN_SALMUERA, vistaVital, type Vital,
 } from "../../src/game/soporte-vital";
 
@@ -64,8 +64,8 @@ describe("soporte vital: el aire", () => {
     let v = crearVital({ personas: 0, generadorEncendido: false });
     const saca = (x: Vital) => avanzarVital(x, 1, 100000).co2RemovidoG;
     const nuevo = saca(v);
-    for (let i = 0; i < 40; i++) v = avanzarVital(v, 1, 100000).estado;
-    expect(v.filtroAire).toBeGreaterThan(0.5);
+    for (let i = 0; i < 250; i++) v = avanzarVital(v, 1, 100000).estado;
+    expect(v.filtroAire).toBeGreaterThan(0.8);
     expect(saca(v)).toBeLessThan(nuevo / 2);
     expect(saca(cambiarFiltroAire(v))).toBeCloseTo(nuevo, 6);
   });
@@ -114,7 +114,7 @@ describe("la casa entera", () => {
     const antesG = cultivo.sala.co2ppm * k;
     const vital0 = crearVital();
     const { cultivo: despues, vital } = avanzarCasa(vital0, cultivo, horas, avanzarCultivo);
-    const quitadoG = (vital.filtroAire - vital0.filtroAire) * 6000;
+    const quitadoG = (vital.filtroAire - vital0.filtroAire) * FILTRO_CO2_G;
     const sinReemplazo = structuredClone(cultivo); sinReemplazo.sala.intercambioPorHora = 0;
     const solo = avanzarCultivo(sinReemplazo, horas);   // plantas y gente, sin ninguna limpieza
     const generadoNetoG = solo.sala.co2ppm * k - antesG; // lo que cambia el CO₂ sin limpiar (suma de gente menos plantas)
@@ -139,5 +139,30 @@ describe("la casa entera", () => {
     }
     expect(c.sala.co2ppm).toBeGreaterThan(600);
     expect(c.sala.co2ppm).toBeLessThan(1600);
+  });
+
+  it("90 días bien cuidados (filtro cada 12 días): hay agua en el tanque y el CO₂ nunca pasa de 5000 ppm", () => {
+    let v = crearVital(), c = crearMezcla(undefined, 0.5), maxPpm = 0;
+    for (let tramo = 0; tramo < 90 * 4; tramo++) { // tramos de 6 h
+      ({ vital: v, cultivo: c } = avanzarCasa(v, c, 6, avanzarCultivo));
+      maxPpm = Math.max(maxPpm, c.sala.co2ppm);
+      if (tramo % 48 === 47) v = cambiarFiltroAire(v);
+    }
+    expect(v.limpiaL).toBeGreaterThan(300);
+    expect(maxPpm).toBeLessThan(5000);
+  });
+
+  it("el generador solo hace el oxígeno que las plantas no dan (no los 6 kg diarios a ciegas)", () => {
+    const cultivo = crearMezcla(undefined, 0.5);
+    const { vital } = avanzarCasa(crearVital(), cultivo, 24, avanzarCultivo);
+    const generadoG = vital.electrolizadoL * 1000 / AGUA_POR_O2;
+    expect(generadoG).toBeLessThan(5 * 37.5 * 24);   // nunca más de lo que respira la gente
+    expect(generadoG).toBeLessThan(6000 * 0.8);
+  });
+
+  it("el vapor de la respiración vuelve al procesador de agua y se pierde poco", () => {
+    const v = avanzarVital(crearVital({ generadorEncendido: false }), 24).estado;
+    expect(v.alAireL).toBeGreaterThan(0);
+    expect(v.alAireL).toBeLessThan(0.1 * 5 * 2.5 * 0.4); // menos del 10 % del vapor
   });
 });

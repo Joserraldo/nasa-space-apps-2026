@@ -18,6 +18,10 @@ export const AGUA_POR_O2 = 36 / 32;
 const BEBE_L_DIA = 2.5;
 /** Parte de lo que se bebe que sale como orina; el resto sale por la respiración y la piel. */
 const ORINA_DE_LO_BEBIDO = 0.6;
+/** Parte del vapor de la respiración y la piel que el deshumidificador condensa y manda al procesador de agua, como en la Estación [F8] [D]. */
+const CONDENSA_DEL_VAPOR = 0.95;
+/** Oxígeno que respira cada persona, g por hora (0,9 kg al día) [S]: la casa solo hace el que no dan las plantas. */
+export const O2_PERSONA_G_H = 37.5;
 const LAVADO_L_DIA = 3;
 const ORINA_L_H = 3;
 const SALMUERA_L_H = 0.5;
@@ -26,8 +30,13 @@ const GENERADOR_O2_G_H = 250;
 const LIMPIEZA_CO2_G_H = 300;
 /** El aire pasa por la limpieza a este ritmo: en cada hora saca esta fracción del CO₂ que hay (nunca más que `LIMPIEZA_CO2_G_H`) [D]. */
 const LIMPIEZA_FRACCION_H = 0.25;
-/** CO₂ que aguanta un filtro antes de saturarse, g. */
-const FILTRO_CO2_G = 6000;
+/**
+ * CO₂ que aguanta un filtro antes de saturarse, g [D]. Cinco personas dan unos 6 kg al día y las plantas se llevan parte:
+ * con 72 kg el filtro llega al 80 % en unas dos semanas de juego, un ritmo que un niño puede cuidar.
+ */
+export const FILTRO_CO2_G = 72000;
+/** El filtro rinde a pleno hasta este nivel de saturación y después rinde cada vez menos [D]. */
+const FILTRO_PLENO = 0.8;
 const BOLSA_SALMUERA_L = 20;
 /** Watts que usa cada equipo prendido. */
 const WATTS = { orina: 400, salmuera: 600, agua: 300, oxigeno: 1500, aire: 500 } as const;
@@ -78,9 +87,10 @@ const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 /**
  * Avanza `horas` en tramos de una hora. `co2G` es el CO₂ que hay en la casa y puede sacar la limpieza de aire.
+ * `oxigenoPedidoGH` es el oxígeno que falta en el aire, g por hora: el generador no hace más que eso (por defecto, a pleno).
  * Si falta electricidad, todos los equipos prendidos rinden menos, en la misma proporción.
  */
-export function avanzarVital(e: Vital, horas: number, co2G = Infinity): Resultado {
+export function avanzarVital(e: Vital, horas: number, co2G = Infinity, oxigenoPedidoGH = Infinity): Resultado {
   const v = structuredClone(e);
   let falta = Math.max(0, horas), co2Quitado = 0, o2Hecho = 0, co2Hay = co2G;
   while (falta > 1e-9) {
@@ -88,7 +98,10 @@ export function avanzarVital(e: Vital, horas: number, co2G = Infinity): Resultad
 
     // La gente bebe y se lava: del tanque limpio sale; parte va a la orina, parte al aire y el lavado al tanque usado.
     const bebe = Math.min(v.limpiaL, (v.personas * BEBE_L_DIA * dt) / 24);
-    v.limpiaL -= bebe; v.orinaL += bebe * ORINA_DE_LO_BEBIDO; v.alAireL += bebe * (1 - ORINA_DE_LO_BEBIDO);
+    v.limpiaL -= bebe; v.orinaL += bebe * ORINA_DE_LO_BEBIDO;
+    // El resto sale como vapor: casi todo se condensa y va al procesador de agua; lo demás se pierde.
+    const vapor = bebe * (1 - ORINA_DE_LO_BEBIDO);
+    v.sinProcesarL += vapor * CONDENSA_DEL_VAPOR; v.alAireL += vapor * (1 - CONDENSA_DEL_VAPOR);
     const lava = Math.min(v.limpiaL, (v.personas * LAVADO_L_DIA * dt) / 24, v.usadaMaxL - v.usadaL);
     v.limpiaL -= lava; v.usadaL += lava;
 
@@ -96,7 +109,7 @@ export function avanzarVital(e: Vital, horas: number, co2G = Infinity): Resultad
     const orinaPide = v.orinaL > 0;
     const salmueraPide = v.salmueraEncendido && v.salmueraL > 0 && v.bolsaSalmuera < 1;
     const aguaPide = v.tubosConectados && v.llaveAbierta && v.usadaL + v.sinProcesarL > 0;
-    const oxigenoPide = v.generadorEncendido && v.limpiaL > 0;
+    const oxigenoPide = v.generadorEncendido && v.limpiaL > 0 && oxigenoPedidoGH > 0;
     const aireEncendido = v.limpiezaEncendida && v.filtroAire < 1 && co2Hay > 0;
     const pide = (orinaPide ? WATTS.orina : 0) + (salmueraPide ? WATTS.salmuera : 0) + (aguaPide ? WATTS.agua : 0)
       + (oxigenoPide ? WATTS.oxigeno : 0) + (aireEncendido ? WATTS.aire : 0);
@@ -128,7 +141,7 @@ export function avanzarVital(e: Vital, horas: number, co2G = Infinity): Resultad
     // Generador de oxígeno: electricidad parte el agua.
     let o2 = 0;
     if (oxigenoPide) {
-      o2 = Math.min(GENERADOR_O2_G_H * dt * k, (v.limpiaL * 1000) / AGUA_POR_O2);
+      o2 = Math.min(Math.min(GENERADOR_O2_G_H, oxigenoPedidoGH) * dt * k, (v.limpiaL * 1000) / AGUA_POR_O2);
       const agua = (o2 * AGUA_POR_O2) / 1000;
       v.limpiaL -= agua; v.electrolizadoL += agua; o2Hecho += o2;
     }
@@ -137,7 +150,8 @@ export function avanzarVital(e: Vital, horas: number, co2G = Infinity): Resultad
     // Limpieza de aire: saca CO₂ y el filtro se satura.
     if (aireEncendido) {
       const alAire = co2Hay * (1 - Math.exp(-LIMPIEZA_FRACCION_H * dt * k));
-      const saca = Math.min(LIMPIEZA_CO2_G_H * dt * k * (1 - v.filtroAire), alAire * (1 - v.filtroAire), co2Hay);
+      const rinde = Math.min(1, (1 - v.filtroAire) / (1 - FILTRO_PLENO));
+      const saca = Math.min(LIMPIEZA_CO2_G_H * dt * k * rinde, alAire * rinde, co2Hay);
       co2Hay -= saca; co2Quitado += saca;
       v.filtroAire = clamp(v.filtroAire + saca / FILTRO_CO2_G);
     }
@@ -196,8 +210,12 @@ export function avanzarCasa(vital: Vital, cultivo: Cultivo, horas: number, avanz
     const dt = Math.min(1, falta);
     const sinReemplazo = structuredClone(c);
     sinReemplazo.sala.intercambioPorHora = 0;
+    const o2Antes = sinReemplazo.sala.oxigenoG;
     c = avanzarCultivo(sinReemplazo, dt);
-    const r = avanzarVital(v, dt, c.sala.co2ppm * c.sala.volumenM3 * G_CO2_POR_PPM_M3);
+    // Las plantas ya dan parte del oxígeno de la gente: el generador solo hace lo que falta.
+    const deLasPlantasGH = (c.sala.oxigenoG - o2Antes) / dt;
+    const falta_o2GH = Math.max(0, v.personas * O2_PERSONA_G_H - deLasPlantasGH);
+    const r = avanzarVital(v, dt, c.sala.co2ppm * c.sala.volumenM3 * G_CO2_POR_PPM_M3, falta_o2GH);
     c.sala.co2ppm = Math.max(0, c.sala.co2ppm - r.co2RemovidoG / (c.sala.volumenM3 * G_CO2_POR_PPM_M3));
     v = r.estado;
     falta -= dt;
