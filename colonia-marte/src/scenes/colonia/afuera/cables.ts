@@ -13,6 +13,13 @@ export interface Cable { de: Enchufe; a: Enchufe; por?: readonly Punto[]; grueso
 
 /** How long a plug is, from the face of the socket to where the cable begins. */
 export const CLAVIJA = .085;
+/** From the middle of the box of the house inlet to any of its faces. */
+export const CAJA_TOMA = .075;
+/** The two sockets of that box: one looks to the hub, the other is on the face at its side that looks most towards `muro`. */
+export function tomasDeCasa(centro: Vector3, aCentral: Vector3, muro: Vector3): { central: Enchufe; casa: Enchufe } {
+  const lado = new Vector3(aCentral.z, 0, -aCentral.x); if (lado.dot(muro) < 0) lado.negate();
+  const en_ = (n: Vector3): Enchufe => ({ p: centro.clone().addScaledVector(n, CAJA_TOMA), n }); return { central: en_(aCentral), casa: en_(lado) };
+}
 function clavija(o: Obra, { p, n }: Enchufe, grueso: number, marca: string): void {
   const en_ = (d: number) => hacia(p.clone().addScaledVector(n, d), n);
   o.pon(cil(grueso * 1.9, .008, 18), C.aluminio, en_(.004));
@@ -90,12 +97,14 @@ export class Red {
     for (let i = 0; i < 10; i++) { this.barras.setMatrixAt(i, en(c.x - .158 + i * .035, y + .445, c.z + .07, .35)); this.barras.setColorAt(i, APAGADA); }
     this.raiz.add(this.barras);
   }
-  private inlet(o: Obra, { p }: Enchufe): void {
+  /** A box on a post. The socket is on its face: the box is behind it, turned the same way. */
+  private inlet(o: Obra, toma: Enchufe): void {
+    const p = toma.p.clone().addScaledVector(toma.n, -CAJA_TOMA), giro = Math.atan2(toma.n.x, toma.n.z);
     const h = this.suelo(p.x, p.z);
     o.pon(torno([[0, 0], [.12, 0], [.115, .02], [.05, .04], [.035, .07], [0, .07]], 22), C.oscuro, en(p.x, h - .006, p.z));
     o.pon(cil(.032, p.y - h, 14), C.aluminio, en(p.x, (p.y + h) / 2, p.z));
-    o.pon(caja(.15, .20, .15, .035), C.blanca, en(p.x, p.y + .03, p.z, 0, Math.PI / 4));
-    o.pon(caja(.155, .030, .155, .012), C.amarillo, en(p.x, p.y + .11, p.z, 0, Math.PI / 4));
+    o.pon(caja(.15, .20, .15, .035), C.blanca, en(p.x, p.y + .03, p.z, 0, giro));
+    o.pon(caja(.155, .030, .155, .012), C.amarillo, en(p.x, p.y + .11, p.z, 0, giro));
     o.pon(torno([[0, 0], [.02, 0], [.016, .018], [0, .024]], 14), C.rojo, en(p.x, p.y + .13, p.z));
   }
   private sujetar(o: Obra, via: readonly Vector3[], c: Cable): void {
