@@ -57,9 +57,9 @@ Fotos de NASA, en `https://images.nasa.gov/details/<código>`:
 ## Lo que falta confirmar
 
 - **Cinco personas o seis.** `COLONIA-REAL.md` tiene cinco literas; el plano de la sala común (#531) cuenta cinco adultos y ella. **Con seis, la casa no cambia de tamaño:** el rincón compartido mide lo mismo que un cuarto y pasa a ser el sexto. Lo que se pierde es ese rincón, y ese cuarto queda junto a la escotilla.
-- **Pared de 60 cm:** serían 90 g/cm² si la tierra pesa 1,5 g/cm³. La densidad está sin confirmar **[S]**, y los rayos cósmicos pueden pedir más.
-- **Escotilla de 1,44 m:** es la de #497. Un adulto pasa agachado. Daniel propone 1,90 m de alto en #531: aquí cabe, porque el pasillo tiene 3,50 m y el aire entra a 2,25.
-- **Otra salida:** la casa tiene una sola puerta. No busqué todavía si la norma pide dos **[S]**.
+- **Pared de 60 cm:** entre 72 y 90 g/cm² [C]. La tierra suelta de Marte pesa casi siempre de 1,2 a 1,5 g/cm³ [N5]; impresa y apretada pesaría más, y ese dato falta **[S]**. Alcanza de sobra para los 20 g/cm² que NASA toma como supuesto, que son 13 a 17 cm. **Contra los rayos cósmicos ayuda poco:** harían falta varios cientos de g/cm² [N6], es decir, más de 2 m de tierra [C]. El juego no debe decir que esta pared los frena.
+- **La escotilla redonda de 1,44 m no sirve para salir con traje.** NASA estudia una abertura de 1,02 m de ancho por 1,52 de alto, con un escalón de 30 cm como máximo y el borde de arriba a 1,83 m del piso [N7]. En un círculo de 1,44 m, con 1,02 de ancho, quedan 1,02 de alto [C]. La de 1,90 m que propone Daniel en #531 sí cumple, y aquí cabe: el aire entra a 2,25 m. Vale también para la entrada (#497). **La decide María Paula.** Las pruebas de NASA fueron con gravedad de la Luna y de la Tierra, no de Marte.
+- **Otra salida:** la norma no pide dos. Pide que la ruta de escape esté libre, marcada, con luz aunque se corte la energía, y pensada según los peligros [N2, V2 8014, p. 142]. Con una sola puerta, un incendio en el rincón deja a todos del lado malo. Si se quiere otra, la ventana del fondo es el lugar natural [D]. **La decide María Paula.**
 - **La ventana** es un hueco en la protección. No está calculado cuánto deja pasar **[S]**.
 - **Ruido:** no está calculado.
 - **Apoyos:** falta dibujar en qué se apoya la tela, que tiene 20 cm de hueco alrededor, también abajo **[S]**.
@@ -68,6 +68,15 @@ Fotos de NASA, en `https://images.nasa.gov/details/<código>`:
 ## Qué encontró el otro agente
 
 Un segundo agente rehízo las cuentas de volumen: dieron lo mismo. Encontró diez fallos de dibujo, ya corregidos. Los más graves: el corte estaba al revés que la planta, los enchufes flotaban en medio del cuarto y el aire usado no salía de ninguna rejilla. No volvió a revisar después de la corrección.
+
+## Documentos nuevos
+
+Leídas solo las páginas citadas. El número de página es el del PDF.
+
+- **[N5]** NASA, *Geotechnical Review of Existing Mars Soil Simulants for Surface Mobility*, 2020, p. 10. Son estimaciones de los módulos y robots, no medidas directas (p. 3). https://ntrs.nasa.gov/citations/20200003046
+- **[N6]** NASA/TP-2013-217983, *Radiation Shielding Optimization on Mars*, p. 12 y 13. https://ntrs.nasa.gov/citations/20130012456
+- **[N7]** ICES-2025-294, pruebas del traje xEMU con escalón y escotilla, p. 3, 7, 9 y 10. https://ntrs.nasa.gov/citations/20250004496
+- **[N8]** NASA, guía del modelo del traje xEMU, p. 3: para calcular el espacio de una persona con traje se dibuja a su alrededor un cilindro de 1,09 m. https://ntrs.nasa.gov/citations/20180002940. Sirve también para la sala común, que usa 0,90 × 0,65 sin fuente.
 
 ## Volver a dibujarlo
 
