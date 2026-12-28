@@ -1,5 +1,8 @@
 # Pedido de voces a ElevenLabs
 
+> **No grabar todavía (decisión de Paula, 27 dic).** Los capítulos 4, 5, el final y los extras van a cambiar su forma de jugarse y con eso sus textos; grabar ahora gastaría créditos dos veces. Este documento es solo una **lista de referencia**.
+> **Licencia de los efectos: abierta.** Los términos de ElevenCreative (actualizados el 18 dic) permiten usar los efectos dentro de un juego, pero no ofrecerlos como archivos aislados ni como parte de una biblioteca, y este repo es público. Lo deciden Paula y José; mientras tanto no se suben más efectos sueltos.
+
 Actualizado: 2026-11-30. Voces que faltan por grabar, en inglés y español.
 
 ## Antes de generar: licencia
