@@ -1,8 +1,7 @@
-/** Bench for the living scenes without the rest of the game: ?mundo=refugio|afuera|casa|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
+/** Bench for the living scenes without the rest of the game: ?mundo=refugio|afuera|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
-import { crearCasa } from "../../src/scenes/colonia/casa/escena";
 import { crearEntrada } from "../../src/scenes/colonia/entrada/escena";
 import { crearRefugio } from "../../src/scenes/colonia/refugio/escena";
 import { crearAfuera } from "../../src/scenes/colonia/afuera/escena";
@@ -53,13 +52,6 @@ if (mundo === "llegada") {
   let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
   if (!q.has("paso")) requestAnimationFrame(cuadro);
   Object.assign(window, { entrada: s }); document.title = "listo";
-} else if (mundo === "casa") {
-  // The house from inside: walk with the keys or by dragging; E, or a touch, uses what is at hand. `window.casa` is for the tests; `&paso` leaves the clock to them.
-  const s = await crearCasa(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
-  let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
-  if (!q.has("paso")) requestAnimationFrame(cuadro);
-  Object.assign(window, { casa: s }); document.title = "listo";
 } else if (mundo === "refugio") {
   // The storm shelter: walk with the keys or by dragging; E, or a touch, works the bag at hand. `window.refugio` is for the tests; `&paso` leaves the clock to them.
   const s = await crearRefugio(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
