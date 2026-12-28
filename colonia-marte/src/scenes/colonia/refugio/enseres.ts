@@ -1,7 +1,7 @@
 /** The lantern she takes down and the drawer she pulls out, with what is kept in it: food in pouches and a board game. */
 import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, PointLight, SphereGeometry, TorusGeometry, Vector3, type Material } from "three";
 import { CONTENIDO } from "./alcance";
-import { caja } from "../casa/formas";
+import { caja } from "../comun/formas";
 import { en, HECHOS, Obra, torno, tubo, type Hecho } from "../entrada/obra";
 import { BOLSA, CAJON, COLUMNAS, enColumna, LINTERNA, RETRETE } from "./medidas";
 
