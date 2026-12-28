@@ -83,7 +83,7 @@ def planta():
             for q in (a - PANEL / 2, a + CUARTO + PANEL / 2): o += linea([(X(q), Y(l * PASILLO / 2)), (X(q), Y(l * R))], T, 7)
     # aire: sale del muro de la escotilla y termina en la última rejilla
     fin = TAPA + PANEL + 2 * (CUARTO + PANEL) + 1.95
-    o += linea([(X(-.02), Y(-.95)), (X(.45), Y(-.95)), (X(.85), Y(-.30)), (X(fin), Y(-.30))], AZUL, 6, 'stroke-dasharray="16 9"') + linea([(X(.34), Y(1.15)), (X(.62), Y(1.15)), (X(.85), Y(.30)), (X(fin), Y(.30))], NAR, 4, 'stroke-dasharray="5 8"')
+    o += linea([(X(-.45), Y(.40)), (X(.12), Y(.40)), (X(.85), Y(-.30)), (X(fin), Y(-.30))], AZUL, 6, 'stroke-dasharray="16 9"') + linea([(X(.34), Y(1.15)), (X(.62), Y(1.15)), (X(.85), Y(.30)), (X(fin), Y(.30))], NAR, 4, 'stroke-dasharray="5 8"')
     for i in range(3):
         q = TAPA + PANEL + i * (CUARTO + PANEL) + 1.95
         for l in (-1, 1): o += linea([(X(q), Y(-.30)), (X(q), Y(l * .82))], AZUL, 4, 'stroke-dasharray="10 7" marker-end="url(#f)"') + linea([(X(q - .16), Y(.30)), (X(q - .16), Y(l * .82))], NAR, 3, 'stroke-dasharray="4 6"')
@@ -108,7 +108,7 @@ def planta():
         (1, T, "Escotilla de 1,44 m", "La misma de la entrada. Con ventana,", "se abre hacia el pasillo de afuera"), (2, T, "El cuarto de ella", "Al fondo, lo más lejos de la sala"),
         (3, T, "Cuatro cuartos más", f"{v} m³ libres cada uno; NASA pide 5,4", "Cama de 2,00 × 0,80 y mesa que se pliega"), (4, T, "Rincón para dos o tres", "Leer, coser, hablar bajito"),
         (5, T, "Ventana con tapa y banco", "Se ve Jezero; se tapa en la tormenta"), (6, T, "Bolsos contra la pared", "Ropa, comida y agua: 25 cm de fondo"),
-        (7, AZUL, "Aire limpio, por arriba", "Entra por encima de la escotilla y llega", "a seis rejillas"), (8, NAR, "Electricidad, bajo el piso", "Del tablero a cada cuarto"),
+        (7, AZUL, "Aire limpio, por arriba", "Llega de la sala común sobre la escotilla,", "a 2,25 m, y sale por seis rejillas"), (8, NAR, "Electricidad, bajo el piso", "Del tablero a cada cuarto"),
         (9, T, "Tablero", "Aire y luz de la casa"), (10, T, "Pared de tierra impresa", "60 cm, y 20 cm de hueco para revisar")], 104)
     o += linea([(1794, 1310), (1850, 1310)], AZUL, 5) + txt(1866, 1317, "puerta de tela acolchada, corre a un lado", 20, G)
     return hoja(2430, 1440, "La casa nueva, vista desde arriba", "A escala, en metros. Cinco cuartos con puerta, en tela inflada dentro de una pared impresa. Propuesta, sin aprobar.", o)

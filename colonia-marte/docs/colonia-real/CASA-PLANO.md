@@ -32,6 +32,16 @@ La casa crece hacia el oeste, donde el plano de la colonia no tiene nada. La cas
 | Ningún cable cruza una puerta | El aire entra por encima de la escotilla; la electricidad va bajo el piso | [N2] V2 8030 y 8101 |
 | Cada tubo con principio y final | Aire: del muro de la escotilla a seis rejillas; el usado vuelve bajo el piso. Electricidad: del tablero a un enchufe por cuarto | [D] |
 
+## Cómo se une con la sala común (#531)
+
+| Qué | Sala común | Casa |
+|---|---|---|
+| Aire limpio | Sale a 2,25 m de alto, 0,40 m al sur del centro (A3) | Entra ahí mismo y sube al ducto del pasillo |
+| Aire usado | Vuelve bajo el piso, a −0,22 m, al centro (A4) | El ducto sale a −0,24 m, al centro |
+| Escotilla | Hueco de 1,44 m, con el borde de abajo a 0,15 m | La de #497, redonda, con el borde a 0,03 m. **Hay que elegir una** |
+| Electricidad | **No hay línea hacia la casa.** Solo la luz de la escotilla (E7c) | El tablero necesita una |
+| Pared | Tierra encima | Tierra impresa. Falta dibujar cómo se juntan |
+
 ## De dónde sale
 
 Fotos de NASA, en `https://images.nasa.gov/details/<código>`:
@@ -46,9 +56,9 @@ Fotos de NASA, en `https://images.nasa.gov/details/<código>`:
 
 ## Lo que falta confirmar
 
-- **Cinco personas.** Sale de `COLONIA-REAL.md` (cinco literas). La mesa de la sala común tiene seis asientos. Con seis, el rincón compartido pasa a ser el sexto cuarto.
+- **Cinco personas o seis.** `COLONIA-REAL.md` tiene cinco literas; el plano de la sala común (#531) cuenta cinco adultos y ella. **Con seis, la casa no cambia de tamaño:** el rincón compartido mide lo mismo que un cuarto y pasa a ser el sexto. Lo que se pierde es ese rincón, y ese cuarto queda junto a la escotilla.
 - **Pared de 60 cm:** serían 90 g/cm² si la tierra pesa 1,5 g/cm³. La densidad está sin confirmar **[S]**, y los rayos cósmicos pueden pedir más.
-- **Escotilla de 1,44 m:** es la de #497. Un adulto pasa agachado.
+- **Escotilla de 1,44 m:** es la de #497. Un adulto pasa agachado. Daniel propone 1,90 m de alto en #531: aquí cabe, porque el pasillo tiene 3,50 m y el aire entra a 2,25.
 - **Otra salida:** la casa tiene una sola puerta. No busqué todavía si la norma pide dos **[S]**.
 - **La ventana** es un hueco en la protección. No está calculado cuánto deja pasar **[S]**.
 - **Ruido:** no está calculado.
