@@ -11,7 +11,7 @@ const CERCA = { ancho: 9, abajo: -4, arriba: 5.5, fondo: 60 } as const;
 
 export const LUZ_DOS_MAPAS = /* glsl */`
 #if NUM_DIR_LIGHT_SHADOWS > 1
-  uniform vec3 uLuzX, uLuzY, uHaciaSol;
+  uniform vec3 uLuzX, uLuzY, uHaciaSol; float solVisto = 1.0;
   float ruidoPantalla(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
   /** Share of the Sun that reaches a point. \`mide\`: width, height and depth of what the map covers, in metres. */
   float solEn(sampler2D m, vec4 c, vec3 mide, vec2 px, float bias, vec3 n0) {
@@ -50,8 +50,8 @@ export const LUZ_DOS_MAPAS = /* glsl */`
     return s * smoothstep(-0.02, 0.13, dot(n0, uHaciaSol));
   }
 #endif`;
-/** The light loop of three, asking \`solAqui\` instead of its own filter. */
-export const BUCLE_LUZ = (ShaderChunk as typeof Trozos).lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]+;/, "directLight.color *= receiveShadow ? solAqui(inverseTransformDirection(geometryNormal, viewMatrix)) : 1.0;");
+/** The light loop of three, asking \`solAqui\` instead of its own filter. Once: the second light only lends its map. */
+export const BUCLE_LUZ = (ShaderChunk as typeof Trozos).lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]+;/, "#if UNROLLED_LOOP_INDEX == 0\n\t\tif (receiveShadow) directLight.color *= (solVisto = solAqui(inverseTransformDirection(geometryNormal, viewMatrix)));\n\t\t#endif");
 
 export class SolDeJezero {
   readonly lejos = new DirectionalLight("#ffe3c2", 8);
