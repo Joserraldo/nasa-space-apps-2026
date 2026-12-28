@@ -6,7 +6,7 @@ Primera pieza de `COLONIA-REAL.md`: el cilindro de 4,4 × 2,6 m, mitad esclusa y
 - **Código:** `src/scenes/colonia/entrada/`. `crearEntrada(contenedor, reducir, ocurre)` tiene la misma forma que `crearJezero`. No se tocó `src/scenes/personas/`.
 - **Todavía no está conectada al capítulo 2:** solo se abre en la página de prueba.
 
-[Video de la partida completa](entrada.mp4) (82 s, grabado cuadro a cuadro). Capturas a 1 m:
+[Video de la partida completa](entrada.mp4) (86 s, grabado cuadro a cuadro). Capturas a 1 m:
 
 ![Nueve vistas a 1 m](entrada-1m.jpg)
 
