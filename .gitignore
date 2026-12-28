@@ -32,3 +32,6 @@ pitch/trailer/renders/
 pitch/trailer/.hyperframes/
 pitch/trailer/**/*.mp3
 pitch/trailer/**/*.mp4
+
+# Estado local de `wrangler dev`: nunca se sube.
+.wrangler/
