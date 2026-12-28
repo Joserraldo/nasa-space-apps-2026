@@ -1,0 +1,64 @@
+# La casa nueva: solo el plano
+
+Propuesta para que María Paula la apruebe o la cambie. **No hay nada modelado.** Sigue los pasos 1 a 3 de `ESTANDARES.md` (#523) y reemplaza la idea de #506.
+
+**Qué hace la niña ahí:** duerme, guarda lo que encontró y mira Jezero por la ventana. Aprende que en Marte también hace falta un lugar propio, callado y oscuro, y que lo guardado contra la pared protege.
+
+![Planta](casa-planta.png)
+
+![Corte](casa-corte.png)
+
+## Los cuartos no entran en la casa de hoy
+
+| | Casa de hoy | Propuesta |
+|---|---|---|
+| Diámetro por dentro | 3,44 m | 5,20 m |
+| Largo por dentro | 4,20 m rectos más la cúpula | 8,50 m |
+| Cuartos de 5,4 m³ que entran | 2 de 5 | 5, de 6,9 m³ |
+
+En la de hoy, cada cuarto necesitaría 2,78 m de largo. La cuenta la favorece: pasillo de 0,80 m, techo a 2,00 m y nada guardado en la pared. No cuenta la cúpula, donde tampoco cabe una cama y un paso.
+
+La casa crece hacia el oeste, donde el plano de la colonia no tiene nada. La casa que se infla en el capítulo 2 cambia de tamaño, o se queda como la primera y esta llega después. **Eso lo decide María Paula.**
+
+## Cómo cumple cada punto
+
+| Lo que se pidió | En el plano | Origen |
+|---|---|---|
+| Un cuarto por persona, de 5,4 m³ | 6,9 m³ libres, ya descontados los bolsos y lo que está bajo la cama. La mesa plegable no se descuenta | [N1], [C] |
+| Agrupados y lejos del ruido | Los cinco juntos. El rincón compartido ocupa un lugar junto a la escotilla | [N1], [D] |
+| Camas horizontales | 2,00 × 0,80 m, a 45 cm del piso | [N2] V2 7073, [D] |
+| Casi sin luz para dormir | Techo y puerta opacos; ningún cuarto da a la ventana. Falta medir los 0,02 lux cuando exista la luz | [N2] tabla 8.7-1 |
+| Carga contra las paredes | Bolsos de 25 cm de fondo; 1,1 m³ por cuarto | [N1], [D] |
+| Ningún cable cruza una puerta | El aire entra por encima de la escotilla; la electricidad va bajo el piso | [N2] V2 8030 y 8101 |
+| Cada tubo con principio y final | Aire: del muro de la escotilla a seis rejillas; el usado vuelve bajo el piso. Electricidad: del tablero a un enchufe por cuarto | [D] |
+
+## De dónde sale
+
+Fotos de NASA, en `https://images.nasa.gov/details/<código>`:
+
+| Código | Qué se tomó |
+|---|---|
+| `201102040003HQ` | Tela clara y acolchada, curva desde el piso, con costuras. Los equipos van en el centro y no pegados a la tela |
+| `iss048e069952` | La boca redonda y rígida por donde se entra a un módulo de tela |
+| `jsc2026e403168` | Mesa de madera y vida común contra la pared impresa por capas |
+| `jsc2026e403173` | Puerta blanca con ventana; estantes hasta arriba y gente arreglando algo en el piso |
+| `iss058e011974` | Cables a la vista y enredados: lo que aquí va bajo el piso |
+
+## Lo que falta confirmar
+
+- **Cinco personas.** Sale de `COLONIA-REAL.md` (cinco literas). La mesa de la sala común tiene seis asientos. Con seis, el rincón compartido pasa a ser el sexto cuarto.
+- **Pared de 60 cm:** serían 90 g/cm² si la tierra pesa 1,5 g/cm³. La densidad está sin confirmar **[S]**, y los rayos cósmicos pueden pedir más.
+- **Escotilla de 1,44 m:** es la de #497. Un adulto pasa agachado.
+- **Otra salida:** la casa tiene una sola puerta. No busqué todavía si la norma pide dos **[S]**.
+- **La ventana** es un hueco en la protección. No está calculado cuánto deja pasar **[S]**.
+- **Ruido:** no está calculado.
+
+## Volver a dibujarlo
+
+Los dibujos y la cuenta salen de los mismos números. Desde `colonia-marte/`:
+
+```
+python herramientas/casa_plano.py docs/colonia-real
+```
+
+Escribe los `.svg`; los `.png` se sacan abriéndolos en un navegador. [N1], [N2]: NASA, citados en `ESTANDARES.md`. [C] cálculo, [D] decisión de diseño, [S] sin fuente.
