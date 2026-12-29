@@ -6,13 +6,14 @@ import {
 import type { DEM } from "../environment/dem";
 import { terrainHeight, type Biome } from "../environment/terrain";
 import type { PieceRegistry } from "../kit/registry";
+import { GRAVEDAD } from "../game/fisica-marte";
 import { materials } from "../materials/shared";
 import { coloredGeometry } from "../materials/uv";
 import { LANDING_PAD_DECK_HEIGHT } from "../kit/pieces/mars/landing-pad";
 import type { ColonyLayout } from "./colony-layout";
 
 /** Mars surface gravity (m/s^2) governing ballistic saltation hop cadence and cryo vapor shear. */
-export const MARS_GRAVITY = 3.71;
+export const MARS_GRAVITY = GRAVEDAD;
 
 /** Prevailing Jezero Crater WNW -> ESE katabatic wind vector (XZ unit vector). */
 const WIND_DIR = new Vector2(-0.86, 0.51).normalize();

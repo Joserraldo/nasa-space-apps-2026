@@ -2,7 +2,7 @@
 
 Pedido de María Paula, 26 dic 2026: **las salas y el exterior viejos cambian por completo.** No se repintan. Se rehacen con la forma, la física, las herramientas y los detalles que plantean los científicos y arquitectos de NASA. La acuarela va encima.
 
-Estado: propuesta, falta su visto bueno. Se lee junto con `CALIDAD-ESCENARIOS.md`.
+Estado: propuesta, falta su visto bueno. Se lee junto con `CALIDAD-ESCENARIOS.md` y con [`colonia-real/ESTANDARES.md`](colonia-real/ESTANDARES.md), que dice con qué medidas y con qué pruebas se construye.
 
 **De dónde sale cada dato**
 - **[F1]** a **[F12]**: fuente leída. Lista al final.
@@ -223,9 +223,10 @@ Se propone así para que nadie toque los mismos archivos.
 
 | Quién | Qué | Dónde |
 |---|---|---|
-| José | 1) La entrada con su esclusa. 2) La casa por dentro. 3) Paneles, cables y antena afuera | `src/scenes/colonia/entrada/`, `casa/`, `afuera/` |
-| Santiago | 1) La física del cultivo. 2) El circuito de agua y aire. 3) Sus sonidos | `src/game/cultivo-hidroponico.ts`, `src/game/soporte-vital.ts`, `src/audio/` |
-| Paula y Claude | 1) El invernadero. 2) Sala común y taller. 3) Conectar todo al juego | `src/scenes/colonia/invernadero/` y el resto |
+| José | 1) La entrada con su esclusa. 2) El refugio y el soporte vital. 3) La casa, desde el plano. 4) Cables y antena afuera | `src/scenes/colonia/entrada/`, `refugio/`, `vital/`, `casa/`, `afuera/` |
+| Daniel | 1) La física de Marte en un solo lugar. 2) La energía a escala. 3) La sala común. 4) El taller | `src/game/fisica-marte.ts`, `src/scenes/colonia/comun/`, `taller/` |
+| Santiago | Los cálculos (cultivo, agua, aire, clima, guardado) y los sonidos | `src/game/`, `src/audio/` |
+| Paula y Claude | Los personajes y el invernadero | `src/scenes/personas/`, `src/scenes/colonia/invernadero/` |
 
 `src/scenes/personas/` no se toca: si el paso falla, se avisa.
 
