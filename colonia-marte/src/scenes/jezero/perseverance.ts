@@ -6,6 +6,7 @@
  */
 import { BufferAttribute, BufferGeometry, Euler, Group, Mesh, SRGBColorSpace, TextureLoader, Vector3, type Material, type MeshLambertMaterial } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { conNiveles } from "./niveles";
 import { noise } from "../../environment/noise";
 import { ROVER } from "./recorrido";
 import { sobre } from "./rover";
@@ -104,15 +105,15 @@ export class Perseverance {
   async cargar(base: string, material: MeshLambertMaterial): Promise<this> {
     const [g, foto] = await Promise.all([new GLTFLoader().loadAsync(`${base}perseverance.glb`), new TextureLoader().loadAsync(`${base}perseverance-color.webp`)]);
     foto.colorSpace = SRGBColorSpace; foto.flipY = false; foto.anisotropy = 8; material.map = foto; material.needsUpdate = true;
-    const malla = (n: string) => { const o = g.scene.getObjectByName(n) as Mesh, m = new Mesh(o.geometry, material); this.geos.push(o.geometry); m.name = n; m.castShadow = m.receiveShadow = true; return m; };
+    const malla = (n: string) => { const o = g.scene.getObjectByName(n) as Mesh, m = conNiveles(new Mesh(o.geometry, material), o); this.geos.push(o.geometry); m.name = n; m.castShadow = m.receiveShadow = true; return m; };
     const en = (h: Group, de: readonly number[], a: readonly number[], lado: number, m?: Mesh) => { h.position.set(lado * (a[0]! - de[0]!), a[1]! - de[1]!, a[2]! - de[2]!); if (m) h.add(m); return h; };
     this.raiz.add(malla("cuerpo"));
-    const rueda = malla("rueda"), nada = [0, 0, 0];
+    const nada = [0, 0, 0];
     [-1, 1].forEach((lado, i) => {
       const n = lado < 0 ? "_i" : "_d", balancin = en(new Group(), nada, BALANCIN, lado, malla(`balancin${n}`)), bogie = en(new Group(), BALANCIN, BOGIE, lado, malla(`bogie${n}`));
       balancin.rotation.x = -lado * this.postura.barra; bogie.rotation.x = this.postura.bogies[i]!; balancin.add(bogie); this.raiz.add(balancin);
       EJES.forEach((e, fila) => {
-        const r = rueda.clone(), h = en(new Group(), fila ? BOGIE : BALANCIN, e, lado, r);
+        const r = malla("rueda"), h = en(new Group(), fila ? BOGIE : BALANCIN, e, lado, r);
         // One wheel for all: the ones on the right are its image in a mirror. Each stopped at a turn of its own.
         r.scale.x = -lado; r.rotation.x = 1.7 * fila + 2.3 * i; (fila ? bogie : balancin).add(h);
       });
