@@ -2,6 +2,8 @@
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
+import { ARCHIVOS_ANTENA, crearSonidoAntena, type SonidoAntena } from "../../src/audio/antena";
+import { crearMuestras, type Muestras } from "../../src/audio/muestras";
 import { crearAfuera } from "../../src/scenes/colonia/afuera/escena";
 import { crearJezero } from "../../src/scenes/jezero/escena";
 import { crearLlegada } from "../../src/scenes/llegada/escena";
@@ -44,14 +46,22 @@ if (mundo === "llegada") {
   Object.assign(window, { jezero: s });
   document.title = "listo";
 } else if (mundo === "afuera") {
-  // The panels on the same ground: E or a touch uses what is at hand. `window.afuera` is for the tests.
-  const s = await crearAfuera(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
+  // Panels, cables and antenna on the same ground: E or a touch uses what is at hand. `window.afuera` is for the tests.
+  // The antenna is aimed by ear, so here it sounds: from the first touch or key, as browsers ask.
+  let muestras: Muestras | null = null, oido: SonidoAntena | null = null;
+  const despierta = () => { if (muestras) return; const ctx = new AudioContext(); muestras = crearMuestras(ctx, ctx.destination, ARCHIVOS_ANTENA, async (r) => (await fetch(`${import.meta.env.BASE_URL}audio/${r}`)).arrayBuffer()); };
+  for (const x of ["pointerdown", "keydown"]) addEventListener(x, despierta, { once: true });
+  const s = await crearAfuera(caja, matchMedia("(prefers-reduced-motion: reduce)").matches, (x, d) => {
+    if (x === "senal" && muestras) (oido ??= crearSonidoAntena(muestras)).actualizar(d?.claridad ?? 0, d?.guia ?? 0);
+    if (x === "suelta") { oido?.parar(); oido = null; }
+  });
   const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => s.usar(si) });
   let antes = performance.now();
   const cuadro = (ahora: number) => {
     const d = mando.leer();
     s.caminar(d.x, d.y);
-    s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000)));
+    const dt = Math.min(.05, Math.max(0, (ahora - antes) / 1000));
+    s.pintar(dt); oido?.avanzar(dt);
     antes = ahora;
     requestAnimationFrame(cuadro);
   };

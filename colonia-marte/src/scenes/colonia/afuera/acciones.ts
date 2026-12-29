@@ -8,10 +8,10 @@ import { MANDO, PANEL } from "./medidas";
 import type { Oficio } from "./oficio";
 import type { Panel } from "./panel";
 
-export type Que = "desplegar" | "girar" | "barrer";
+export type Que = "desplegar" | "girar" | "barrer" | "antena" | "cuerda";
 export interface Cosa { que: Que; i: number }
-export type SucesoAccion = "manivela" | "abierto" | "gira" | "toma" | "deja" | "escobilla" | "barrido" | "suelta";
-export interface Datos { i?: number }
+export type SucesoAccion = "manivela" | "abierto" | "gira" | "toma" | "deja" | "escobilla" | "barrido" | "senal" | "enlace" | "cuerda" | "suelta";
+export interface Datos { i?: number; claridad?: number; guia?: number; grados?: number }
 /** What the player asks while her hands are busy: `x`, `y` as pushed, and `va` the same seen on the ground. */
 export interface Pide { x: number; y: number; va: Punto }
 

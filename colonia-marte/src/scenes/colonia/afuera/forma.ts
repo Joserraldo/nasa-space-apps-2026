@@ -87,6 +87,11 @@ export const celdas = (col: number, fil: number, guardar: Guardar, semilla: numb
     g.strokeStyle = "rgba(222,222,230,0.85)"; g.lineWidth = 2.4; for (const k of [l * .3, l * .7]) { g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k, y + l); g.stroke(); }
   }
 }, semilla);
+/** Woven cloth with a hem, for the flags. */
+export const trama = (guardar: Guardar): CanvasTexture => lienzo(128, 128, guardar, (g, azar) => {
+  g.fillStyle = "#eee8de"; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 128; i += 3) { g.fillStyle = `rgba(90,60,50,${.10 + azar() * .14})`; g.fillRect(i, 0, 1, 128); g.fillStyle = `rgba(255,255,255,${.2 + azar() * .3})`; g.fillRect(0, i + 1, 128, 1); }
+});
 
 /** Paint of the place with vertex colours and a picture. `brilla` adds the sky and the low Sun mirrored in it, for glass and cells. */
 export function preparar(m: MeshLambertMaterial, mapa: CanvasTexture | null, colores = true, brilla = 0): MeshLambertMaterial {

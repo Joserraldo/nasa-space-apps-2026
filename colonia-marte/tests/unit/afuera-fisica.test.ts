@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Capa, corto, rodeo } from "../../src/scenes/colonia/afuera/fisica";
+import { Capa, corto, porElHueco, rodeo } from "../../src/scenes/colonia/afuera/fisica";
 
 const grados = (a: number) => a * Math.PI / 180;
 
@@ -35,5 +35,11 @@ describe("llegar sin atravesar", () => {
       expect(Math.hypot(p.x, p.z)).toBeGreaterThan(.55);
     }
     expect(Math.hypot(p.x - 2, p.z)).toBeLessThan(.06);
+  });
+  it("cruza la cuerda solo por el hueco", () => {
+    const ruta = [{ x: 0, z: -3 }, { x: 0, z: -.7 }, { x: 0, z: .7 }, { x: 0, z: 3 }];
+    expect(porElHueco({ x: -1, z: 2 }, { x: 1, z: 2 }, ruta, 1)).toEqual({ x: -.6, z: 0 }); // first to her side of the opening
+    expect(porElHueco({ x: -.3, z: 0 }, { x: .2, z: 3 }, ruta, 1).x).toBeCloseTo(.6, 6);
+    expect(porElHueco({ x: 1, z: 2 }, { x: 2, z: -2 }, ruta, 1)).toEqual({ x: 2, z: -2 });
   });
 });
