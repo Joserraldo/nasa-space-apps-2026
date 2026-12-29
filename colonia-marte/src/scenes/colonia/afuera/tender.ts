@@ -4,8 +4,9 @@
  * Solved once, when the place is built.
  */
 import { CatmullRomCurve3, Vector3 } from "three";
+import { GRAVEDAD } from "../../../game/fisica-marte";
 
-const G = 3.71;
+const G = GRAVEDAD;
 /** Copper and rubber together, kg/m3, and how much the strands resist bending, Pa. Our own values [D]: chosen so a hanging cable never bends tighter than five times its thickness. */
 const DENSIDAD = 2500, FLEXION = 5e6;
 /** Between nodes of the rod, in metres. */
