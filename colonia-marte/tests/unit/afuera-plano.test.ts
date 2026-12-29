@@ -43,11 +43,18 @@ describe("cables", () => {
     for (let a = 0; a < 6.28; a += .3) for (let b = 0; b < 6.28; b += .3) {
       const c = new Vector3(1, .4, 2), hub = new Vector3(Math.sin(a), 0, Math.cos(a)), muro = new Vector3(Math.sin(b), 0, Math.cos(b)), t = tomasDeCasa(c, hub, muro);
       for (const e of [t.central, t.casa]) expect(e.p.clone().sub(c).dot(e.n)).toBeCloseTo(CAJA_TOMA, 9);
-      expect(t.central.n.dot(t.casa.n)).toBeCloseTo(0, 9); expect(t.casa.n.dot(muro)).toBeGreaterThanOrEqual(-1e-9);
+      expect(t.casa.n.dot(muro)).toBeCloseTo(1, 9); expect(t.central.n.dot(t.casa.n)).toBeLessThan(1e-9); if (hub.dot(muro) < .7) expect(t.central.n.dot(hub)).toBeGreaterThan(.7);
     }
   });
-  it("va entero, sin saltos, apoyado en el suelo", () => {
-    for (let i = 1; i < via.length; i++) expect(via[i]!.distanceTo(via[i - 1]!)).toBeLessThan(.35);
-    for (const p of via.slice(3, -3)) expect(p.y - suelo(p.x, p.z)).toBeCloseTo(.018, 6);
+  it("va entero, sin saltos, y se apoya en el suelo sin hundirse", () => {
+    for (let i = 1; i < via.length; i++) expect(via[i]!.distanceTo(via[i - 1]!)).toBeLessThan(.06);
+    const alto = via.map((p) => p.y - suelo(p.x, p.z));
+    expect(Math.min(...alto)).toBeGreaterThan(cable.grueso - 1e-6);
+    expect(alto.filter((h) => h < cable.grueso + .004).length / alto.length).toBeGreaterThan(.3);
+  });
+  it("sale en la dirección de su clavija y nunca hace esquina: su curva mide al menos cinco veces su grosor", () => {
+    expect(via[1]!.clone().sub(via[0]!).normalize().dot(cable.de.n)).toBeGreaterThan(.99);
+    expect(via.at(-2)!.clone().sub(via.at(-1)!).normalize().dot(cable.a.n)).toBeGreaterThan(.99);
+    for (let i = 1; i + 1 < via.length; i++) { const a = via[i]!.clone().sub(via[i - 1]!), b = via[i + 1]!.clone().sub(via[i]!); expect(a.length() / Math.max(1e-6, a.angleTo(b)) / (2 * cable.grueso)).toBeGreaterThan(5); }
   });
 });

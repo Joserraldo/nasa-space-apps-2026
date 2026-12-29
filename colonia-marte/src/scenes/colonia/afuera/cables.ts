@@ -3,51 +3,48 @@ import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Grou
 import { barra, C, caja, cil, en, hacia, Obra, torno, tornillo, tubo, type Guardar } from "./forma";
 import { largoRuta, puntoEnRuta, tramoDe, type Circulo, type Punto } from "./fisica";
 import { CUERDA, CUERDA_ALTO, CUERDA_HUECO } from "./medidas";
+import { tender } from "./tender";
 
 const APAGADA = new Color("#3a3138"), AMBAR = new Color("#ffcf6a"), VERDE = new Color("#8cf09a");
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 type Suelo = (x: number, z: number) => number;
 /** A socket on the face of something: where it is and which way it looks. */
-export interface Enchufe { p: Vector3; n: Vector3 }
+export interface Enchufe { p: Vector3; n: Vector3; /** On something round: a collar that goes this deep into it. */ asiento?: number; /** Joined to a hose that comes from behind, not to a face. */ empalme?: boolean }
 export interface Cable { de: Enchufe; a: Enchufe; por?: readonly Punto[]; grueso: number; color: string; marca: string; banderas?: boolean }
 
 /** How long a plug is, from the face of the socket to where the cable begins. */
 export const CLAVIJA = .085;
 /** From the middle of the box of the house inlet to any of its faces. */
 export const CAJA_TOMA = .075;
-/** The two sockets of that box: one looks to the hub, the other is on the face at its side that looks most towards `muro`. */
+/** The two sockets of that box, which stands square to the house: one looks straight at `muro`, the other is on the face, of the rest, that looks most towards the hub. */
 export function tomasDeCasa(centro: Vector3, aCentral: Vector3, muro: Vector3): { central: Enchufe; casa: Enchufe } {
-  const lado = new Vector3(aCentral.z, 0, -aCentral.x); if (lado.dot(muro) < 0) lado.negate();
-  const en_ = (n: Vector3): Enchufe => ({ p: centro.clone().addScaledVector(n, CAJA_TOMA), n }); return { central: en_(aCentral), casa: en_(lado) };
+  const lado = new Vector3(muro.z, 0, -muro.x), otra = [lado, lado.clone().negate(), muro.clone().negate()].sort((x, y) => y.dot(aCentral) - x.dot(aCentral))[0]!;
+  const en_ = (n: Vector3): Enchufe => ({ p: centro.clone().addScaledVector(n, CAJA_TOMA), n }); return { central: en_(otra), casa: en_(muro.clone()) };
 }
-function clavija(o: Obra, { p, n }: Enchufe, grueso: number, marca: string): void {
+/** Every part goes a little into the next one: no light passes between them, and no open end of the cable can be seen. */
+function clavija(o: Obra, { p, n, asiento, empalme }: Enchufe, grueso: number, marca: string, suelo: Suelo): void {
   const en_ = (d: number) => hacia(p.clone().addScaledVector(n, d), n);
-  o.pon(cil(grueso * 1.9, .008, 18), C.aluminio, en_(.004));
+  o.pon(cil(grueso * 1.9, .015, 24), C.aluminio, en_(.0005));
+  if (asiento) o.pon(cil(grueso * 2.15, asiento + .001, 28), C.acero, en_(-asiento / 2 + .0005));
+  if (empalme) {
+    // The back of it closes on the hose, and a foot holds it off the ground.
+    o.pon(torno([[grueso * 1.5, 0], [grueso * 1.5, .012], [grueso * 1.05, .034], [.0085, .040]], 20), C.goma, hacia(p.clone().addScaledVector(n, -.004), n.clone().negate()));
+    const q = p.clone().addScaledVector(n, .021), h = suelo(q.x, q.z);
+    o.pon(caja(.030, q.y - h + .004, .020, .004), C.acero, en(q.x, (q.y + h) / 2 - .002, q.z, 0, Math.atan2(n.x, n.z)));
+    o.pon(caja(.070, .008, .034, .002), C.acero, en(q.x, h + .003, q.z, 0, Math.atan2(n.x, n.z)));
+  }
   const lado = new Vector3(n.z, 0, -n.x).normalize(); if (lado.lengthSq() < .5) lado.set(1, 0, 0);
   for (const s of [-1, 1]) o.pon(tornillo(.004), C.oscuro, hacia(p.clone().addScaledVector(n, .008).addScaledVector(lado, s * grueso * 1.45), n));
-  o.pon(cil(grueso * 1.35, .026, 12), C.acero, en_(.021));
+  o.pon(cil(grueso * 1.35, .030, 24), C.acero, en_(.021));
   for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, up = new Vector3().crossVectors(n, lado); o.pon(caja(.004, .024, .004, .001), C.oscuro, hacia(p.clone().addScaledVector(n, .021).addScaledVector(lado, Math.cos(a) * grueso * 1.36).addScaledVector(up, Math.sin(a) * grueso * 1.36), n)); }
-  o.pon(cil(grueso * 1.2, .014, 14), marca, en_(.041));
-  o.pon(torno([[grueso * 1.2, 0], [grueso * 1.05, .022], [grueso * 1.0, .037]], 12), C.goma, en_(.048));
+  o.pon(cil(grueso * 1.2, .018, 24), marca, en_(.041));
+  o.pon(torno([[grueso * 1.24, -.002], [grueso * 1.20, .010], [grueso * 1.12, .026], [grueso * 1.12, .034], [grueso * 1.06, .038], [grueso * .92, .037]], 24), C.goma, en_(.048));
 }
 
-/** The way a cable takes from one plug to the other, lying on the ground between them. */
+/** The way a cable takes from one plug to the other: it hangs by its weight, bends as much as its stiffness lets it and lies on the ground. */
 export function camino({ de, a, por = [], grueso }: Cable, suelo: Suelo): Vector3[] {
-  const bajo = (x: number, z: number) => V(x, suelo(x, z) + grueso * .9, z);
-  const boca = (e: Enchufe) => e.p.clone().addScaledVector(e.n, CLAVIJA);
-  const codo = (e: Enchufe) => { const q = e.p.clone().addScaledVector(e.n, CLAVIJA + .06); q.y = (q.y + suelo(q.x, q.z)) / 2; return q; };
-  const pie = (e: Enchufe) => bajo(e.p.x + e.n.x * .25, e.p.z + e.n.z * .25);
-  const via = [pie(de), ...por.map((q) => bajo(q.x, q.z)), pie(a)], sale: Vector3[] = [boca(de), codo(de)];
-  for (let i = 0; i + 1 < via.length; i++) {
-    const p = via[i]!, q = via[i + 1]!, l = Math.hypot(q.x - p.x, q.z - p.z), n = Math.max(1, Math.round(l / .12));
-    for (let k = i ? 1 : 0; k <= n; k++) {
-      // It does not lie in a straight line: it keeps the memory of its coil.
-      const t = k / n, ola = Math.sin(t * Math.PI) * Math.sin(t * l * 3.1 + i) * Math.min(.07, l * .03), x = p.x + (q.x - p.x) * t - (q.z - p.z) / (l || 1) * ola, z = p.z + (q.z - p.z) * t + (q.x - p.x) / (l || 1) * ola;
-      sale.push(bajo(x, z));
-    }
-  }
-  sale.push(codo(a), boca(a));
-  return sale;
+  const boca = (e: Enchufe) => ({ p: e.p.clone().addScaledVector(e.n, CLAVIJA), n: e.n });
+  return tender(boca(de), boca(a), por, grueso, suelo);
 }
 
 export class Red {
@@ -63,9 +60,10 @@ export class Red {
     this.hub(o, central, guardar);
     this.inlet(o, toma);
     for (const c of cables) {
-      clavija(o, c.de, c.grueso, c.marca); clavija(o, c.a, c.grueso, c.marca);
+      clavija(o, c.de, c.grueso, c.marca, suelo); clavija(o, c.a, c.grueso, c.marca, suelo);
       const via = camino(c, suelo); this.caminos.push(via);
-      o.pon(tubo(via, c.grueso, c.grueso > .015 ? 7 : 6, .085), c.color);
+      const dentro = (e: Enchufe) => e.p.clone().addScaledVector(e.n, CLAVIJA - .030);
+      o.pon(tubo([dentro(c.de), ...via, dentro(c.a)], c.grueso, c.grueso > .012 ? 14 : 10, .04), c.color);
       this.sujetar(o, via, c);
       if (c.banderas) this.banderines(o, banderas, via);
       for (const p of via) if (p.y - suelo(p.x, p.z) < .08) { const k = `${Math.round(p.x * 4)},${Math.round(p.z * 4)}`, l = this.sobre.get(k); if (l) l.push(p); else this.sobre.set(k, [p]); }
@@ -103,14 +101,14 @@ export class Red {
     const h = this.suelo(p.x, p.z);
     o.pon(torno([[0, 0], [.12, 0], [.115, .02], [.05, .04], [.035, .07], [0, .07]], 22), C.oscuro, en(p.x, h - .006, p.z));
     o.pon(cil(.032, p.y - h, 14), C.aluminio, en(p.x, (p.y + h) / 2, p.z));
-    o.pon(caja(.15, .20, .15, .035), C.blanca, en(p.x, p.y + .03, p.z, 0, giro));
+    o.pon(caja(.15, .20, .15, .016), C.blanca, en(p.x, p.y + .025, p.z, 0, giro));
     o.pon(caja(.155, .030, .155, .012), C.amarillo, en(p.x, p.y + .11, p.z, 0, giro));
     o.pon(torno([[0, 0], [.02, 0], [.016, .018], [0, .024]], 14), C.rojo, en(p.x, p.y + .13, p.z));
   }
   private sujetar(o: Obra, via: readonly Vector3[], c: Cable): void {
     let s = .45;
     for (let i = 3; i + 3 < via.length; i++) {
-      const p = via[i]!, q = via[i + 1]!; s += p.distanceTo(q); if (s < 1.0) continue; s = 0;
+      const p = via[i]!, q = via[i + 1]!; s += p.distanceTo(q); if (s < 1.0 || p.y - this.suelo(p.x, p.z) > c.grueso + .004) continue; s = 0;
       const d = q.clone().sub(p).setY(0).normalize(), rumbo = Math.atan2(d.x, d.z), lado = V(d.z, 0, -d.x), r = c.grueso + .006;
       o.pon(new TorusGeometry(r, .005, 6, 14, Math.PI), C.acero, en(p.x, p.y, p.z, 0, rumbo));
       for (const k of [-1, 1]) {
@@ -123,7 +121,7 @@ export class Red {
   private banderines(o: Obra, telas: Obra, via: readonly Vector3[]): void {
     let s = 1.3, n = 0;
     for (let i = 2; i + 2 < via.length; i++) {
-      const p = via[i]!, q = via[i + 1]!; s += p.distanceTo(q); if (s < 1.3) continue;
+      const p = via[i]!, q = via[i + 1]!; s += p.distanceTo(q); if (s < 1.3 || p.y - this.suelo(p.x, p.z) > .06) continue;
       const d = q.clone().sub(p).setY(0).normalize(), x = p.x + d.z * .11, z = p.z - d.x * .11, h = this.suelo(x, z);
       // None where she works or walks by the rope: a flag there would be one more thing to trip on.
       if (!this.libre(x, z)) continue;
