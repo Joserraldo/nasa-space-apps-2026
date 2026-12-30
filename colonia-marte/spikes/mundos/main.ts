@@ -1,4 +1,4 @@
-/** Bench for the living scenes without the rest of the game: ?mundo=vital|refugio|afuera|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
+/** Bench for the living scenes without the rest of the game: ?mundo=colonia|vital|refugio|afuera|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { audioSala } from "./audio";
 import { archivosRefugio, crearSonidoRefugio } from "../../src/audio/refugio";
@@ -17,6 +17,8 @@ import { crearNave } from "../../src/scenes/nave/escena";
 import { nuevoViaje } from "../../src/scenes/nave/viaje";
 import { cargarPersona } from "../../src/scenes/personas/persona";
 import { llegada } from "../../src/ui/organisms/llegada";
+import { colonia } from "../../src/ui/organisms/colonia";
+import type { Tramo } from "../../src/ui/organisms/colonia-ruta";
 import { exterior } from "../../src/ui/organisms/exterior";
 import { crearMando } from "../../src/ui/organisms/mando";
 import { seguirMando } from "../../src/ui/organisms/como-jugar";
@@ -88,6 +90,11 @@ if (mundo === "llegada") {
   // Chapter 2 outside, with its words and keys; `&casa` goes straight to the house.
   const v = exterior({ t: (k, vars) => (textos[k] ?? k).replace(/\{(\w+)\}/g, (_, n: string) => String(vars?.[n] ?? n)), decir: () => {}, clic: () => {}, ocurre: (s) => { if (s !== "paso") console.info(`suceso ${s}`); }, numero: (n) => n.toFixed(1).replace(".", ","), terminar: (l) => { document.title = `end ${l}`; }, pausar: () => {}, reducir: false, ...(q.has("casa") ? { desde: "llanura-central" as const } : {}) });
   caja.append(v.root);
+  await v.abrir();
+} else if (mundo === "colonia") {
+  // The rest of chapter 2, from the airlock on; `&tramo=campo|esclusa|refugio|informe|sello` starts further ahead. The story is not there: it only writes down what it is told.
+  const hechos: string[] = [], v = colonia({ t: (k, vars) => (textos[k] ?? k).replace(/\{(\w+)\}/g, (_, n: string) => String(vars?.[n] ?? n)), decir: () => {}, clic: () => {}, nombre: (n) => n, avisar: (h) => { hechos.push(h.tipo); return { sigue: h.tipo !== "respuesta-leida", falta: false }; }, terminar: (h) => { document.title = `end ${h}`; }, pausar: () => {}, reducir: false, desde: (q.get("tramo") ?? "llega") as Tramo });
+  caja.append(v.root); Object.assign(window, { colonia: v, hechos });
   await v.abrir();
 } else if (mundo === "jezero") {
   // Grey stage of the exterior: walk with the keys or by dragging. `window.jezero` is for the tests.

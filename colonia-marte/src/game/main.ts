@@ -42,7 +42,10 @@ import { createChapterResult } from "../ui/organisms/chapter-result";
 import { uiText } from "../ui/i18n";
 import { esMisionCultivo } from "./motor";
 import { SALAS } from "./salas";
+import { colonia, type LugarColonia } from "../ui/organisms/colonia";
+import { tramoDe, type Tramo } from "../ui/organisms/colonia-ruta";
 import { exterior } from "../ui/organisms/exterior";
+import { avisar } from "./hechos-sala";
 import type { SucesoJezero } from "../scenes/jezero/escena";
 import "../ui/foundation/piel.css";
 
@@ -354,6 +357,32 @@ export function mountJuego(): void {
     const mundo = verMundo(vista, ["mover", "saltar", "usar", "pausa"], verExterior, () => { exteriorSaltado = true; mostrar(); }, verExterior);
   }
 
+  /** The rest of chapter 2, walked. Only on the plain, where the colony is laid out; skipping it, or a place that cannot be drawn, leaves the same choices on the old screens. */
+  const SONIDOS_COLONIA: Partial<Record<`${LugarColonia}.${string}`, Efecto>> = {
+    "entrada.cierra": "compuerta", "entrada.abre": "compuerta", "entrada.traba": "llave", "entrada.suelta": "llave", "entrada.tope": "toca", "entrada.silba": "vuelta", "entrada.iguala": "junta", "entrada.cepilla": "toca", "entrada.quitaCasco": "junta", "entrada.poneCasco": "llave", "entrada.tunel": "compuerta",
+    "afuera.manivela": "vuelta", "afuera.abierto": "moduloInstalado", "afuera.escobilla": "toca", "afuera.barrido": "junta", "afuera.enlace": "telemetriaRecibida", "afuera.gira": "llave", "afuera.vacia": "vuelta", "afuera.puerta": "compuerta", "afuera.cae": "tierra",
+    "refugio.engancha": "llave", "refugio.abre": "vuelta", "refugio.llena": "junta", "refugio.traba": "compuerta", "refugio.destraba": "llave",
+  };
+  function tramoColonia(j: Juego): Tramo | null { return j.fase === "escena" && !exteriorSaltado && j.colonia?.sitio === "llanura-central" ? tramoDe(escenaActual(j).id) : null; }
+  function verColonia(desde: Tramo): void {
+    marcarEscena("exterior");
+    limpiar();
+    escenario.ocultar();
+    esperar("juego.espera.marte");
+    mezclador.musica("curiosa");
+    const otra = () => { const d = tramoColonia(juego!); if (d) verColonia(d); else mostrar(); };
+    const vista = colonia({
+      t, desde, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo,
+      nombre: quien => hablante(quien as HablanteId, idiomaDe(ajustes)).name,
+      ocurre: (lugar, s) => { const e = s === "paso" ? siguientePaso(lugar === "afuera" ? "Arena" : "Metal") : SONIDOS_COLONIA[`${lugar}.${s}`]; if (e) mezclador.efecto(e); },
+      clima: c => { mezclador.musica(c === "aviso" ? "tension" : "curiosa"); if (c === "aviso") mezclador.efecto("alerta"); },
+      avisar: hecho => { const r = avisar(juego!, hecho); juego = r.juego; guardar(almacen, juego); r.sonidos.forEach(e => mezclador.efecto(e)); return { sigue: juego.fase === "escena", falta: r.estado === "no-alcanza" }; },
+      pausar: () => mundo.pausar(),
+      terminar: hecho => { if (!hecho) exteriorSaltado = true; mostrar(); },
+    });
+    const mundo = verMundo(vista, ["mover", "saltar", "usar", "pausa"], otra, () => { exteriorSaltado = true; mostrar(); }, otra);
+  }
+
   function errorDeCarga(error: unknown): void {
     console.error(error);
     yaEsta();
@@ -654,6 +683,7 @@ export function mountJuego(): void {
     if (actual.capitulo === 0 && actual.fase !== "terminado") { if (actual.fase === "resultado") { juego = continuar(actual, ajustes); mostrar(foco); } else verNave(); return; }
     if (actual.fase === "tarjeta" && actual.capitulo === 2 && !llegadaVista && !leerBrote(almacen)) { limpiar(); escenario.ocultar(); verLlegada(); return; }
     if (actual.fase === "escena" && !exteriorSaltado && escenaActual(actual).id === "c2-satelite") { verExterior(); return; }
+    const tramo = tramoColonia(actual); if (tramo) { verColonia(tramo); return; }
     const escenarioId = SALAS[vistaDe(actual).sala].escenario;
     const pintar = () => {
       limpiar();

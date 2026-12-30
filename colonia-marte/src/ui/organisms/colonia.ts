@@ -1,0 +1,207 @@
+import type { HechoSala } from "../../game/hechos-sala";
+import { crearAfuera, type SucesoAfuera } from "../../scenes/colonia/afuera/escena";
+import { crearEntrada, type SucesoEntrada } from "../../scenes/colonia/entrada/escena";
+import { MAMPARO } from "../../scenes/colonia/entrada/medidas";
+import { crearRefugio, type SucesoRefugio } from "../../scenes/colonia/refugio/escena";
+import { CELDAS } from "../../scenes/colonia/refugio/medidas";
+import { BASTA, pasoCampo, pasoDentro, pasoEsclusa, pasoLlega, pasoRefugio, pasoSale, selloFirme, teclaEntrada, type Paso, type Tramo } from "./colonia-ruta";
+import { crearMando } from "./mando";
+import { crear, crearMundo } from "./mundo-ui";
+import "./explorar.css";
+import "./exterior.css";
+import "./colonia.css";
+
+export type LugarColonia = "entrada" | "afuera" | "refugio";
+/** What Iris explains as she comes in for the first time. */
+const HABLADOS: ReadonlySet<string> = new Set(["cerrar", "limpiar", "aire", "adentro", "casco"]);
+type Quien = "iris" | "vera" | "nia" | "tess" | "control";
+/** What this file asks of a place, whichever it is. */
+interface Vista {
+  caminar(x: number, y: number): void; saltar(): void; pintar(dt: number): void; dispose(): void;
+  usar(si: boolean): void; tocar(x: number, y: number): void;
+  /** What the key says now; `hace` while her hands are at it. */
+  mano(): { clave: string; hace: boolean; ayuda?: string } | null;
+  /** What comes next. Looked at on every frame: it also tells when something is done. */
+  sigue(): Paso<unknown> | null;
+  donde(en: unknown): { x: number; y: number };
+}
+
+/**
+ * The rest of chapter 2, walked: in through the airlock, out to the panels and the antenna, back along the rope when the storm is announced, the shelter, the report and
+ * the seal of the hatch. One place is open at a time, and they change at a door, in the dark. What she does with her hands is what the story is told.
+ */
+export function colonia(op: {
+  t: (clave: string, vars?: Record<string, string | number>) => string;
+  decir: (texto: string, quien?: string) => void;
+  clic: () => void;
+  nombre: (quien: string) => string;
+  ocurre?: (lugar: LugarColonia, s: SucesoEntrada | SucesoAfuera | SucesoRefugio) => void;
+  clima?: (c: "calma" | "aviso") => void;
+  /** Tells the story what she has done. `sigue` is false when the chapter is over; `falta` when it could not be paid for yet. */
+  avisar: (h: HechoSala) => { sigue: boolean; falta: boolean };
+  /** The chapter is over, or (false) she goes on with the cards. */
+  terminar: (hecho: boolean) => void;
+  pausar: () => void;
+  reducir: boolean;
+  desde: Tramo;
+}) {
+  const t = (clave: string, vars?: Record<string, string | number>) => op.t(`colonia.${clave}`, vars);
+  let cerrado = false, quieto = false, cambia = true, vista: Vista | null = null, tramo = op.desde, cuadro = 0, previo = 0, turno = 0;
+  const m = crearMundo({ etiqueta: t("titulo"), saltar: op.t("intro.saltar"), pausa: op.t("pausa.titulo"), clic: op.clic, decir: op.decir, reducir: op.reducir, alPausar: op.pausar, alSaltar: () => fin(false) });
+  const fin = (hecho: boolean) => { if (!cerrado) op.terminar(hecho); };
+  m.root.classList.add("exterior", "colonia"); m.velo.classList.add("llegada__velo--cerrado");
+  const luego = (ms: number, f: () => void) => m.luego(ms, () => { if (!cerrado) f(); });
+
+  // --- the key at hand, the line of what comes next and the ring over it ------------------------------------------------
+  const alcance = crear("button", "alcance leap exterior__alcance"), tecla = crear("span", "alcance__tecla"), que = crear("span", "leap-pista alcance__que"), ayuda = crear("p", "leap-pista exterior__sigue"), ahora = crear("p", "leap-pista colonia__paso");
+  alcance.type = "button"; alcance.dataset.ui = "use"; tecla.append(crear("kbd", "", "E")); alcance.append(tecla, que); alcance.hidden = ayuda.hidden = ahora.hidden = true; ahora.setAttribute("aria-live", "polite");
+  let baja = false, viendo: { paso: string | null; en: unknown; tecla: string | null; hace: boolean } = { paso: null, en: null, tecla: null, hace: false };
+  const usar = (si: boolean) => { if (si === baja || !vista) return; baja = si; if (si && (quieto || cambia || alcance.hidden)) return; if (si) op.clic(); vista.usar(si); };
+  alcance.addEventListener("pointerdown", (e) => { e.stopPropagation(); alcance.setPointerCapture(e.pointerId); usar(true); });
+  for (const s of ["pointerup", "pointercancel", "lostpointercapture"] as const) alcance.addEventListener(s, () => usar(false));
+  // From a keyboard on the button itself, or with a screen reader, there is a click and no pointer.
+  alcance.addEventListener("click", (e) => { if (e.detail === 0) { usar(true); usar(false); } });
+  m.aro("sigue", ""); m.capa.append(alcance, ayuda, ahora);
+
+  const callar = () => m.capa.querySelector(".llegada__banda")?.remove();
+  /** Someone talks on the radio and goes quiet by themselves: she never stops to be answered. */
+  function dice(quien: Quien, texto: string, dura = 8000, nota?: string) { callar(); const yo = ++turno; m.hablar(op.nombre(quien), texto, [], quien, nota); luego(dura, () => { if (yo === turno) callar(); }); }
+  /** Each thing is said once, the first time it comes up. */
+  const dichas = new Set<string>();
+  const unaVez = (clave: string, quien: Quien = "iris", dura?: number) => { if (dichas.has(clave)) return; dichas.add(clave); dice(quien, t(`dice.${clave}`), dura); };
+  const texto = (n: HTMLElement, x: string) => { if (n.textContent !== x) n.textContent = x; };
+
+  /** True while the story goes on. If it has ended before its time, what follows is told by the cards. */
+  function cuenta(h: HechoSala): boolean { const r = op.avisar(h); if (!r.sigue) luego(4200, () => oscuro(() => fin(true))); return r.sigue; }
+  function oscuro(f: () => void) { cambia = true; m.velo.classList.add("llegada__velo--cerrado"); luego(640, f); }
+
+  // --- the places ---------------------------------------------------------------------------------------------------------
+  /** The panels as she left them, for the next time she goes out. */
+  let lugar: unknown = null, paneles: ReturnType<Awaited<ReturnType<typeof crearAfuera>>["quedan"]> | null = null;
+
+  async function abrirEntrada(): Promise<Vista> {
+    const mio = tramo; let sale = false, dentro = false, firme = 0;
+    const s = await crearEntrada(m.lienzo, op.reducir, (x) => {
+      op.ocurre?.("entrada", x);
+      if (x === "entra") { dentro = true; if (mio === "esclusa") unaVez("esclusa.tunel"); }
+      else if (x === "sale" && sale) void ir("campo"); else if (x === "tunel") void ir("refugio");
+    });
+    lugar = s; s.abrirTunel(mio === "esclusa");
+    const ve = () => ({ ...s.estado(), limpio: s.estado().limpio });
+    if (mio === "sello") luego(1200, () => dice("tess", op.t("c2.tarea"), 7000));
+    return {
+      caminar: s.caminar, saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => { if (si) s.usar(); }, tocar: () => s.usar(),
+      mano: () => { const c = s.aMano(), e = s.estado(); return c && { clave: e.uso ? "soltar" : teclaEntrada(c, e), hace: !!e.uso }; },
+      sigue() {
+        const e = ve();
+        if (mio === "esclusa") { const p = pasoEsclusa(e, dentro); if (p.clave === "cerrar") unaVez("esclusa.cerrar"); return p; }
+        if (mio === "sello") {
+          const p = pasoDentro(e, false); if (p) { firme = 0; return p; }
+          if (firme >= 0 && selloFirme(e) && ++firme > 90) { firme = -1; responde(); }
+          return { clave: "sello", en: "valvula" };
+        }
+        if (!sale) { const p = pasoLlega(e, dentro); if (p) { if (HABLADOS.has(p.clave)) unaVez(`llega.${p.clave}`); return p; } sale = true; s.salir(true); unaVez("llega.luz", "iris", 9000); }
+        const p = pasoSale(e, e.z > MAMPARO.z); if (p.clave === "vaciar") unaVez("llega.vaciar"); return p;
+      },
+      donde: (en) => s.enPantalla(en as Parameters<typeof s.enPantalla>[0]),
+    };
+  }
+  /** The seal holds, and meanwhile the answer has come. */
+  function responde() {
+    unaVez("sello.firme", "tess", 6500); if (!cuenta({ tipo: "sello-revisado", donde: "puerta" })) return;
+    luego(7000, () => { dice("control", op.t("c2.respuesta"), 9000); op.clima?.("calma"); luego(7500, () => { op.avisar({ tipo: "respuesta-leida" }); oscuro(() => fin(true)); }); });
+  }
+
+  async function abrirCampo(): Promise<Vista> {
+    const informe = tramo === "informe"; let luz = informe || op.desde === "campo" && !paneles, vuelve = false;
+    const s = await crearAfuera(m.lienzo, op.reducir, (x) => {
+      op.ocurre?.("afuera", x);
+      if (x === "enlace") enlaza(); else if (x === "entra" && vuelve) { paneles = s.quedan(); void ir(informe ? "sello" : "esclusa"); }
+    }, { paneles: paneles ?? (luz ? "listos" : undefined), antena: informe ? { az: -1.3, el: .12 } : undefined });
+    lugar = s;
+    function enlaza() {
+      if (informe) { let r = op.avisar({ tipo: "informe-enviado" }); for (let i = 0; r.falta && r.sigue && i < 12; i++) r = op.avisar({ tipo: "informe-enviado" }); if (!r.sigue) { luego(4200, () => oscuro(() => fin(true))); return; } vuelve = true; dice("vera", op.t("c2.viaje"), 9000, op.t("fuente.nasa.retrasoSenal")); return; }
+      // Aimed before the panels, the link is kept and the warning waits.
+      if (luz) tormenta();
+    }
+    function tormenta() { if (vuelve || !cuenta({ tipo: "antena-apuntada" })) return; vuelve = true; op.clima?.("aviso"); dice("vera", op.t("c2.aviso"), 7000, op.t("juego.fuente.rad")); luego(7200, () => unaVez("campo.cuerda", "iris", 9000)); }
+    /** Turning the wheel of the house door: only a step back lets go of it, for who comes walking is still leaning on the stick. */
+    const abriendo = () => { const c = s.banco.jezero.casa(); return c.uso === 2 && !c.abierta; };
+    return {
+      caminar: (x, y) => (abriendo() && y > -.3 ? s.caminar(0, 0) : s.caminar(x, y)), saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => s.usar(si), tocar: () => { if (!alcance.hidden) s.usar(); },
+      mano: () => {
+        const c = s.aMano(), e = s.estado(); if (e.uso) return { clave: "soltar", hace: true, ...(["girar", "antena", "cuerda"].includes(e.uso.que) ? { ayuda: e.uso.que } : {}) };
+        return c === 2 ? (vuelve ? { clave: "casa", hace: abriendo() } : null) : c && c !== 1 ? { clave: c.que, hace: false } : null;
+      },
+      sigue() {
+        const e = s.estado(), p = pasoCampo({ paneles: e.paneles, parte: e.parte, enlazada: e.antena.enlazada }, luz);
+        if (!luz) { unaVez("campo.paneles", "iris", 9000); if (e.parte >= BASTA && e.paneles.every((x) => x.abre >= 1)) { luz = true; if (!cuenta({ tipo: "panel-abierto" })) return null; if (e.antena.enlazada) tormenta(); } }
+        else if (!vuelve) unaVez(informe ? "informe.antena" : "campo.antena", "iris", 9000);
+        return vuelve ? { clave: "casa", en: "puerta" } : p;
+      },
+      donde: (en) => s.enPantalla(en as Parameters<typeof s.enPantalla>[0]),
+    };
+  }
+
+  async function abrirRefugio(): Promise<Vista> {
+    let bajo = false, pasada = false, espera = false;
+    const s = await crearRefugio(m.lienzo, op.reducir, (x) => {
+      op.ocurre?.("refugio", x);
+      if (x === "llena" && !bajo) { bajo = true; unaVez("refugio.baja", "nia"); cuenta({ tipo: "iris-revisada" }); }
+      else if (x === "destraba" && pasada) void ir("informe");
+    });
+    lugar = s; unaVez("refugio.iris", "iris", 4600); luego(4800, () => unaVez("refugio.medidor", "vera", 9000));
+    /** Shut in: the hours of the storm go by in the dark. */
+    function aSalvo() {
+      espera = true; const sigue = cuenta({ tipo: "refugio-cerrado" }); dice("nia", t("dice.refugio.salvo"), 4000); if (!sigue) return;
+      luego(4200, () => oscuro(() => { const r = crear("p", "exterior__rato", t("cambio.tormenta")); m.velo.append(r); luego(2600, () => { r.remove(); pasada = true; espera = false; cambia = false; previo = performance.now(); op.clima?.("calma"); m.velo.classList.remove("llegada__velo--cerrado"); luego(900, () => unaVez("refugio.paso", "vera", 9000)); }); }));
+    }
+    return {
+      caminar: s.caminar, saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => { if (si) s.usar(); }, tocar: (x, y) => s.tocar(x, y),
+      mano: () => { const c = s.aMano(), e = s.estado(); if (c === null || espera) return null; return e.uso !== null ? { clave: "soltar", hace: true } : { clave: typeof c === "number" ? "bolsa" : c === "puerta" ? (e.puerta < .5 ? "puerta" : "abrirPuerta") : c, hace: false }; },
+      sigue() {
+        if (pasada) return { clave: "abrirPuerta", en: "puerta" }; if (espera) return null;
+        const e = s.estado(), p = pasoRefugio(e, CELDAS); if (p?.clave === "puerta") unaVez("refugio.puerta", "vera"); if (!p && e.uso === null) aSalvo(); return p;
+      },
+      donde: (en) => s.enPantalla(en as Parameters<typeof s.enPantalla>[0]),
+    };
+  }
+
+  // --- from one to the next -----------------------------------------------------------------------------------------------
+  const abrirLugar = (): Promise<Vista> => (tramo === "refugio" ? abrirRefugio() : tramo === "campo" || tramo === "informe" ? abrirCampo() : abrirEntrada());
+  /** The first picture of a place is the slow one: the dark stays until it has been drawn. */
+  async function mostrar() {
+    const nueva = await abrirLugar(); if (cerrado) { nueva.dispose(); return; }
+    vista = nueva; for (let i = 0; i < 3; i++) { nueva.pintar(1 / 60); await new Promise((ok) => requestAnimationFrame(ok)); if (cerrado) return; }
+    baja = false; cambia = false; previo = performance.now(); m.velo.classList.remove("llegada__velo--cerrado"); m.root.dataset.lugar = tramo; if (!quieto) m.root.focus({ preventScroll: true });
+  }
+  async function ir(a: Tramo) {
+    if (cambia || cerrado) return; cambia = true; mando.soltar(); m.velo.classList.add("llegada__velo--cerrado");
+    const rato = crear("p", "exterior__rato", a === "informe" ? op.t("exterior.rato") : t(`cambio.${a}`));
+    luego(640, () => { void (async () => {
+      callar(); alcance.hidden = ayuda.hidden = ahora.hidden = true; m.velo.append(rato); vista?.dispose(); vista = null; tramo = a;
+      try { await new Promise((ok) => requestAnimationFrame(ok)); await mostrar(); } catch (e) { console.warn("Place not available", e); fin(false); } finally { rato.remove(); }
+    })(); });
+  }
+
+  const mando = crearMando(m.lienzo, { activo: () => !quieto && !cambia, tocar: (x, y) => { if (vista && !cambia && !quieto) vista.tocar(x, y); }, saltar: () => vista?.saltar(), usar });
+  function girar(hora: number) {
+    if (cerrado) return; cuadro = requestAnimationFrame(girar);
+    const dt = Math.max(0, Math.min(.05, (hora - previo) / 1000)); previo = hora; if (quieto || cambia || !vista) return;
+    const { x, y } = mando.leer(); vista.caminar(x, y); vista.pintar(dt); if (cambia || !vista) return;
+    const p = vista.sigue(), c = vista.mano();
+    alcance.hidden = !c; ayuda.hidden = !c?.ayuda; if (c) { const dicho = t(`tecla.${c.clave}`); if (que.textContent !== dicho) { que.textContent = dicho; alcance.setAttribute("aria-label", dicho); } if (c.ayuda) texto(ayuda, t(`ayuda.${c.ayuda}`)); }
+    viendo = { paso: p?.clave ?? null, en: p?.en ?? null, tecla: c?.clave ?? null, hace: !!c?.hace };
+    ahora.hidden = !p; if (p) texto(ahora, t(`paso.${p.clave}`, p.n === undefined ? undefined : { n: p.n }));
+    m.colocar(() => (p && p.en !== null && !c?.hace ? vista!.donde(p.en) : null));
+  }
+  return {
+    root: m.root,
+    async abrir() { await mostrar(); if (cerrado) return; m.root.classList.add("llegada--lista"); if (tramo === "esclusa" || tramo === "refugio") op.clima?.("aviso"); cuadro = requestAnimationFrame(girar); },
+    parar(si: boolean) { quieto = si; mando.soltar(); usar(false); previo = performance.now(); if (!si) m.root.focus({ preventScroll: true }); },
+    cerrar() { cerrado = true; cancelAnimationFrame(cuadro); mando.cerrar(); m.cerrar(); vista?.dispose(); vista = null; },
+    /** For the tests. */
+    get lugar() { return lugar; },
+    donde: () => ({ tramo, cambia, ...viendo }),
+  };
+}
