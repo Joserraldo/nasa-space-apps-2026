@@ -5,6 +5,7 @@
  */
 import { BufferGeometry, CapsuleGeometry, Group, MeshBasicMaterial, Mesh, Object3D, Quaternion, Vector3, type Material } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { conNiveles } from "./niveles";
 import { GRAVEDAD } from "../../game/fisica-marte";
 export const RUEDA = .235, EJES = .36, VIA = .42, G = GRAVEDAD;
 const Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0);
@@ -33,7 +34,7 @@ export class Iris {
     g.scene.traverse((o) => { if (o instanceof Mesh) piezas[o.name] = o; });
     const padre: Record<string, string> = { rueda_di: "balancin_i", rueda_ti: "balancin_i", rueda_dd: "balancin_d", rueda_td: "balancin_d", balancin_i: "cuerpo", balancin_d: "cuerpo", brazo_d: "cuerpo", brazo_t: "cuerpo", mastil: "cuerpo", tambor_d: "brazo_d", tambor_t: "brazo_t", cabeza: "mastil" };
     const eje: Record<string, Vector3> = { cuerpo: new Vector3() };
-    for (const [n, m] of Object.entries(piezas)) { eje[n] = n === "cuerpo" ? new Vector3() : m.getWorldPosition(new Vector3()); const gm = m.geometry as BufferGeometry; gm.rotateY(Math.PI); eje[n]!.set(-eje[n]!.x, eje[n]!.y, -eje[n]!.z); const q = new Mesh(gm, material); q.castShadow = q.receiveShadow = true; q.name = n; if (n === "cuerpo") cuerpo.add(q); else { const h = new Group(); h.add(q); this.p[n] = h; } }
+    for (const [n, m] of Object.entries(piezas)) { eje[n] = n === "cuerpo" ? new Vector3() : m.getWorldPosition(new Vector3()); const gm = m.geometry as BufferGeometry; gm.rotateY(Math.PI); eje[n]!.set(-eje[n]!.x, eje[n]!.y, -eje[n]!.z); const q = conNiveles(new Mesh(gm, material), m); q.castShadow = q.receiveShadow = true; q.name = n; if (n === "cuerpo") cuerpo.add(q); else { const h = new Group(); h.add(q); this.p[n] = h; } }
     for (const [n, de] of Object.entries(padre)) { this.p[de]!.add(this.p[n]!); this.p[n]!.position.copy(eje[n]!).sub(eje[de]!); this.base.set(n, new Quaternion()); }
     // The face: two lights behind the glass of its display. They blink, and look where it looks.
     const c = this.p.cabeza!, luz = new MeshBasicMaterial({ color: "#9fe3f5" }), o = new CapsuleGeometry(.0085, .016, 6, 14);
