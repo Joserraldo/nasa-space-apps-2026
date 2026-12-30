@@ -63,3 +63,45 @@ export function rodeo(p: Punto, meta: Punto, cosas: readonly Circulo[], margen =
   }
   return { x, z };
 }
+
+/** Nearest point of a run of posts and rope to `p`: how far along it (metres), how far off, and which way it goes there. */
+export function enRuta(ruta: readonly Punto[], p: Punto): { s: number; lejos: number; x: number; z: number; dx: number; dz: number } {
+  let mejor = { s: 0, lejos: Infinity, x: 0, z: 0, dx: 0, dz: 1 }, s0 = 0;
+  for (let i = 0; i + 1 < ruta.length; i++) {
+    const a = ruta[i]!, b = ruta[i + 1]!, ex = b.x - a.x, ez = b.z - a.z, l = Math.hypot(ex, ez), t = Math.min(1, Math.max(0, ((p.x - a.x) * ex + (p.z - a.z) * ez) / (l * l)));
+    const x = a.x + ex * t, z = a.z + ez * t, lejos = Math.hypot(p.x - x, p.z - z);
+    if (lejos < mejor.lejos) mejor = { s: s0 + l * t, lejos, x, z, dx: ex / l, dz: ez / l };
+    s0 += l;
+  }
+  return mejor;
+}
+export function largoRuta(ruta: readonly Punto[]): number { let s = 0; for (let i = 0; i + 1 < ruta.length; i++) s += Math.hypot(ruta[i + 1]!.x - ruta[i]!.x, ruta[i + 1]!.z - ruta[i]!.z); return s; }
+export function puntoEnRuta(ruta: readonly Punto[], s: number): { x: number; z: number; dx: number; dz: number } {
+  let queda = Math.max(0, s);
+  for (let i = 0; i + 1 < ruta.length; i++) {
+    const a = ruta[i]!, b = ruta[i + 1]!, l = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l, dz = (b.z - a.z) / l;
+    if (queda <= l || i + 2 === ruta.length) { const u = Math.min(l, queda); return { x: a.x + dx * u, z: a.z + dz * u, dx, dz }; }
+    queda -= l;
+  }
+  return { x: ruta[0]!.x, z: ruta[0]!.z, dx: 0, dz: 1 };
+}
+/** Which stretch of the run a place `s` metres along it is on. */
+export function tramoDe(ruta: readonly Punto[], s: number): number {
+  let queda = s, i = 0;
+  for (; i + 2 < ruta.length; i++) { const l = Math.hypot(ruta[i + 1]!.x - ruta[i]!.x, ruta[i + 1]!.z - ruta[i]!.z); if (queda <= l) break; queda -= l; }
+  return i;
+}
+const cruzan = (a: Punto, b: Punto, c: Punto, d: Punto): boolean => {
+  const lado = (p: Punto, q: Punto, r: Punto) => Math.sign((q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x));
+  return lado(a, b, c) * lado(a, b, d) < 0 && lado(c, d, a) * lado(c, d, b) < 0;
+};
+/** Where to go first when the rope is between her and where she goes: to the opening, and through it. */
+export function porElHueco(p: Punto, meta: Punto, ruta: readonly Punto[], hueco: number): Punto {
+  const corta = ruta.some((a, i) => i !== hueco && i + 1 < ruta.length && cruzan(p, meta, a, ruta[i + 1]!));
+  if (!corta) return meta;
+  const a = ruta[hueco]!, b = ruta[hueco + 1]!, l = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2;
+  const lado = Math.sign((p.x - cx) * nx + (p.z - cz) * nz) || 1, aqui = { x: cx + nx * .6 * lado, z: cz + nz * .6 * lado }, alla = { x: cx - nx * .6 * lado, z: cz - nz * .6 * lado };
+  // In the opening already, or close before it: straight through.
+  const enPaso = Math.abs((p.x - cx) * nz - (p.z - cz) * nx) < .25 && Math.abs((p.x - cx) * nx + (p.z - cz) * nz) < .75;
+  return enPaso ? alla : aqui;
+}

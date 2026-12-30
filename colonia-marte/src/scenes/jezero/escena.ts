@@ -9,7 +9,7 @@ import { decodeJezeroDEM } from "../../environment/dem";
 import { alLugar, Ritmo, Tinta } from "../llegada/ilustracion";
 import { grano } from "../llegada/recursos";
 import { cargarPersona } from "../personas/persona";
-import { Seguidora, vuelta } from "../personas/seguir";
+import { encima, Seguidora, vuelta } from "../personas/seguir";
 import { CLIMA_JEZERO, COLOR, crearCielo, crearLuz, crearPintura, SOL } from "./acuarela";
 import { Arena, queCae } from "./arena";
 import { SolDeJezero } from "./sombra";
@@ -27,7 +27,7 @@ import { cuadricula } from "./cuadricula";
 import { losas, sobreLosas, trazarEn } from "./losas";
 import { Perseverance, lecho } from "./perseverance";
 import { bajoRueda, Rodada } from "./rodada";
-import { CAJA_BRAZO, CAJA_ROVER, chocar, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
+import { CAJA_BRAZO, CAJA_ROVER, chocar, hastaCaja, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
 import { borde, CAMPO, emparejar, enExplanada, leer, rejilla, rocas, type Explanada } from "./terreno";
 import { Pedregal } from "./piedras";
 import { campo, lejania } from "./volumenes";
@@ -134,7 +134,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   const vista = new Seguidora(), ojo = new Vector3(), mira = new Vector3(), ojoMeta = new Vector3(), miraMeta = new Vector3(), atras = new Vector3(), aux = new Vector3(), quiere = new Vector3();
   vista.poner(RUMBO_INICIO);
   let corte = true, anda = false, tiempo = 0, paneo = 0, ancho = 44, sostiene = 0, cerca = 0, lejos = 0, anduvo = 0, costado = 1.08;
-  let toma = 0, porche = 0;
+  let toma = 0, porche = 0, rapidez = 0;
   const fijo = new Vector3(), foco = new Vector3(), junto = new Vector3();
   function encuadrar() {
     const w = contenedor.clientWidth || 1, h = contenedor.clientHeight || 1;
@@ -156,8 +156,10 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   observador.observe(contenedor);
   encuadrar();
 
+  /** Metres free from her towards there before the camera would touch the house. */
+  const libre = (dx: number, dz: number): number => { const [c] = casa.cajas(); return c ? hastaCaja(quien.pos, dx, dz, c, .20) : Infinity; }, detras = (r: number) => libre(Math.sin(r), Math.cos(r));
   function filmar(dt: number) {
-    vista.seguir(dt, quien.rumbo, anda, false);
+    vista.seguir(dt, quien.rumbo, anda, false, casa.puesta && !casa.enPorche(quien.pos) && Math.hypot(quien.pos.x - casa.raiz.position.x, quien.pos.z - casa.raiz.position.z) < 9 ? detras : undefined);
     if (anda) tiempo = 99;   // the first step ends it
     const barre = tiempo < 7 ? paneo * Math.sin(Math.min(1, tiempo / 7) * Math.PI * 2) : 0, r = vista.rumbo + barre, p = quien.pos;
     atras.set(Math.sin(r), 0, Math.cos(r));
@@ -181,16 +183,20 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       const c = cerca * cerca * (3 - 2 * cerca); ojoMeta.lerp(junto, c); miraMeta.lerp(junto.copy(p).lerp(foco, .62).setY(foco.y + (conPlato ? .20 : .52)), c);
     } else foco.set(0, 0, 0);
     if (casa.puesta) {
-      // The camera does not go into the house; with her hand on the lever it opens to show all of it.
-      const [cuerpo] = casa.cajas(); if (cuerpo) chocar(ojoMeta, [], () => -9, [cuerpo]);
+      // The camera does not go into the house: it comes nearer to her along the same line, higher and looking down at her. Pushed out sideways it changed walls and went through.
+      const dx = ojoMeta.x - p.x, dz = ojoMeta.z - p.z, d = Math.hypot(dx, dz), hay = libre(dx / d, dz / d);
+      if (hay < d) { ojoMeta.x = p.x + dx / d * hay; ojoMeta.z = p.z + dz / d * hay; const sube = encima(hay, d); ojoMeta.y += .55 * sube; miraMeta.lerp(junto.set(p.x, p.y + quien.alto * .62, p.z).addScaledVector(atras, -.6), Math.sqrt(sube)); }
+      // With her hand on the lever it opens to show all of it.
       toma += ((uso === 1 ? 1 : 0) - toma) * Math.min(1, dt * 1.8); const c = toma * toma * (3 - 2 * toma);
       if (c > .001) { const estrecha = camara.aspect < 1; ojoMeta.lerp(casa.alMundo(junto.set(estrecha ? 9.2 : 7.3, 2.05, estrecha ? 5.6 : 3.9)), c); miraMeta.lerp(casa.alMundo(junto.set(.2, 1.42, .55)), c); }
     }
     // On the porch it stays behind her shoulder, on the side the door does not come to.
     porche += ((casa.enPorche(quien.pos) ? 1 : 0) - porche) * Math.min(1, dt * 2.2); if (porche > .001) { const c = porche * porche * (3 - 2 * porche); ojoMeta.lerp(casa.alMundo(junto.set(-1.05, 2.42, 7.7)), c); miraMeta.lerp(casa.alMundo(junto.set(.12, 1.62, 3.4)), c); }
     const k = corte || reducir ? 1 : 1 - Math.exp(-dt * 8);
-    corte = false;
-    ojo.lerp(ojoMeta, k);
+    // It sets off little by little and has a top speed, whatever crosses its way.
+    aux.copy(ojoMeta).sub(ojo).multiplyScalar(k); const va = aux.length(), tope = Math.min(9, rapidez + 16 * dt) * dt; if (!corte && !reducir && va > tope) aux.multiplyScalar(tope / va);
+    rapidez = corte ? 0 : aux.length() / Math.max(dt, 1e-4); corte = false;
+    ojo.add(aux);
     mira.lerp(miraMeta, k);
     camara.position.copy(ojo);
     camara.lookAt(mira);
