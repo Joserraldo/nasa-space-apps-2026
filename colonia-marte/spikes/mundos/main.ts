@@ -2,6 +2,7 @@
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
+import { crearEntrada } from "../../src/scenes/colonia/entrada/escena";
 import { crearAfuera } from "../../src/scenes/colonia/afuera/escena";
 import { crearJezero } from "../../src/scenes/jezero/escena";
 import { crearLlegada } from "../../src/scenes/llegada/escena";
@@ -43,6 +44,13 @@ if (mundo === "llegada") {
   if (!q.has("paso")) requestAnimationFrame(cuadro);
   Object.assign(window, { jezero: s });
   document.title = "listo";
+} else if (mundo === "entrada") {
+  // Entrance of the colony: walk with the keys or by dragging; E, or a touch, uses what is at hand. `window.entrada` is for the tests; `&paso` leaves the clock to them.
+  const s = await crearEntrada(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
+  let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
+  if (!q.has("paso")) requestAnimationFrame(cuadro);
+  Object.assign(window, { entrada: s }); document.title = "listo";
 } else if (mundo === "afuera") {
   // The panels on the same ground: E or a touch uses what is at hand. `window.afuera` is for the tests.
   const s = await crearAfuera(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
