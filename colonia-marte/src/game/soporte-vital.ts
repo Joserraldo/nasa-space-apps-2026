@@ -3,7 +3,9 @@
  * Funciones puras, sin Three.js: `avanzarVital` recibe el estado y las horas y devuelve un estado nuevo.
  *
  * Fuentes: [F8] NASA, Water Recovery Milestone, 2023 (98 % de recuperación con el procesador de salmuera, 93 a 94 % antes);
- * [F4b] NASA, Life Support Baseline Values and Assumptions, 2022 (cinco adultos). [C] cálculo nuestro, [D] decisión de diseño,
+ * [F4b] NASA, Life Support Baseline Values and Assumptions, 2022 (cinco adultos).
+ * [F21] ICES-2023-265, p. 5 y 9 (reactor Sabatier: CO₂ + 4 H₂ → CH₄ + 2 H₂O). https://ntrs.nasa.gov/citations/20230002103
+ * [C] cálculo nuestro, [D] decisión de diseño,
  * [S] sin fuente todavía: valor provisorio, no se presenta como dato de NASA.
  */
 import type { Estado as Cultivo } from "./cultivo-hidroponico";
@@ -13,6 +15,11 @@ export const RECUPERA_SIN_SALMUERA = 0.935;
 export const RECUPERA_CON_SALMUERA = 0.98;
 /** Gramos de agua que separa la electricidad por gramo de oxígeno: 36 g de agua dan 32 g de O₂ [C]. */
 export const AGUA_POR_O2 = 36 / 32;
+
+/** Gramos por mol, para la cuenta del reactor Sabatier [C]. */
+const MOL = { h2: 2.016, o2: 31.998, agua: 18.015, co2: 44.009, metano: 16.043 } as const;
+/** Gramos de hidrógeno que salen por cada gramo de oxígeno: 2 H₂O → 2 H₂ + O₂ [C]. */
+export const H2_POR_O2 = (2 * MOL.h2) / MOL.o2;
 
 // Provisorios [S]
 const BEBE_L_DIA = 2.5;
@@ -64,6 +71,10 @@ export interface Vital {
   filtroAire: number;
   /** Electricidad disponible, W. */
   potenciaW: number;
+  /** Reactor Sabatier [F21]: junta el CO₂ de la limpieza con el hidrógeno del generador. Apagado, los dos salen afuera. */
+  reactorEncendido: boolean;
+  /** Cuenta del reactor desde que empezó: lo que entró (CO₂ e hidrógeno) y el metano que salió afuera, g; el agua que dio, L. */
+  co2ReactorG: number; h2ReactorG: number; metanoG: number; aguaReactorL: number;
   /** Lo que se vio en la última hora, para los visores: burbujas, nivel y CO₂ sacado. */
   oxigenoGeneradoGH: number;
 }
@@ -73,13 +84,14 @@ export function crearVital(opciones: Partial<Vital> = {}): Vital {
     personas: 5, limpiaL: 900, limpiaMaxL: 1000, usadaL: 0, usadaMaxL: 1000, orinaL: 0, salmueraL: 0, solidosL: 0,
     sinProcesarL: 0, alAireL: 0, electrolizadoL: 0, bolsaSalmuera: 0,
     tubosConectados: true, llaveAbierta: true, salmueraEncendido: true, generadorEncendido: true, limpiezaEncendida: true,
-    filtroAire: 0, potenciaW: 5000, oxigenoGeneradoGH: 0, ...opciones,
+    filtroAire: 0, potenciaW: 5000, oxigenoGeneradoGH: 0,
+    reactorEncendido: false, co2ReactorG: 0, h2ReactorG: 0, metanoG: 0, aguaReactorL: 0, ...opciones,
   };
 }
 
-/** Toda el agua del circuito, L. Solo cambia por lo que sale al aire o a la electrólisis, que se cuentan aparte. */
+/** Toda el agua del circuito, L. Solo cambia por lo que sale al aire o a la electrólisis, que se cuentan aparte, y por la que devuelve el reactor. */
 export const aguaVitalL = (v: Vital): number =>
-  v.limpiaL + v.usadaL + v.orinaL + v.salmueraL + v.solidosL + v.sinProcesarL + v.alAireL + v.electrolizadoL;
+  v.limpiaL + v.usadaL + v.orinaL + v.salmueraL + v.solidosL + v.sinProcesarL + v.alAireL + v.electrolizadoL - v.aguaReactorL;
 
 export interface Resultado { estado: Vital; co2RemovidoG: number; oxigenoG: number; /** Electricidad que usaron los equipos en estas horas, Wh. */ consumoWh: number }
 
@@ -156,6 +168,15 @@ export function avanzarVital(e: Vital, horas: number, co2G = Infinity, oxigenoPe
       const saca = Math.min(LIMPIEZA_CO2_G_H * dt * k * rinde, alAire * rinde, co2Hay);
       co2Hay -= saca; co2Quitado += saca;
       v.filtroAire = clamp(v.filtroAire + saca / FILTRO_CO2_G);
+
+      // Reactor Sabatier [F21]: usa lo que haya de los dos en esta hora, hasta que se acaba uno. No se guardan gases [D]
+      // y se toma la reacción completa [S]: un reactor real convierte menos.
+      if (v.reactorEncendido) {
+        const moles = Math.min(saca / MOL.co2, (o2 * H2_POR_O2) / (4 * MOL.h2));
+        const agua = (2 * moles * MOL.agua) / 1000;
+        v.co2ReactorG += moles * MOL.co2; v.h2ReactorG += 4 * moles * MOL.h2; v.metanoG += moles * MOL.metano;
+        v.aguaReactorL += agua; v.sinProcesarL += agua;
+      }
     }
   }
   return { estado: v, co2RemovidoG: co2Quitado, oxigenoG: o2Hecho, consumoWh: usadoWh };
@@ -167,6 +188,7 @@ const cambiado = (e: Vital, f: (n: Vital) => void): Vital => { const n = structu
 
 export const conectarTubos = (e: Vital, conectados: boolean) => cambiado(e, (n) => { n.tubosConectados = conectados; });
 export const abrirLlave = (e: Vital, abierta: boolean) => cambiado(e, (n) => { n.llaveAbierta = abierta; });
+export const encenderReactor = (e: Vital, encendido: boolean) => cambiado(e, (n) => { n.reactorEncendido = encendido; });
 export const cambiarFiltroAire = (e: Vital) => cambiado(e, (n) => { n.filtroAire = 0; });
 /** Cambiar la bolsa de salmuera: lo que tenía sale del circuito con su agua ya recuperada. */
 export const cambiarBolsa = (e: Vital) => cambiado(e, (n) => { n.bolsaSalmuera = 0; });
