@@ -1,8 +1,13 @@
-/** Bench for the living scenes without the rest of the game: ?mundo=llegada|jezero|afuera|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
+/** Bench for the living scenes without the rest of the game: ?mundo=vital|refugio|afuera|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { audioSala } from "./audio";
+import { archivosRefugio, crearSonidoRefugio } from "../../src/audio/refugio";
+import { archivosVital, crearSonidoVital } from "../../src/audio/vital";
 import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
 import { crearEntrada } from "../../src/scenes/colonia/entrada/escena";
+import { crearRefugio } from "../../src/scenes/colonia/refugio/escena";
+import { crearVital } from "../../src/scenes/colonia/vital/escena";
 import { crearAfuera } from "../../src/scenes/colonia/afuera/escena";
 import { crearJezero } from "../../src/scenes/jezero/escena";
 import { crearLlegada } from "../../src/scenes/llegada/escena";
@@ -19,6 +24,60 @@ const caja = document.createElement("div");
 caja.style.cssText = "position:fixed;inset:0";
 document.body.append(caja);
 const correr = (n: number, f: (dt: number, i: number) => void) => { for (let i = 0; i < n; i++) f(1 / 60, i); };
+type Sala = {
+  caminar(x: number, y: number): void;
+  usar(): void;
+  tocar?(x: number, y: number): void;
+  sacar?(cosa: "comida" | "juego"): void;
+  saltar(): void;
+  pintar(dt: number): void;
+  dispose(): void;
+};
+
+async function abrirSala<T>(nombre: string, crear: (zona: HTMLElement, reducir: boolean, ocurre: (aviso: T) => void) => Promise<Sala>, audio?: ReturnType<typeof audioSala<T>>) {
+  // The pointer listeners belong to this removable zone. cerrar() removes the window listeners.
+  const zona = document.createElement("div");
+  zona.style.cssText = "position:absolute;inset:0";
+  caja.append(zona);
+  let s: Sala;
+  try {
+    s = await crear(zona, matchMedia("(prefers-reduced-motion: reduce)").matches, audio?.ocurre ?? (() => {}));
+  } catch (error) {
+    audio?.cerrar();
+    zona.remove();
+    throw error;
+  }
+  const elegir = (e: KeyboardEvent) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (e.key === "1" || e.key === "2") s.sacar?.(e.key === "1" ? "comida" : "juego");
+  };
+  if (s.sacar) window.addEventListener("keydown", elegir);
+  const mando = crearMando(zona, { activo: () => true, tocar: (x, y) => s.tocar ? s.tocar(x, y) : s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
+  let antes = performance.now(), pendiente: number | undefined, cerrado = false;
+  const cuadro = (ahora: number) => {
+    const d = mando.leer();
+    s.caminar(d.x, d.y);
+    s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000)));
+    antes = ahora;
+    if (!cerrado) pendiente = requestAnimationFrame(cuadro);
+  };
+  const liberar = s.dispose.bind(s);
+  s.dispose = () => {
+    if (cerrado) return;
+    cerrado = true;
+    if (pendiente !== undefined) cancelAnimationFrame(pendiente);
+    window.removeEventListener("keydown", elegir);
+    mando.soltar();
+    mando.cerrar();
+    audio?.cerrar();
+    zona.remove();
+    if (Reflect.get(window, nombre) === s) Reflect.deleteProperty(window, nombre);
+    liberar();
+  };
+  if (!q.has("paso")) pendiente = requestAnimationFrame(cuadro);
+  Object.assign(window, { [nombre]: s });
+}
+
 if (mundo === "llegada") {
   const v = llegada({ t: (k) => textos[k] ?? k, decir: () => {}, clic: () => {}, elegir: (l) => { document.title = `planted ${l}`; }, terminar: () => { document.title = "end"; }, pausar: () => {}, reducir: false });
   caja.append(v.root);
@@ -46,11 +105,12 @@ if (mundo === "llegada") {
   document.title = "listo";
 } else if (mundo === "entrada") {
   // Entrance of the colony: walk with the keys or by dragging; E, or a touch, uses what is at hand. `window.entrada` is for the tests; `&paso` leaves the clock to them.
-  const s = await crearEntrada(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => { if (si) s.usar(); } });
-  let antes = performance.now(); const cuadro = (ahora: number) => { const d = mando.leer(); s.caminar(d.x, d.y); s.pintar(Math.min(.05, Math.max(0, (ahora - antes) / 1000))); antes = ahora; requestAnimationFrame(cuadro); };
-  if (!q.has("paso")) requestAnimationFrame(cuadro);
-  Object.assign(window, { entrada: s }); document.title = "listo";
+  await abrirSala(mundo, crearEntrada);
+} else if (mundo === "refugio") {
+  // The storm shelter: walk with the keys or by dragging; E, or a touch, works what is at hand (a bag, the bench, the lantern, the drawer). `window.refugio` is for the tests; `&paso` leaves the clock to them.
+  await abrirSala(mundo, crearRefugio, audioSala(archivosRefugio, crearSonidoRefugio));
+} else if (mundo === "vital") {
+  await abrirSala(mundo, crearVital, audioSala(archivosVital, crearSonidoVital));
 } else if (mundo === "afuera") {
   // The panels on the same ground: E or a touch uses what is at hand. `window.afuera` is for the tests.
   const s = await crearAfuera(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);

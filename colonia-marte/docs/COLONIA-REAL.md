@@ -253,7 +253,7 @@ Una pieza por vez. Se pasa a la siguiente con el visto bueno de Paula.
 - **[F6]** NASA, *Lunar, Martian Greenhouses*. https://www.nasa.gov/centers-and-facilities/kennedy/lunar-martian-greenhouses-designed-to-mimic-those-on-earth/
 - **[F7]** NASA, *Growing Plants in Space*. https://www.nasa.gov/exploration-research-and-technology/growing-plants-in-space/
 - **[F8]** NASA, *Water Recovery Milestone*, 2023. https://www.nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station
-- **[F9]** Espesor de tierra, leído solo en resumen: NASA TP-3079 (1991), https://ntrs.nasa.gov/api/citations/19910008686/downloads/19910008686.pdf, y estudio de 2022, https://arxiv.org/html/2205.13786v3
+- **[F9]** Espesor de tierra, NASA TP-3079 (1991), texto leído, https://ntrs.nasa.gov/api/citations/19910008686/downloads/19910008686.pdf, y estudio de 2022, leído en resumen, https://arxiv.org/html/2205.13786v3
 - **[F10]** Polvo, leído solo en resumen: https://www.rutgers.edu/news/mars-attacks-how-much-dust-red-planet-safe-breathe
 - **[F11]** Reactor, leído solo en resumen: https://ntrs.nasa.gov/api/citations/20160010550/downloads/20160010550.pdf y https://ntrs.nasa.gov/api/citations/20150000526/downloads/20150000526.pdf
 - **[F12]** NASA, XROOTS, cultivo con agua y con niebla en la Estación. https://science.nasa.gov/science-research/science-enabling-technology/technology-highlights/a-novel-approach-to-growing-gardens-in-space/
