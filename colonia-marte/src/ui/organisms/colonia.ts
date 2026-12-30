@@ -1,8 +1,10 @@
+import type { Recorrido } from "../../game/guardado-recorrido";
 import type { HechoSala } from "../../game/hechos-sala";
 import { crearAfuera, type SucesoAfuera } from "../../scenes/colonia/afuera/escena";
 import { crearEntrada, type SucesoEntrada } from "../../scenes/colonia/entrada/escena";
 import { MAMPARO } from "../../scenes/colonia/entrada/medidas";
 import { crearRefugio, type SucesoRefugio } from "../../scenes/colonia/refugio/escena";
+import { META } from "../../scenes/colonia/afuera/medidas";
 import { CELDAS } from "../../scenes/colonia/refugio/medidas";
 import type { SitioId } from "../../scenes/jezero/recorrido";
 import { BASTA, pasoCampo, pasoDentro, pasoEsclusa, pasoLlega, pasoRefugio, pasoSale, selloFirme, teclaEntrada, type Paso, type Tramo } from "./colonia-ruta";
@@ -25,6 +27,8 @@ interface Vista {
   /** What comes next. Looked at on every frame: it also tells when something is done. */
   sigue(): Paso<unknown> | null;
   donde(en: unknown): { x: number; y: number };
+  /** What to remember of it. `ella` is null while her hands are busy: the last place where she stood free is kept. */
+  guarda(): Omit<Recorrido, "tramo" | "ella"> & { ella: Recorrido["ella"] | null };
 }
 
 /**
@@ -47,9 +51,13 @@ export function colonia(op: {
   desde: Tramo;
   /** Where the colony was planted. */
   sitio: SitioId;
+  /** From another day: where she was, in the stretch `desde`. */
+  retoma?: Recorrido | null;
+  /** What to keep for the next time, every little while. */
+  recordar?: (r: Recorrido) => void;
 }) {
   const t = (clave: string, vars?: Record<string, string | number>) => op.t(`colonia.${clave}`, vars);
-  let cerrado = false, quieto = false, cambia = true, vista: Vista | null = null, tramo = op.desde, cuadro = 0, previo = 0, turno = 0;
+  let cerrado = false, quieto = false, cambia = true, vista: Vista | null = null, tramo = op.desde, retoma = op.retoma ?? null, cuadro = 0, previo = 0, turno = 0;
   const m = crearMundo({ etiqueta: t("titulo"), saltar: op.t("intro.saltar"), pausa: op.t("pausa.titulo"), clic: op.clic, decir: op.decir, reducir: op.reducir, alPausar: op.pausar, alSaltar: () => fin(false) });
   const fin = (hecho: boolean) => { if (!cerrado) op.terminar(hecho); };
   m.root.classList.add("exterior", "colonia"); m.velo.classList.add("llegada__velo--cerrado");
@@ -75,21 +83,26 @@ export function colonia(op: {
   const texto = (n: HTMLElement, x: string) => { if (n.textContent !== x) n.textContent = x; };
 
   /** True while the story goes on. If it has ended before its time, what follows is told by the cards. */
-  function cuenta(h: HechoSala): boolean { const r = op.avisar(h); if (!r.sigue) luego(4200, () => oscuro(() => fin(true))); return r.sigue; }
+  function cuenta(h: HechoSala): boolean { const r = op.avisar(h); pide = true; if (!r.sigue) luego(4200, () => oscuro(() => fin(true))); return r.sigue; }
   function oscuro(f: () => void) { cambia = true; m.velo.classList.add("llegada__velo--cerrado"); luego(640, f); }
+
+  /** Kept every second and a half, and at once when something has been told. */
+  const CADA = 1500; let ella: Recorrido["ella"] | null = null, guardado = 0, pide = false;
+  function recuerda(): void { if (!vista || cambia || !op.recordar) return; const g = vista.guarda(); ella = g.ella ?? ella; guardado = performance.now(); pide = false; if (ella) op.recordar({ ...g, tramo, ella }); }
+  const libre = (e: { x: number; z: number; rumbo: number; uso: unknown }) => (e.uso === null ? { x: e.x, z: e.z, rumbo: e.rumbo } : null);
 
   // --- the places ---------------------------------------------------------------------------------------------------------
   /** The panels as she left them, for the next time she goes out. */
-  let lugar: unknown = null, paneles: ReturnType<Awaited<ReturnType<typeof crearAfuera>>["quedan"]> | null = null;
+  let lugar: unknown = null, paneles: ReturnType<Awaited<ReturnType<typeof crearAfuera>>["quedan"]> | null = retoma?.paneles ?? null;
 
   async function abrirEntrada(): Promise<Vista> {
-    const mio = tramo; let sale = false, dentro = false, firme = 0;
+    const mio = tramo, r = retoma?.entrada, en = retoma?.ella; let sale = r?.sale ?? false, dentro = r?.dentro ?? false, firme = 0;
     const s = await crearEntrada(m.lienzo, op.reducir, (x) => {
       op.ocurre?.("entrada", x);
       if (x === "entra") { dentro = true; if (mio === "esclusa") unaVez("esclusa.tunel"); }
       else if (x === "sale" && sale) void ir("campo"); else if (x === "tunel") void ir("refugio");
     });
-    lugar = s; s.abrirTunel(mio === "esclusa");
+    lugar = s; s.abrirTunel(mio === "esclusa"); s.salir(sale); if (r && en) s.retomar(r, en.x, en.z, en.rumbo);
     const ve = () => ({ ...s.estado(), limpio: s.estado().limpio });
     if (mio === "sello") luego(1200, () => dice("tess", op.t("c2.tarea"), 7000));
     return {
@@ -107,6 +120,7 @@ export function colonia(op: {
         const p = pasoSale(e, e.z > MAMPARO.z); if (p.clave === "vaciar") unaVez("llega.vaciar"); return p;
       },
       donde: (en) => s.enPantalla(en as Parameters<typeof s.enPantalla>[0]),
+      guarda: () => { const e = s.estado(); return { ella: libre(e), entrada: { presion: e.presion, afuera: e.afuera.abre > .5, adentro: e.adentro.abre > .5, conCasco: e.conCasco, limpio: e.limpio, dentro, sale } }; },
     };
   }
   /** The seal holds, and meanwhile the answer has come. */
@@ -116,14 +130,16 @@ export function colonia(op: {
   }
 
   async function abrirCampo(): Promise<Vista> {
-    const informe = tramo === "informe"; let luz = informe || op.desde === "campo" && !paneles, vuelve = false;
+    const informe = tramo === "informe", r = retoma?.campo; let luz = r?.luz ?? (informe || op.desde === "campo" && !paneles), vuelve = r?.vuelve ?? false;
     const s = await crearAfuera(m.lienzo, op.reducir, (x) => {
       op.ocurre?.("afuera", x);
       if (x === "enlace") enlaza(); else if (x === "entra" && vuelve) { paneles = s.quedan(); void ir(informe ? "sello" : "esclusa"); }
-    }, { paneles: paneles ?? (luz ? "listos" : undefined), antena: informe ? { az: -1.3, el: .12 } : undefined }, op.sitio);
+    }, r ? { paneles: r.paneles, antena: { az: r.antena.az - META.az, el: r.antena.el - META.el }, enlazada: r.enlazada, ella: retoma!.ella } : { paneles: paneles ?? (luz ? "listos" : undefined), antena: informe ? { az: -1.3, el: .12 } : undefined }, op.sitio);
     lugar = s;
+    if (vuelve && !informe) { op.clima?.("aviso"); luego(1200, () => unaVez("campo.cuerda", "iris", 9000)); }
     function enlaza() {
-      if (informe) { let r = op.avisar({ tipo: "informe-enviado" }); for (let i = 0; r.falta && r.sigue && i < 12; i++) r = op.avisar({ tipo: "informe-enviado" }); if (!r.sigue) { luego(4200, () => oscuro(() => fin(true))); return; } vuelve = true; dice("vera", op.t("c2.viaje"), 9000, op.t("fuente.nasa.retrasoSenal")); return; }
+      if (vuelve) return;
+      if (informe) { let r = op.avisar({ tipo: "informe-enviado" }); for (let i = 0; r.falta && r.sigue && i < 12; i++) r = op.avisar({ tipo: "informe-enviado" }); if (!r.sigue) { luego(4200, () => oscuro(() => fin(true))); return; } vuelve = pide = true; dice("vera", op.t("c2.viaje"), 9000, op.t("fuente.nasa.retrasoSenal")); return; }
       // Aimed before the panels, the link is kept and the warning waits.
       if (luz) tormenta();
     }
@@ -143,17 +159,19 @@ export function colonia(op: {
         return vuelve ? { clave: "casa", en: "puerta" } : p;
       },
       donde: (en) => s.enPantalla(en as Parameters<typeof s.enPantalla>[0]),
+      guarda: () => { const e = s.estado(), c = s.banco.jezero.casa(); return { ella: c.uso || c.abierta ? null : libre(e), campo: { luz, vuelve, enlazada: e.antena.enlazada, paneles: s.quedan(), antena: { az: e.antena.az, el: e.antena.el } } }; },
     };
   }
 
   async function abrirRefugio(): Promise<Vista> {
-    let bajo = false, pasada = false, espera = false;
+    const r = retoma?.refugio, en = retoma?.ella; let bajo = r?.bajo ?? false, pasada = r?.pasada ?? false, espera = false;
     const s = await crearRefugio(m.lienzo, op.reducir, (x) => {
       op.ocurre?.("refugio", x);
       if (x === "llena" && !bajo) { bajo = true; unaVez("refugio.baja", "nia"); cuenta({ tipo: "iris-revisada" }); }
       else if (x === "destraba" && pasada) void ir("informe");
     });
-    lugar = s; unaVez("refugio.iris", "iris", 4600); luego(4800, () => unaVez("refugio.medidor", "vera", 9000));
+    lugar = s; if (r && en) s.retomar(r.columnas, r.puerta, en.x, en.z, en.rumbo);
+    if (pasada) luego(900, () => unaVez("refugio.paso", "vera", 9000)); else if (!bajo) { unaVez("refugio.iris", "iris", 4600); luego(4800, () => unaVez("refugio.medidor", "vera", 9000)); }
     /** Shut in: the hours of the storm go by in the dark. */
     function aSalvo() {
       espera = true; const sigue = cuenta({ tipo: "refugio-cerrado" }); dice("nia", t("dice.refugio.salvo"), 4000); if (!sigue) return;
@@ -167,6 +185,7 @@ export function colonia(op: {
         const e = s.estado(), p = pasoRefugio(e, CELDAS); if (p?.clave === "puerta") unaVez("refugio.puerta", "vera"); if (!p && e.uso === null) aSalvo(); return p;
       },
       donde: (en) => s.enPantalla(en as Parameters<typeof s.enPantalla>[0]),
+      guarda: () => { const e = s.estado(); return { ella: libre(e), refugio: { puerta: e.puerta >= 1, bajo, pasada, columnas: e.columnas } }; },
     };
   }
 
@@ -174,7 +193,7 @@ export function colonia(op: {
   const abrirLugar = (): Promise<Vista> => (tramo === "refugio" ? abrirRefugio() : tramo === "campo" || tramo === "informe" ? abrirCampo() : abrirEntrada());
   /** The first picture of a place is the slow one: the dark stays until it has been drawn. */
   async function mostrar() {
-    const nueva = await abrirLugar(); if (cerrado) { nueva.dispose(); return; }
+    const nueva = await abrirLugar(); retoma = null; if (cerrado) { nueva.dispose(); return; }
     vista = nueva; for (let i = 0; i < 3; i++) { nueva.pintar(1 / 60); await new Promise((ok) => requestAnimationFrame(ok)); if (cerrado) return; }
     baja = false; cambia = false; previo = performance.now(); m.velo.classList.remove("llegada__velo--cerrado"); m.root.dataset.lugar = tramo; if (!quieto) m.root.focus({ preventScroll: true });
   }
@@ -182,7 +201,7 @@ export function colonia(op: {
     if (cambia || cerrado) return; cambia = true; mando.soltar(); m.velo.classList.add("llegada__velo--cerrado");
     const rato = crear("p", "exterior__rato", a === "informe" ? op.t("exterior.rato") : t(`cambio.${a}`));
     luego(640, () => { void (async () => {
-      callar(); alcance.hidden = ayuda.hidden = ahora.hidden = true; m.velo.append(rato); vista?.dispose(); vista = null; tramo = a;
+      callar(); alcance.hidden = ayuda.hidden = ahora.hidden = true; m.velo.append(rato); vista?.dispose(); vista = null; tramo = a; ella = null;
       try { await new Promise((ok) => requestAnimationFrame(ok)); await mostrar(); } catch (e) { console.warn("Place not available", e); fin(false); } finally { rato.remove(); }
     })(); });
   }
@@ -195,14 +214,15 @@ export function colonia(op: {
     const p = vista.sigue(), c = vista.mano();
     alcance.hidden = !c; ayuda.hidden = !c?.ayuda; if (c) { const dicho = t(`tecla.${c.clave}`); if (que.textContent !== dicho) { que.textContent = dicho; alcance.setAttribute("aria-label", dicho); } if (c.ayuda) texto(ayuda, t(`ayuda.${c.ayuda}`)); }
     viendo = { paso: p?.clave ?? null, en: p?.en ?? null, tecla: c?.clave ?? null, hace: !!c?.hace };
+    if (pide || hora - guardado > CADA) recuerda();
     ahora.hidden = !p; if (p) texto(ahora, t(`paso.${p.clave}`, p.n === undefined ? undefined : { n: p.n }));
     m.colocar(() => (p && p.en !== null && !c?.hace ? vista!.donde(p.en) : null));
   }
   return {
     root: m.root,
-    async abrir() { await mostrar(); if (cerrado) return; m.root.classList.add("llegada--lista"); if (tramo === "esclusa" || tramo === "refugio") op.clima?.("aviso"); cuadro = requestAnimationFrame(girar); },
-    parar(si: boolean) { quieto = si; mando.soltar(); usar(false); previo = performance.now(); if (!si) m.root.focus({ preventScroll: true }); },
-    cerrar() { cerrado = true; cancelAnimationFrame(cuadro); mando.cerrar(); m.cerrar(); vista?.dispose(); vista = null; },
+    async abrir() { await mostrar(); if (cerrado) return; m.root.classList.add("llegada--lista"); if (tramo === "esclusa" || tramo === "refugio" && !op.retoma?.refugio?.pasada) op.clima?.("aviso"); cuadro = requestAnimationFrame(girar); },
+    parar(si: boolean) { if (si) recuerda(); quieto = si; mando.soltar(); usar(false); previo = performance.now(); if (!si) m.root.focus({ preventScroll: true }); },
+    cerrar() { recuerda(); cerrado = true; cancelAnimationFrame(cuadro); mando.cerrar(); m.cerrar(); vista?.dispose(); vista = null; },
     /** For the tests. */
     get lugar() { return lugar; },
     donde: () => ({ tramo, cambia, ...viendo }),

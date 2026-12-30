@@ -26,7 +26,7 @@ import { Panel, type Pinturas } from "./panel";
 
 export type SucesoAfuera = SucesoJezero | SucesoAccion;
 /** How she finds the place when she comes out of the house: full, and with things as she left them. */
-export interface AlVolver { paneles?: readonly { abre: number; az: number; polvo: number }[] | "listos"; /** Radians the dish looks away from the relay, which has gone on across the sky. */ antena?: { az: number; el: number } }
+export interface AlVolver { paneles?: readonly { abre: number; az: number; polvo: number }[] | "listos"; /** Radians the dish looks away from the relay, which has gone on across the sky. */ antena?: { az: number; el: number }; /** It had already found it. */ enlazada?: boolean; /** Where she stood, if not at the door. */ ella?: { x: number; z: number; rumbo: number } }
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
 export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoAfuera, d?: Datos) => void = () => {}, vuelve?: AlVolver, lugar: SitioId = "llanura-central") {
@@ -95,6 +95,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   // --- her hands, slipped into the walk ----------------------------------------------------------------------------------
   const acciones = new Acciones(quien, paneles, campo, bultos, (x, d) => ocurre(x, d));
   const apuntar = acciones.oficios.antena = new Apuntar(acciones, antena); acciones.oficios.cuerda = new SeguirCuerda(acciones, piso, CUERDA);
+  if (vuelve?.enlazada) apuntar.enlazada = true;
   const manos = new ManosSuaves(quien);
   const pide: Pide = { x: 0, y: 0, va: { x: 0, z: 0 } }, va = V(0, 0, 0), cuerpo = { inclina: 0, baja: 0 };
   const suelo0 = quien.suelo!, piernas = (quien as unknown as { piernas: { estorbo: ((x: number, z: number) => boolean) | null } }).piernas, estorbo0 = piernas.estorbo;
@@ -145,7 +146,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
 
   for (const p of paneles) p.pintar(true);
   // Out of the house: on its porch, with the door shut behind her.
-  if (vuelve) { const p = casa.alMundo(V(0, 0, 4.42)); s.poner(p.x, p.z, casa.raiz.rotation.y + Math.PI); } else s.poner(CENTRAL.x + 1.75, CENTRAL.z - .75, Math.PI * .47);
+  if (vuelve?.ella) s.poner(vuelve.ella.x, vuelve.ella.z, vuelve.ella.rumbo); else if (vuelve) { const p = casa.alMundo(V(0, 0, 4.42)); s.poner(p.x, p.z, casa.raiz.rotation.y + Math.PI); } else s.poner(CENTRAL.x + 1.75, CENTRAL.z - .75, Math.PI * .47);
   let lleva = { x: 0, y: 0 };
   /** Up on the porch or on its steps, between the rails: there is one way down. */
   function enEscalones(): boolean { const p = casa.aCasa(quien.pos.clone()); return Math.abs(p.x) < .8 && p.z > 2.4 && p.z < 6.7; }

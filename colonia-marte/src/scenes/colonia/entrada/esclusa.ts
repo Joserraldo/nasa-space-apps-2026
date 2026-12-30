@@ -62,6 +62,11 @@ export class Esclusa {
   /** She comes in from outside: the outer leaf open, the inner one dogged and the airlock without air. */
   constructor() { this.puertas = this.hojas = { afuera: hoja(0, 1), adentro: hoja(1, 0) }; }
 
+  /** As it was left another day: at most one leaf open, and the air that goes with it. */
+  dejar(presion: number, afuera: boolean, adentro: boolean): void {
+    this.hojas.afuera = hoja(afuera ? 0 : 1, afuera ? 1 : 0); this.hojas.adentro = hoja(adentro ? 0 : 1, adentro ? 1 : 0);
+    this.presion = this.aguja = afuera ? PRESION.marte : adentro ? PRESION.casa : Math.min(PRESION.casa, Math.max(PRESION.marte, presion)); this.valvula = 0; this.volante = this.velAguja = 0;
+  }
   /** Kilopascals that push a leaf onto its seal. */
   diferencia(cual: Cual): number { return cual === "afuera" ? this.presion - PRESION.marte : PRESION.casa - this.presion; }
   /** Newtons with which the air holds a leaf shut. */

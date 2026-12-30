@@ -133,6 +133,8 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
     /** Does it. Once more, or walking away, leaves it. */
     usar() { acciones.usar(); },
     estado: () => ({ presion: esclusa.presion, aguja: esclusa.aguja, silba: esclusa.silbando, valvula: esclusa.valvula, afuera: { ...esclusa.puertas.afuera }, adentro: { ...esclusa.puertas.adentro }, limpio: polvo.limpio(), masas: { ...polvo.resumen() }, conCasco: acciones.conCasco, uso: acciones.uso, dentro, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
+    /** Goes on from another day. */
+    retomar(e: { presion: number; afuera: boolean; adentro: boolean; conCasco: boolean; limpio: number; dentro: boolean }, x: number, z: number, rumbo: number) { esclusa.dejar(e.presion, e.afuera, e.adentro); polvo.dejar(e.limpio); acciones.conCasco = e.conCasco; dentro = e.dentro; this.poner(x, z, rumbo); },
     poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); manos.olvida(); brazos.olvida(); vista.poner(rumbo); corte = true; },
     paso, pintar(dt: number) { paso(dt); if (ritmo.paso(dt)) encuadrar(); dibujar(); },
     /** A free look, for tests and pictures: from `o` to `h`, in metres of the room. */
