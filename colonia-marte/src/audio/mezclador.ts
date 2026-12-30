@@ -5,7 +5,7 @@
 import type { Level, SettingsState, VolumeKey } from "../ui/state/settings";
 import { idiomaDe } from "../game/i18n";
 import { crearEfectos, type Efecto } from "./efectos";
-import { cargadorDelJuego } from "./muestras";
+import { cargadorDelJuego, crearMuestras, type Muestras } from "./muestras";
 import { ARCHIVOS, crearAlmacen, grabacionDe, type Almacen, type Archivos, type Cargar } from "./grabados";
 import { crearReproductor, type Tema } from "./musica";
 import { crearVoz, type Sintesis } from "./voz";
@@ -152,6 +152,14 @@ export function crearMezclador(ajustesIniciales: SettingsState, entorno: Entorno
     efecto(nombre: Efecto): boolean {
       if (!motor || pausado || oculto || ajustes.sound === 0) return false;
       return motor.fx.tocar(nombre);
+    },
+    /** A bank of recordings on the effects channel, so it follows its level, mute and pause. `cerrar` lets it go; stop its loops first. */
+    muestras(archivos: readonly string[]): { muestras: Muestras; cerrar(): void } | null {
+      if (!motor || !entorno.cargar) return null;
+      const salida = motor.ctx.createGain();
+      salida.connect(motor.efectos);
+      // What was already sounding rings out before the node goes.
+      return { muestras: crearMuestras(motor.ctx, salida, archivos, entorno.cargar), cerrar: () => { setTimeout(() => salida.disconnect(), 2000); } };
     },
     probar(canal: Exclude<VolumeKey, "voice">): void {
       detenerPrueba();

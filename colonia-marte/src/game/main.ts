@@ -12,6 +12,7 @@ import { lineaDeIris } from "./iris-brote";
 import type { Efecto } from "../audio/efectos";
 import { grabacionDe } from "../audio/grabados";
 import { crearMezclador } from "../audio/mezclador";
+import { crearSonidoColonia } from "./sonido-colonia";
 import { conectarVoz, leerRespuesta } from "../audio/voz";
 import { createCrewDialogue, createHudReply } from "../ui/organisms/crew-dialogue";
 import { createGameHud } from "../ui/organisms/game-hud";
@@ -372,10 +373,11 @@ export function mountJuego(): void {
     esperar("juego.espera.marte");
     mezclador.musica("curiosa");
     const otra = () => { const d = tramoColonia(juego!); if (d) verColonia(d); else mostrar(); };
+    const sonido = crearSonidoColonia(mezclador, (lugar, s) => { const e = s === "paso" ? siguientePaso(lugar === "afuera" ? "Arena" : "Metal") : SONIDOS_COLONIA[`${lugar}.${s}`]; if (e) mezclador.efecto(e); });
     const vista = colonia({
       t, desde, sitio: juego!.colonia!.sitio as SitioId, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo,
       nombre: quien => hablante(quien as HablanteId, idiomaDe(ajustes)).name,
-      ocurre: (lugar, s) => { const e = s === "paso" ? siguientePaso(lugar === "afuera" ? "Arena" : "Metal") : SONIDOS_COLONIA[`${lugar}.${s}`]; if (e) mezclador.efecto(e); },
+      ocurre: sonido.ocurre, entra: sonido.entra, cuadro: sonido.cuadro,
       clima: c => { mezclador.musica(c === "aviso" ? "tension" : "curiosa"); if (c === "aviso") mezclador.efecto("alerta"); },
       avisar: hecho => { const r = avisar(juego!, hecho); juego = r.juego; guardar(almacen, juego); r.sonidos.forEach(e => mezclador.efecto(e)); return { sigue: juego.fase === "escena", falta: r.estado === "no-alcanza" }; },
       pausar: () => mundo.pausar(),
