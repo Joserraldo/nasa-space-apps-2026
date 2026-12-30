@@ -328,7 +328,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     },
     /** Place on the picture (0 to 1), or null when it is behind the camera. */
     enPantalla(id: SitioId | "valvula" | "puerta"): { x: number; y: number } | null {
-      if (id === "valvula" || id === "puerta") { casa[id](aux).project(camara); return aux.z > 1 ? null : { x: (aux.x + 1) / 2, y: (1 - aux.y) / 2 }; }
+      if (id === "valvula" || id === "puerta") { (id === "puerta" ? casa.camino(quien.pos, aux) : casa.valvula(aux)).project(camara); return aux.z > 1 ? null : { x: (aux.x + 1) / 2, y: (1 - aux.y) / 2 }; }
       const s = SITIOS[id];
       aux.set(s.en[0], suelo(s.en[0], s.en[1]) + s.alto, s.en[1]).project(camara);
       return aux.z > 1 ? null : { x: (aux.x + 1) / 2, y: (1 - aux.y) / 2 };

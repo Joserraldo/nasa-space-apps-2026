@@ -25,7 +25,7 @@ La entrada y el refugio son iguales en los tres. Afuera, cada sitio tiene su pla
 
 En los tres, la fila cruza la dirección del Sol, y ni la casa ni el rover tapan los paneles. `tests/unit/afuera-sitios.test.ts` lo revisa junto con rocas, borde, escalones, giro de los paneles y el paso por la cuerda.
 
-El aro señala ahora el poste de cada panel, que es donde se usa, y el pie de los escalones mientras ella está arriba.
+El aro señala ahora el poste de cada panel, que es donde se usa, y el pie de los escalones mientras ella está arriba. Hacia la puerta de la casa la lleva rodeando la casa y la baranda, nunca a través (`src/scenes/jezero/camino.ts`, también en el exterior del comienzo).
 
 ## Cerrar y seguir donde iba
 

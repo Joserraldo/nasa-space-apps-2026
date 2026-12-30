@@ -151,7 +151,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   /** Up on the porch or on its steps, between the rails: there is one way down. */
   function enEscalones(): boolean { const p = casa.aCasa(quien.pos.clone()); return Math.abs(p.x) < .8 && p.z > 2.4 && p.z < 6.7; }
   /** The door, for who is before it; from anywhere else, the foot of the steps, which is the only way up. */
-  function haciaPuerta(): Vector3 { const p = casa.aCasa(quien.pos.clone()); return Math.abs(p.x) < .7 && p.z < 7.4 && p.z > 2.4 ? casa.puerta(V(0, 0, 0)) : casa.alMundo(V(0, .7, 6.9)); }
+  const haciaPuerta = (): Vector3 => casa.camino(quien.pos, V(0, 0, 0));
   return {
     /** `x` to the right and `y` ahead, from -1 to 1. While her hands are busy they work the thing. */
     caminar(x: number, y: number) {

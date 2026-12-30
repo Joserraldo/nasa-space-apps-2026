@@ -3,6 +3,7 @@
  * How the cloth moves is not written here nor drawn beforehand: it comes from tela.ts, frame by frame, and this file only dresses it with the fine mesh of the model.
  * Its own axes: the door looks to +z and the mouth of the cloth is at the back of the capsule.
  */
+import { hastaEscalones } from "./camino";
 import { BufferAttribute, CircleGeometry, DataTexture, DoubleSide, FloatType, Group, Matrix4, Mesh, MeshBasicMaterial, MeshDepthMaterial, NearestFilter, RGBAFormat, SphereGeometry, Vector3, type BufferGeometry, type IUniform, type Material, type MeshLambertMaterial, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -165,6 +166,8 @@ export class Casa {
   }
   valvula(salida: Vector3): Vector3 { return this.alMundo(salida.copy(AGUJA).setY(1.12)); }
   puerta(salida: Vector3): Vector3 { return this.alMundo(this.giro > .5 ? salida.set(0, 1.75, 3.1) : salida.copy(RUEDA_PUERTA)); }
+  /** Where to walk to now, from `p`, to get to the door. */
+  camino(p: Vector3, salida: Vector3): Vector3 { const q = this.aCasa(_a.copy(p)), e = hastaEscalones(q.x, q.z); return e ? this.alMundo(salida.set(e.x, .7, e.z)) : this.puerta(salida); }
   /** She is on the porch, or about to go in. */
   enPorche(p: Vector3): boolean { if (!this.puesta || !this.antes.llena) return false; const q = this.aCasa(_a.copy(p)); return Math.abs(q.x) < .75 && q.z > 2.4 && q.z < 4.85; }
   /** Through the open door one goes by the middle: whoever walks towards it aims at the opening, and not at its frame. */
