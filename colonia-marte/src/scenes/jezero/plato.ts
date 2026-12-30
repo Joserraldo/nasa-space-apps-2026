@@ -4,6 +4,7 @@
  */
 import { Color, Group, Matrix4, Mesh, MeshBasicMaterial, Quaternion, ShaderMaterial, SphereGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GRAVEDAD } from "../../game/fisica-marte";
 import type { Caminante } from "../personas/andar";
 export const G = GRAVEDAD, RADIO = .17, BOLA = .018, CORRE = .158 - BOLA, ROCE = .0022, BARRA = .195, ALTO_BARRA = .0165, CARA = .011;
@@ -41,7 +42,7 @@ export class Plato {
   }
   set sol(v: Vector3) { ((this.esfera.material as ShaderMaterial).uniforms.uSol!.value as Vector3).copy(v); }
   async cargar(url: string, material: Material): Promise<this> {
-    const g = await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
+    const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url); g.scene.updateMatrixWorld(true);
     // Modelled with the bar towards +z, where she stands.
     g.scene.traverse((o) => { if (o instanceof Mesh && o.name !== "estaca") { const q = o.geometry as BufferGeometry; q.applyMatrix4(o.matrixWorld); const m = new Mesh(q, material); m.castShadow = m.receiveShadow = true; m.name = o.name; this.raiz.add(m); if (o.name === "tapa") this.tapa = m; } });
     // A ring of small lights under the rim: the ones next to the ball stay lit.

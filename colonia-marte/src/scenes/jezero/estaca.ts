@@ -1,13 +1,14 @@
 /** The stake that says "here": it rides under her pack, and she drives it into the sand with both hands. Its light stays on. */
 import { Group, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry, type Material } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import type { Caminante } from "../personas/andar";
 const SESGO = -.62, LARGO = .515, HONDO = .15, AGARRE = .345, Y = new Vector3(0, 1, 0), suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
 export class Estaca {
   readonly raiz = new Group(); /** How crouched she is over it. */ k = 0; puesta = false; private t = -1; private pedida = false; private sitio = new Vector3(); private foco = new Mesh(new SphereGeometry(.0105, 16, 12), new MeshBasicMaterial({ color: "#5b4a52" })); private golpes = 0; private brilla = 0;
   constructor(private quien: Caminante, private suelo: (x: number, z: number) => number, private clava: () => void) { this.foco.position.y = LARGO - .005; this.raiz.add(this.foco); }
   async cargar(url: string, material: Material): Promise<this> {
-    const g = await new GLTFLoader().loadAsync(url); g.scene.updateMatrixWorld(true);
+    const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url); g.scene.updateMatrixWorld(true);
     g.scene.traverse((o) => { if (o instanceof Mesh && o.name === "estaca") { const q = o.geometry as BufferGeometry; q.applyMatrix4(o.matrixWorld); const m = new Mesh(q, material); m.castShadow = m.receiveShadow = true; this.raiz.add(m); } }); return this;
   }
   get libre(): boolean { return this.t < 0 && !this.pedida; }
