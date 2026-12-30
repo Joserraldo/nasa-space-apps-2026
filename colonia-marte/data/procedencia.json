@@ -8,7 +8,16 @@
       "licencia": "Términos de ElevenCreative de ElevenLabs (plan Starter). Permiten usarlos dentro de un juego, no ofrecerlos como archivos sueltos o en una biblioteca; este repo es público: decisión abierta en #488",
       "enlace": "https://elevenlabs.io/creative-terms",
       "modificado": true,
-      "nota": "Normalizados, recortados y pasados a AAC. Catálogo con el pedido de cada sonido: docs/SONIDOS.md."
+      "nota": "Normalizados, recortados y pasados a AAC. Catálogo con el pedido de cada sonido: docs/SONIDOS.md.",
+      "credito": [
+        {
+          "titulo": {
+            "en": "Sound effects",
+            "es": "Efectos de sonido"
+          },
+          "autor": "ElevenLabs"
+        }
+      ]
     },
     {
       "ruta": "audio/musica/",
@@ -16,7 +25,16 @@
       "licencia": "sin confirmar",
       "enlace": "https://elevenlabs.io/eleven-music-model-specific-terms",
       "modificado": "sin confirmar",
-      "nota": "Los términos de Eleven Music del plan Starter son de uso individual y no hablan de repos públicos: confirmar antes de publicar. Modelo exacto: sin confirmar."
+      "nota": "Los términos de Eleven Music del plan Starter son de uso individual y no hablan de repos públicos: confirmar antes de publicar. Modelo exacto: sin confirmar.",
+      "credito": [
+        {
+          "titulo": {
+            "en": "Music",
+            "es": "Música"
+          },
+          "autor": "ElevenLabs"
+        }
+      ]
     },
     {
       "ruta": "audio/voz/",
@@ -24,7 +42,16 @@
       "licencia": "Términos de Servicio de ElevenLabs; sin confirmar para repos públicos",
       "enlace": "https://elevenlabs.io/terms-of-use",
       "modificado": "sin confirmar",
-      "nota": "No son voces de menores ni de personas reales del equipo. Las voces nuevas esperan: ver docs/audio/PEDIDO-ELEVENLABS.md (#488)."
+      "nota": "No son voces de menores ni de personas reales del equipo. Las voces nuevas esperan: ver docs/audio/PEDIDO-ELEVENLABS.md (#488).",
+      "credito": [
+        {
+          "titulo": {
+            "en": "Synthetic voices",
+            "es": "Voces sintéticas"
+          },
+          "autor": "ElevenLabs"
+        }
+      ]
     },
     {
       "ruta": "nasa/pia10953.jpg",
@@ -32,7 +59,13 @@
       "licencia": "Medios de NASA: uso permitido con crédito y sin dar a entender que NASA lo respalda; sin confirmar si trae terceros",
       "enlace": "https://photojournal.jpl.nasa.gov/catalog/PIA10953",
       "modificado": "sin confirmar",
-      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026."
+      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026.",
+      "credito": [
+        {
+          "titulo": "PIA10953",
+          "autor": "NASA/JPL"
+        }
+      ]
     },
     {
       "ruta": "nasa/pia24683.jpg",
@@ -40,7 +73,13 @@
       "licencia": "Medios de NASA: uso permitido con crédito y sin dar a entender que NASA lo respalda; sin confirmar si trae terceros",
       "enlace": "https://photojournal.jpl.nasa.gov/catalog/PIA24683",
       "modificado": "sin confirmar",
-      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026."
+      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026.",
+      "credito": [
+        {
+          "titulo": "PIA24683",
+          "autor": "NASA/JPL"
+        }
+      ]
     },
     {
       "ruta": "nasa/pia24802.jpg",
@@ -48,7 +87,13 @@
       "licencia": "Medios de NASA: uso permitido con crédito y sin dar a entender que NASA lo respalda; sin confirmar si trae terceros",
       "enlace": "https://photojournal.jpl.nasa.gov/catalog/PIA24802",
       "modificado": "sin confirmar",
-      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026."
+      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026.",
+      "credito": [
+        {
+          "titulo": "PIA24802",
+          "autor": "NASA/JPL"
+        }
+      ]
     },
     {
       "ruta": "nasa/pia24921.jpg",
@@ -56,7 +101,13 @@
       "licencia": "Medios de NASA: uso permitido con crédito y sin dar a entender que NASA lo respalda; sin confirmar si trae terceros",
       "enlace": "https://photojournal.jpl.nasa.gov/catalog/PIA24921",
       "modificado": "sin confirmar",
-      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026."
+      "nota": "Autor y agencia por el número del catálogo; subida por María Paula el 22 dic 2026.",
+      "credito": [
+        {
+          "titulo": "PIA24921",
+          "autor": "NASA/JPL"
+        }
+      ]
     },
     {
       "ruta": "nasa/jezero.jpg",
@@ -80,7 +131,13 @@
       "licencia": "Medios de NASA; sin confirmar",
       "enlace": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
       "modificado": "sin confirmar",
-      "nota": "Dos carteles (nasa-farmers-wanted, nasa-mars-visions). Subidos por María Paula el 22 dic 2026; no sé el enlace exacto de cada uno."
+      "nota": "Dos carteles (nasa-farmers-wanted, nasa-mars-visions). Subidos por María Paula el 22 dic 2026; no sé el enlace exacto de cada uno.",
+      "credito": [
+        {
+          "titulo": "Mars Explorers Wanted posters",
+          "autor": "NASA/JPL-Caltech"
+        }
+      ]
     },
     {
       "ruta": "jezero-dining.jpg",
@@ -112,7 +169,13 @@
       "licencia": "Medios de NASA (sin respaldo de NASA)",
       "enlace": "https://science.nasa.gov/resource/mars-perseverance-rover-3d-model/",
       "modificado": true,
-      "nota": "Menos triángulos, partes ocultas quitadas, logos de NASA y JPL cubiertos, repintado con desgaste y polvo, partes móviles separadas (CREDITS.md)."
+      "nota": "Menos triángulos, partes ocultas quitadas, logos de NASA y JPL cubiertos, repintado con desgaste y polvo, partes móviles separadas (CREDITS.md).",
+      "credito": [
+        {
+          "titulo": "Mars Perseverance Rover, 3D Model",
+          "autor": "NASA/JPL-Caltech"
+        }
+      ]
     },
     {
       "ruta": "models/jezero/perseverance-color.webp",
@@ -120,7 +183,13 @@
       "licencia": "Medios de NASA (sin respaldo de NASA)",
       "enlace": "https://science.nasa.gov/resource/mars-perseverance-rover-3d-model/",
       "modificado": true,
-      "nota": "Textura repintada con desgaste y polvo (CREDITS.md)."
+      "nota": "Textura repintada con desgaste y polvo (CREDITS.md).",
+      "credito": [
+        {
+          "titulo": "Mars Perseverance Rover, 3D Model",
+          "autor": "NASA/JPL-Caltech"
+        }
+      ]
     },
     {
       "ruta": "models/jezero/",
@@ -136,7 +205,18 @@
       "licencia": "CC0 1.0",
       "enlace": "https://mrlentereng.itch.io/rigged-low-poly-astronaut",
       "modificado": false,
-      "nota": "Malla sin tocar, coloreada por región con la paleta del proyecto (CREDITS.md)."
+      "nota": "Malla sin tocar, coloreada por región con la paleta del proyecto (CREDITS.md).",
+      "credito": [
+        {
+          "titulo": "Rigged Low Poly Astronaut",
+          "autor": "MrLentereng"
+        },
+        {
+          "titulo": "Astronaut low poly",
+          "autor": "ThunderWare Games",
+          "enlace": "https://mariusmopar.itch.io/astronaut-low-poly"
+        }
+      ]
     },
     {
       "ruta": "models/characters/teo.glb",
@@ -144,7 +224,13 @@
       "licencia": "CC0",
       "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Men-Pack-ZiH8muWqwQ",
       "modificado": true,
-      "nota": "Cuerpo de astronauta con la cabeza de Business Man; mallas sin editar, solo cambio de paleta y piezas (CREDITS.md)."
+      "nota": "Cuerpo de astronauta con la cabeza de Business Man; mallas sin editar, solo cambio de paleta y piezas (CREDITS.md).",
+      "credito": [
+        {
+          "titulo": "Ultimate Modular Men Pack",
+          "autor": "Quaternius"
+        }
+      ]
     },
     {
       "ruta": "models/characters/nia.glb",
@@ -152,7 +238,13 @@
       "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
       "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
       "modificado": true,
-      "nota": "Mallas sin editar; cambios de paleta, piezas intercambiadas y sin la pistola ni los clips de combate (CREDITS.md)."
+      "nota": "Mallas sin editar; cambios de paleta, piezas intercambiadas y sin la pistola ni los clips de combate (CREDITS.md).",
+      "credito": [
+        {
+          "titulo": "Ultimate Modular Women Pack",
+          "autor": "Quaternius"
+        }
+      ]
     },
     {
       "ruta": "models/characters/tess.glb",
@@ -160,7 +252,13 @@
       "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
       "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
       "modificado": true,
-      "nota": "Mallas sin editar; cambios de paleta, piezas intercambiadas y sin la pistola ni los clips de combate (CREDITS.md)."
+      "nota": "Mallas sin editar; cambios de paleta, piezas intercambiadas y sin la pistola ni los clips de combate (CREDITS.md).",
+      "credito": [
+        {
+          "titulo": "Ultimate Modular Women Pack",
+          "autor": "Quaternius"
+        }
+      ]
     },
     {
       "ruta": "models/characters/vera.glb",
@@ -168,7 +266,13 @@
       "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
       "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
       "modificado": true,
-      "nota": "Mallas sin editar; cambios de paleta, piezas intercambiadas y sin la pistola ni los clips de combate (CREDITS.md)."
+      "nota": "Mallas sin editar; cambios de paleta, piezas intercambiadas y sin la pistola ni los clips de combate (CREDITS.md).",
+      "credito": [
+        {
+          "titulo": "Ultimate Modular Women Pack",
+          "autor": "Quaternius"
+        }
+      ]
     },
     {
       "ruta": "models/characters/base-a.glb",
@@ -184,7 +288,43 @@
       "licencia": "CC BY 4.0",
       "enlace": "https://sketchfab.com/3d-models/space-adventure-2c1541b4d8084bef95417bca7702eb7b",
       "modificado": true,
-      "nota": "Cara y botas de Space Adventure; esqueleto, cuello, ojos, rulos, manos y ropa cambiados. Manos de Human Base Meshes (Blender Studio, CC0), cuerpo de MakeHuman (CC0), gestos de Rain Rig (Blender Foundation, CC BY 4.0), caminar de 100STYLE (Ian Mason, CC BY 4.0) y escalera de CMU Mocap. Detalle en CREDITS.md."
+      "nota": "Cara y botas de Space Adventure; esqueleto, cuello, ojos, rulos, manos y ropa cambiados. Manos de Human Base Meshes (Blender Studio, CC0), cuerpo de MakeHuman (CC0), gestos de Rain Rig (Blender Foundation, CC BY 4.0), caminar de 100STYLE (Ian Mason, CC BY 4.0) y escalera de CMU Mocap. Detalle en CREDITS.md.",
+      "credito": [
+        {
+          "titulo": "Space Adventure",
+          "autor": "LowPolyBoy"
+        },
+        {
+          "titulo": "Rain Rig",
+          "autor": "Blender Foundation",
+          "licencia": "CC BY 4.0",
+          "enlace": "https://studio.blender.org/characters/rain/"
+        },
+        {
+          "titulo": "The 100STYLE Dataset",
+          "autor": "Ian Mason",
+          "licencia": "CC BY 4.0",
+          "enlace": "https://www.ianxmason.com/100style/"
+        },
+        {
+          "titulo": "Human Base Meshes",
+          "autor": "Blender Studio",
+          "licencia": "CC0",
+          "enlace": "https://www.blender.org/download/demo-files/"
+        },
+        {
+          "titulo": "MakeHuman",
+          "autor": "MakeHuman team",
+          "licencia": "CC0",
+          "enlace": "https://static.makehumancommunity.org/"
+        },
+        {
+          "titulo": "CMU Graphics Lab Motion Capture Database",
+          "autor": "Carnegie Mellon University (NSF EIA-0196217)",
+          "licencia": "",
+          "enlace": "http://mocap.cs.cmu.edu"
+        }
+      ]
     },
     {
       "ruta": "models/personas/nia.glb",
@@ -192,7 +332,13 @@
       "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
       "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
       "modificado": true,
-      "nota": "Ver CREDITS.md."
+      "nota": "Ver CREDITS.md.",
+      "credito": [
+        {
+          "titulo": "Ultimate Modular Women Pack",
+          "autor": "Quaternius"
+        }
+      ]
     },
     {
       "ruta": "models/personas/nia.webp",
@@ -208,7 +354,13 @@
       "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
       "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
       "modificado": true,
-      "nota": "Ver CREDITS.md."
+      "nota": "Ver CREDITS.md.",
+      "credito": [
+        {
+          "titulo": "Ultimate Modular Women Pack",
+          "autor": "Quaternius"
+        }
+      ]
     },
     {
       "ruta": "models/personas/tess.webp",
@@ -224,7 +376,13 @@
       "licencia": "CC BY (atribución obligatoria; está en CREDITS.md y en Ajustes)",
       "enlace": "https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN",
       "modificado": true,
-      "nota": "Ver CREDITS.md."
+      "nota": "Ver CREDITS.md.",
+      "credito": [
+        {
+          "titulo": "Ultimate Modular Women Pack",
+          "autor": "Quaternius"
+        }
+      ]
     },
     {
       "ruta": "models/personas/vera.webp",
