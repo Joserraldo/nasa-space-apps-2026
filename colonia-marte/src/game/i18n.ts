@@ -33,7 +33,7 @@ import { SALAS_EXTRA_I18N } from "./salas-i18n";
 export type Idioma = "en" | "es";
 export type Vars = Record<string, string | number>;
 
-const DICCIONARIOS: Record<Idioma, Record<string, string>> = {
+export const DICCIONARIOS: Record<Idioma, Record<string, string>> = {
   en: { ...agentesEn, ...datosEn, ...disenoEn, ...TEXTOS_JEZERO.en, ...TEXTOS_VIAJE_MARTE.en, ...TEXTOS_LUNA_POLO_SUR.en, ...TEXTOS_LUNA_VISIBLE.en, ...TEXTOS_OUTPOST_SORPRESA.en, ...SALAS_EXTRA_I18N.en, ...juegoEn, ...variedadEn, ...sonidosEn, ...c4En, ...c5En, ...finalEn, ...extraLunaEn, ...extraVisibleEn, ...extraOutpostEn },
   es: { ...agentesEs, ...datosEs, ...disenoEs, ...TEXTOS_JEZERO.es, ...TEXTOS_VIAJE_MARTE.es, ...TEXTOS_LUNA_POLO_SUR.es, ...TEXTOS_LUNA_VISIBLE.es, ...TEXTOS_OUTPOST_SORPRESA.es, ...SALAS_EXTRA_I18N.es, ...juegoEs, ...variedadEs, ...sonidosEs, ...c4Es, ...c5Es, ...finalEs, ...extraLunaEs, ...extraVisibleEs, ...extraOutpostEs },
 };
