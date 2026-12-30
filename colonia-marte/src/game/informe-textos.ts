@@ -9,26 +9,19 @@ export interface InformeTextos {
   sinUso: string[];
 }
 
-/** Prefijos de plantilla de una clave: "a.b.c" da ["a.", "a.b."]. */
-function prefijos(clave: string): string[] {
-  const partes = clave.split(".");
-  return partes.slice(0, -1).map((_, i) => partes.slice(0, i + 1).join(".") + ".");
-}
-
-/** Una clave se usa si aparece tal cual o si el código la arma como plantilla con su prefijo. */
-function seUsa(clave: string, codigo: string): boolean {
-  return codigo.includes(clave) || prefijos(clave).some((p) => codigo.includes(p + "${"));
-}
-
 export function informeTextos(en: Diccionario, es: Diccionario, codigoFuente: string): InformeTextos {
   const clavesEn = Object.keys(en);
   const clavesEs = Object.keys(es);
   const todas = [...new Set([...clavesEn, ...clavesEs])].sort();
+  // Una sola pasada por el código: las palabras enteras y los comienzos de las claves armadas con plantillas.
+  const escritas = new Set(codigoFuente.match(/[\w.-]+/g));
+  const comienzos = [...new Set([...codigoFuente.matchAll(/([\w-]+\.[\w.-]*)\$\{/g)].map((m) => m[1]!))];
+  const seUsa = (k: string) => escritas.has(k) || comienzos.some((c) => k.startsWith(c));
   const tiene = (d: Diccionario, k: string) => Object.hasOwn(d, k);
   return {
     faltanEnEs: clavesEn.filter((k) => !tiene(es, k)).sort(),
     faltanEnEn: clavesEs.filter((k) => !tiene(en, k)).sort(),
     iguales: todas.filter((k) => tiene(en, k) && tiene(es, k) && en[k] === es[k]),
-    sinUso: todas.filter((k) => !seUsa(k, codigoFuente)),
+    sinUso: todas.filter((k) => !seUsa(k)),
   };
 }
