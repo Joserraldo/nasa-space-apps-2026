@@ -125,7 +125,7 @@ export function nave(op: {
   for (const s of ["pointerup", "pointercancel", "lostpointercapture"] as const) alcance.addEventListener(s, () => escena?.usar(false));
   let claveVista = "";
   function pintarAlcance() {
-    const a = escena!.alcance(), w = m.lienzo.clientWidth, h = m.lienzo.clientHeight, s = a.foco ?? (a.suelta ? { clave: "soltar", avance: 0, activo: false, x: .5, y: .80, id: "" } : null);
+    const a = escena!.alcance(), w = m.medida.ancho, h = m.medida.alto, s = a.foco ?? (a.suelta ? { clave: "soltar", avance: 0, activo: false, x: .5, y: .80, id: "" } : null);
     alcance.hidden = !s || paso !== "libre";
     if (s) {
       if (claveVista !== s.clave) { claveVista = s.clave; que.textContent = t(`uso.${s.clave}`); alcance.setAttribute("aria-label", que.textContent); }

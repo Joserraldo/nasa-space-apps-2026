@@ -2,7 +2,8 @@
  * What the explorer puts on to go out: gloves instead of bare hands, and a clear helmet shut on the ring of her collar. Both are carried by her own bones.
  * Modelled after NASA's pressure bubble and EVA glove in `traje.py`; the glass is worked out here, because it shows the place she is in.
  */
-import { BufferAttribute, Color, Matrix4, Mesh, Quaternion, ShaderMaterial, SkinnedMesh, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, DoubleSide, type BufferGeometry, type InterleavedBufferAttribute, type Object3D, type Texture } from "three";
+import { cargarLamina } from "../lamina";
+import { BufferAttribute, Color, Matrix4, Mesh, Quaternion, ShaderMaterial, SkinnedMesh, SphereGeometry, SRGBColorSpace, Vector3, DoubleSide, type BufferGeometry, type InterleavedBufferAttribute, type Object3D, type Texture } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Cuerpo } from "./cuerpo";
 import type { Esqueleto } from "./esqueleto";
@@ -50,7 +51,7 @@ const mano = (n: string) => n === "manoI" || n === "giroI";
 
 /** Loads the suit and binds it to the bones of `m`. `cuelga` holds what is not skin: the glass. */
 export async function vestir(m: SkinnedMesh, otras: readonly SkinnedMesh[], e: Esqueleto, luz: Ambiente, cuerpo: Cuerpo, casco: Casco, cuelga: Object3D, base = "/models/personas/traje"): Promise<Traje> {
-  const t = new TextureLoader(), [g, color, relieve] = await Promise.all([new GLTFLoader().loadAsync(`${base}.glb`), t.loadAsync(`${base}-color.webp`), t.loadAsync(`${base}-relieve.webp`)]) as [Awaited<ReturnType<GLTFLoader["loadAsync"]>>, Texture, Texture];
+  const [g, color, relieve] = await Promise.all([new GLTFLoader().loadAsync(`${base}.glb`), cargarLamina(`${base}-color.webp`), cargarLamina(`${base}-relieve.webp`)]) as [Awaited<ReturnType<GLTFLoader["loadAsync"]>>, Texture, Texture];
   color.colorSpace = SRGBColorSpace; color.flipY = relieve.flipY = false; color.anisotropy = 8;
   const alReposo = new Matrix4().copy(cuerpo.uReposo.value).invert(), material = materialTextura("NTraje", color, luz, cuerpo, relieve), mallas: SkinnedMesh[] = [];
   g.scene.updateMatrixWorld(true);

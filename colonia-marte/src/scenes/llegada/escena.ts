@@ -2,9 +2,10 @@
  * The arrival (Sol 1). First the hangar, seen from its balcony; then the greenhouse, a module of its own.
  * Light and materials are baked in Blender (hangar.py, invernadero.py); here things move, and they move with weight.
  */
+import { cargarLamina, subirLaminas } from "../lamina";
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, EqualStencilFunc, Group, IcosahedronGeometry, IncrementStencilOp, InstancedMesh, KeepStencilOp, Matrix4, Mesh,
-  MeshBasicMaterial, NoToneMapping, PerspectiveCamera, Plane, PlaneGeometry, Points, PointsMaterial, Quaternion, RingGeometry, Scene, Sprite, SpriteMaterial, TextureLoader, SRGBColorSpace, Vector3, WebGLRenderer,
+  MeshBasicMaterial, NoToneMapping, PerspectiveCamera, Plane, PlaneGeometry, Points, PointsMaterial, Quaternion, RingGeometry, Scene, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
   type Material, type Texture,
 } from "three";
 import { cargarPersona } from "../personas/persona";
@@ -19,7 +20,7 @@ import { cargarSitio, grano, lienzoRadial, soltarSitios, type Recursos, type Sit
 let deck: Promise<Texture> | null = null;
 /** The hangar opens the scene; the greenhouse follows while the child looks around. */
 export function cargarLlegada() {
-  deck ??= new TextureLoader().loadAsync("/models/llegada/hangar-piso.webp");
+  deck ??= cargarLamina("/models/llegada/hangar-piso.webp", true);
   deck.catch(() => { deck = null; });
   return Promise.all([cargarSitio("hangar"), deck]);
 }
@@ -64,6 +65,8 @@ export async function crearLlegada(contenedor: HTMLElement, reducir: boolean, oc
   const vivero = cargarSitio("invernadero");
   vivero.catch(() => {});
   const renderer = new WebGLRenderer({ antialias: true, stencil: true, powerPreference: "high-performance" });
+  // Asking for the errors of each shader stops everything until it is ready: only while we work on it.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(globalThis.location?.search ?? "").has("publicado");
   renderer.toneMapping = NoToneMapping;
   renderer.domElement.setAttribute("aria-hidden", "true");
   contenedor.append(renderer.domElement);
@@ -496,6 +499,9 @@ export async function crearLlegada(contenedor: HTMLElement, reducir: boolean, oc
     else { gancho[0].v += desde > 0 ? -.10 : .10; gancho[1].v += .025; }
   }
 
+  await tinta.preparar(renderer, escena, camara);
+  // The pictures go up to the graphics card one by one, with room between them: the page of the wait keeps moving.
+  await subirLaminas(renderer, escena);
   return {
     pintar,
     /** `x` to the right and `y` ahead, from -1 to 1. True on reaching the rail. */

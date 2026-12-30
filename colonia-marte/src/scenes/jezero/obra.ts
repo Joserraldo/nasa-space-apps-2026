@@ -1,5 +1,6 @@
 /** The place where the first house stands: a levelled clearing, the house, and the sand that Iris has piled against it so far. */
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, SRGBColorSpace, TextureLoader, Vector3, type Material, type MeshLambertMaterial } from "three";
+import { cargarLamina } from "../lamina";
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, SRGBColorSpace, Vector3, type Material, type MeshLambertMaterial } from "three";
 import { noise } from "../../environment/noise";
 export const OBRA = { x: -9.5, z: 5, rumbo: .62 } as const;              // the door looks towards -z, turned by `rumbo`
 const TALUD = Math.tan(33 * Math.PI / 180), suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
@@ -48,6 +49,6 @@ export function piedras(suelo: (x: number, z: number) => number, material: Mater
 }
 /** A thing painted in Blender: its colour, wear and dust are in the picture, and the light is the one of the place. */
 export async function conFoto(m: MeshLambertMaterial, base: string): Promise<MeshLambertMaterial> {
-  const c = new TextureLoader(), [a, b] = await Promise.all([c.loadAsync(`${base}-color.webp`), c.loadAsync(`${base}-relieve.webp`)]); a.colorSpace = SRGBColorSpace; a.flipY = b.flipY = false; a.anisotropy = 8; m.map = a; m.normalMap = b; m.normalScale.set(1, -1); m.side = DoubleSide; m.needsUpdate = true; return m;
+  const [a, b] = await Promise.all([cargarLamina(`${base}-color.webp`), cargarLamina(`${base}-relieve.webp`)]); a.colorSpace = SRGBColorSpace; a.flipY = b.flipY = false; a.anisotropy = 8; m.map = a; m.normalMap = b; m.normalScale.set(1, -1); m.side = DoubleSide; m.needsUpdate = true; return m;
 }
 export { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";

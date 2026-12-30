@@ -2,6 +2,7 @@
  * The exterior of Jezero, to be walked freely (chapter 2). Volumes are still plain; colour, sky and finish are in acuarela.ts.
  * Three places can be seen from the start: the flat plain, the rover and the south wall.
  */
+import { subirLaminas } from "../lamina";
 import { FogExp2, FrontSide, HemisphereLight, Mesh, MeshBasicMaterial, NoToneMapping, BasicShadowMap, PerspectiveCamera, Scene, SphereGeometry, Vector3, WebGLRenderer } from "three";
 import demURL from "../../../data/terrain/jezero-elevation.bin?url";
 import { decodeJezeroDEM } from "../../environment/dem";
@@ -44,6 +45,8 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     fetch(demURL).then((r) => { if (!r.ok) throw new Error(`Jezero elevation: ${r.status}`); return r.arrayBuffer(); }).then(decodeJezeroDEM),
   ]);
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  // Asking for the errors of each shader stops everything until it is ready: only while we work on it.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(globalThis.location?.search ?? "").has("publicado");
   renderer.toneMapping = NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = BasicShadowMap;
@@ -245,6 +248,9 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     quien.pies.forEach((p, i) => (i ? tinta.pieB : tinta.pieA).set(p.tobillo.x, p.tobillo.y - .06, p.tobillo.z));
   }
 
+  await tinta.preparar(renderer, escena, camara);
+  // The pictures go up to the graphics card one by one, with room between them: the page of the wait keeps moving.
+  await subirLaminas(renderer, escena);
   return {
     /** `x` to the right and `y` ahead, from -1 to 1. */
     caminar(x: number, y: number) {
