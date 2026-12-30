@@ -87,3 +87,18 @@ jobs:
         if: steps.hay.outputs.ok == 'true' && github.ref_name == 'main' && env.BAI_API_KEY != ''
         working-directory: infra/worker
         run: printf %s "$BAI_API_KEY" | npx --yes wrangler@4 secret put BAI_API_KEY --env=""
+
+  # Abre lo recién publicado en el dominio y entra a la nave y a la llegada. Si algo falla, el aviso es este trabajo en rojo.
+  revisar-publicado:
+    needs: desplegar
+    if: github.ref == 'refs/heads/feat/c2-primera-casa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: colonia-marte/package-lock.json }
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: colonia-marte
+      - run: npx playwright test -c playwright.publicado.config.ts
+        working-directory: colonia-marte
