@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { iniciarMedidor, marcarEscena, medirPedido, peor5Porciento, resumir, texto, type Registro } from "../../src/game/medidor";
+import { describirCalidad, iniciarMedidor, marcarEscena, medirPedido, peor5Porciento, resumir, texto, type Registro } from "../../src/game/medidor";
 
 const registro = (ms: number[], extra: Partial<Registro> = {}): Registro => ({
   nombre: "canteen", cuadros: ms.map((m) => ({ ms: m, triangulos: 1000, llamadas: 40 })),
@@ -50,5 +50,12 @@ describe("medidor", () => {
     expect(typeof parar).toBe("function");
     expect(() => marcarEscena("x")).not.toThrow();
     expect(() => parar()).not.toThrow();
+  });
+});
+
+describe("medidor: calidad", () => {
+  it("dice el nivel de calidad del juego, no solo el antialias", () => {
+    expect(describirCalidad(1, true)).toBe("nivel 1 de 2, con antialias");
+    expect(describirCalidad(null, false)).toBe("sin niveles, sin antialias");
   });
 });
