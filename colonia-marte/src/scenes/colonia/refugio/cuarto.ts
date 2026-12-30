@@ -31,11 +31,12 @@ function entrada(o: Obra): void {
   const H = cara(z, -1, 0, PUERTA.y);
   o.pon(disco(H, [[h + .09, 0], [h + .07, .05], [h, .055], [h - .02, .01], [h - .09, .018], [.36, .03], [.34, .045], [.15, .05], [0, .05]], 48), HECHOS.blanca);
   for (let i = 0; i < 14; i++) { const t = i * Math.PI / 7 + .2; o.pon(cabeza(H, (h + .035) * Math.cos(t), (h + .035) * Math.sin(t), .056), HECHOS.acero); }
-  o.pon(new TorusGeometry(.15, .017, 8, 32), HECHOS.roja, en(0, PUERTA.y, z - .13)); for (let k = 0; k < 3; k++) o.pon(new CylinderGeometry(.011, .011, .29, 8), HECHOS.roja, en(0, PUERTA.y, z - .13, 0, 0, k * Math.PI / 3));
   o.pon(new CylinderGeometry(.040, .045, .09, 16), HECHOS.acero, en(0, PUERTA.y, z - .085, Math.PI / 2));
   for (const y of [-.25, .25]) o.pon(losa(H, .45, .67, y - .045, y + .045, .075, .03, .01), HECHOS.aluminio);
   o.pon(losa(plano(0, 1), -.30, .30, 1.80, z, .045, .05, .008, 6), HECHOS.acero);
 }
+/** The wheel of the hatch, on its own because it turns. Its middle is the origin. */
+export function rueda(o: Obra): void { o.pon(new TorusGeometry(PUERTA.rueda.r, .017, 8, 32), HECHOS.roja); for (let k = 0; k < 3; k++) o.pon(new CylinderGeometry(.011, .011, .29, 8), HECHOS.roja, en(0, 0, 0, 0, 0, k * Math.PI / 3)); /* Its shaft, back to the leaf. */ o.pon(new CylinderGeometry(.024, .03, .16, 12), HECHOS.roja, en(0, 0, .08, Math.PI / 2, 0, 0)); }
 /** Round bench: five cushions and a back that leans, all of it round the post of the meter. */
 function banco(o: Obra): void {
   const S = plano(0, 1), b = BANCO;

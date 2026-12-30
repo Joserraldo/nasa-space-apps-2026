@@ -80,8 +80,8 @@ export class Casa {
     for (let i = 1; i < p.count; i++) { const c = p.getX(i), d = p.getY(i); p.setXYZ(i, .262 * Math.sign(c) * Math.abs(c) ** .6, 0, -.148 * Math.sign(d) * Math.abs(d) ** .6); }
     x.quaternion.setFromUnitVectors(Y, dir); x.position.set(dir.x * (RADIO + .075), EJE + dir.y * (RADIO + .075), z); en.add(x);
   }
-  /** Sets it on the ground, with its body folded. */
-  poner(x: number, y: number, z: number, rumbo: number): void { this.inflado.preparar(); this.raiz.position.set(x, y, z); this.raiz.rotation.y = rumbo; this.raiz.visible = this.puesta = true; this.mover(0); this.raiz.updateMatrixWorld(true); }
+  /** Sets it on the ground, with its body folded; or `llena`, as she left it: full, with its lamps on and its door shut. */
+  poner(x: number, y: number, z: number, rumbo: number, llena = false): void { if (llena) { this.inflado.llenar(); this.antes.tendida = this.antes.llena = true; this.encendida = this.tenso = 1; } else this.inflado.preparar(); this.raiz.position.set(x, y, z); this.raiz.rotation.y = rumbo; this.raiz.visible = this.puesta = true; this.mover(0); this.raiz.updateMatrixWorld(true); }
   alMundo(v: Vector3): Vector3 { return v.applyAxisAngle(Y, this.raiz.rotation.y).add(this.raiz.position); }
   aCasa(v: Vector3): Vector3 { return v.sub(this.raiz.position).applyAxisAngle(Y, -this.raiz.rotation.y); }
 

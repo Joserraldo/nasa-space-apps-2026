@@ -22,6 +22,8 @@ const sonidos: Record<Exclude<SucesoRefugio, "paso">, [string, number, number]> 
   cierra: [entrada.tope, 0.32, 1.15],
   abreRetrete: [entrada.suelta, 0.3, 1.2],
   cierraRetrete: [entrada.traba, 0.32, 1.2],
+  traba: [entrada.traba, 0.6, 0.9],
+  destraba: [entrada.suelta, 0.5, 0.95],
 };
 
 export const archivosRefugio: readonly string[] = [

@@ -220,3 +220,12 @@ describe.each(["comida", "juego"] as const)("el contenido del cajón: %s", (cosa
     }
   });
 });
+
+describe("the shelter door", () => {
+  it("is shut and opened by its wheel, with both hands on the rim and none of it in jumps", () => {
+    const j = jugar(); j.poner(.1, 1.2, Math.PI); expect(j.usos.puerta).toBe(0);
+    j.usos.usar(); expect(j.hasta(() => j.usos.uso === null)).toBe(true); expect(j.usos.puerta).toBe(1); expect(j.sucesos).toContain("traba");
+    j.usos.usar(); expect(j.hasta(() => j.usos.uso === null)).toBe(true); expect(j.usos.puerta).toBe(0); expect(j.sucesos).toContain("destraba");
+    expect(j.peor.salto).toBeLessThan(8); expect(j.peor.lejos).toBeLessThan(1.5);
+  });
+});

@@ -13,13 +13,14 @@ import { Esclusa, type Suceso } from "./esclusa";
 import { Escotilla } from "./escotilla";
 import { cajas, Estructura } from "./estructura";
 import { crearExterior } from "./exterior";
-import { aire, borde, cajaHoja, camino, MUROS, piso } from "./lugar";
-import { MAMPARO, type Cual } from "./medidas";
+import { aLaVista } from "../comun/vista";
+import { aire, borde, cajaHoja, camino, enHoja, MUROS, piso } from "./lugar";
+import { ARO_CASCO, enPared, ESCOTILLA, LIMPIEZA, MAMPARO, PASO, TABLERO, type Cual } from "./medidas";
 import { CLIMA_ENTRADA, crearLuz, crearPintura, ensuciar } from "./pintura";
 import { MAX_GRANOS, Polvo } from "./polvo";
 import { Tablero } from "./tablero";
 
-export type SucesoEntrada = Suceso | SucesoAccion | "paso" | "entra";
+export type SucesoEntrada = Suceso | SucesoAccion | "paso" | "entra" | "sale";
 /** `ocurre` tells what is heard and what is done: a hiss, a dog that holds, a step. */
 export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoEntrada, cual?: Cual) => void = () => {}) {
   const persona = await cargarPersona("exploradora", { traje: true });
@@ -75,7 +76,7 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
   // Walking backwards with the leaf she passes close by the bench, with her side to it.
   const angostos = muebles.map((c) => ({ ...c, medioX: c.medioX - .02, medioZ: c.medioZ - .09 }));
   let vuelta4 = 0, antesAbre = -1;
-  let anda = false, corte = true, dentro = false, rodea = 0, baile = 0, esquina: Cual = "afuera";
+  let anda = false, corte = true, dentro = false, fuera = false, rodea = 0, baile = 0, esquina: Cual = "afuera";
   function filmar(dt: number) {
     pecho.copy(quien.pos).setY(quien.pos.y + .20).lerp(quien.alMundo(aux.copy(quien.e.P("cabeza"))), .66);
     // The camera is on her side of the parting wall as soon as she has gone through.
@@ -103,13 +104,27 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
     if (cambia && vuelta4 % 2 === 0) antesAbre = abre;
     esclusa.paso(dt); polvo.paso(dt, esclusa.presion); brazos.paso(dt); persona.aplicar(dt); acciones.tras(); enseres.manguera(); mostrar(); echarGranos(); filmar(dt);
     if (!dentro && quien.pos.z < MAMPARO.z - .35) { dentro = true; ocurre("entra"); }
+    // Out through the open hatch: told once each time she goes up to it.
+    const z = quien.pos.z; if (fuera) fuera = z > 1.35; else if (z > 1.62 && Math.abs(quien.pos.x) < .5 && quiere.z > .2 && esclusa.puertas.afuera.abre === 1 && !acciones.ocupada) { fuera = true; ocurre("sale"); }
   }
   function dibujar() {
     persona.raiz.updateMatrixWorld(true); for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; }
     quien.pies.forEach((p, i) => (i ? tinta.pieB : tinta.pieA).set(p.tobillo.x, p.tobillo.y - .06, p.tobillo.z));
     if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara);
   }
+  /** Where each thing she can use is, to show the way to it. */
+  function lugarDe(c: Cosa | "salida" | "esclusa" | "taller"): Vector3 {
+    if (c === "afuera" || c === "adentro") { const e = ESCOTILLA[c]; return enHoja(c, esclusa.puertas[c].abre, Math.abs(e.gozne), .1, PASO.centro, new Vector3()); }
+    if (c === "valvula") return new Vector3(TABLERO.x, TABLERO.valvula, MAMPARO.z + .12); if (c === "salida") return new Vector3(0, PASO.centro, ESCOTILLA.afuera.z); if (c === "esclusa" || c === "taller") return new Vector3(0, PASO.centro, c === "esclusa" ? .55 : -1.1);
+    const [a, y] = c === "cepillo" ? [LIMPIEZA.cepillo.a, LIMPIEZA.cepillo.y] : c === "aspiradora" ? [LIMPIEZA.aspiradora.a, LIMPIEZA.aspiradora.y] : c === "casco" ? [ARO_CASCO.a, ARO_CASCO.y] : [Math.PI, PASO.centro], p = enPared(a, .12); return new Vector3(p.x, y, p.z);
+  }
   return {
+    /** Lets her go on through the door of the tunnel. */
+    abrirTunel(si: boolean) { acciones.tunel = si; },
+    /** She is going out, or coming in. */
+    salir(si: boolean) { acciones.saliendo = si; },
+    /** Place on the picture, from 0 to 1; what is behind her is at the edge of its side. */
+    enPantalla: (c: Cosa | "salida" | "esclusa" | "taller") => aLaVista(camara, lugarDe(c)),
     /** `x` to the right and `y` ahead, from -1 to 1. */
     caminar(x: number, y: number) { const d = vista.leer(x, y); anda = Math.hypot(d.x, d.y) > .12; quiere.set(d.x, 0, -d.y); if (quiere.lengthSq() > 1) quiere.normalize(); quiere.multiplyScalar(VELOCIDAD); },
     saltar() { if (!acciones.ocupada) quien.saltar(); },
@@ -117,12 +132,12 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
     aMano: (): Cosa | null => acciones.aMano(),
     /** Does it. Once more, or walking away, leaves it. */
     usar() { acciones.usar(); },
-    estado: () => ({ presion: esclusa.presion, aguja: esclusa.aguja, silba: esclusa.silbando, afuera: { ...esclusa.puertas.afuera }, adentro: { ...esclusa.puertas.adentro }, limpio: polvo.limpio(), masas: { ...polvo.resumen() }, conCasco: acciones.conCasco, uso: acciones.uso, dentro, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
+    estado: () => ({ presion: esclusa.presion, aguja: esclusa.aguja, silba: esclusa.silbando, valvula: esclusa.valvula, afuera: { ...esclusa.puertas.afuera }, adentro: { ...esclusa.puertas.adentro }, limpio: polvo.limpio(), masas: { ...polvo.resumen() }, conCasco: acciones.conCasco, uso: acciones.uso, dentro, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
     poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); manos.olvida(); brazos.olvida(); vista.poner(rumbo); corte = true; },
-    paso, pintar(dt: number) { paso(dt); dibujar(); },
+    paso, pintar(dt: number) { paso(dt); if (ritmo.paso(dt)) encuadrar(); dibujar(); },
     /** A free look, for tests and pictures: from `o` to `h`, in metres of the room. */
     mirar(o: readonly [number, number, number], h: readonly [number, number, number], fov = 50) { camara.position.set(...o); camara.lookAt(...h); camara.fov = fov; camara.updateProjectionMatrix(); camara.updateMatrixWorld(true); dibujar(); },
     banco: { afuera, adentro, tablero, enseres, estructura, camara, renderer, escena, tinta, luz, lamparas, quien, persona, material, esclusa, polvo, acciones, vista },
-    dispose() { observador.disconnect(); persona.dispose(); for (const x of propios) x.dispose(); renderer.dispose(); renderer.domElement.remove(); }, reducir,
+    dispose() { observador.disconnect(); persona.dispose(); for (const x of propios) x.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); }, reducir,
   };
 }

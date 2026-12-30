@@ -17,15 +17,18 @@ import { Red, type Cable, type Enchufe, tomasDeCasa } from "./cables";
 import { C, celdas, gastado, preparar, trama } from "./forma";
 import { Campo } from "./energia";
 import { azDe, enRuta, type Circulo } from "./fisica";
+import { aLaVista } from "../comun/vista";
 import { ANTENA, CENTRAL, CUERDA, CUERDA_HUECO, META, PANEL, PANELES, RECORRIDOS, TOMA_CASA } from "./medidas";
 import { Panel, type Pinturas } from "./panel";
 
 export type SucesoAfuera = SucesoJezero | SucesoAccion;
+/** How she finds the place when she comes out of the house: full, and with things as she left them. */
+export interface AlVolver { paneles?: readonly { abre: number; az: number; polvo: number }[] | "listos"; /** Radians the dish looks away from the relay, which has gone on across the sky. */ antena?: { az: number; el: number } }
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
-export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoAfuera, d?: Datos) => void = () => {}) {
+export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoAfuera, d?: Datos) => void = () => {}, vuelve?: AlVolver) {
   const s = await crearJezero(contenedor, reducir, (x) => ocurre(x));
-  await s.traerCasa("llanura-central");
+  await s.traerCasa("llanura-central", !!vuelve);
   const b = s.banco, { quien, guardar, pintura, camara, escena, casa } = b, piso = b.chinas.sobre;
   // By this chapter she has already driven her stake beside the steps: it does not ride on her back.
   b.estaca.puesta = true;
@@ -40,8 +43,8 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   };
 
   // --- the things --------------------------------------------------------------------------------------------------------
-  const sol = azDe(SOL), paneles = PANELES.map((p, i) => new Panel(p.en, p.mando, sol + p.de, pinta, guardar, piso, i + 3)), campo = new Campo(SOL, paneles);
-  const antena = new Antena(META.az + 2.1, META.el - .14, metal, plato, guardar, piso);
+  const sol = azDe(SOL), paneles = PANELES.map((p, i) => new Panel(p.en, p.mando, sol + p.de, pinta, guardar, piso, i + 3)), habia = vuelve?.paneles; paneles.forEach((p, i) => { const h = habia === "listos" ? { abre: 1, az: sol, polvo: .08 } : habia?.[i]; if (h) { p.abre = h.abre; p.az = h.az; p.capa.d.fill(h.polvo); } }); const campo = new Campo(SOL, paneles);
+  const antena = new Antena(META.az + (vuelve?.antena?.az ?? 2.1), META.el + (vuelve?.antena?.el ?? -.14), metal, plato, guardar, piso);
   for (const p of paneles) escena.add(alLugar(p.raiz), alLugar(p.puesto), alLugar(p.escoba));
   escena.add(alLugar(antena.raiz), alLugar(antena.puesto));
 
@@ -137,8 +140,12 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
     estampar(r);
   };
 
-  s.poner(-4.2, -1.3, Math.PI * .47);
+  for (const p of paneles) p.pintar(true);
+  // Out of the house: on its porch, with the door shut behind her.
+  if (vuelve) { const p = casa.alMundo(V(0, 0, 4.42)); s.poner(p.x, p.z, casa.raiz.rotation.y + Math.PI); } else s.poner(-4.2, -1.3, Math.PI * .47);
   let lleva = { x: 0, y: 0 };
+  /** The door, for who is before it; from anywhere else, the foot of the steps, which is the only way up. */
+  function haciaPuerta(): Vector3 { const p = casa.aCasa(quien.pos.clone()); return Math.abs(p.x) < .7 && p.z < 7.4 && p.z > 2.4 ? casa.puerta(V(0, 0, 0)) : casa.alMundo(V(0, .7, 6.9)); }
   return {
     /** `x` to the right and `y` ahead, from -1 to 1. While her hands are busy they work the thing. */
     caminar(x: number, y: number) {
@@ -161,6 +168,10 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
       antena: { az: antena.az, el: antena.el, ...apuntar.recibe, enlazada: apuntar.enlazada },
       x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo, pide: lleva,
     }),
+    /** Place on the picture, from 0 to 1, of a panel, the dish or the door of the house. */
+    enPantalla: (c: number | "antena" | "puerta") => aLaVista(camara, c === "puerta" ? haciaPuerta() : (c === "antena" ? antena : paneles[c]!).raiz.position.clone().add(V(0, 1, 0))),
+    /** What stays for the next time she comes out. */
+    quedan: () => paneles.map((p) => ({ abre: p.abre, az: p.az, polvo: p.capa.media() })),
     /** Some sols go by: dust settles on the open panels. */
     soles(n: number) { campo.soles(n); for (const p of paneles) p.pintar(true); },
     poner(x: number, z: number, rumbo: number) { if (acciones.ocupada) { acciones.usar(); } s.poner(x, z, rumbo); },

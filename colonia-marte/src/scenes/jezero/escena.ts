@@ -270,15 +270,16 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     saltar() { if (plato.libre && estaca.libre && !uso) quien.saltar(); },
     /**
      * Some time later: the ground is level, the slabs are gone, and the house stands there, still folded. Iris has left the marks of her work, and the child comes back to it.
+     * With `llena` it is the house of later on, already full.
      * Of all the ways it could face, the one with no rocks in it and with the Sun on the side she will see.
      */
-    async traerCasa(id: SitioId): Promise<void> {
+    async traerCasa(id: SitioId, llena = false): Promise<void> {
       await casaLista;
       const { x: cx, z: cz, rumbo } = lugarDeCasa(SITIOS[id].en, solidas), base0 = suelo(cx, cz);
       explanada = { x: cx, z: cz, rumbo, ...EXPLANADA, y: base0 }; emparejar(y, explanada);
       const p = llano.geometry.getAttribute("position"); for (let i = 0; i < CAMPO.nx * CAMPO.nz; i++) p.setY(i, y[i]!); p.needsUpdate = true; llano.geometry.computeVertexNormals();
       trazarEn(pavimento.geometry, suelo, quitada); pedregal.despejar(quitada); chinas.olvidar();
-      casa.poner(cx - 1.2 * Math.sin(rumbo), base0, cz - 1.2 * Math.cos(rumbo), rumbo); if (!casa.raiz.parent) escena.add(alLugar(casa.raiz)); compania.duros.push(...casa.bultos());
+      casa.poner(cx - 1.2 * Math.sin(rumbo), base0, cz - 1.2 * Math.cos(rumbo), rumbo, llena); if (!casa.raiz.parent) escena.add(alLugar(casa.raiz)); compania.duros.push(...casa.bultos());
       // The plate has done its work, and the stake moves beside the steps.
       lleva = false; plato.raiz.visible = false; const e0 = casa.alMundo(new Vector3(-1.3, 0, 5.7)); estaca.raiz.position.set(e0.x, suelo(e0.x, e0.z) - .15, e0.z);
       const i0 = casa.alMundo(new Vector3(2.5, 0, -4.3)); iris.plantar(i0.x, i0.z, rumbo + 2.75); compania.quieta = true;
