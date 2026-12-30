@@ -1,0 +1,254 @@
+{
+ "antena/tic": {
+  "huella": "b5568a84cda06a41",
+  "ms": 30
+ },
+ "casa/entra": {
+  "huella": "64a5f25ca4af312b",
+  "ms": 20
+ },
+ "casa/gira": {
+  "huella": "7d0873518e53ee61",
+  "ms": 5
+ },
+ "casa/llena": {
+  "huella": "6e4c0fa649066c9a",
+  "ms": 0
+ },
+ "casa/puerta": {
+  "huella": "6258abc2abe2c817",
+  "ms": 5
+ },
+ "casa/sopla": {
+  "huella": "1b2930c588d060a3",
+  "ms": 5
+ },
+ "casa/tela-cruje": {
+  "huella": "c935cfa9f8dc3c5a",
+  "ms": 0
+ },
+ "casa/tendida": {
+  "huella": "28e47522be4e4310",
+  "ms": 5
+ },
+ "casa/vacia": {
+  "huella": "d5bf07569de13180",
+  "ms": 5
+ },
+ "entrada/abre": {
+  "huella": "634518cd595660d6",
+  "ms": 5
+ },
+ "entrada/aspira": {
+  "huella": "95c6c876d0a3fdbf",
+  "ms": 0
+ },
+ "entrada/cede": {
+  "huella": "3da7af27b5abc66b",
+  "ms": 5
+ },
+ "entrada/cepilla": {
+  "huella": "29b7d0c304c1f9eb",
+  "ms": 5
+ },
+ "entrada/deja": {
+  "huella": "71461afa15a35467",
+  "ms": 15
+ },
+ "entrada/entra": {
+  "huella": "84a016a6049fb3ad",
+  "ms": 15
+ },
+ "entrada/iguala-presion": {
+  "huella": "57bf347913c0501b",
+  "ms": 0
+ },
+ "entrada/pone-casco": {
+  "huella": "a76a35dc169b6f81",
+  "ms": 25
+ },
+ "entrada/puerta-cierra": {
+  "huella": "04568145a0f45796",
+  "ms": 5
+ },
+ "entrada/quita-casco": {
+  "huella": "18b4f9c2cac59637",
+  "ms": 5
+ },
+ "entrada/seguros-suelta": {
+  "huella": "d50d640b169324cb",
+  "ms": 5
+ },
+ "entrada/toma": {
+  "huella": "6e4b907e12e4334a",
+  "ms": 5
+ },
+ "entrada/tope": {
+  "huella": "d55ba96bd83d0794",
+  "ms": 0
+ },
+ "entrada/traba": {
+  "huella": "1931bd4560d7d335",
+  "ms": 0
+ },
+ "interfaz/aceptada": {
+  "huella": "1b3237d36e46f07d",
+  "ms": 10
+ },
+ "interfaz/alerta": {
+  "huella": "0bd41591654d1928",
+  "ms": 10
+ },
+ "interfaz/beneficio": {
+  "huella": "36627333d8b5714f",
+  "ms": 10
+ },
+ "interfaz/boton": {
+  "huella": "b9f498cc7b3df1ba",
+  "ms": 25
+ },
+ "interfaz/clic": {
+  "huella": "84120858191f9797",
+  "ms": 30
+ },
+ "interfaz/confirmar": {
+  "huella": "1df34b8c91d8cb3e",
+  "ms": 0
+ },
+ "interfaz/dano": {
+  "huella": "dad92f3c13b30208",
+  "ms": 10
+ },
+ "interfaz/gasto": {
+  "huella": "c8bca2816a5283c2",
+  "ms": 10
+ },
+ "interfaz/iris": {
+  "huella": "6579d0415c485c27",
+  "ms": 5
+ },
+ "interfaz/irisDanada": {
+  "huella": "fe3c2db8f4f27651",
+  "ms": 10
+ },
+ "interfaz/mapa": {
+  "huella": "c5ff15b4ebec682d",
+  "ms": 0
+ },
+ "interfaz/moduloInstalado": {
+  "huella": "212a831356f0a6b2",
+  "ms": 5
+ },
+ "interfaz/moduloOperativo": {
+  "huella": "36e9908c5f30cec6",
+  "ms": 10
+ },
+ "interfaz/rechazada": {
+  "huella": "a0c8c62f7942dd7b",
+  "ms": 15
+ },
+ "interfaz/recursoBajo": {
+  "huella": "cfb25ce51b9ce61f",
+  "ms": 0
+ },
+ "interfaz/telemetriaEnviada": {
+  "huella": "ef1cb3272a7c2f30",
+  "ms": 5
+ },
+ "interfaz/telemetriaRecibida": {
+  "huella": "2fc69b1933eac29d",
+  "ms": 5
+ },
+ "invernadero/gota": {
+  "huella": "53c86acb3fdba828",
+  "ms": 25
+ },
+ "nave/atrapa": {
+  "huella": "18bff42f444fd353",
+  "ms": 0
+ },
+ "nave/compuerta": {
+  "huella": "5501a4929b50c4e2",
+  "ms": 0
+ },
+ "nave/faros": {
+  "huella": "0e52d0f466c3e7fd",
+  "ms": 0
+ },
+ "nave/gota": {
+  "huella": "8d9ae358ef38c426",
+  "ms": 30
+ },
+ "nave/grua": {
+  "huella": "d4ec60e6f87314d5",
+  "ms": 5
+ },
+ "nave/junta": {
+  "huella": "bcb02f09381cfdf6",
+  "ms": 25
+ },
+ "nave/llave": {
+  "huella": "ff8deb2ab60ab2af",
+  "ms": 5
+ },
+ "nave/motor": {
+  "huella": "6289c0116c01b329",
+  "ms": 5
+ },
+ "nave/pulso": {
+  "huella": "9b22f677a30d1f2b",
+  "ms": 0
+ },
+ "nave/suelta": {
+  "huella": "06b79d13581db878",
+  "ms": 5
+ },
+ "nave/tambores": {
+  "huella": "47d4850c0d56ede9",
+  "ms": 0
+ },
+ "nave/tierra": {
+  "huella": "ae3cbdbb6bdb4a6c",
+  "ms": 25
+ },
+ "nave/toca": {
+  "huella": "6385fef53151796f",
+  "ms": 0
+ },
+ "nave/vuelta": {
+  "huella": "a9915607c03657c0",
+  "ms": 5
+ },
+ "pasos/arena-1": {
+  "huella": "7da176e502816e6e",
+  "ms": 5
+ },
+ "pasos/arena-2": {
+  "huella": "907045c37896f52b",
+  "ms": 5
+ },
+ "pasos/arena-3": {
+  "huella": "08d81330ba85ef92",
+  "ms": 5
+ },
+ "pasos/arena-4": {
+  "huella": "a6118920122ef885",
+  "ms": 5
+ },
+ "pasos/metal-1": {
+  "huella": "ebc23480f1a0ae5e",
+  "ms": 5
+ },
+ "pasos/metal-2": {
+  "huella": "6249c34faad61420",
+  "ms": 5
+ },
+ "pasos/metal-3": {
+  "huella": "01d0fa5aeb93fd94",
+  "ms": 0
+ },
+ "pasos/metal-4": {
+  "huella": "39452ffb10c003f5",
+  "ms": 5
+ }
+}
