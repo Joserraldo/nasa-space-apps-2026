@@ -4,6 +4,7 @@ import { crearEntrada, type SucesoEntrada } from "../../scenes/colonia/entrada/e
 import { MAMPARO } from "../../scenes/colonia/entrada/medidas";
 import { crearRefugio, type SucesoRefugio } from "../../scenes/colonia/refugio/escena";
 import { CELDAS } from "../../scenes/colonia/refugio/medidas";
+import type { SitioId } from "../../scenes/jezero/recorrido";
 import { BASTA, pasoCampo, pasoDentro, pasoEsclusa, pasoLlega, pasoRefugio, pasoSale, selloFirme, teclaEntrada, type Paso, type Tramo } from "./colonia-ruta";
 import { crearMando } from "./mando";
 import { crear, crearMundo } from "./mundo-ui";
@@ -44,6 +45,8 @@ export function colonia(op: {
   pausar: () => void;
   reducir: boolean;
   desde: Tramo;
+  /** Where the colony was planted. */
+  sitio: SitioId;
 }) {
   const t = (clave: string, vars?: Record<string, string | number>) => op.t(`colonia.${clave}`, vars);
   let cerrado = false, quieto = false, cambia = true, vista: Vista | null = null, tramo = op.desde, cuadro = 0, previo = 0, turno = 0;
@@ -117,7 +120,7 @@ export function colonia(op: {
     const s = await crearAfuera(m.lienzo, op.reducir, (x) => {
       op.ocurre?.("afuera", x);
       if (x === "enlace") enlaza(); else if (x === "entra" && vuelve) { paneles = s.quedan(); void ir(informe ? "sello" : "esclusa"); }
-    }, { paneles: paneles ?? (luz ? "listos" : undefined), antena: informe ? { az: -1.3, el: .12 } : undefined });
+    }, { paneles: paneles ?? (luz ? "listos" : undefined), antena: informe ? { az: -1.3, el: .12 } : undefined }, op.sitio);
     lugar = s;
     function enlaza() {
       if (informe) { let r = op.avisar({ tipo: "informe-enviado" }); for (let i = 0; r.falta && r.sigue && i < 12; i++) r = op.avisar({ tipo: "informe-enviado" }); if (!r.sigue) { luego(4200, () => oscuro(() => fin(true))); return; } vuelve = true; dice("vera", op.t("c2.viaje"), 9000, op.t("fuente.nasa.retrasoSenal")); return; }

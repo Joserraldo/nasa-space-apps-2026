@@ -55,7 +55,7 @@ export class Red {
   /** Cells of the ground with a cable over them, to step on it. */
   private sobre = new Map<string, Vector3[]>();
   private barras!: InstancedMesh;
-  constructor(cables: readonly Cable[], central: Vector3, toma: Enchufe, private suelo: Suelo, private libre: (x: number, z: number) => boolean, metal: MeshLambertMaterial, tela: MeshLambertMaterial, cuerda: MeshLambertMaterial, guardar: Guardar) {
+  constructor(cables: readonly Cable[], central: Vector3, toma: Enchufe, private suelo: Suelo, private libre: (x: number, z: number) => boolean, metal: MeshLambertMaterial, tela: MeshLambertMaterial, cuerda: MeshLambertMaterial, guardar: Guardar, private ruta: readonly Punto[] = CUERDA) {
     const o = new Obra(.55, (x, y, z) => y - suelo(x, z)), banderas = new Obra(.12);
     this.hub(o, central, guardar);
     this.inlet(o, toma);
@@ -137,21 +137,21 @@ export class Red {
     }
   }
   private cuerdaGuia(metal: MeshLambertMaterial, cuerda: MeshLambertMaterial, guardar: Guardar): Group {
-    const g = new Group(), o = new Obra(.55, (x, y, z) => y - this.suelo(x, z)), largo = largoRuta(CUERDA), tiras: Vector3[][] = [[]], apoyos: number[] = [];
+    const g = new Group(), o = new Obra(.55, (x, y, z) => y - this.suelo(x, z)), largo = largoRuta(this.ruta), tiras: Vector3[][] = [[]], apoyos: number[] = [];
     let puntos = tiras[0]!;
     // A post at every corner and enough between them that the rope never sags low.
     let s0 = 0;
-    for (let i = 0; i + 1 < CUERDA.length; i++) { const a = CUERDA[i]!, b = CUERDA[i + 1]!, l = Math.hypot(b.x - a.x, b.z - a.z), n = i === CUERDA_HUECO ? 1 : Math.max(1, Math.ceil(l / 1.4)); for (let k = 0; k < n; k++) apoyos.push(s0 + l * k / n); s0 += l; }
+    for (let i = 0; i + 1 < this.ruta.length; i++) { const a = this.ruta[i]!, b = this.ruta[i + 1]!, l = Math.hypot(b.x - a.x, b.z - a.z), n = i === CUERDA_HUECO ? 1 : Math.max(1, Math.ceil(l / 1.4)); for (let k = 0; k < n; k++) apoyos.push(s0 + l * k / n); s0 += l; }
     apoyos.push(largo);
     apoyos.forEach((s, i) => {
-      const p = puntoEnRuta(CUERDA, s), h = this.suelo(p.x, p.z), alto = h + CUERDA_ALTO;
+      const p = puntoEnRuta(this.ruta, s), h = this.suelo(p.x, p.z), alto = h + CUERDA_ALTO;
       barra(o, V(p.x, h - .03, p.z), V(p.x, alto - .012, p.z), .012, C.aluminio, 9);
       o.pon(torno([[0, 0], [.065, 0], [.058, .012], [.020, .024], [0, .03]], 16), C.oscuro, en(p.x, h - .004, p.z));
       o.pon(new TorusGeometry(.019, .005, 8, 16), C.acero, en(p.x, alto, p.z, 0, Math.atan2(p.dx, p.dz)));
       o.pon(cil(.016, .07, 10), C.naranja, en(p.x, h + CUERDA_ALTO * .72, p.z));
       this.palos.push({ x: p.x, z: p.z, r: .025 });
-      if (i && tramoDe(CUERDA, (apoyos[i - 1]! + s) / 2) === CUERDA_HUECO) { puntos = [V(p.x, alto, p.z)]; tiras.push(puntos); }
-      else if (i) { const s1 = apoyos[i - 1]!; for (let k = 1; k <= 8; k++) { const t = k / 8, q = puntoEnRuta(CUERDA, s1 + (s - s1) * t), y1 = this.suelo(puntoEnRuta(CUERDA, s1).x, puntoEnRuta(CUERDA, s1).z) + CUERDA_ALTO; puntos.push(V(q.x, y1 + (alto - y1) * t - .03 * Math.sin(t * Math.PI), q.z)); } }
+      if (i && tramoDe(this.ruta, (apoyos[i - 1]! + s) / 2) === CUERDA_HUECO) { puntos = [V(p.x, alto, p.z)]; tiras.push(puntos); }
+      else if (i) { const s1 = apoyos[i - 1]!; for (let k = 1; k <= 8; k++) { const t = k / 8, q = puntoEnRuta(this.ruta, s1 + (s - s1) * t), y1 = this.suelo(puntoEnRuta(this.ruta, s1).x, puntoEnRuta(this.ruta, s1).z) + CUERDA_ALTO; puntos.push(V(q.x, y1 + (alto - y1) * t - .03 * Math.sin(t * Math.PI), q.z)); } }
       else puntos.push(V(p.x, alto, p.z));
     });
     // Knotted off at every end.

@@ -46,6 +46,7 @@ import { colonia, type LugarColonia } from "../ui/organisms/colonia";
 import { tramoDe, type Tramo } from "../ui/organisms/colonia-ruta";
 import { exterior } from "../ui/organisms/exterior";
 import { avisar } from "./hechos-sala";
+import { SITIO_IDS, type SitioId } from "../scenes/jezero/recorrido";
 import type { SucesoJezero } from "../scenes/jezero/escena";
 import "../ui/foundation/piel.css";
 
@@ -357,13 +358,13 @@ export function mountJuego(): void {
     const mundo = verMundo(vista, ["mover", "saltar", "usar", "pausa"], verExterior, () => { exteriorSaltado = true; mostrar(); }, verExterior);
   }
 
-  /** The rest of chapter 2, walked. Only on the plain, where the colony is laid out; skipping it, or a place that cannot be drawn, leaves the same choices on the old screens. */
+  /** The rest of chapter 2, walked, at whichever of the three places she chose; skipping it, or a place that cannot be drawn, leaves the same choices on the old screens. */
   const SONIDOS_COLONIA: Partial<Record<`${LugarColonia}.${string}`, Efecto>> = {
     "entrada.cierra": "compuerta", "entrada.abre": "compuerta", "entrada.traba": "llave", "entrada.suelta": "llave", "entrada.tope": "toca", "entrada.silba": "vuelta", "entrada.iguala": "junta", "entrada.cepilla": "toca", "entrada.quitaCasco": "junta", "entrada.poneCasco": "llave", "entrada.tunel": "compuerta",
     "afuera.manivela": "vuelta", "afuera.abierto": "moduloInstalado", "afuera.escobilla": "toca", "afuera.barrido": "junta", "afuera.enlace": "telemetriaRecibida", "afuera.gira": "llave", "afuera.vacia": "vuelta", "afuera.puerta": "compuerta", "afuera.cae": "tierra",
     "refugio.engancha": "llave", "refugio.abre": "vuelta", "refugio.llena": "junta", "refugio.traba": "compuerta", "refugio.destraba": "llave",
   };
-  function tramoColonia(j: Juego): Tramo | null { return j.fase === "escena" && !exteriorSaltado && j.colonia?.sitio === "llanura-central" ? tramoDe(escenaActual(j).id) : null; }
+  function tramoColonia(j: Juego): Tramo | null { return j.fase === "escena" && !exteriorSaltado && SITIO_IDS.includes(j.colonia?.sitio as SitioId) ? tramoDe(escenaActual(j).id) : null; }
   function verColonia(desde: Tramo): void {
     marcarEscena("exterior");
     limpiar();
@@ -372,7 +373,7 @@ export function mountJuego(): void {
     mezclador.musica("curiosa");
     const otra = () => { const d = tramoColonia(juego!); if (d) verColonia(d); else mostrar(); };
     const vista = colonia({
-      t, desde, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo,
+      t, desde, sitio: juego!.colonia!.sitio as SitioId, reducir: sinMovimiento(), decir: decirGrabada, clic: clicDeDialogo,
       nombre: quien => hablante(quien as HablanteId, idiomaDe(ajustes)).name,
       ocurre: (lugar, s) => { const e = s === "paso" ? siguientePaso(lugar === "afuera" ? "Arena" : "Metal") : SONIDOS_COLONIA[`${lugar}.${s}`]; if (e) mezclador.efecto(e); },
       clima: c => { mezclador.musica(c === "aviso" ? "tension" : "curiosa"); if (c === "aviso") mezclador.efecto("alerta"); },

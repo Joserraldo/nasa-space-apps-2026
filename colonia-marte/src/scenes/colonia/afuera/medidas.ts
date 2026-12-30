@@ -1,5 +1,5 @@
 /**
- * Where each thing stands on the ground of Jezero and how big it is. Metres; +x east, +z south. All of it is game size [D]: she is 1.12 m
+ * Where each thing stands on the central plain and how big it is; plano.ts has the other two places. Metres; +x east, +z south. All of it is game size [D]: she is 1.12 m
  * tall, hair and all, as measured in the game, and what she uses is within her reach. Real arrays for people on Mars are far larger.
  */
 import type { Punto } from "./fisica";
@@ -36,7 +36,10 @@ export const CUERDA: readonly Punto[] = [{ x: -4.3, z: -3.5 }, { x: -5.0, z: -2.
 /** Which stretch is the opening, counted from 0. */
 export const CUERDA_HUECO = 2;
 export const CUERDA_ALTO = .62;
+/** From the back of each panel to the hub. */
+export const DE_PANEL: readonly (readonly Punto[])[] = [[{ x: -6.5, z: -2.8 }, { x: -6.5, z: -1.2 }], [{ x: -7.25, z: -.45 }], [{ x: -7.95, z: 2.35 }, { x: -7.0, z: .7 }]];
 /** Cables lie on the ground: from where to where, through these places. */
 export const RECORRIDOS = {
   casa: [{ x: -5.0, z: -.45 }, { x: -4.2, z: .15 }, { x: -3.5, z: .05 }],
+  antena: [{ x: -7.0, z: -6.35 }, { x: -6.1, z: -4.7 }, { x: -5.9, z: -2.0 }],
 } as const;

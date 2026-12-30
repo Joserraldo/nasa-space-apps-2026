@@ -1,6 +1,6 @@
-# Capítulo 2: el recorrido completo (llanura central)
+# Capítulo 2: el recorrido completo
 
-Rama `feat/colonia-capitulo-2`, sobre `integra/salas-y-velocidad`. Es el paso 1 del plan para unir puerta, entrada, exterior y refugio.
+Rama `feat/colonia-capitulo-2`, sobre `integra/salas-y-velocidad`. Une puerta, entrada, exterior y refugio en los tres sitios que ella puede elegir.
 
 ## Qué hace la niña
 
@@ -13,7 +13,19 @@ Rama `feat/colonia-capitulo-2`, sobre `integra/salas-y-velocidad`. Es el paso 1 
 | `informe` | Afuera | El satélite se movió: apunta otra vez la antena y sale el informe. | `informe-enviado` |
 | `sello` | Entrada | Cierra, da aire y mira que la aguja no baje. Llega la respuesta de la Tierra. | `sello-revisado`, `respuesta-leida` |
 
-Los otros dos sitios (junto a Perseverance y pie de la pared sur) siguen con las tarjetas de antes. "Omitir", o un lugar que no se pueda dibujar, también lleva a las tarjetas.
+"Omitir", o un lugar que no se pueda dibujar, lleva a las tarjetas de antes.
+
+## Los tres sitios
+
+La entrada y el refugio son iguales en los tres. Afuera, cada sitio tiene su plano en `src/scenes/colonia/afuera/plano.ts`, en metros desde el centro del claro de la casa:
+
+- **Llanura central:** el de siempre, sin cambios.
+- **Junto a Perseverance:** la fila de paneles va entre la casa, el rover y el borde, con 2,25 m entre paneles en vez de 3,1. La antena va al otro lado de los escalones.
+- **Pie de la pared sur:** la fila va al noroeste, lejos de la pared, y la antena más al norte.
+
+En los tres, la fila cruza la dirección del Sol, y ni la casa ni el rover tapan los paneles. `tests/unit/afuera-sitios.test.ts` lo revisa junto con rocas, borde, escalones, giro de los paneles y el paso por la cuerda.
+
+El aro señala ahora el poste de cada panel, que es donde se usa, y el pie de los escalones mientras ella está arriba.
 
 ## Dónde está cada cosa
 
@@ -33,7 +45,7 @@ Los otros dos sitios (junto a Perseverance y pie de la pared sur) siguen con las
 
 ## Cómo probarlo
 
-`npm run dev` y abrir `/spikes/mundos/index.html?mundo=colonia&lang=es`. Con `&tramo=campo|esclusa|refugio|informe|sello` empieza más adelante. En el juego: capítulo 2, llanura central.
+`npm run dev` y abrir `/spikes/mundos/index.html?mundo=colonia&lang=es`. Con `&tramo=campo|esclusa|refugio|informe|sello` empieza más adelante, y con `&sitio=cerca-de-perseverance|pie-de-la-pared-sur` se cambia de sitio. Solo el exterior con la casa inflada: `?mundo=afuera&casa&sitio=…`. En el juego: capítulo 2, cualquier sitio.
 
 Pruebas: `tests/unit/colonia-ruta.test.ts` (la historia llega al final en las tres dificultades; textos en los dos idiomas) y la puerta en `refugio-usos.test.ts`.
 
@@ -42,7 +54,7 @@ Comprobado con un robot que sigue el aro, a cuatro veces la velocidad: todos los
 ## Lo que falta
 
 - Una partida seguida de principio a fin sin recargar, por una persona y en un teléfono de verdad.
-- Los otros dos sitios (paso 2).
+- Junto a Perseverance, un giro en el sitio mueve la mano 9,3 cm en un cuadro (tope 8). Es el cambio de fase al girar de `personas/andar.ts`, no del sitio.
 - Al cerrar el juego se vuelve al comienzo del tramo, no al punto exacto; los paneles vuelven listos (paso 3).
 - Las frases nuevas no están grabadas y los sonidos son los que ya tenía el juego (paso 4).
 - Junto a la esquina del banco, camino al casco, 2 de 25 comienzos se quedan trabados hasta que se mueve la palanca.

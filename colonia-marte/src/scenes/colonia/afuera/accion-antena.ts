@@ -15,15 +15,15 @@ export class Apuntar implements Oficio {
   private vx = 0; private vy = 0; private avisa = 0; private quieta = 0; private dentro = false;
   constructor(private a: Acciones, readonly antena: Antena) { this.recibe = oye(antena.az, antena.el); }
   /** Behind the dish, `d` metres from its foot, facing where it looks. */
-  private detras(d: number): { x: number; z: number; rumbo: number } { const n = this.antena; return { x: ANTENA.en.x - Math.sin(n.az) * d, z: ANTENA.en.z - Math.cos(n.az) * d, rumbo: n.az + Math.PI }; }
+  private detras(d: number): { x: number; z: number; rumbo: number } { const n = this.antena; return { x: this.antena.en.x - Math.sin(n.az) * d, z: this.antena.en.z - Math.cos(n.az) * d, rumbo: n.az + Math.PI }; }
   private get cerca(): number { return Math.max(.70, this.antena.lejosBarra + .25); }
-  sitio(mira: (x: number, z: number, hasta: number, pesa?: number) => void, _p: Punto): void { const s = this.detras(this.cerca); mira(s.x, s.z, 1.15); mira(ANTENA.en.x, ANTENA.en.z, 1.25, .3); }
+  sitio(mira: (x: number, z: number, hasta: number, pesa?: number) => void, _p: Punto): void { const s = this.detras(this.cerca); mira(s.x, s.z, 1.15); mira(this.antena.en.x, this.antena.en.z, 1.25, .3); }
   empieza(): void { this.vx = this.vy = this.avisa = this.quieta = 0; this.dentro = false; }
   antes(dt: number, p: Pide, pide: Vector3, cuerpo: { inclina: number; baja: number }): number {
-    const a = this.a, n = this.antena, q = a.q, dx = q.pos.x - ANTENA.en.x, dz = q.pos.z - ANTENA.en.z;
+    const a = this.a, n = this.antena, q = a.q, dx = q.pos.x - this.antena.en.x, dz = q.pos.z - this.antena.en.z;
     // Round the bar first, and in from behind.
     if (!this.dentro && Math.abs(corto(Math.atan2(-dx, -dz) - n.az)) < .30 && Math.hypot(dx, dz) < 1.35) this.dentro = true;
-    const sin = (c: Circulo) => Math.hypot(c.x - ANTENA.en.x, c.z - ANTENA.en.z) > .1, s = this.detras(this.dentro ? this.cerca : 1.22);
+    const sin = (c: Circulo) => Math.hypot(c.x - this.antena.en.x, c.z - this.antena.en.z) > .1, s = this.detras(this.dentro ? this.cerca : 1.22);
     const r = a.va(s, dt, .85, pide, this.dentro ? a.cosas().filter(sin) : a.cosas());
     if (a.fase === "va") {
       a.toma(dt, this.dentro && r.listo && !a.suelta);
@@ -44,7 +44,7 @@ export class Apuntar implements Oficio {
       n.poner(this.recibe, this.enlazada); n.alza.updateWorldMatrix(true, false);
       const y = n.asa(0, _p).y - q.pos.y; baja = Math.max(0, .66 - y) * .45 * a.llega; inclina = (.05 + Math.max(0, .80 - y) * .5) * a.llega;
       for (const [mano, l] of [["D", 1], ["I", -1]] as const) q.manos[mano] = q.empunar(mano, q.alCuerpo(n.asa(l, new Vector3())), new Vector3(0, -.35, -1).normalize(), new Vector3(-l, 0, 0), .014, a.llega);
-      q.mira.lerp(a.alOjo(_p.set(ANTENA.en.x, n.raiz.position.y + ANTENA.eje + .1, ANTENA.en.z)), .7 * a.llega).normalize();
+      q.mira.lerp(a.alOjo(_p.set(this.antena.en.x, n.raiz.position.y + ANTENA.eje + .1, this.antena.en.z)), .7 * a.llega).normalize();
     }
     const k = Math.min(1, dt * 7); cuerpo.inclina += (inclina - cuerpo.inclina) * k; cuerpo.baja += (baja - cuerpo.baja) * k;
     return r.encara;
