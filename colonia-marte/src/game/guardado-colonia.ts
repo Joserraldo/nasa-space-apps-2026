@@ -56,7 +56,8 @@ export const CAMPOS_VITAL = {
 export function coloniaInicial(): ColoniaGuardada {
   return {
     version: VERSION_COLONIA,
-    paneles: [crearPanel(), crearPanel()],
+    // Plegados: en una colonia nueva la niña todavía no abrió ninguno.
+    paneles: [crearPanel({ desplegado: 0 }), crearPanel({ desplegado: 0 })],
     casa: { inflada: 0 },
     antena: { azimutGrados: 0, elevacionGrados: 0 },   // mira al horizonte hasta que la niña la apunte
     soporteVital: {},
@@ -75,7 +76,7 @@ const azimut = (x: unknown, defecto: number): number =>
   typeof x === "number" && Number.isFinite(x) ? ((x % 360) + 360) % 360 : defecto;
 
 function limpiarPanel(x: unknown): Panel {
-  const base = crearPanel();
+  const base = crearPanel({ desplegado: 0 });
   if (!esObjeto(x)) return base;
   return {
     areaM2: num(x.areaM2, 0.1, 1000, base.areaM2),
