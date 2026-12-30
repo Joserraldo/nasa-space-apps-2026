@@ -22,6 +22,7 @@ import { EXPLANADA, lugarDeCasa } from "./solar";
 import { Estaca } from "./estaca";
 import { Plato, RADIO, type SucesoPlato } from "./plato";
 import { Casa, type SucesoCasa } from "./casa";
+import { cuadricula } from "./cuadricula";
 import { losas, sobreLosas, trazarEn } from "./losas";
 import { Perseverance, lecho } from "./perseverance";
 import { bajoRueda, Rodada } from "./rodada";
@@ -86,7 +87,8 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
   const pisa = (x: number, z: number) => Math.max(chinas.sobre(x, z), suelo(x, z) + pedregal.encima(x, z));
   quien.suelo = (x, z) => Math.max(pisa(x, z), casa.encima(x, z));
   let paredes: ReturnType<Casa["cajas"]> = [];
-  quien.estorbo = (x, z) => casa.canto(x, z) || paredes.some((c) => { const s = Math.sin(c.rumbo), k = Math.cos(c.rumbo), dx = x - c.x, dz = z - c.z; return Math.abs(dx * k - dz * s) < c.medioX && Math.abs(dx * s + dz * k) < c.medioZ; }) || solidas.some((o) => Math.hypot(x - o.x, z - o.z) < o.r * .9);
+  const rocasDe = cuadricula(solidas, (o) => o);
+  quien.estorbo = (x, z) => casa.canto(x, z) || paredes.some((c) => { const s = Math.sin(c.rumbo), k = Math.cos(c.rumbo), dx = x - c.x, dz = z - c.z; return Math.abs(dx * k - dz * s) < c.medioX && Math.abs(dx * s + dz * k) < c.medioZ; }) || rocasDe(x, z).some((o) => Math.hypot(x - o.x, z - o.z) < o.r * .9);
   quien.pos.y = suelo(...INICIO);
   quien.plantar(...INICIO, RUMBO_INICIO);
   let volaban: boolean[] = [];
