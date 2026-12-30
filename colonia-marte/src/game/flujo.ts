@@ -20,6 +20,7 @@ import {
 import { actuarFinal, costoRelativoFinal, esMisionFinal, finalVacio, partidaDeFinal, recuerdosDelFinal, tarjetaLunaDelFinal, type Viaje } from "./final-familias";
 import { actuarPolvo, avisoPolvo, costoRelativoPolvo, esMisionPolvo, partidaDePolvo, polvoVacio } from "./polvo-c4";
 import { actuarSilencio, avisoSilencio, costoRelativoSilencio, esMisionSilencio, partidaDeSilencio, silencioVacio } from "./silencio-c5";
+import type { HechoSala } from "./hechos-sala";
 import { antenaBloquea, aplicarExtra, fuenteDeEscenaOutpost, lineaPorSemilla } from "./extras-reglas";
 import type { SalaId } from "./salas";
 import type { Viaje as ViajeNave } from "../scenes/nave/viaje";
@@ -57,6 +58,8 @@ export interface Juego {
   confirmacion?: string;
   lecturaEscudo?: true;
   entregaEnMesa?: true;
+  /** Lo que las salas avisaron antes de que la historia llegara ahí (hechos-sala.ts). Se borra al cambiar de capítulo. */
+  hechos?: HechoSala[];
 }
 
 export interface Paso {
