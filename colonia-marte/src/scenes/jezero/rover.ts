@@ -5,6 +5,7 @@
  */
 import { BufferGeometry, CapsuleGeometry, Group, MeshBasicMaterial, Mesh, Object3D, Quaternion, Vector3, type Material } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { conNiveles } from "./niveles";
 import { GRAVEDAD } from "../../game/fisica-marte";
 export const RUEDA = .235, EJES = .36, VIA = .42, G = GRAVEDAD;
@@ -29,7 +30,7 @@ export class Iris {
   private cabeceo = { x: 0, v: 0 }; private balanceo = { x: 0, v: 0 }; private antes = { v: 0, a: 0, b: 0 }; private ojos = 0;
   constructor(private suelo: Suelo) {}
   async cargar(url: string, material: Material): Promise<this> {
-    const g = await new GLTFLoader().loadAsync(url), cuerpo = new Group(); this.p.cuerpo = cuerpo; this.raiz.add(cuerpo);
+    const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), cuerpo = new Group(); this.p.cuerpo = cuerpo; this.raiz.add(cuerpo);
     const piezas: Record<string, Mesh> = {}; g.scene.updateMatrixWorld(true);
     g.scene.traverse((o) => { if (o instanceof Mesh) piezas[o.name] = o; });
     const padre: Record<string, string> = { rueda_di: "balancin_i", rueda_ti: "balancin_i", rueda_dd: "balancin_d", rueda_td: "balancin_d", balancin_i: "cuerpo", balancin_d: "cuerpo", brazo_d: "cuerpo", brazo_t: "cuerpo", mastil: "cuerpo", tambor_d: "brazo_d", tambor_t: "brazo_t", cabeza: "mastil" };

@@ -7,6 +7,7 @@
 import { cargarLamina } from "../lamina";
 import { BufferAttribute, BufferGeometry, Euler, Group, Mesh, SRGBColorSpace, Vector3, type Material, type MeshLambertMaterial } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { conNiveles } from "./niveles";
 import { noise } from "../../environment/noise";
 import { ROVER } from "./recorrido";
@@ -104,7 +105,7 @@ export class Perseverance {
     this.cuello.position.set(...CUELLO); this.cabeza.position.y = .15; this.cuello.add(this.cabeza); this.raiz.add(this.cuello);
   }
   async cargar(base: string, material: MeshLambertMaterial): Promise<this> {
-    const [g, foto] = await Promise.all([new GLTFLoader().loadAsync(`${base}perseverance.glb`), cargarLamina(`${base}perseverance-color.webp`)]);
+    const [g, foto] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}perseverance.glb`), cargarLamina(`${base}perseverance-color.webp`)]);
     foto.colorSpace = SRGBColorSpace; foto.flipY = false; foto.anisotropy = 8; material.map = foto; material.needsUpdate = true;
     const malla = (n: string) => { const o = g.scene.getObjectByName(n) as Mesh, m = conNiveles(new Mesh(o.geometry, material), o); this.geos.push(o.geometry); m.name = n; m.castShadow = m.receiveShadow = true; return m; };
     const en = (h: Group, de: readonly number[], a: readonly number[], lado: number, m?: Mesh) => { h.position.set(lado * (a[0]! - de[0]!), a[1]! - de[1]!, a[2]! - de[2]!); if (m) h.add(m); return h; };
