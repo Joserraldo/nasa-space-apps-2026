@@ -2,8 +2,10 @@
 import { CLAVE_BROTE } from "../scenes/llegada/recorrido";
 import { GameStateSchema } from "../../../contracts/src/index";
 import { ColoniaSchema, recuperarColonia } from "./colonia";
+import { borrarColonia } from "./guardado-colonia";
 import { CAPITULOS, capituloEn } from "./historia";
 import { avisoDeHecho, irisAntesDeTormenta, type Juego } from "./flujo";
+import { esHechoSala, MAXIMO_PENDIENTES } from "./hechos-sala";
 import { esMisionCultivo } from "./motor";
 import { esMisionPolvo } from "./polvo-c4";
 import { esMisionFinal } from "./final-familias";
@@ -47,7 +49,10 @@ export function cargar(almacen: Pick<Storage, "getItem">): Juego | null {
     // Una partida que terminó cuando había menos capítulos sigue con el siguiente.
     const fase = j.fase === "terminado" && j.capitulo < CAPITULOS.length - 1 && partida.data.resultado === "exito" ? "resultado" : j.fase;
     const estado = esMisionCultivo(capitulo.mision) ? partida.data : irisAntesDeTormenta(partida.data, capitulo.mision, capitulo.capitulo);
-    return { ...j, fase, tripulacion: memoriaValida(j.tripulacion), partida: estado, ...(datos && { colonia: datos }) };
+    // Avisos de sala pendientes: lo que no se entienda se descarta, sin perder la partida.
+    const hechos = Array.isArray(j.hechos) ? j.hechos.filter(esHechoSala).slice(0, MAXIMO_PENDIENTES) : [];
+    delete j.hechos;
+    return { ...j, ...(hechos.length && { hechos }), fase, tripulacion: memoriaValida(j.tripulacion), partida: estado, ...(datos && { colonia: datos }) };
   } catch {
     return null;
   }
@@ -64,4 +69,5 @@ export function memoriaValida(m: unknown): MemoriaTripulacion {
 
 export function borrar(almacen: Pick<Storage, "removeItem">): void {
   try { almacen.removeItem(CLAVE_PARTIDA); almacen.removeItem(CLAVE_BROTE); } catch { /* Nada que hacer. */ }
+  borrarColonia(almacen);
 }

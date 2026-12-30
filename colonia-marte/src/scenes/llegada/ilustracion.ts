@@ -120,6 +120,20 @@ export class Tinta {
     escena.background = fondo;
     r.autoClear = solo;
   }
+  /**
+   * Has every shader of the place made at once, away from the game, before the first picture. They have to be the same ones that will be used:
+   * with the lights of the place (its layer) and for this picture, not for the screen. Otherwise they are made twice, and the second time everything waits.
+   */
+  async preparar(renderer: WebGLRenderer, escena: Scene, camara: Camera): Promise<void> {
+    const capas = camara.layers.mask, antes = renderer.getRenderTarget(), listos: Promise<unknown>[] = [];
+    for (const [capa, donde] of [[CAPA_LUGAR, this.destino], [0, null]] as const) {
+      const suyos: Object3D[] = []; camara.layers.set(capa); escena.traverse((o) => { if (o.layers.test(camara.layers)) suyos.push(o); });
+      // `compile` goes through what it is given: only the things of this layer, in the light of the whole place.
+      const solo = { traverse: (f: (o: Object3D) => void) => suyos.forEach(f), traverseVisible: () => {} } as unknown as Object3D;
+      renderer.setRenderTarget(donde); listos.push(renderer.compileAsync(solo, camara, escena).catch(() => {}));
+    }
+    renderer.setRenderTarget(antes); camara.layers.mask = capas; await Promise.all(listos);
+  }
   dispose(): void { this.destino.depthTexture?.dispose(); this.destino.dispose(); this.material.dispose(); this.cuadro.dispose(); }
 }
 

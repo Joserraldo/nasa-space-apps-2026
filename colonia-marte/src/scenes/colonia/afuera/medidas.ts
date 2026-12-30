@@ -24,3 +24,19 @@ export const PANEL = {
   barrido: .76,
 } as const;
 export const MANDO = { alto: .72, volante: .095, /** The rail for her left hand. */ baranda: .145 } as const;
+/** `mando`: the loudspeaker, out of the ring she walks. `barra`: the bar behind the dish that she holds, from its hinge and square to it. */
+export const ANTENA = { en: { x: -7.6, z: -5.7 }, mando: { x: -6.55, z: -4.55 }, eje: 1.08, radio: .44, barra: { atras: .62, abajo: .10, medio: .19, mano: .14 } } as const;
+/** The relay it looks for: a place in the sky chosen for the game, not an ephemeris. [D] */
+export const META = { az: 2.25, el: 36 * Math.PI / 180 } as const;
+export const CENTRAL: Punto = { x: -5.95, z: -.55 };
+/** The inlet of the house, said in the axes of the house (the door looks to +z). */
+export const TOMA_CASA = { u: 2.44, w: 2.78 } as const;
+/** The guide rope: from near the steps of the house, past the hub, to the panels. One stretch is left open, to cross by: at chest height a rope is a wall. */
+export const CUERDA: readonly Punto[] = [{ x: -4.3, z: -3.5 }, { x: -5.0, z: -2.0 }, { x: -4.9, z: -.85 }, { x: -4.85, z: .55 }, { x: -5.45, z: 1.6 }, { x: -6.35, z: 2.85 }];
+/** Which stretch is the opening, counted from 0. */
+export const CUERDA_HUECO = 2;
+export const CUERDA_ALTO = .62;
+/** Cables lie on the ground: from where to where, through these places. */
+export const RECORRIDOS = {
+  casa: [{ x: -5.0, z: -.45 }, { x: -4.2, z: .15 }, { x: -3.5, z: .05 }],
+} as const;

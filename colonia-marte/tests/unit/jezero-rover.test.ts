@@ -61,8 +61,8 @@ describe("Perseverance", () => {
     }
   });
   it("is light enough for a phone, and its wheel is the one the code expects", () => {
-    const base = "public/models/jezero/perseverance", b = readFileSync(`${base}.glb`), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: { name: string; mesh?: number; translation?: number[] }[]; meshes: { primitives: { indices: number }[] }[]; accessors: { count: number }[] };
-    let t = 0; for (const n of j.nodes) if (n.mesh !== undefined) t += j.meshes[n.mesh]!.primitives.reduce((s, p) => s + j.accessors[p.indices]!.count / 3, 0) * (n.name === "rueda" ? 6 : 1);
+    const base = "public/models/jezero/perseverance", b = readFileSync(`${base}.glb`), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: { name: string; mesh?: number; translation?: number[] }[]; meshes: { primitives: { indices: number }[]; extras: { niveles: number[] } }[]; accessors: { count: number }[] };
+    let t = 0; for (const n of j.nodes) if (n.mesh !== undefined) t += j.meshes[n.mesh]!.extras.niveles[0]! / 3 * (n.name === "rueda" ? 6 : 1);
     expect(t).toBeLessThan(100_000);
     expect(statSync(`${base}-color.webp`).size).toBeLessThan(3e6);
     const r = j.nodes.find((n) => n.name === "rueda")!.translation!;

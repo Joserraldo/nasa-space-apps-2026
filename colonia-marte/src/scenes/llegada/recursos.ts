@@ -1,5 +1,6 @@
 /** Models and baked light of the places. Each place downloads once; a failed download can be retried. */
-import { CanvasTexture, Mesh, RepeatWrapping, SRGBColorSpace, TextureLoader, type Object3D, type Texture } from "three";
+import { cargarLamina } from "../lamina";
+import { CanvasTexture, Mesh, RepeatWrapping, SRGBColorSpace, type Object3D, type Texture } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
@@ -20,12 +21,11 @@ export function cargarSitio(sitio: Sitio): Promise<Recursos> {
   const previo = enCurso.get(sitio);
   if (previo) return previo;
   const chica = Math.min(screen.width, screen.height) < 700;
-  const texturas = new TextureLoader();
   const p = Promise.all([
     contar(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${RAIZ}${sitio}.glb`)),
     ...LAMINAS[sitio].map(async (n) => {
       const archivo = `${sitio}-${n}`;
-      const t = await contar(texturas.loadAsync(`${RAIZ}${archivo}${chica && GRANDES.has(archivo) ? "-2k" : ""}.webp`));
+      const t = await contar(cargarLamina(`${RAIZ}${archivo}${chica && GRANDES.has(archivo) ? "-2k" : ""}.webp`));
       t.colorSpace = SRGBColorSpace;
       t.flipY = false;
       t.anisotropy = 8;

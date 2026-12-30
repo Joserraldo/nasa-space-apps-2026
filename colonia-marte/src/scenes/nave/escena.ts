@@ -57,6 +57,8 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   const hallar = (h: Hallazgo) => { if (!viaje.hallazgos.includes(h)) asombrar(.9, 3.6); alHallar(h); };
   const [[nave, dato], persona] = await Promise.all([cargarNave(), cargarPersona("exploradora")]);
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  // Asking for the errors of each shader stops everything until it is ready: only while we work on it.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(globalThis.location?.search ?? "").has("publicado");
   renderer.toneMapping = NoToneMapping;
   renderer.domElement.setAttribute("aria-hidden", "true");
   contenedor.append(renderer.domElement);
@@ -953,7 +955,7 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   const enPantalla = (v: Vector3) => { aux2.copy(v).project(camara); return aux2.z > 1 ? null : { x: (aux2.x + 1) / 2, y: (1 - aux2.y) / 2 }; };
 
   // The first picture is drawn before anybody sees it, so nothing stumbles when it appears.
-  await renderer.compileAsync(escena, camara).catch(() => {});
+  await tinta.preparar(renderer, escena, camara);
   pintar(1 / 60);
   pintar(1 / 60);
 

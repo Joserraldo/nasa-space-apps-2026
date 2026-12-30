@@ -27,6 +27,7 @@ Al construir (`npm run build`), `tools/empaquetar-audio.ts` junta los efectos de
 
 1. Generarlo en ElevenLabs (SFX) y bajarlo.
 2. Dejarlo en la carpeta de su área como `.m4a` mono, sin silencio al inicio ni al final, con el pico en −3 dB (los lazos, sin recortar).
+   Los golpes (todo lo que no es lazo ni crece a propósito) deben sonar en 30 ms: `node tools/inicio-sonidos.mjs --recortar` los recorta y anota la medida en `data/inicio-sonidos.json`.
 3. Un efecto de la interfaz o la nave: agregar su nombre a `Efecto` y `EFECTOS` en `src/audio/efectos.ts` y su ruta en `src/audio/archivos.json`. Los de entrada, casa, invernadero, antena y Jezero: agregar su ruta al `MUESTRAS_*` de su módulo.
 4. Agregar su fila a este documento y correr `npm test`.
 

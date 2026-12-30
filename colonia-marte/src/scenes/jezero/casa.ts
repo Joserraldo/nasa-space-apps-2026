@@ -9,6 +9,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import type { Caminante } from "../personas/andar";
 import type { Caja } from "./recorrido";
 import { Inflado } from "./inflado";
+import { conNiveles } from "./niveles";
 import { BOCA, DS, EJE, LARGO, lleno, NS, NU, RADIO, VENTANA } from "./tela";
 
 /** Steps under the porch: low ones, a quarter of her leg each, for a child to go up and down as one does. */
@@ -52,19 +53,18 @@ export class Casa {
     const antes = material.onBeforeCompile; tela.onBeforeCompile = (s, r) => { antes.call(tela, s, r); Object.assign(s.uniforms, this.uniformes); s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${VISTE}`).replace("#include <beginnormal_vertex>", "vec3 enTela, objectNormal; enTela = vestir(objectNormal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif").replace("#include <begin_vertex>", "vec3 transformed = enTela;"); s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", `${ORO}\n#include <opaque_fragment>`).replace("uniform vec3 uPolvo", "uniform vec3 uHaciaSolG; uniform vec3 uPolvo"); };
     tela.customProgramCacheKey = () => "jezero-tela2"; this.tela = tela;
     const sombra = new MeshDepthMaterial(); sombra.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.uniformes); s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${VISTE}`).replace("#include <begin_vertex>", "vec3 enTelaN; vec3 transformed = vestir(enTelaN);"); }; this.sombra = sombra;
-    // The house is drawn before the ground it hides, and its rigid parts lay their depth first: each pixel then asks for the Sun once.
-    const hondo = new MeshBasicMaterial({ colorWrite: false });
-    const pon = (a: Object3D, q: BufferGeometry, m: Material = material) => { const x = new Mesh(q, m); x.castShadow = x.receiveShadow = true; x.renderOrder = -.5; a.add(x); if (m === material) { const previa = new Mesh(q, hondo); previa.renderOrder = -.9; x.add(previa); } return x; };
+    // The house is drawn before the ground it hides: those pixels ask for the Sun once. (Laying its depth first drew all its rigid parts twice, and saved no time.)
+    const pon = (a: Object3D, q: BufferGeometry, de: Object3D, m: Material = material) => { const x = conNiveles(new Mesh(q, m), de); x.castShadow = x.receiveShadow = true; x.renderOrder = -.5; a.add(x); return x; };
     g.scene.traverse((o) => {
       if (!(o instanceof Mesh)) return; const q = (o.geometry as BufferGeometry).clone(), n = o.name; for (const k of Object.keys(q.attributes)) if (!["position", "normal", "uv", ...(n === "tela" ? ["_ga"] : [])].includes(k)) q.deleteAttribute(k);
       aFlotantes(q); q.applyMatrix4(o.matrixWorld);
-      if (n === "tela") { enEjes(q); const x = pon(this.raiz, q, tela); x.customDepthMaterial = sombra; x.frustumCulled = false; }
-      else if (n === "fondo") pon(this.fondo, q);
-      else if (n === "ventanas") for (const s of [-1, 1]) { const h = new Group(); h.matrixAutoUpdate = false; pon(h, mitad(q, s)); this.ventanas.push({ g: h, lado: s }); this.raiz.add(h); this.luz(h, new Vector3(s * Math.cos(28 * Math.PI / 180), Math.sin(28 * Math.PI / 180), 0), BOCA - VENTANA.s); }
-      else if (n === "palanca" || n === "aguja") { const p = n === "palanca" ? PALANCA : AGUJA, h = this[n]; q.translate(-p.x, -p.y, -p.z); h.position.copy(p); pon(h, q); }
-      else if (n === "puerta") { q.translate(-BISAGRA.x, -BISAGRA.y, -BISAGRA.z); pon(this.hoja, q); }
-      else if (n === "volante") { q.translate(-RUEDA_PUERTA.x, -RUEDA_PUERTA.y, -RUEDA_PUERTA.z); pon(this.volante, q); }
-      else pon(this.raiz, q);
+      if (n === "tela") { enEjes(q); const x = pon(this.raiz, q, o, tela); x.customDepthMaterial = sombra; x.frustumCulled = false; }
+      else if (n === "fondo") pon(this.fondo, q, o);
+      else if (n === "ventanas") for (const s of [-1, 1]) { const h = new Group(); h.matrixAutoUpdate = false; pon(h, mitad(q, s), o); this.ventanas.push({ g: h, lado: s }); this.raiz.add(h); this.luz(h, new Vector3(s * Math.cos(28 * Math.PI / 180), Math.sin(28 * Math.PI / 180), 0), BOCA - VENTANA.s); }
+      else if (n === "palanca" || n === "aguja") { const p = n === "palanca" ? PALANCA : AGUJA, h = this[n]; q.translate(-p.x, -p.y, -p.z); h.position.copy(p); pon(h, q, o); }
+      else if (n === "puerta") { q.translate(-BISAGRA.x, -BISAGRA.y, -BISAGRA.z); pon(this.hoja, q, o); }
+      else if (n === "volante") { q.translate(-RUEDA_PUERTA.x, -RUEDA_PUERTA.y, -RUEDA_PUERTA.z); pon(this.volante, q, o); }
+      else pon(this.raiz, q, o);
     });
     // Someone waits inside: the window of the inner door and the strip over the chamber are lit.
     const calida = new MeshBasicMaterial({ color: "#ffc98a" }), blanca = new MeshBasicMaterial({ color: "#fff0d8" }), ojoDeBuey = new Mesh(new CircleGeometry(.160, 40), calida), tira = new Mesh(new CircleGeometry(1, 4, Math.PI / 4), blanca);

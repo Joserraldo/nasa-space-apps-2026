@@ -41,6 +41,8 @@ export function crearMundo(op: OpcionesMundo) {
   barra.append(saltar, pausa);
   root.append(lienzo, cartel, capa, velo, barra);
 
+  // The size of the picture, told when it changes. Asking for it at each frame makes the browser work the whole page out again.
+  const medida = { ancho: 0, alto: 0 }, medir = new ResizeObserver(([e]) => { medida.ancho = e!.contentRect.width; medida.alto = e!.contentRect.height; }); medir.observe(lienzo);
   let aros: { id: string; nodo: HTMLElement; rotulo: HTMLElement; medio: number }[] = [];
   const esperas = new Set<number>();
 
@@ -52,7 +54,7 @@ export function crearMundo(op: OpcionesMundo) {
   };
 
   return {
-    root, lienzo, capa, velo, opcion,
+    root, lienzo, capa, velo, opcion, medida,
     get primerAro() { return aros[0]?.nodo; },
     limpiar() { capa.replaceChildren(); aros = []; },
     /** Something to do later; pausing the game or closing the scene cancels nothing by accident. */
@@ -90,7 +92,7 @@ export function crearMundo(op: OpcionesMundo) {
     },
     /** Each frame: the rings stay on their place; near an edge only the name slides inward. */
     colocar(donde: (id: string) => { x: number; y: number } | null) {
-      const ancho = lienzo.clientWidth, alto = lienzo.clientHeight;
+      const { ancho, alto } = medida; if (!ancho) return;
       for (const { id, nodo, rotulo, medio } of aros) {
         const p = donde(id);
         nodo.hidden = !p;
@@ -100,6 +102,6 @@ export function crearMundo(op: OpcionesMundo) {
         rotulo.style.marginLeft = `${Math.max(medio + 10, Math.min(ancho - medio - 10, x)) - x}px`;
       }
     },
-    cerrar() { for (const id of esperas) window.clearTimeout(id); esperas.clear(); },
+    cerrar() { medir.disconnect(); for (const id of esperas) window.clearTimeout(id); esperas.clear(); },
   };
 }
