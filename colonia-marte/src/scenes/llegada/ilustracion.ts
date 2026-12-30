@@ -5,6 +5,7 @@
  * Thin ink comes from depth in one extra pass, fades with distance, and the characters are drawn afterwards, untouched.
  */
 import { AlwaysDepth, Camera, Color, DepthTexture, HalfFloatType, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, type Matrix4, type Object3D, type PerspectiveCamera, type Texture, type WebGLRenderer } from "three";
+import { marcarNivel } from "../../game/medidor";
 
 /** Scenery is drawn in its own layer. */
 export const CAPA_LUGAR = 1;
@@ -204,6 +205,7 @@ export class Ritmo {
   private n = 0;
   constructor(private readonly limite = 1 / 40, private readonly espera = 80) {}
   paso(dt: number): boolean {
+    marcarNivel(this.nivel);
     if (dt <= 0 || dt > .25) return false;                       // hidden tab, loading
     this.media += (dt - this.media) * .05;
     if (++this.n < this.espera || this.media < this.limite || this.nivel === 0) return false;

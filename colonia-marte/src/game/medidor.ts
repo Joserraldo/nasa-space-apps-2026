@@ -89,7 +89,14 @@ let activo: Activo | null = null;
 /** Pone nombre a la escena que se está dibujando. Sin `?medir` no hace nada. */
 export function marcarEscena(nombre: string): void { activo?.marcar(nombre); }
 
+/** El nivel de calidad al que está dibujando la escena (`Ritmo`): 2 es el más alto y 0 el más bajo. */
+let nivelActual: number | null = null;
+export function marcarNivel(nivel: number): void { nivelActual = nivel; }
+
 type ContextoGL = WebGLRenderingContext | WebGL2RenderingContext;
+export const describirCalidad = (nivel: number | null, antialias: boolean): string =>
+  `${nivel === null ? "sin niveles" : `nivel ${nivel} de 2`}, ${antialias ? "con" : "sin"} antialias`;
+
 const TRIANGULOS = 4, TIRA = 5, ABANICO = 6;
 const triangulosDe = (modo: number, cuenta: number) =>
   modo === TRIANGULOS ? cuenta / 3 : modo === TIRA || modo === ABANICO ? Math.max(0, cuenta - 2) : 0;
@@ -158,7 +165,8 @@ export async function iniciarMedidor(busqueda = location.search): Promise<() => 
     const lienzo = gl.canvas as HTMLCanvasElement;
     r.ancho = lienzo.clientWidth || lienzo.width; r.alto = lienzo.clientHeight || lienzo.height;
     r.densidad = lienzo.clientWidth > 0 ? lienzo.width / lienzo.clientWidth : window.devicePixelRatio || 1;
-    r.calidad = gl.getContextAttributes()?.antialias ? "con antialias" : "sin antialias";
+    r.calidad = describirCalidad(nivelActual, gl.getContextAttributes()?.antialias === true);
+    nivelActual = null;   // cada cuadro lo vuelve a decir: una escena sin niveles no hereda el de la anterior
     llamadas = 0; triangulos = 0;
   };
   marco = requestAnimationFrame(tick);
