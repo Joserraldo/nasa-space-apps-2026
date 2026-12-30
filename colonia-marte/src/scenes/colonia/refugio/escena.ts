@@ -150,7 +150,9 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
   let enCajon = false, rodea = false;
   function filmar(dt: number) {
     pecho.copy(quien.pos).setY(quien.pos.y + .20).lerp(quien.alMundo(aux.copy(quien.e.P("cabeza"))), .66);
-    if (corte) orbita.cortar(); vista.seguir(dt, quien.rumbo, anda, false, detras);
+    // A view that begins with a wall at her back (she comes in with the door right behind her) begins from the nearest side that has room.
+    if (corte) { orbita.cortar(); const r0 = vista.rumbo; for (let k = 2; k < 22 && detras(vista.rumbo) < 1.45; k++) vista.rumbo = r0 + (k % 2 ? -1 : 1) * (k >> 1) * Math.PI / 10; }
+    vista.seguir(dt, quien.rumbo, anda, false, detras);
     const r = vista.rumbo, cerca = orbita.paso(dt, pecho, r, vista.velocidad, camara.aspect < 1 ? 2.0 : 1.6, sitio); atras.set(Math.sin(r), 0, Math.cos(r)); ojo.copy(sitio);
     aux.copy(pecho).setY(pecho.y - .10).addScaledVector(atras, -1 * (1 - cerca * .6)).sub(ojo).normalize(); mira.lerp(aux, corte || reducir ? 1 : 1 - Math.exp(-dt * 9)).normalize(); corte = false;
     // At work she is seen from her right side, going round the bench; then from farther round, with her and the meter in the same picture.
