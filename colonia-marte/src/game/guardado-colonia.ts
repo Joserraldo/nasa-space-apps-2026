@@ -49,6 +49,7 @@ export const CAMPOS_VITAL = {
   orinaL: ["n", 0, 1e5], salmueraL: ["n", 0, 1e5], solidosL: ["n", 0, 1e5], sinProcesarL: ["n", 0, 1e5], alAireL: ["n", 0, 1e6],
   electrolizadoL: ["n", 0, 1e6], bolsaSalmuera: ["n", 0, 1], tubosConectados: ["b"], llaveAbierta: ["b"], salmueraEncendido: ["b"],
   generadorEncendido: ["b"], limpiezaEncendida: ["b"], filtroAire: ["n", 0, 1], potenciaW: ["n", 0, 1e6], oxigenoGeneradoGH: ["n", 0, 1e5],
+  reactorEncendido: ["b"], co2ReactorG: ["n", 0, 1e9], h2ReactorG: ["n", 0, 1e9], metanoG: ["n", 0, 1e9], aguaReactorL: ["n", 0, 1e6],
 } as const satisfies Record<string, readonly ["n", number, number] | readonly ["b"]>;
 
 // ---------------------------------------------------------------- valores iniciales
