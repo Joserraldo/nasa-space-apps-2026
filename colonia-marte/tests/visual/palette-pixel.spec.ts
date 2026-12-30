@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("R1: M_palette renders white vertex colors, and zero AO renders black", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/kit");
   const pixels = await page.evaluate(async () => {
     const modulePath = "/src/scenes/palette-probe.ts";
     return (await import(/* @vite-ignore */ modulePath)).probePalettePixel();

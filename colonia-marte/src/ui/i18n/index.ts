@@ -1,11 +1,13 @@
 import { en } from "./strings.en";
 import { es } from "./strings.es";
 import { extraEn, extraEs, spanishChapterText } from "./strings.extra";
+import { inicioEn, inicioEs } from "./strings.inicio";
+import { pausaEn, pausaEs } from "./strings.pausa";
 
 export type UILanguage = "en" | "es";
 export type UIStrings = Record<string, string>;
 
-const catalogs = { en: { ...en, ...extraEn }, es: { ...es, ...extraEs, ...spanishChapterText } };
+const catalogs = { en: { ...en, ...extraEn, ...pausaEn, ...inicioEn }, es: { ...es, ...extraEs, ...spanishChapterText, ...pausaEs, ...inicioEs } };
 export function getUiStrings(language: UILanguage): UIStrings {
   return catalogs[language] ?? catalogs.en;
 }

@@ -6,7 +6,7 @@ import { alignBaseCenter, weldedColoredGeometry } from "../station/helpers";
 type Coast = [longitude: number, latitude: number][];
 
 // Low-resolution outlines for an Atlantic-facing globe; no texture is loaded.
-const continents: Coast[] = [
+export const continents: Coast[] = [
   [[-165,65],[-142,70],[-126,55],[-119,33],[-102,20],[-85,15],[-81,9],[-77,10],[-82,26],[-68,44],[-54,48],[-58,61],[-78,67],[-102,74],[-132,70]],
   [[-80,11],[-63,10],[-49,1],[-35,-7],[-40,-18],[-55,-32],[-67,-55],[-75,-43],[-71,-18],[-80,-5]],
   [[-73,60],[-49,59],[-27,68],[-21,81],[-46,83],[-66,75]],

@@ -1,0 +1,426 @@
+/*
+ * UI v2 start screens (title, chapters, explorer profile), faithful to the mockups in
+ * docs/diseno-ui-v2/{titulo,menu-capitulos,perfil}.
+ * This file: shell, pills and the title (imported first by ui-v2-inicio.css, so the screens below can override
+ * it). `--u` is one mockup pixel (1280x720 frame); phone landscape (height <= 620px) gets its
+ * own px sizes: text 14px or more, touch targets 44px or more. Only transform and opacity animate.
+ */
+
+.ui-inicio {
+  --u: min(calc(100vw / 1280), calc(100dvh / 720));
+  --oxido: #c96a3c;
+  --acero: var(--c3);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --pill-h: max(44px, calc(60 * var(--u)));
+  --pill-fs: max(14px, calc(19 * var(--u)));
+  --dot: max(32px, calc(38 * var(--u)));
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--c5);
+  font-family: "Exo 2", system-ui, sans-serif;
+  opacity: 0;
+  transition:
+    opacity 240ms var(--ease),
+    display 240ms allow-discrete,
+    overlay 240ms allow-discrete;
+}
+.ui-inicio[open] {
+  display: grid;
+  align-content: center;
+  opacity: 1;
+}
+@starting-style {
+  .ui-inicio[open] {
+    opacity: 0;
+  }
+}
+.ui-inicio::backdrop {
+  background: var(--c1);
+}
+.ui-inicio:modal {
+  overscroll-behavior: contain;
+}
+:where(.ui-inicio) :where(*) {
+  box-sizing: border-box;
+  margin: 0;
+}
+.ui-inicio__stage {
+  position: relative;
+  width: 100%;
+  height: calc(720 * var(--u));
+}
+.ui-inicio :focus-visible {
+  outline: 3px solid var(--alert);
+  outline-offset: 3px;
+}
+.ui-inicio--chapters,
+.ui-inicio--profiles {
+  background: url("/ui/v2/papel.webp") var(--c5);
+  background-size: 512px;
+  color: var(--c1);
+}
+.ui-inicio h1 {
+  font-weight: 900;
+  font-family: "Unbounded", "Exo 2", system-ui, sans-serif;
+}
+
+/* ---------- Pills (Astro Bot style): round dot, uppercase label ---------- */
+.ui-pill {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  height: var(--pill-h);
+  padding: 0 calc(26 * var(--u)) 0 calc(12 * var(--u));
+  border-radius: 999px;
+  border: 2.5px solid rgb(47 69 111 / 35%);
+  background: transparent;
+  color: var(--c1);
+  font:
+    900 var(--pill-fs) / 1 "Unbounded",
+    "Exo 2",
+    system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease),
+    border-color 160ms ease;
+}
+.ui-pill:hover {
+  transform: translateX(calc(6 * var(--u)));
+}
+.ui-pill:active {
+  transform: scale(0.97);
+}
+.ui-pill[hidden] {
+  display: none;
+}
+.ui-pill__dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--c2);
+  color: var(--c5);
+}
+.ui-pill__dot svg {
+  width: 45%;
+  height: 45%;
+}
+.ui-pill--main {
+  background: var(--c1);
+  border-color: var(--c1);
+  color: var(--c5);
+  box-shadow: 0 0 0 3px var(--alert);
+}
+.ui-pill--main .ui-pill__dot {
+  background: var(--alert);
+  color: var(--c1);
+}
+.ui-pill--ghost {
+  padding: 0 calc(22 * var(--u));
+  border: 2px solid rgb(47 69 111 / 55%);
+  color: var(--c2);
+  font:
+    700 max(16px, calc(18 * var(--u))) / 1 "Exo 2",
+    system-ui,
+    sans-serif;
+  text-transform: none;
+}
+.ui-pill__note {
+  margin-left: auto;
+  font:
+    700 max(14px, calc(14 * var(--u))) / 1 "Exo 2",
+    system-ui,
+    sans-serif;
+  text-transform: none;
+}
+
+/* ---------- Title ---------- */
+.ui-inicio--title {
+  background:
+    linear-gradient(90deg, rgb(20 28 51 / 85%) 0%, rgb(20 28 51 / 40%) 45%, transparent 65%),
+    url("/ui/v2/titulo-1600.webp") center / cover,
+    var(--c1);
+}
+@media (max-width: 1000px) {
+  .ui-inicio--title {
+    background-image:
+      linear-gradient(90deg, rgb(20 28 51 / 85%) 0%, rgb(20 28 51 / 40%) 45%, transparent 65%),
+      url("/ui/v2/titulo-960.webp");
+  }
+}
+.ui-title__logo {
+  position: absolute;
+  left: calc(56 * var(--u));
+  top: calc(40 * var(--u));
+  width: calc(470 * var(--u));
+  filter: drop-shadow(0 4px 14px rgb(0 0 0 / 60%));
+}
+.ui-title__logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ui-title__menu {
+  position: absolute;
+  left: calc(72 * var(--u));
+  top: calc(330 * var(--u));
+  display: grid;
+  gap: calc(14 * var(--u));
+  width: calc(340 * var(--u));
+}
+.ui-title__menu .ui-pill {
+  border: 2px solid rgb(238 244 250 / 45%);
+  background: rgb(20 28 51 / 55%);
+  color: var(--c5);
+}
+.ui-title__menu .ui-pill:hover {
+  border-color: var(--c5);
+}
+.ui-title__menu .ui-pill__dot {
+  background: transparent;
+  border: 2px solid currentcolor;
+  color: inherit;
+}
+.ui-title__menu .ui-pill--main {
+  background: var(--c5);
+  color: var(--c1);
+  border-color: var(--c5);
+  box-shadow: 0 0 0 3px var(--alert);
+}
+.ui-title__menu .ui-pill--main .ui-pill__dot {
+  background: var(--alert);
+  border-color: var(--alert);
+  color: var(--c1);
+}
+.ui-title__menu .ui-pill--main .ui-pill__note {
+  color: var(--c2);
+}
+
+/* Explorer credential chip, bottom right */
+.ui-chip {
+  position: absolute;
+  right: calc(40 * var(--u));
+  bottom: calc(30 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  min-height: 44px;
+  padding: calc(10 * var(--u)) calc(12 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u));
+  border-radius: calc(14 * var(--u));
+  border: 2px solid rgb(238 244 250 / 25%);
+  background: rgb(20 28 51 / 82%);
+  color: var(--c5);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease),
+    border-color 160ms ease;
+}
+.ui-chip:hover {
+  border-color: var(--alert);
+  transform: translateY(-3px);
+}
+.ui-chip:active {
+  transform: scale(0.97);
+}
+.ui-portrait {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, var(--tint, var(--alert)), var(--c2));
+}
+.ui-portrait img {
+  position: absolute;
+  left: 50%;
+  bottom: -5%;
+  width: 102%;
+  height: auto;
+  transform: translateX(-50%);
+}
+.ui-chip__photo img {
+  width: 127%;
+  bottom: -9%;
+}
+.ui-chip__photo {
+  flex: none;
+  width: calc(66 * var(--u));
+  height: calc(66 * var(--u));
+  border-radius: calc(10 * var(--u));
+}
+.ui-chip__photo--new {
+  display: grid;
+  place-items: center;
+  background: var(--c2);
+  color: var(--c5);
+}
+.ui-chip__photo--new svg {
+  width: 50%;
+  height: 50%;
+}
+.ui-chip__who b {
+  display: block;
+  font:
+    900 max(16px, calc(20 * var(--u))) / 1 "Unbounded",
+    "Exo 2",
+    system-ui,
+    sans-serif;
+  text-transform: uppercase;
+}
+.ui-chip__who small {
+  display: block;
+  margin-top: 5px;
+  font:
+    700 max(14px, calc(13 * var(--u))) / 1.1 "Exo 2",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--alert);
+}
+.ui-chip__swap {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: max(34px, calc(38 * var(--u)));
+  height: max(34px, calc(38 * var(--u)));
+  margin-left: 4px;
+  border-radius: 50%;
+  border: 2px solid rgb(238 244 250 / 40%);
+}
+.ui-chip__swap svg {
+  width: 48%;
+  height: 48%;
+}
+.ui-patches {
+  display: flex;
+  gap: 4px;
+  margin-top: calc(8 * var(--u));
+}
+.ui-patches img,
+.ui-patches i {
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+  border-radius: 50%;
+}
+.ui-patches i {
+  border: 1.5px dashed rgb(141 176 208 / 45%);
+}
+
+/* Opening: once, under 1.2 s (the mockup's ?anim version) */
+.ui-title__logo {
+  animation: ui-drop 600ms var(--ease) both;
+}
+.ui-title__menu .ui-pill {
+  animation: ui-rise 300ms var(--ease) both;
+  animation-delay: calc(450ms + var(--i, 0) * 60ms);
+}
+.ui-title__menu .ui-pill:nth-child(2) {
+  --i: 1;
+}
+.ui-title__menu .ui-pill:nth-child(3) {
+  --i: 2;
+}
+@keyframes ui-drop {
+  0% {
+    transform: translateY(-14px) scale(0.92);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(2px) scale(1.02);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-title__logo,
+  .ui-title__menu .ui-pill {
+    animation: none;
+  }
+  .ui-pill,
+  .ui-chip {
+    transition: none;
+  }
+  .ui-pill:hover,
+  .ui-chip:hover {
+    transform: none;
+  }
+}
+
+/* ---------- Phone landscape ---------- */
+@media (max-height: 620px) {
+  .ui-inicio {
+    --pill-h: 48px;
+    --pill-fs: 20px;
+    --dot: 36px;
+  }
+  .ui-inicio__stage {
+    height: 100dvh;
+  }
+  .ui-pill {
+    gap: 10px;
+    padding: 0 16px 0 6px;
+  }
+  .ui-pill--ghost {
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  .ui-pill:hover {
+    transform: none;
+  }
+  .ui-title__logo {
+    left: 24px;
+    top: 12px;
+    width: min(280px, 36vw);
+  }
+  .ui-title__menu {
+    left: 28px;
+    top: auto;
+    bottom: 22px;
+    gap: 8px;
+    width: min(340px, 46vw);
+  }
+  .ui-chip {
+    right: 16px;
+    bottom: 12px;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 12px;
+  }
+  .ui-chip__photo {
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+  }
+  .ui-chip__who b {
+    font-size: 16px;
+  }
+  .ui-chip__who small {
+    margin-top: 3px;
+    letter-spacing: 0.04em;
+  }
+  .ui-chip .ui-patches {
+    display: none;
+  }
+}

@@ -99,7 +99,7 @@ export async function mountMenuPreview({ loading, settings: initialSettings, sto
     showMenu();
     if (query.get("settings") === "play") {
       menu.settingsButton.focus();
-      preferences.open("play");
+      preferences.open("language");
     }
   }
 }

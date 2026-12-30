@@ -1,0 +1,173 @@
+/**
+ * Explorer profiles ("credentials") for kids 7-10: a nickname and a color, nothing else.
+ * No password, no email, no age. Everything stays in this browser (localStorage).
+ *
+ * Each profile owns its save slot and its "furthest chapter" record. Both live under `colonia.progress.`
+ * so Settings > "Reset progress" wipes them, while the nicknames themselves stay.
+ * `createProfileStorage` redirects the game's single save key to the active profile without touching
+ * the save module: with no active profile the key is untouched (guest slot, the legacy save keeps working).
+ */
+export const PROFILES_KEY = "colonia.profiles.v1";
+export const BEST_PREFIX = "colonia.progress.best.";
+export const GUEST_BEST_KEY = `${BEST_PREFIX}guest`;
+export const MAX_PROFILES = 4;
+export const MAX_NAME_LENGTH = 12;
+export const PROFILE_COLORS = ["amber", "cyan", "rust", "green", "mist"] as const;
+export type ProfileColor = (typeof PROFILE_COLORS)[number];
+
+/** Badge backdrop tint of each color (the mockup palette). */
+export const PROFILE_TINTS: Readonly<Record<ProfileColor, string>> = Object.freeze({
+  amber: "#f2b544", cyan: "#4cc4ff", rust: "#c96a3c", green: "#7fb069", mist: "#8db0d0",
+});
+
+export interface Profile { id: string; name: string; color: ProfileColor }
+export interface ProfileStore { profiles: Profile[]; activeId: string | null }
+type Reader = Pick<Storage, "getItem">;
+type Writer = Reader & Pick<Storage, "setItem">;
+type Eraser = Writer & Pick<Storage, "removeItem">;
+
+const ID_PATTERN = /^[a-z0-9]{1,24}$/;
+const isColor = (value: unknown): value is ProfileColor => PROFILE_COLORS.some(color => color === value);
+
+/** Letters, digits, spaces, "_" and "-" only; single spaces; trimmed; at most MAX_NAME_LENGTH characters. */
+export function normalizeName(raw: string): string {
+  const clean = raw.normalize("NFC").replace(/[^\p{L}\p{N} _-]/gu, "").replace(/\s+/g, " ").trim();
+  return [...clean].slice(0, MAX_NAME_LENGTH).join("").trim();
+}
+
+export type NameCheck = { ok: true; name: string } | { ok: false; reason: "empty" | "taken" };
+
+export function checkName(raw: string, existing: readonly Profile[]): NameCheck {
+  const name = normalizeName(raw);
+  if (!name) return { ok: false, reason: "empty" };
+  const key = name.toLocaleLowerCase();
+  if (existing.some(profile => profile.name.toLocaleLowerCase() === key)) return { ok: false, reason: "taken" };
+  return { ok: true, name };
+}
+
+function parseProfile(value: unknown): Profile | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { id, name, color } = value as Record<string, unknown>;
+  if (typeof id !== "string" || !ID_PATTERN.test(id) || typeof name !== "string" || !isColor(color)) return null;
+  const clean = normalizeName(name);
+  return clean ? { id, name: clean, color } : null;
+}
+
+/** Validated read: anything malformed is dropped, never thrown. */
+export function readProfiles(storage: Reader): ProfileStore {
+  const empty: ProfileStore = { profiles: [], activeId: null };
+  try {
+    const data = JSON.parse(storage.getItem(PROFILES_KEY) ?? "null") as Record<string, unknown> | null;
+    if (!data || data.version !== 1 || !Array.isArray(data.profiles)) return empty;
+    const profiles: Profile[] = [];
+    for (const item of data.profiles) {
+      const profile = parseProfile(item);
+      if (profile && !profiles.some(other => other.id === profile.id)) profiles.push(profile);
+      if (profiles.length === MAX_PROFILES) break;
+    }
+    const wanted = data.activeId;
+    const activeId = typeof wanted === "string" && profiles.some(p => p.id === wanted) ? wanted : null;
+    return { profiles, activeId };
+  } catch {
+    return empty;
+  }
+}
+
+function writeProfiles(storage: Writer, store: ProfileStore): void {
+  try {
+    storage.setItem(PROFILES_KEY, JSON.stringify({ version: 1, ...store }));
+  } catch { /* No space: keep playing. */ }
+}
+
+export function activeProfile(store: ProfileStore): Profile | null {
+  return store.profiles.find(profile => profile.id === store.activeId) ?? null;
+}
+
+export function selectProfile(storage: Writer, id: string | null): ProfileStore {
+  const store = readProfiles(storage);
+  const next = { ...store, activeId: store.profiles.some(profile => profile.id === id) ? id : null };
+  writeProfiles(storage, next);
+  return next;
+}
+
+/** Best chapter reached (0-based index of the chapter in progress) for a profile, or for the guest slot. */
+export function readBest(storage: Reader, id: string | null): number {
+  try {
+    const value = Number(storage.getItem(id ? BEST_PREFIX + id : GUEST_BEST_KEY));
+    return Number.isInteger(value) && value >= 0 && value < 100 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Keeps the furthest chapter: replaying an earlier chapter never locks the later ones again. */
+export function recordBest(storage: Writer, id: string | null, chapterIndex: number): number {
+  const best = Math.max(readBest(storage, id), Math.max(0, Math.floor(chapterIndex)));
+  try { storage.setItem(id ? BEST_PREFIX + id : GUEST_BEST_KEY, String(best)); } catch { /* Ignore. */ }
+  return best;
+}
+
+function randomId(): string {
+  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+}
+
+export type CreateResult = { ok: true; profile: Profile } | { ok: false; reason: "empty" | "taken" | "full" };
+
+/**
+ * Creates the profile and makes it the active one. The first profile adopts the guest save and record,
+ * so whoever played before creating a credential keeps their progress.
+ */
+export function createProfile(
+  storage: Eraser, saveKey: string, rawName: string, color: ProfileColor, makeId: () => string = randomId,
+): CreateResult {
+  const store = readProfiles(storage);
+  if (store.profiles.length >= MAX_PROFILES) return { ok: false, reason: "full" };
+  const check = checkName(rawName, store.profiles);
+  if (!check.ok) return check;
+  if (!isColor(color)) return { ok: false, reason: "empty" };
+  let id = makeId();
+  while (!ID_PATTERN.test(id) || store.profiles.some(profile => profile.id === id)) id = randomId();
+  const profile: Profile = { id, name: check.name, color };
+  if (store.profiles.length === 0) adoptGuestProgress(storage, saveKey, id);
+  writeProfiles(storage, { profiles: [...store.profiles, profile], activeId: id });
+  return { ok: true, profile };
+}
+
+function adoptGuestProgress(storage: Eraser, saveKey: string, id: string): void {
+  try {
+    const save = storage.getItem(saveKey);
+    if (save !== null) { storage.setItem(`${saveKey}.${id}`, save); storage.removeItem(saveKey); }
+    const best = storage.getItem(GUEST_BEST_KEY);
+    if (best !== null) { storage.setItem(BEST_PREFIX + id, best); storage.removeItem(GUEST_BEST_KEY); }
+  } catch { /* Ignore. */ }
+}
+
+/** Forgets a profile with its save slot and record (an adult action: no screen offers it to kids yet). */
+export function removeProfile(storage: Eraser, saveKey: string, id: string): ProfileStore {
+  const store = readProfiles(storage);
+  const profiles = store.profiles.filter(profile => profile.id !== id);
+  const next = { profiles, activeId: store.activeId === id ? null : store.activeId };
+  writeProfiles(storage, next);
+  try { storage.removeItem(`${saveKey}.${id}`); storage.removeItem(BEST_PREFIX + id); } catch { /* Ignore. */ }
+  return next;
+}
+
+/**
+ * Wraps a Storage so that `saveKey` points at the active profile's slot. Every other key passes through,
+ * and `key()`/`length` enumerate the real keys, so "Reset progress" (prefix `colonia.progress.`) still wipes all.
+ */
+export function createProfileStorage(base: Storage, saveKey: string): Storage {
+  const slot = (key: string): string => {
+    if (key !== saveKey) return key;
+    const { activeId } = readProfiles(base);
+    return activeId ? `${saveKey}.${activeId}` : key;
+  };
+  return {
+    getItem: key => base.getItem(slot(key)),
+    setItem: (key, value) => base.setItem(slot(key), value),
+    removeItem: key => base.removeItem(slot(key)),
+    key: index => base.key(index),
+    get length() { return base.length; },
+    clear: () => base.clear(),
+  };
+}

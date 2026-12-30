@@ -7,6 +7,10 @@ import { DEFAULT_SETTINGS } from "../../src/ui/state/settings";
 const marcas = (texto: string) => (texto.match(/\{[a-zA-Z]+\}/g) ?? []).sort();
 
 describe("textos del juego", () => {
+  it("localiza la primera acción de la misión", () => {
+    expect(traducir("en", "jezero.signal")).toBe("Recover the signal");
+    expect(traducir("es", "jezero.signal")).toBe("Recupera la señal");
+  });
   it("inglés y español tienen las mismas claves, sin vacíos y con las mismas variables", () => {
     expect(Object.keys(es).sort()).toEqual(Object.keys(en).sort());
     for (const [clave, texto] of Object.entries(en)) {

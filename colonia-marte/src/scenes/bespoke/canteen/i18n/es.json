@@ -1,0 +1,23 @@
+{
+  "draw":"Dibujar con crayolas","hang":"Colgar dibujo","back":"Volver","erase":"Borrador","undo":"Deshacer","clear":"Hoja nueva",
+  "gardenPage":"Mi primera cosecha en Marte","waterPage":"El viaje de una gota de agua",
+  "colors":["Rojo","Naranja","Amarillo","Verde","Turquesa","Azul","Violeta","Grafito"],
+  "sizes":["Fino","Medio","Grueso"],"saveError":"No se pudo guardar en este dispositivo. Inténtalo otra vez.",
+  "store":"Guardar lechuga", "stored":"Nueva cosecha",
+  "roots":"Mirar las raíces", "rootsOn":"Cerrar la ventana",
+  "ripe":"Buscar el tomate maduro", "ripeOn":"Ocultar la pista",
+  "pick":"Recoger hojas maduras", "pickOn":"Reponer la planta",
+  "water":"Servir agua", "waterOn":"Vaciar el vaso",
+  "cycle":"Seguir el agua", "cycleOn":"Ver las raíces",
+  "food":"Explorar el menú espacial", "foodOn":"Ver el huerto espacial",
+  "rootsTitle":"Raíces sin tierra", "rootsSub":"XROOTS probó formas de cultivar sin tierra en el espacio.",
+  "rootA":"Hoja", "rootB":"Raíces", "rootC":"Agua y nutrientes",
+  "waterTitle":"¿Adónde va el agua?", "waterSub":"La estación recupera la humedad del aire y limpia el agua.",
+  "waterA":"Aire húmedo", "waterB":"Limpiar y revisar", "waterC":"Agua potable",
+  "gardenTitle":"Un huerto en órbita", "gardenSub":"En la estación espacial, la tripulación cultivó y comió lechuga.",
+  "gardenA":"Luz LED", "gardenB":"Lechuga", "gardenC":"Bolsa de cultivo",
+  "foodTitle":"Rumbo a Marte", "foodSub":"En la Tierra, la NASA probó sumar cultivos frescos a la comida envasada.",
+  "foodA":"Comida envasada", "foodB":"Cultivos frescos", "foodC":"Menú variado",
+  "moisture":"Humedad", "light":"Luz", "growth":"Crecimiento", "ripeDesc":"El rojo está maduro", "ready":"Lista",
+  "waterDesc":"Limpia y revisada", "rootDesc":"Las raíces toman agua", "pickDesc":"Hojas en la bandeja", "storedDesc":"Comida guardada"
+}

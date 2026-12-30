@@ -206,9 +206,9 @@
     {
       "id": "hangar-main",
       "label": "View 1 (Landing Hangar / MV-12 Family Lander, Full-Bay Gantry Crane, Raised Control Booth & Forklift)",
-      "position": [7.75, 2.75, 15.25],
-      "target": [7.90, 2.15, 5.80],
-      "fov": 60
+      "position": [8,1.64,14.75],
+      "target": [8,2.48,5.6],
+      "fov": 66
     },
     {
       "id": "hangar-booth",

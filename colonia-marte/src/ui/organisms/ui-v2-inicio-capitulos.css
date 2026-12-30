@@ -1,0 +1,215 @@
+/* Chapters menu (docs/diseno-ui-v2/menu-capitulos). Sizes in mockup pixels via --u; phone landscape in px. */
+.ui-inicio--chapters {
+  --card-w: calc(300 * var(--u));
+  --card-gap: calc(22 * var(--u));
+  --over-fs: max(14px, calc(13 * var(--u)));
+  --h2-fs: max(16px, calc(24 * var(--u)));
+  --line-fs: max(14px, calc(16 * var(--u)));
+}
+.ui-chapters__orbits { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ui-chapters__title {
+  position: absolute;
+  left: calc(48 * var(--u));
+  top: calc(34 * var(--u));
+  display: flex;
+  align-items: baseline;
+  gap: calc(22 * var(--u));
+}
+.ui-chapters__title h1 { font-size: max(24px, calc(44 * var(--u))); line-height: 1; }
+.ui-chapters__title b { color: var(--oxido); }
+.ui-chapters__title span {
+  font: 700 max(16px, calc(18 * var(--u))) / 1 "Exo 2", system-ui, sans-serif;
+  color: var(--c2);
+}
+.ui-stripes { pointer-events: none; }
+.ui-stripes i { display: block; height: calc(6 * var(--u)); margin-bottom: calc(2 * var(--u)); }
+.ui-stripes i:nth-child(1) { background: var(--c2); }
+.ui-stripes i:nth-child(2) { background: var(--c4); }
+.ui-stripes i:nth-child(3) { background: var(--alert); }
+.ui-chapters__stripes { position: absolute; left: 0; right: 0; top: calc(108 * var(--u)); height: calc(22 * var(--u)); }
+
+.ui-chapters__rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(150 * var(--u));
+  height: calc(470 * var(--u));
+  overflow: hidden;
+}
+.ui-chapters__track {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--card-gap);
+  height: 100%;
+  padding-left: calc(60 * var(--u));
+  transform: translateX(calc(var(--shift, 0) * (var(--card-w) + var(--card-gap)) * -1));
+  transition: transform 320ms var(--ease);
+}
+.ui-poster {
+  position: relative;
+  flex: none;
+  width: var(--card-w);
+  height: calc(400 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  overflow: hidden;
+  background: var(--c1);
+  color: var(--c5);
+  text-align: start;
+  cursor: pointer;
+  box-shadow: 0 calc(10 * var(--u)) calc(24 * var(--u)) rgb(20 28 51 / 28%);
+  transition: transform 240ms var(--ease), box-shadow 240ms var(--ease);
+}
+.ui-poster:hover { transform: translateY(-4px); }
+.ui-poster:active { transform: scale(0.97); }
+.ui-poster[aria-current="true"] {
+  transform: scale(1.1);
+  z-index: 2;
+  box-shadow:
+    0 0 0 4px var(--c5), 0 0 0 7px var(--alert),
+    0 calc(18 * var(--u)) calc(36 * var(--u)) rgb(20 28 51 / 40%);
+}
+.ui-poster__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ui-poster__info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 calc(22 * var(--u)) calc(22 * var(--u));
+}
+.ui-poster__over {
+  font: 700 var(--over-fs) / 1 "Exo 2", system-ui, sans-serif;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--c4);
+}
+.ui-poster h2 {
+  margin-top: calc(8 * var(--u));
+  font: 900 var(--h2-fs) / 1.05 "Unbounded", "Exo 2", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+.ui-poster p {
+  margin-top: calc(8 * var(--u));
+  font: italic 600 var(--line-fs) / 1.3 "Exo 2", system-ui, sans-serif;
+  color: var(--c4);
+}
+.ui-poster__patch {
+  position: absolute;
+  right: calc(14 * var(--u));
+  top: calc(14 * var(--u));
+  width: max(48px, calc(64 * var(--u)));
+  height: max(48px, calc(64 * var(--u)));
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 50%));
+}
+.ui-poster__badge {
+  position: absolute;
+  left: calc(14 * var(--u));
+  top: calc(14 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: max(30px, calc(34 * var(--u)));
+  padding: 0 calc(14 * var(--u)) 0 8px;
+  border-radius: 999px;
+  background: var(--c1);
+  font: 700 max(14px, calc(15 * var(--u))) / 1 "Exo 2", system-ui, sans-serif;
+  color: var(--alert);
+}
+.ui-poster__badge svg { width: 20px; height: 20px; }
+.ui-poster__badge--now { background: var(--alert); color: var(--c1); }
+
+/* Locked or upcoming: printed in one blue ink with a lock on top */
+.ui-poster--locked .ui-poster__art { filter: grayscale(1) contrast(0.9) brightness(0.7); }
+.ui-poster--locked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--c2);
+  mix-blend-mode: color;
+  opacity: 0.9;
+}
+.ui-poster__lock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(150 * var(--u));
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 calc(26 * var(--u));
+  font: 700 max(14px, calc(17 * var(--u))) / 1.25 "Exo 2", system-ui, sans-serif;
+  text-align: center;
+  text-shadow: 0 2px 6px rgb(13 20 38 / 90%);
+}
+.ui-poster__lock svg { width: max(32px, calc(44 * var(--u))); height: max(32px, calc(44 * var(--u))); }
+.ui-poster--locked .ui-poster__info { z-index: 1; }
+.ui-poster--locked h2 { color: var(--c4); }
+
+.ui-chapters__progress {
+  position: absolute;
+  left: calc(60 * var(--u));
+  right: calc(60 * var(--u));
+  bottom: calc(82 * var(--u));
+  height: calc(6 * var(--u));
+  border-radius: 3px;
+  background: rgb(47 69 111 / 18%);
+}
+.ui-chapters__progress i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--count, 6));
+  height: 100%;
+  border-radius: 3px;
+  background: var(--c2);
+  transform: translateX(calc(var(--at, 0) * 100%));
+  transition: transform 320ms var(--ease);
+}
+.ui-chapters__play {
+  padding-right: calc(30 * var(--u));
+  position: absolute;
+  right: calc(60 * var(--u));
+  bottom: calc(18 * var(--u));
+  --pill-h: max(48px, calc(56 * var(--u)));
+  --pill-fs: max(16px, calc(20 * var(--u)));
+  --dot: max(34px, calc(36 * var(--u)));
+}
+.ui-chapters__back {
+  position: absolute;
+  left: calc(60 * var(--u));
+  bottom: calc(18 * var(--u));
+  height: max(48px, calc(56 * var(--u)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-chapters__track, .ui-chapters__progress i, .ui-poster { transition: none; }
+  .ui-poster:hover { transform: none; }
+}
+
+/* ---------- Phone landscape ---------- */
+@media (max-height: 620px) {
+  .ui-inicio--chapters { --card-w: 176px; --card-gap: 14px; --over-fs: 14px; --h2-fs: 16px; --line-fs: 14px; }
+  .ui-chapters__title { left: 24px; top: 10px; gap: 14px; }
+  .ui-chapters__title h1 { font-size: 24px; }
+  .ui-chapters__stripes { top: 50px; height: 14px; }
+  .ui-stripes i { height: 4px; margin-bottom: 1px; }
+  .ui-chapters__rail { top: 72px; height: 236px; }
+  .ui-chapters__track { padding-left: 30px; }
+  .ui-poster { height: 206px; border-radius: 6px; }
+  .ui-poster__info { padding: 28px 12px 12px; background: linear-gradient(transparent, rgb(20 28 51 / 88%) 38%); }
+  .ui-poster:not([aria-current="true"]) p { display: none; }
+  .ui-poster__over { letter-spacing: 0.16em; }
+  .ui-poster h2 { margin-top: 4px; }
+  .ui-poster p { margin-top: 4px; }
+  .ui-poster__patch { width: 44px; height: 44px; right: 8px; top: 8px; }
+  .ui-poster__badge { left: 8px; top: 8px; }
+  .ui-poster__lock { top: 42px; padding: 0 12px; gap: 4px; }
+  .ui-chapters__progress { left: 30px; right: 30px; bottom: 62px; height: 5px; }
+  .ui-chapters__play { right: 30px; bottom: 8px; padding-right: 22px; }
+  .ui-chapters__back { left: 30px; bottom: 8px; height: 48px; }
+}

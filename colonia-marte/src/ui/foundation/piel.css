@@ -1,0 +1,113 @@
+/*
+ * One skin for the menus and cards that already existed: María Paula's lettering, purple ink on cream paper, brush marks.
+ * Structure and behaviour stay in their own files; here only the look. Loaded last by the game.
+ */
+/* The printed display type becomes her hand everywhere at once. */
+@font-face { font-family:"Unbounded"; src:url(/ui/letra/little-leap.woff) format("woff"); font-weight:100 900; font-display:swap; }
+:root { --ui-hud-font-display:"Little Leap","Exo 2",system-ui,sans-serif; --leap:"Little Leap","Exo 2",system-ui,sans-serif; --velo:#1d0f34; }
+.juego__nave { position:absolute; inset:0; } .juego__nave canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+:root :is(.ui-v2-sheet,.ui-inicio,.juego__panel,.juego-carga,.ui-round-hud) :is(h1,h2,h3,b,button,span,p,label,kbd) { text-transform:none; letter-spacing:0; }
+
+/* ---------- pause and leave: words over the dark picture, no sheet ---------- */
+:root .ui-v2-sheet--pause, :root .ui-v2-sheet--exit { inset:0; width:100%; height:100%; max-width:none; max-height:none; border-radius:0; box-shadow:none; background:linear-gradient(90deg,#1d0f34f2,#1d0f34d9 42%,#1d0f3499 74%,#1d0f3480); color:var(--c5); overflow:auto; }
+:root .ui-v2-sheet--pause[open], :root .ui-v2-sheet--exit[open] { display:grid; align-content:center; padding:5vh 7vw; box-sizing:border-box; }
+:root .ui-v2-sheet--exit { background:#1d0f34f5; }
+:root :is(.ui-v2-sheet--pause,.ui-v2-sheet--exit)::backdrop { background:none; backdrop-filter:none; }
+:root :is(.ui-v2-sheet--pause,.ui-v2-sheet--exit) .ui-v2-sheet__stripes, :root .ui-v2-sheet__title b, :root .ui-v2-exit__icon, :root .ui-v2-sheet--pause .ui-v2-sheet__over { display:none; }
+:root :is(.ui-v2-sheet--pause,.ui-v2-sheet--exit) .ui-v2-sheet__head { padding:0 0 .6em; justify-content:start; }
+:root :is(.ui-v2-sheet--pause,.ui-v2-sheet--exit) .ui-v2-sheet__title { font:400 clamp(46px,9vh,92px)/1 var(--leap); color:var(--c5); text-shadow:0 0 14px #fff6; }
+:root .ui-v2-pause__grid { padding:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:5vw; align-items:start; background:none; }
+:root .ui-v2-pause__list { display:grid; gap:.1em; margin:0; padding:0; list-style:none; justify-items:start; }
+:root .ui-v2-exit__body { display:grid; justify-items:start; text-align:start; padding:0; gap:.4em; }
+:root .ui-v2-exit__text { font:400 clamp(21px,3.5vh,34px)/1.3 var(--leap); color:var(--c5); max-width:24em; margin:0 0 .5em; }
+:root .ui-v2-exit__actions { display:grid; justify-items:start; width:auto; gap:.1em; }
+/* plain options with one brush mark, like the title */
+:root :is(.ui-v2-sheet--pause,.ui-v2-sheet--exit) .ui-v2-pill, :root .juego__panel--tarjeta .juego__boton.ui-hud-reply {
+  position:relative; isolation:isolate; width:max-content; max-width:100%; min-height:52px; padding:.34em 2em .38em .9em; border:0; border-radius:0; background:none; box-shadow:none; color:var(--c5);
+  font:400 clamp(23px,4vh,40px)/1.12 var(--leap); text-shadow:0 1px 12px #2a103099; transition:color .16s,transform .16s; clip-path:none;
+}
+:root :is(.ui-v2-sheet--pause,.ui-v2-sheet--exit) .ui-v2-pill__dot, :root .juego__panel--tarjeta .juego__boton .ui-hud-reply__glyph { display:none; }
+:root :is(.ui-v2-sheet--pause,.ui-v2-sheet--exit) .ui-v2-pill::before, :root .juego__panel--tarjeta .juego__boton.ui-hud-reply::before { content:""; display:block; position:absolute; inset:-.08em -.2em; z-index:-1; background:url(/ui/letra/pincel-1.svg) center/100% 100% no-repeat; clip-path:inset(0 100% 0 0); transition:clip-path .28s cubic-bezier(.2,.8,.3,1); }
+:root :is(.ui-v2-sheet--pause,.ui-v2-sheet--exit) .ui-v2-pill:is(:hover,:focus), :root .juego__panel--tarjeta .juego__boton.ui-hud-reply { color:var(--c1); text-shadow:none; outline:none; }
+:root :is(.ui-v2-sheet--pause,.ui-v2-sheet--exit) .ui-v2-pill:is(:hover,:focus)::before, :root .juego__panel--tarjeta .juego__boton.ui-hud-reply::before { clip-path:inset(0); }
+:root .juego__panel--tarjeta .juego__boton.ui-hud-reply:hover { transform:translateX(4px); }
+:root :is(.ui-v2-sheet--pause,.ui-v2-sheet--exit) .ui-v2-pill:active, :root .juego__panel--tarjeta .juego__boton.ui-hud-reply:active { transform:scale(.97); }
+/* where the mission stands */
+:root .ui-v2-recap { background:none; padding:.4em 0 0 1.6em; border:0; border-left:3px solid #fffaf0b0; border-radius:0; font:400 clamp(20px,3.1vh,30px)/1.3 var(--leap); color:var(--c5); }
+:root .ui-v2-recap :is(.ui-v2-recap__over,.ui-v2-recap__title,.ui-v2-recap__now,.ui-v2-recap__learned) { font-family:var(--leap); font-weight:400; letter-spacing:0; }
+:root .ui-v2-recap__title { font-size:1.5em; } :root .ui-v2-recap__over { color:var(--alert); font-size:.86em; }
+
+/* ---------- settings: a paper card with tabs on its side ---------- */
+:root .ui-v2-sheet--settings { overflow:visible; border-radius:14px 20px 16px 12px; background:var(--c5); background-image:radial-gradient(circle at 18px 18px,transparent 0 0),url("/ui/v2/papel.webp"); background-blend-mode:multiply; box-shadow:0 24px 60px #10062699; font-family:var(--leap); color:var(--c1); }
+:root .ui-v2-sheet--settings::backdrop { background:#1d0f34d0; backdrop-filter:none; }
+:root .ui-v2-sheet--settings .ui-v2-sheet__stripes { display:none; }
+:root .ui-v2-sheet--settings .ui-v2-sheet__title { font:400 max(34px,calc(50*var(--u)))/1 var(--leap); }
+:root .ui-v2-sheet--settings :is(.ui-v2-sheet__over,.ui-v2-explain__over) { font:400 max(17px,calc(19*var(--u)))/1.1 var(--leap); letter-spacing:0; }
+:root .ui-v2-sheet--settings :is(.ui-v2-row__label,.ui-v2-choice__option,.ui-v2-explain__text,.ui-v2-explain__title,.ui-v2-explain__preview,.ui-v2-pill,.ui-v2-detail__title,.ui-hud-hold-gate,.ui-hud-hold-gate *) { font-family:var(--leap); font-weight:400; letter-spacing:0; }
+:root .ui-v2-sheet--settings .ui-v2-row__label { font-size:max(20px,calc(23*var(--u))); } :root .ui-v2-sheet--settings .ui-v2-choice__option { font-size:max(18px,calc(19*var(--u))); }
+:root .ui-v2-sheet--settings .ui-v2-explain { background:#583a7817; color:var(--c1); border:0; border-radius:16px 12px 18px 12px; }
+:root .ui-v2-sheet--settings .ui-v2-explain__title { color:var(--c1); font-size:max(22px,calc(27*var(--u))); line-height:1.1; } :root .ui-v2-sheet--settings .ui-v2-explain__text { color:var(--c1); font-size:max(18px,calc(20*var(--u))); }
+:root .ui-v2-sheet--settings .ui-v2-explain__over { color:var(--c3); } :root .ui-v2-sheet--settings .ui-v2-explain__preview { background:none; border:2px dashed #583a7866; color:var(--c1); font-size:max(18px,calc(20*var(--u))); }
+:root .ui-v2-sheet--settings .ui-v2-pill { font-size:max(20px,calc(23*var(--u))); }
+:root .ui-v2-tab { font:400 max(19px,calc(22*var(--u)))/1 var(--leap); }
+@media (min-aspect-ratio:1/1) and (min-width:900px) {
+  :root .ui-v2-sheet--settings { margin-left:calc(50vw - 400*var(--u)); }
+  :root .ui-v2-sheet--settings .ui-v2-tabs { position:absolute; right:calc(100% - 3px); top:calc(96*var(--u)); display:grid; gap:calc(10*var(--u)); padding:0; margin:0; justify-items:end; }
+  :root .ui-v2-sheet--settings .ui-v2-tab { min-height:max(48px,calc(58*var(--u))); min-width:calc(150*var(--u)); padding:0 calc(20*var(--u)); border:0; border-radius:16px 0 0 14px; background:#d9c3dc; color:var(--c1); text-align:start; box-shadow:-4px 6px 14px #10062640; transition:min-width .18s cubic-bezier(.2,.8,.3,1),background .16s; }
+  :root .ui-v2-sheet--settings .ui-v2-tab[aria-selected=true] { background:var(--c5); min-width:calc(172*var(--u)); }
+}
+:root .ui-v2-settings__panel .como { grid-template-columns:repeat(2,minmax(0,1fr)); font-size:max(18px,calc(19*var(--u))); padding:0 0 .7em; color:var(--c1); }
+:root .ui-v2-settings__panel .como__uno { grid-template-columns:4.4em 1fr; gap:.6em; } :root .ui-v2-settings__panel .como__dibujo { min-height:2.9em; font-size:.86em; }
+@media (max-width:700px) { :root .ui-v2-settings__panel .como { grid-template-columns:1fr; } }
+
+/* ---------- chapter card: over the living picture ---------- */
+:root .juego__panel--tarjeta { left:0; top:0; translate:none; width:100%; height:100%; max-height:none; box-sizing:border-box; border-radius:0; box-shadow:none; background:linear-gradient(90deg,#1d0f34eb,#1d0f34bf 40%,#1d0f3440 72%,transparent); color:var(--c5); display:grid; align-content:center; justify-items:start; text-align:start; grid-template-columns:minmax(0,1fr); padding:6vh 7vw; gap:.5em; }
+:root .juego__panel--tarjeta::before, :root .juego__poster, :root .juego__rayos { display:none; }
+:root .juego__panel--inicio > :not(.juego__poster) { grid-column:1; }
+:root .juego__panel--tarjeta .juego__titulo { font:400 clamp(38px,8vh,84px)/1.02 var(--leap); max-width:11em; text-shadow:0 0 14px #fff5,0 2px 20px #1d0f34; } :root .juego__panel--tarjeta .juego__titulo::before { content:none; }
+:root .juego__panel--tarjeta .juego__texto { font:400 clamp(21px,3.5vh,36px)/1.3 var(--leap); color:var(--c5); max-width:21em; text-shadow:0 1px 10px #1a1130; }
+:root .juego__panel--tarjeta .juego__boton { justify-self:start; margin:.5em 0 0 .2em; }
+@media (max-aspect-ratio:1/1) { :root .juego__panel--tarjeta { align-content:end; background:linear-gradient(transparent 22%,#1d0f34d9 52%,#1d0f34f5); } :root .ui-v2-pause__grid { grid-template-columns:1fr; } }
+
+/* ---------- chapters and explorer card ---------- */
+:root .ui-inicio:not(.ui-inicio--title) { background:var(--c5); font-family:var(--leap); }
+:root .ui-inicio:not(.ui-inicio--title) :is(h1,h2,h3,p,b,span,small,label,button,input) { font-family:var(--leap); font-weight:400; letter-spacing:0; }
+:root .ui-inicio :is(.ui-stripes,.ui-chapters__orbits,.ui-chapters__title b) { display:none; }
+  :root .ui-chapters__title h1 { text-transform:none; font-size:max(38px,calc(62*var(--u))); }
+@media (prefers-reduced-motion:reduce) { :root .ui-v2-pill::before { transition:none !important; } }
+
+/* upright phones: one column, tabs in a row that wraps, the explanation after the options */
+@media (max-aspect-ratio:1/1) {
+  :root .ui-v2-sheet--settings { width:94vw; max-height:94dvh; overflow:auto; }
+  :root .ui-v2-sheet--settings .ui-v2-sheet__over { display:none; }
+  :root .ui-v2-sheet--settings .ui-v2-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:4px 16px 12px; } :root .ui-v2-sheet--settings .ui-v2-tab { min-height:48px; }
+  :root .ui-v2-settings { display:grid; grid-template-columns:minmax(0,1fr); padding:0 14px; gap:12px; } :root .ui-v2-sheet--settings .ui-v2-explain { width:auto; min-height:0; padding:14px; }
+  :root .ui-v2-sheet--settings .ui-v2-row { grid-template-columns:auto minmax(0,1fr); height:auto; flex-wrap:wrap; padding:10px 12px; } :root .ui-v2-sheet--settings .ui-v2-sheet__foot { padding:14px; }
+  :root .ui-v2-exit__actions { grid-template-columns:1fr; }
+}
+:root .ui-v2-exit__actions { display:grid; } :root .ui-v2-exit__text { white-space:normal; }
+/* names and goals during play */
+:root .ui-round-hud :is([class*=title],[class*=objective],[class*=name],[class*=label],[class*=deck],[class*=over],[class*=line],[class*=question],[class*=reply]) { font-family:var(--leap); font-weight:400; letter-spacing:0; text-transform:none; }
+:root .ui-inicio :is(h1,h2) > b[aria-hidden], :root .ui-inicio h1 b { display:none; }
+:root .juego__capa :is(b,strong,h2,h3,em,small,[class*=title],[class*=name],[class*=label],[class*=chapter],[class*=over]):not(svg *) { font-family:var(--leap); font-weight:400; font-style:normal; letter-spacing:0; text-transform:none; }
+
+/* ---------- choices during a chapter: cut paper and her hand, no printed cards ---------- */
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply {
+  min-height:104px; padding:18px 20px 18px 16px; border-radius:18px 10px 22px 12px / 12px 20px 10px 18px; overflow:visible; background:#fff3df; background-image:none; box-shadow:0 10px 26px #1d0f3480; color:var(--c1);
+  font:400 clamp(20px,3.1vh,30px)/1.1 var(--leap); text-transform:none; letter-spacing:0;
+}
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply:nth-child(odd) { rotate:-.6deg; } :root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply:nth-child(even) { rotate:.5deg; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply::before { display:none; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply__glyph { background:none; border:2.5px dashed #583a78; border-radius:50% 46% 52% 48%; color:#583a78; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) :is(.ui-hud-reply:hover,.ui-hud-reply:focus-visible) { background:#ffe2ae; box-shadow:0 14px 30px #1d0f3499; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply:focus-visible { outline:3px solid #f3b04a; outline-offset:4px; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply:is(:hover,:focus-visible) .ui-hud-reply__glyph { background:none; border-color:#d2603a; color:#d2603a; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply :is(*) { font-family:var(--leap); font-weight:400; text-transform:none; letter-spacing:0; }
+:root .ui-round-hud .ui-crew-dialogue:not(.ui-crew-dialogue--popup) .ui-hud-reply :is([class*=chips],[class*=comparison],[class*=effect],[class*=later]) { font-size:clamp(17px,2.4vh,22px); color:#6a4a86; }
+/* who speaks, the stamp and the fact card */
+:root .ui-round-hud .ui-crew-dialogue :is(.ui-crew-dialogue__name,.ui-crew-dialogue__role,.ui-crew-dialogue__head *) { font-family:var(--leap) !important; font-weight:400; letter-spacing:0; text-transform:none; font-size:clamp(19px,2.9vh,28px); }
+:root .ui-notice--stamp, :root .ui-notice--stamp * { font-family:var(--leap) !important; font-weight:400 !important; letter-spacing:0 !important; text-transform:none !important; }
+:root .ui-notice--stamp :is(small,[class*=over],[class*=chip],[class*=body],[class*=label]) { font-size:clamp(20px,3vh,28px); }
+:root .ui-fact__card { background:#fff3df; border-radius:18px 10px 22px 12px / 12px 20px 10px 18px; }
+:root .ui-fact__card :is(.ui-fact__over,.ui-fact__title,.ui-fact__body,.ui-fact__count,.ui-fact__keep) { font-family:var(--leap); font-weight:400; letter-spacing:0; text-transform:none; font-size:clamp(19px,2.8vh,26px); }
+:root .ui-fact__card .ui-fact__title { font-size:clamp(23px,3.5vh,34px); line-height:1.1; }

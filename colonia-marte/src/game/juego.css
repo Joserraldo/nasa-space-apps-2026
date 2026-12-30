@@ -229,3 +229,46 @@
 .juego__panel--tarjeta .juego__boton.ui-hud-reply::before { display: none; }
 .juego__panel--tarjeta .juego__boton .ui-hud-reply__glyph { width: 38px; height: 38px; padding: 8px; border-radius: 50%; background: #f2b544; color: #141c33; }
 .juego__panel--tarjeta .juego__boton:active { transform: scale(.97); }
+
+/* ===== UI v2: in-game notices (line language, never dims the scene) ===== */
+.juego-sello { position: absolute; left: 50%; top: 30%; z-index: 8; display: grid; justify-items: center; gap: 10px; translate: -50% 0; pointer-events: none;
+  filter: drop-shadow(0 0 4px rgb(141 176 208 / 55%)) drop-shadow(0 1px 2px rgb(13 20 38 / 70%)); animation: juego-sello 600ms cubic-bezier(.23, 1, .32, 1) both; }
+.juego-sello::before { content: ""; position: absolute; inset: -40px -120px; z-index: -1; background: radial-gradient(closest-side, rgb(13 20 38 / 72%), transparent); }
+@keyframes juego-sello { 0% { opacity: 0; scale: .8; } 60% { opacity: 1; scale: 1.06; } 100% { scale: 1; } }
+.juego-sello__aro { width: 88px; height: 88px; display: grid; place-items: center; border: 3px solid #f2b544; border-radius: 50%; background: rgb(242 181 68 / 18%); color: #f2b544; }
+.juego-sello__aro svg { width: 44px; height: 44px; }
+.juego-sello b { font: 900 clamp(1.75rem, 3.4vw, 2.25rem)/1 "Unbounded", sans-serif; text-transform: uppercase; color: #eef4fa; }
+.juego-sello__detalle { max-width: min(520px, 80vw); padding: 6px 14px; border-radius: 14px; background: rgb(13 20 38 / 78%); color: #eef4fa;
+  font: 700 1.0625rem/1.25 "Exo 2", sans-serif; letter-spacing: .06em; text-transform: uppercase; text-align: center; }
+.juego-sello.is-saliendo, .juego-alerta.is-saliendo { opacity: 0; transition: opacity 200ms ease; }
+.juego-alerta { position: absolute; left: 50%; top: 128px; z-index: 8; display: flex; align-items: center; gap: 14px; translate: -50% 0; padding: 10px 22px 10px 10px;
+  border: 2px solid #f2b544; border-radius: 32px; background: rgb(13 20 38 / 85%); pointer-events: none; animation: juego-alerta-in 240ms cubic-bezier(.23, 1, .32, 1) both; }
+@keyframes juego-alerta-in { from { opacity: 0; translate: -50% -10px; } }
+.juego-alerta__icono { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #f2b544; color: #141c33; font: 900 1.25rem/1 "Unbounded", sans-serif; }
+.juego-alerta b { font: 900 1.125rem/1 "Unbounded", sans-serif; text-transform: uppercase; color: #f2b544; white-space: nowrap; }
+@media (max-height: 620px) { .juego-sello { top: 22%; } .juego-sello__aro { width: 64px; height: 64px; } .juego-alerta { top: 76px; } }
+@media (prefers-reduced-motion: reduce) { .juego-sello, .juego-alerta { animation: ui-round-fade 160ms ease both; } }
+
+.juego__joystick { position: absolute; left: 1rem; bottom: 1rem; width: 86px; height: 86px; display: none; place-items: center; touch-action: none; pointer-events: auto; border-radius: 50%; background: #122333aa; border: 2px solid #fff9; }
+.juego__joystick .joystick-knob { position: static; width: 34px; height: 34px; border-radius: 50%; background: #fff9; }
+@media (any-pointer: coarse) {
+  .juego__joystick:not([hidden]) { display: grid; }
+  .juego:not([data-joystick-side="right"]):has(.juego__joystick:not([hidden])) .ui-round-hud__vitals {
+    left: calc(var(--round-left) + 86px + 1rem);
+  }
+}
+
+.juego[data-joystick-side="right"] .juego__joystick { left: auto; right: 1rem; }
+
+/* Anclar el borde superior, no la punta: el texto puede ocupar varias líneas. */
+@media (max-height: 539px) {
+  .juego:has(.crayon-open:not([hidden])) .ui-world-beacon {
+    inset: 80px 12px auto auto;
+    translate: none;
+    width: max-content;
+    max-width: min(30vw, 220px);
+  }
+  .juego:has(.crayon-open:not([hidden])) .ui-world-beacon__label {
+    max-width: 100%;
+  }
+}

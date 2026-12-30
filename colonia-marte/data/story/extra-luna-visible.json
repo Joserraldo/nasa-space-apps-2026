@@ -1,0 +1,387 @@
+{
+  "capitulo": 8,
+  "mision": "luna-lado-visible",
+  "escenas": [
+    {
+      "id": "vis-tierra",
+      "paso": 1,
+      "sala": "colonia-exterior",
+      "hablante": "iris",
+      "linea": "extra.visible.tierra",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.satelite",
+          "icono": "tap",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vis-ruta",
+      "paso": 2,
+      "sala": "colonia-exterior",
+      "hablante": "control",
+      "linea": "extra.visible.ruta",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "c2.mapa.verSitios",
+          "icono": "map",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "fuente.moonTrek",
+      "urlFuente": "https://trek.nasa.gov/moon/"
+    },
+    {
+      "id": "vis-sitio",
+      "paso": 3,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "extra.visible.sitio",
+      "respuestas": [
+        {
+          "id": "llanura-tranquilidad",
+          "texto": "extra.visible.sitio.llanura-tranquilidad",
+          "icono": "map",
+          "hace": {
+            "tipo": "aterrizar",
+            "sitio": "llanura-tranquilidad"
+          }
+        },
+        {
+          "id": "tierras-altas-descartes",
+          "texto": "extra.visible.sitio.tierras-altas-descartes",
+          "icono": "map",
+          "hace": {
+            "tipo": "aterrizar",
+            "sitio": "tierras-altas-descartes"
+          }
+        },
+        {
+          "id": "borde-rima-hadley",
+          "texto": "extra.visible.sitio.borde-rima-hadley",
+          "icono": "map",
+          "hace": {
+            "tipo": "aterrizar",
+            "sitio": "borde-rima-hadley"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vis-modulo1",
+      "paso": 4,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "extra.visible.modulo1",
+      "respuestas": [
+        {
+          "id": "panel_solar",
+          "texto": "historia.modulo.panel_solar",
+          "icono": "battery",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "panel_solar"
+          }
+        },
+        {
+          "id": "bateria",
+          "texto": "historia.modulo.bateria",
+          "icono": "battery",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "bateria"
+          }
+        },
+        {
+          "id": "escudo",
+          "texto": "historia.modulo.escudo",
+          "icono": "shield",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "escudo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vis-modulo2",
+      "paso": 4,
+      "sala": "colonia-exterior",
+      "hablante": "nia",
+      "linea": "extra.visible.modulo2",
+      "respuestas": [
+        {
+          "id": "antena",
+          "texto": "historia.modulo.antena",
+          "icono": "iris",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "antena"
+          }
+        },
+        {
+          "id": "reciclador_agua",
+          "texto": "historia.modulo.reciclador_agua",
+          "icono": "soup",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "reciclador_agua"
+          }
+        },
+        {
+          "id": "escudo",
+          "texto": "historia.modulo.escudo",
+          "icono": "shield",
+          "hace": {
+            "tipo": "modulo",
+            "modulo": "escudo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vis-antena",
+      "paso": 4,
+      "sala": "colonia-exterior",
+      "hablante": "tess",
+      "linea": "extra.visible.antena",
+      "respuestas": [
+        {
+          "id": "reparar-antena",
+          "texto": "extra.visible.antena.reparar",
+          "icono": "wrench",
+          "hace": {
+            "tipo": "reparar",
+            "equipo": "antena"
+          }
+        },
+        {
+          "id": "salida-antena",
+          "texto": "extra.visible.antena.salida",
+          "icono": "map",
+          "hace": {
+            "tipo": "extra",
+            "accion": "antena-salida"
+          }
+        },
+        {
+          "id": "luego",
+          "texto": "extra.visible.antena.luego",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "si": "con-antena-luna",
+      "antes": "antena"
+    },
+    {
+      "id": "vis-aviso",
+      "paso": 5,
+      "sala": "colonia-exterior",
+      "hablante": "vera",
+      "linea": "extra.visible.aviso",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "antes": "tormenta",
+      "fuente": "extra.visible.fuente.donki",
+      "urlFuente": "https://ccmc.gsfc.nasa.gov/DONKI/view/FLR/30605/-1"
+    },
+    {
+      "id": "vis-nia",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "nia",
+      "linea": "extra.visible.crater",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "fuente.crater",
+      "urlFuente": "https://visualization.osdr.nasa.gov/radlab/api/?instrument_id=CRaTER-D1D2&timestamp>=2024-05-04T09:13&timestamp<2024-05-12T09:13&absorbed_dose_rate>0&format=json"
+    },
+    {
+      "id": "vis-vera",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "vera",
+      "linea": "extra.visible.kp",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ],
+      "fuente": "extra.visible.fuente.kp",
+      "urlFuente": "https://ccmc.gsfc.nasa.gov/DONKI/view/GST/30693/-1"
+    },
+    {
+      "id": "vis-control",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "control",
+      "linea": "extra.visible.noche",
+      "respuestas": [
+        {
+          "id": "ok",
+          "texto": "historia.listo",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vis-iris",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "iris",
+      "linea": "extra.visible.iris",
+      "respuestas": [
+        {
+          "id": "revisar",
+          "texto": "historia.revisar",
+          "icono": "objective",
+          "hace": {
+            "tipo": "seguir"
+          }
+        },
+        {
+          "id": "reparar",
+          "texto": "historia.reparar",
+          "icono": "wrench",
+          "hace": {
+            "tipo": "reparar",
+            "equipo": "ia_base"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vis-consulta",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "control",
+      "linea": "extra.visible.consulta",
+      "respuestas": [
+        {
+          "id": "llamar",
+          "texto": "extra.visible.consulta.llamar",
+          "icono": "iris",
+          "hace": {
+            "tipo": "dilema",
+            "opcion": "preguntar_tierra"
+          },
+          "irA": "vis-respuesta"
+        },
+        {
+          "id": "decidir",
+          "texto": "extra.visible.consulta.decidir",
+          "icono": "next",
+          "hace": {
+            "tipo": "seguir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vis-dilema",
+      "paso": 6,
+      "sala": "colonia-refugio",
+      "hablante": "vera",
+      "linea": "extra.visible.dilema",
+      "respuestas": [
+        {
+          "id": "refugio",
+          "texto": "extra.visible.dilema.refugio",
+          "icono": "home",
+          "hace": {
+            "tipo": "dilema",
+            "opcion": "refugio"
+          }
+        },
+        {
+          "id": "subir_escudo",
+          "texto": "extra.visible.dilema.escudo",
+          "icono": "shield",
+          "hace": {
+            "tipo": "dilema",
+            "opcion": "subir_escudo"
+          }
+        },
+        {
+          "id": "ahorrar_bateria",
+          "texto": "extra.visible.dilema.ahorrar",
+          "icono": "battery",
+          "hace": {
+            "tipo": "dilema",
+            "opcion": "ahorrar_bateria"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vis-telemetria",
+      "paso": 7,
+      "sala": "colonia-comunicaciones",
+      "hablante": "control",
+      "linea": "extra.visible.telemetria",
+      "respuestas": [
+        {
+          "id": "enviar",
+          "texto": "historia.enviar",
+          "icono": "iris",
+          "hace": {
+            "tipo": "telemetria"
+          }
+        }
+      ],
+      "fuente": "fuente.nssdcMoon",
+      "urlFuente": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
+    },
+    {
+      "id": "vis-respuesta",
+      "paso": 7,
+      "sala": "colonia-comunicaciones",
+      "hablante": "control",
+      "linea": "extra.visible.respuesta",
+      "respuestas": [
+        {
+          "id": "leer",
+          "texto": "historia.leer",
+          "icono": "next",
+          "hace": {
+            "tipo": "esperar-final"
+          }
+        }
+      ]
+    }
+  ]
+}

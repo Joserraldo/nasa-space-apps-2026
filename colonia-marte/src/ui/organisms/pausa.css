@@ -1,0 +1,30 @@
+/* Pause over the picture: no sheet, no boxes. The dark comes from the left, where the words are. */
+.pausa { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; color:var(--papel); background:linear-gradient(90deg,#1d0f34f2 0,#1d0f34d9 38%,#1d0f3480 68%,#1d0f3459); overflow:auto; font-size:clamp(21px,3.5vh,36px); }
+.pausa::backdrop { background:none; }
+.pausa__hoja { box-sizing:border-box; min-height:100%; display:grid; align-content:center; justify-items:start; gap:.7em; padding:6vh 7vw; }
+.pausa__titulo { margin:0; font-weight:400; font-size:2.5em; line-height:1; text-shadow:0 0 14px #fff6; }
+.pausa__texto { margin:0; max-width:22em; line-height:1.3; }
+.pausa__lista { display:grid; gap:.1em; justify-items:start; }
+.pausa .como { grid-template-columns:repeat(2,minmax(0,15em)); }
+@media (max-aspect-ratio:1/1) { .pausa { background:#1d0f34e6; } .pausa .como { grid-template-columns:1fr; gap:.1em; font-size:min(1em,2.5vh); } .pausa .como__dibujo { min-height:2.7em; } .pausa__hoja:has(.como) { padding-block:3vh; gap:.4em; } .pausa__hoja:has(.como) .pausa__titulo { font-size:min(2em,9vw); } }
+@media (max-height:500px) { .pausa { font-size:19px; } .pausa__hoja { padding:3vh 5vw; gap:.35em; } .pausa__titulo { font-size:1.8em; } .pausa .como { gap:.1em 1.2em; } .como__dibujo { min-height:2.9em; } }
+@media (prefers-reduced-motion:no-preference) { html:not(.ui-reduced-motion) .pausa[open] { animation:pausa-entra .28s ease-out; } }
+@keyframes pausa-entra { from { opacity:0; } }
+/* buttons over the scene */
+.llegada__barra { position:absolute; right:3vw; top:3vh; display:flex; align-items:center; gap:.6em; z-index:2; }
+.llegada__barra .llegada__saltar { position:relative; right:auto; top:auto; }
+.llegada__pausa { display:flex; gap:.24em; align-items:center; justify-content:center; width:max(48px,1.9em); height:max(48px,1.9em); padding:0; border:3px solid #fffaf0; border-radius:50% 47% 52% 48%; background:#2b174366; cursor:pointer; transition:scale .16s, background .16s; }
+.llegada__pausa i { width:.17em; height:.7em; border-radius:.1em; background:#fffaf0; }
+.llegada__pausa:hover { scale:1.06; } .llegada__pausa:active { scale:.95; }
+.llegada__pausa:focus-visible { outline:3px solid #ffd27a; outline-offset:3px; }
+/* a hint with drawn keys, out of the way of the child */
+.llegada__guia { position:absolute; left:3vw; bottom:4vh; padding:.7em 1.1em; font-size:.82em; color:var(--papel); text-shadow:0 1px 10px #1a1130,0 0 4px #1a1130; pointer-events:none !important; }
+.llegada__guia::before { content:""; position:absolute; inset:-2.2em -4em -3em -4em; z-index:-1; background:radial-gradient(closest-side,#1d0f34d9 30%,#1d0f3480 62%,transparent); }
+.llegada__nota { margin:.35em 0 0; font-size:.66em; opacity:.82; line-height:1.25; }
+.llegada__aro--guia { pointer-events:none !important; }
+.llegada__aro--guia .llegada__halo { background:none; filter:drop-shadow(0 0 5px #2b1743); }
+/* The dark glow helps white letters over the picture; over the brush the letters are dark and need none. */
+.llegada__barra .llegada__saltar:not(:hover,:focus,.leap-opcion--activa) { text-shadow:0 0 10px #1a1130,0 0 5px #1a1130,0 1px 3px #1a1130; }
+.llegada[data-paso=mirar] .llegada__cartel { animation:llegada-cartel 5s ease-in-out .3s both; }
+@media (prefers-reduced-motion:reduce) { .llegada[data-paso=mirar] .llegada__cartel { animation-duration:.01s; } }
+@media (max-aspect-ratio:1/1) { .llegada__guia { bottom:15vh; } }

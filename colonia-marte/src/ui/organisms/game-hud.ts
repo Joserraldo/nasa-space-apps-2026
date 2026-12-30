@@ -12,7 +12,7 @@ import type {
 import { createHudGlyph, voiceText, type UIHudGlyph } from "../atoms/hud-atoms";
 import type { UIRegistry } from "../registry";
 import { uiText, type UIStrings } from "../i18n";
-import { createGameMap } from "./game-map";
+import { createGameMap, type GameMapDetails } from "./game-map";
 import { createWorldBeacon } from "./world-beacon";
 
 export interface GameHudState {
@@ -24,6 +24,8 @@ export interface GameHudState {
   interaction: Partial<UIHudInteractionParams>;
   /** Chapter seal (top left): number, area name and optional patch image. */
   chapter?: { number: number; area: string; patch?: string };
+  /** Map mission card and objective list (chapter title, one line, steps). */
+  missionMap?: GameMapDetails;
 }
 
 function addPips(container: HTMLElement, total: number, active: number) {
@@ -53,7 +55,7 @@ export function createGameHud(
   layer.className = "ui-game-hud ui-round-hud";
   layer.setAttribute("role", "region");
   layer.setAttribute("aria-label", text("componente.hud.region"));
-  const map = createGameMap(strings, existingMap, onMapOpenChange);
+  const map = createGameMap(strings, existingMap, onMapOpenChange, () => beacon.guide());
   const tools = document.createElement("div");
   tools.className = "ui-round-hud__tools";
   const mapButton = iconButton("map", text("componente.hud.mapa.abrir"));
@@ -126,9 +128,9 @@ export function createGameHud(
       sealArea.textContent = chapter.area;
       sealImage.hidden = !chapter.patch;
       if (chapter.patch) sealImage.src = chapter.patch;
-      seal.setAttribute("aria-label", `${sealOver.textContent}, ${chapter.area}`);
       map.setPlace(chapter);
     }
+    if (partial.missionMap) map.setDetails(partial.missionMap);
     const nextObjective = { ...objective, ...partial.objective };
     const nextProgress = partial.progress ?? progress;
     if (!missionRendered || nextObjective.title !== objective.title || nextObjective.voiceLine !== objective.voiceLine
@@ -192,9 +194,10 @@ export function createGameHud(
   const keys = new AbortController();
   globalThis.addEventListener?.("keydown", event => {
     if (!layer.isConnected || event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey
-      || event.key.toLowerCase() !== "m" || document.querySelector("dialog[open]")
+      || !["m", "escape"].includes(event.key.toLowerCase()) || document.querySelector("dialog[open]")
       || (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches("input, textarea, select")))) return;
     event.preventDefault();
+    if (event.key === "Escape") { onPause(); return; }
     map.open(mapButton, true);
   }, { signal: keys.signal });
   return {
@@ -205,6 +208,15 @@ export function createGameHud(
       beacon.setTalking(mode === "dialogue");
     },
     placeInteraction: beacon.place,
+    /** Opens the map with these details (for example a completed mission) and resolves once it closes. */
+    showMap(details: GameMapDetails): Promise<void> {
+      map.setDetails(details);
+      return new Promise(resolve => {
+        map.dialog.addEventListener("close", () => resolve(), { once: true });
+        map.open(mapButton);
+        if (!map.dialog.open) resolve();
+      });
+    },
     dispose() {
       keys.abort();
       beacon.dispose();

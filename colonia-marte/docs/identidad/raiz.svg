@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3200" height="2000" viewBox="0 0 1600 1000">
+<title>Jezero — Where water ran, we grow</title>
+<defs>
+  <linearGradient id="desk" x2=".8" y2="1"><stop stop-color="#f2d9b6"/><stop offset=".55" stop-color="#ceb69d"/><stop offset="1" stop-color="#99887f"/></linearGradient>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#253352"/><stop offset=".4" stop-color="#655379"/><stop offset=".73" stop-color="#e38069"/><stop offset="1" stop-color="#ffd58d"/></linearGradient>
+  <linearGradient id="enamel" x2=".24" y2="1"><stop stop-color="#fffae8"/><stop offset="1" stop-color="#e9dcc4"/></linearGradient>
+  <linearGradient id="nickel" x2=".4" y2="1"><stop stop-color="#555967"/><stop offset=".45" stop-color="#fff9e1"/><stop offset="1" stop-color="#655e5a"/></linearGradient>
+  <filter id="lift" x="-30%" y="-30%" width="170%" height="185%"><feDropShadow dx="6" dy="11" stdDeviation="9" flood-color="#372233" flood-opacity=".34"/><feDropShadow dx="0" dy="3" stdDeviation="1.5" flood-color="#402c26" flood-opacity=".5"/></filter>
+  <pattern id="paper" width="96" height="96" patternUnits="userSpaceOnUse">
+    <filter id="ink"><feTurbulence baseFrequency=".54" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+    <rect width="96" height="96" filter="url(#ink)"/>
+  </pattern>
+  <filter id="shade" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+  <pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><circle r="1.18" cx="2" cy="2" fill="#fff3c8"/></pattern>
+  <pattern id="perfs" width="14" height="12" patternUnits="userSpaceOnUse"><circle r="2.5" cx="7" cy="6" fill="#937c68"/></pattern>
+  <g id="sunroot">
+    <circle cy="-23" r="15" fill="#f0814e"/>
+    <path d="M-46-23Q-9-22 0 12Q9-22 46-23Q43 12 6 20V38H-6V20Q-43 12-46-23" fill="currentColor"/>
+    <path d="M-43 5Q-33 23-15 26V38Q-40 32-43 5M43 5Q33 23 15 26V38Q40 32 43 5" fill="currentColor"/>
+  </g>
+  <g id="jezero" fill="none" stroke="currentColor" stroke-width="12">
+    <path d="M20 18V57Q20 79 0 79M80 50H42Q39 24 59 24Q78 24 78 45H42Q42 73 64 66L75 61M94 25H133L95 65H136M188 50H150Q147 24 167 24Q186 24 186 45H150Q150 73 172 66L183 61M206 71V46Q206 24 231 24"/>
+    <circle cx="262" cy="45" r="21.5"/><circle cx="20" cy="5" r="7" fill="#ef7548" stroke="none"/>
+  </g>
+  <g id="fix">
+    <circle r="10" fill="#fffdf0"/><circle cy="-1" r="9.2" fill="#4a4241"/><circle r="7" fill="url(#nickel)"/><path d="M-4 3L4-3" stroke="#4b494a" stroke-width="2"/>
+  </g>
+  <g id="star" fill="#fff3bc"><path d="M0-10Q1-1 7 0Q1 1 0 10Q-1 1-7 0Q-1-1 0-10"/></g>
+  <g id="leaf">
+    <path fill="currentColor" d="M0 0Q-28-15-22-31Q-45-44-31-59Q-46-82-25-87Q-18-110-3-97Q17-115 22-91Q43-90 31-67Q47-53 24-42Q29-19 0 0"/>
+    <path d="M0 0Q-6-60 4-91M-2-32L-22-53M-2-51L21-74M-1-63L-19-81M-1-23L16-39" fill="none" stroke="#f7eabb" stroke-width="2.5" opacity=".8"/>
+  </g>
+  <g id="head">
+    <use xlink:href="#leaf" transform="rotate(-63) scale(.89 1.05)" color="#175152"/>
+    <use xlink:href="#leaf" transform="rotate(56) scale(.85 1.12)" color="#204649"/>
+    <use xlink:href="#leaf" transform="rotate(-31) scale(.9 1.2)" color="#4f8970"/>
+    <use xlink:href="#leaf" transform="rotate(21) scale(1 1.14)" color="#88ab66"/>
+    <use xlink:href="#leaf" transform="rotate(48) scale(.8 .68)" color="#bfd47c"/>
+    <use xlink:href="#leaf" transform="rotate(-13) scale(.84 .77)" color="#dce68f"/>
+  </g>
+  <g id="arch">
+    <path d="M0 0A91 91 0 0 1 182 0Z" fill="#ffdc9e" stroke="#273950" stroke-width="5"/>
+    <path d="M4-1Q90-82 178-1Z" fill="#ed926c"/>
+    <path d="M6-1L19-26L27-16L33-34L44-14L57-26L65-18L76-43L89-14L102-33L107-18L125-40L136-12L152-24L175 0" fill="#325967"/>
+    <path d="M34 0Q35-78 91-91Q148-78 148 0M91-91V0M12-45Q91-61 170-45M4-20H178" fill="none" stroke="#34445a" stroke-width="4"/>
+    <path d="M25-49Q47-83 82-83L63-74L23-31Z" fill="#fff8db"/>
+  </g>
+  <clipPath id="print"><rect width="604" height="748" rx="3"/></clipPath>
+</defs>
+<path fill="url(#desk)" d="M0 0H1600V1000H0Z"/>
+<path d="M-80 300L450-80H-80ZM-50 405L650-80M1230 1100L1700 760" fill="#574959" stroke="#574959" stroke-width="82" opacity=".21" filter="url(#shade)"/>
+<g font-family="Bahnschrift,Arial" fill="#1f3541">
+<!-- Lámina serigrafiada para la galería -->
+<g transform="translate(70 67) rotate(-2 326 430)">
+  <rect width="654" height="865" fill="#fff2d4" filter="url(#lift)"/>
+  <g transform="translate(25 25)" clip-path="url(#print)">
+    <path fill="url(#sky)" d="M0 0H604V503H0Z"/>
+    <path d="M-50 360Q15 64 441 33T690 75" fill="none" stroke="#f8b67a" stroke-width="1.4" opacity=".67"/>
+    <use xlink:href="#star" x="125" y="114"/><use xlink:href="#star" x="508" y="142"/><use xlink:href="#star" x="339" y="40"/>
+    <path stroke="#ffe6b0" stroke-width="3" stroke-linecap="round" d="M89 55h1m108 3h1m45 121h1m288-136h1M47 197h1m394 4h1m-356 57h1m301-152h1m169-39h1"/>
+    <use xlink:href="#jezero" transform="translate(61 86) scale(1.68)" color="#fff0c8"/>
+    <circle cx="378" cy="354" r="118" fill="#ffdb8f"/>
+    <path d="M0 302L208 293L93 307ZM314 284L600 279L484 286ZM219 335L435 328L339 339Z" fill="#fff0c3" opacity=".8"/>
+    <path d="M0 384L131 364L188 372L256 361L271 338L311 335L328 363L360 368L398 360L444 362L480 316L604 312V505H0" fill="#de7756"/>
+    <path d="M0 255L105 269L115 291L141 296L149 334L168 348L185 389L307 430H0M604 247L560 253L549 282L508 299L493 336L463 349L438 382L354 424H604" fill="#a44c50"/>
+    <path d="M0 258L103 271L71 277L80 305L134 309L104 316L125 358L80 343L65 295L0 290ZM604 255L570 260L564 286L589 280L556 301L512 311L508 334L543 322L548 304L604 291Z" fill="#f58d57"/>
+    <path d="M0 316L41 317L71 371L136 399L149 430H0M604 316L560 345L552 379L508 390L472 427H604" fill="#593e58"/>
+    <path d="M0 416L168 395L285 423L445 393L604 405V748H0Z" fill="#ed9968"/>
+    <path d="M0 460Q288 407 568 427L346 444L540 450L604 525L0 607Z" fill="#bd6156"/>
+    <path d="M398 425Q254 437 330 451T305 482Q214 494 282 504T369 552L283 574Q355 539 241 515T298 471Q358 464 309 453T398 425" fill="#ffcf87"/>
+    <path d="M0 489L151 461L193 476L273 480L162 494L0 549M604 425L527 435L504 466L371 488L604 468" fill="#77445a"/>
+    <path d="M0 533L143 493L245 542L436 518L604 484V748H0" fill="#24364d"/>
+    <path d="M0 538L195 564L374 529L604 525V748H0" fill="url(#screen)" opacity=".32"/>
+    <use xlink:href="#arch" transform="translate(129 561) scale(.81)"/>
+    <use xlink:href="#arch" transform="translate(381 567) scale(.64)"/>
+    <use xlink:href="#arch" transform="translate(209 580) scale(1.15)"/>
+    <path d="M113 561H268M208 581H420M409 566H524" stroke="#ffca7d" stroke-width="7"/>
+    <path d="M43 641L337 585L604 610V748H0" fill="#112f40"/>
+    <use xlink:href="#head" transform="translate(63 663) rotate(15) scale(1.63)"/>
+    <use xlink:href="#head" transform="translate(552 685) rotate(-17) scale(1.7)"/>
+    <use xlink:href="#head" transform="translate(178 741) rotate(25) scale(1.4)"/>
+    <use xlink:href="#head" transform="translate(411 735) rotate(-21) scale(1.26)"/>
+    <use xlink:href="#head" transform="translate(-3 826) rotate(35) scale(2.1)"/>
+    <use xlink:href="#head" transform="translate(608 826) rotate(-32) scale(2.05)"/>
+    <use xlink:href="#head" transform="translate(288 853) rotate(7) scale(2.1)"/>
+  </g>
+  <use xlink:href="#sunroot" transform="translate(63 820) scale(.64)" color="#22545a"/>
+  <text x="113" y="829" font-family="Georgia" font-style="italic" font-size="28">Where water ran, we grow.</text>
+  <text x="625" y="826" font-family="Consolas" font-size="15" letter-spacing="2" text-anchor="end">MARS / 02</text>
+</g>
+<!-- Placa cerámica de dos tintas, visible al abrir las hojas -->
+<g transform="translate(770 80) rotate(1.5)">
+  <path id="sign" d="M24 0H713Q740 0 740 27V197L693 244H24Q0 244 0 220V24Q0 0 24 0" fill="#665c56" filter="url(#lift)"/>
+  <use xlink:href="#sign" transform="translate(0 -7)" style="filter:none"/>
+  <path d="M24-7H713Q740-7 740 20V190L693 237H24Q0 237 0 213V17Q0-7 24-7" fill="url(#enamel)"/>
+  <path d="M24-7H198V237H24Q0 237 0 213V17Q0-7 24-7" fill="#1d514f"/>
+  <use xlink:href="#sunroot" transform="translate(102 96) scale(1.41)" color="#f5edcf"/>
+  <text x="102" y="200" font-size="26" letter-spacing="5" text-anchor="middle" fill="#fcf0cd">NW 02</text>
+  <use xlink:href="#jezero" transform="translate(235 32) scale(.52)" color="#235351"/>
+  <text x="229" y="154" font-size="82" letter-spacing="-3" font-weight="bold">Greenhouse</text>
+  <path d="M236 186H633" stroke="#b1a890" stroke-width="2"/>
+  <path d="M659 211V172M640 190L659 171L678 190" stroke="#21534f" fill="none" stroke-width="8"/>
+  <use xlink:href="#fix" x="21" y="14"/><use xlink:href="#fix" x="719" y="14"/><use xlink:href="#fix" x="21" y="214"/><use xlink:href="#fix" x="716" y="177"/>
+</g>
+<!-- Marcas de destino: cada silueta funciona sin color -->
+<g transform="translate(770 403) rotate(-1)">
+  <rect width="732" height="132" rx="21" fill="#20364a" filter="url(#lift)"/>
+  <g fill="none" stroke="#f7e8ca" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 64H113M49 65Q80 121 108 65M69 95H90M67 47Q79 42 69 28M88 47Q102 40 90 25"/>
+    <path d="M236 25Q199 69 211 85A29 29 0 0 0 261 85Q272 69 236 25M224 73Q225 85 237 86"/>
+    <circle cx="392" cy="65" r="20"/><path d="M392 29V21M392 101V109M356 65H348M428 65H436M367 40L361 34M417 90L423 96M367 90L361 96M417 40L423 34"/>
+    <path d="M521 44Q518 90 566 90ZM534 91L523 102H557M551 60L563 48M561 32Q580 32 580 51M563 19Q595 19 595 51"/>
+    <path stroke="#8bc4a5" stroke-width="10" d="M640 44L662 66L640 88M671 44L693 66L671 88"/>
+  </g>
+  <g font-size="19" font-family="Consolas" letter-spacing="1">
+    <text x="123" y="73" fill="#ffac83">DH</text><text x="278" y="73" fill="#92d6d6">08</text>
+    <text x="448" y="73" fill="#ffcc69">09</text><text x="597" y="73" fill="#ffbdb7">13</text>
+  </g>
+</g>
+<!-- Etiqueta de retorno de la caja -->
+<g transform="translate(757 610) rotate(-4)">
+  <path d="M0 0H492V307H0V176Q27 154 0 132Z" fill="#fff0d2" filter="url(#lift)"/>
+  <path d="M0 0H492V61H0Z" fill="#ac4732"/>
+  <use xlink:href="#jezero" transform="translate(22 12) scale(.46)" color="#fff0d2"/>
+  <text x="169" y="41" font-size="24" letter-spacing="4" fill="#fff2cf">HARVEST</text>
+  <text x="420" y="41" font-size="20" fill="#fff2cf" font-family="Consolas">01</text>
+  <rect x="391" width="14" height="307" fill="url(#perfs)"/>
+  <text x="30" y="98" font-family="Consolas" font-size="17" letter-spacing="2">BED 03    /    SOL 127</text>
+  <text x="26" y="157" font-size="56" font-weight="bold" letter-spacing="-2">Lettuce</text>
+  <use xlink:href="#head" transform="translate(313 196) rotate(10) scale(.75 .94)"/>
+  <path d="M26 208H375" stroke="#b3aa8d" stroke-width="2"/>
+  <path d="M30 251H329L309 235M329 251L309 267" stroke="#275858" stroke-width="4" fill="none"/>
+  <text x="28" y="242" font-size="22">Greenhouse</text><text x="227" y="285" font-size="21">Dining hall</text>
+  <text transform="translate(461 282) rotate(-90)" font-size="32" letter-spacing="3" font-family="Consolas">02 → DH</text>
+</g>
+<!-- Recuerdo de Luna, troquelado -->
+<g transform="translate(1396 766) rotate(10)">
+  <path d="M-124-37Q-147-110-76-113Q-24-164 50-119Q149-124 131-25Q163 73 79 93Q34 159-43 120Q-152 114-124-37" fill="#fffbdf" filter="url(#lift)"/>
+  <path d="M-103-45Q-34-5 101-46L91 24Q-6 64-95 28Z" fill="#86c3c4" stroke="#324450" stroke-width="4"/>
+  <use xlink:href="#head" transform="translate(-54 -30) rotate(-15) scale(.48 .55)"/>
+  <use xlink:href="#head" transform="translate(34 -18) rotate(9) scale(.68 .82)"/>
+  <path d="M-70 0l-3 15m26-18-3 18m24-13-2 15m26-15-2 14m26-18-3 16m25-21-1 16m24-22 1 12" stroke="#faf2cd" stroke-width="4"/>
+  <text y="70" font-family="Ink Free" font-size="31" text-anchor="middle" font-weight="bold">We grew it!</text>
+  <text x="3" y="103" font-size="24" font-family="Segoe Print" text-anchor="middle" fill="#af452d">Luna</text>
+  <use xlink:href="#star" x="-15" y="-111"/><path d="M74-83l6-21 6 18 19 2-17 9 4 17-15-11-17 7 10-15-10-9Z" fill="#ef9945"/>
+</g>
+</g>
+<rect width="1600" height="1000" fill="url(#paper)" opacity=".29" style="mix-blend-mode:soft-light"/>
+<rect width="1600" height="1000" fill="url(#paper)" opacity=".09" style="mix-blend-mode:multiply"/>
+</svg>

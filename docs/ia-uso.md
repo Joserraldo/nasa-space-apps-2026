@@ -17,6 +17,7 @@ Cada persona añade una fila cuando empieza a usar una herramienta o un modelo p
 | María Paula (`Paulasaah`) | Codex | Modelo seleccionado en su sesión | Integración de modelos existentes de develop, pruebas y plan de trabajo para Santiago y María Paula. El plan asigna Haiku a lectura, Opus a implementación y Fable a auditoría futura; no afirma que hayan ejecutado este PR. | 15 nov |
 | UI de Colonia Marte | OpenCode | GPT-6.2 Sol | Integración de ilustraciones de Codex ya entregadas en la intro y portada de `/play`; pruebas y capturas EN/ES. | 27 nov |
 | UI de Colonia Marte | OpenCode | GPT-6.2 Sol | Restauración de la composición aprobada del menú y adaptación a la selección de idioma; ajuste de movimiento y verificación visual EN/ES. | 27 nov |
+| Santiago (`kcitas`) | Claude Code con el conector de ElevenLabs | `eleven_v4`, `eleven_music_v2_5`, `eleven_text_to_sound_v3` | 26 y 27 nov: voces en inglés y español, música y efectos de `colonia-marte/` | 26 nov |
 | _(por confirmar con su autor)_ | por confirmar | por confirmar | Investigación del 2 nov en `docs/reglas.md` y `docs/science/fuentes.md` | 2 nov |
 
 ## Dentro del juego
@@ -29,7 +30,11 @@ Cada persona añade una fila cuando empieza a usar una herramienta o un modelo p
 
 | Pieza | Herramienta | Licencia registrada en `assets/LICENCIAS.md` |
 |---|---|---|
-| _(ninguna todavía)_ | | |
+| Voces de la colonia en inglés y español (`colonia-marte/public/audio/voz/`) | ElevenLabs, `eleven_v4`, voces de su biblioteca | Licencia comercial del plan Starter; no es abierta |
+| Música de la colonia (`colonia-marte/public/audio/musica/`) | ElevenLabs, `eleven_music_v2_5` | Plan Starter; la música tiene términos propios |
+| Efectos de la colonia (`colonia-marte/public/audio/efectos/`) | ElevenLabs, `eleven_text_to_sound_v3` | Plan Starter |
+
+**POR VERIFICAR:** si estas licencias permiten tener los archivos en un repositorio público (ver `colonia-marte/docs/audio/PEDIDO-ELEVENLABS.md`).
 
 ## Lo que la IA no hace
 
