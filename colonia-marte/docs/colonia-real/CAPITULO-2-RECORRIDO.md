@@ -27,6 +27,20 @@ En los tres, la fila cruza la dirección del Sol, y ni la casa ni el rover tapan
 
 El aro señala ahora el poste de cada panel, que es donde se usa, y el pie de los escalones mientras ella está arriba.
 
+## Cerrar y seguir donde iba
+
+Cada segundo y medio, y con cada aviso a la historia, se guarda dónde está ella y cómo dejó las cosas: tramo, posición, aire y hojas de la esclusa, polvo del traje, casco, paneles, antena, bolsas y puerta del refugio.
+
+- `src/game/guardado-recorrido.ts` guarda lo que solo sirve a este recorrido, en `colonia.progress.recorrido`. "Reset progress" lo borra.
+- Los paneles, la antena, la casa y las bolsas van en `guardado-colonia.ts`, para que el capítulo 3 los encuentre. Su forma no cambió.
+- Con las manos ocupadas vuelve al último sitio donde estaba libre. Una hoja a medio abrir vuelve abierta o cerrada, la que esté más cerca.
+- Un guardado roto, o de otro momento de la historia, no se usa: empieza el tramo.
+- "Reiniciar" en la pausa empieza el tramo otra vez.
+
+## Sonidos
+
+`src/game/sonido-colonia.ts` abre las grabaciones del lugar donde está y suelta las del anterior. Van por el canal de efectos, así que siguen el volumen y la pausa. El silbido de la válvula sigue la presión y la antena se busca de oído. Lo que no tiene grabación (manivela, giro y escobilla de los paneles, cuerda, enlace) suena con los efectos que ya había.
+
 ## Dónde está cada cosa
 
 - `src/ui/organisms/colonia-ruta.ts`: el orden, sin pantalla. Dado el estado de un lugar, dice qué sigue.
@@ -55,8 +69,6 @@ Comprobado con un robot que sigue el aro, a cuatro veces la velocidad: todos los
 
 - Una partida seguida de principio a fin sin recargar, por una persona y en un teléfono de verdad.
 - Junto a Perseverance, un giro en el sitio mueve la mano 9,3 cm en un cuadro (tope 8). Es el cambio de fase al girar de `personas/andar.ts`, no del sitio.
-- Al cerrar el juego se vuelve al comienzo del tramo, no al punto exacto; los paneles vuelven listos (paso 3).
-- Las frases nuevas no están grabadas y los sonidos son los que ya tenía el juego (paso 4).
-- Junto a la esquina del banco, camino al casco, 2 de 25 comienzos se quedan trabados hasta que se mueve la palanca.
+- Las frases nuevas no tienen voz grabada, y nadie ha escuchado todavía la mezcla con altavoces.
 - La opción vieja del refugio habla de "apagar el invernadero", que en este recorrido no existe.
-- En vertical, al entrar al refugio la cámara queda muy cerca de su hombro hasta que camina.
+- Al entrar al refugio se la ve de lado. Si se empuja hacia arriba, cruza el cuarto en vez de ir hacia el centro, hasta que la cámara gira.
