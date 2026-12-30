@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { NodeIO } from "@gltf-transform/core"; import { ALL_EXTENSIONS } from "@gltf-transform/extensions"; import { MeshoptDecoder } from "meshoptimizer";
 import { describe, expect, it } from "vitest";
 import { nivel } from "../../src/scenes/jezero/niveles";
 
@@ -20,5 +21,19 @@ describe("levels of the house, the rover and Iris", () => {
     expect(nivel(1, 720, 44, 0)).toBe(0); expect(nivel(5, 720, 44, 0)).toBe(0); expect(nivel(8, 720, 44, 0)).toBe(1); expect(nivel(37, 720, 44, 0)).toBe(2);
     expect(nivel(8, 1440, 44, 0)).toBe(0); expect(nivel(8, 720, 12, 0)).toBe(0); expect(nivel(37, 720, 44, 0, 2)).toBe(1);
     let d = 1; while (nivel(d, 720, 44, 0) === 0) d += .01; expect(nivel(d - .3, 720, 44, 1)).toBe(1); expect(nivel(d - .3, 720, 44, 0)).toBe(0); expect(nivel(d * .8, 720, 44, 1)).toBe(0);
+  });
+  it("lights the plates by the house evenly in every level: flat on the ground, the light comes as on something flat", async () => {
+    // Without tools/aligerar-exterior.mjs `enderezar` they are off by 25 degrees and a bright cut crosses them; the model as it was made has 5.
+    await MeshoptDecoder.ready; const d = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder }).read("public/models/jezero/casa.glb");
+    const n = d.getRoot().listNodes().find((x) => x.getName() === "frente")!, m = n.getMesh()!, p = m.listPrimitives()[0]!, P = p.getAttribute("POSITION")!, N = p.getAttribute("NORMAL")!, I = p.getIndices()!.getArray()!, W = n.getWorldMatrix(), s = Math.hypot(W[0], W[1], W[2]); let de = 0;
+    for (const largo of m.getExtras().niveles as number[]) {
+      let caras = 0;
+      for (let i = de; i < de + largo; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => P.getElement(I[i + k]!, []).map((x) => x * s)) as [number[], number[], number[]]; if (Math.max(a[1]!, b[1]!, c[1]!) + W[13] > .2) continue;
+        const u = b.map((x, k) => x - a[k]!), v = c.map((x, k) => x - a[k]!), g = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!], l = Math.hypot(...g); if (l / 2 < .05 || g[1]! / l < .999) continue;
+        const z = [0, 1, 2].map((k) => N.getElement(I[i + k]!, [])), w = [0, 1, 2].map((j) => z[0]![j]! + z[1]![j]! + z[2]![j]!); caras++; expect(Math.acos(Math.min(1, w[1]! / Math.hypot(...w))) * 180 / Math.PI).toBeLessThan(6);
+      }
+      expect(caras).toBeGreaterThan(5); de += largo;
+    }
   });
 });
