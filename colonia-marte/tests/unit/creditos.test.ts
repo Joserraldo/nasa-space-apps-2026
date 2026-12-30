@@ -23,8 +23,9 @@ describe("créditos desde la lista de procedencia", () => {
     for (const titulo of ccByDelRepo) expect(texto, titulo).toContain(titulo);
     const obligados = creditos(entradas).obligados;
     for (const c of obligados) {
-      for (const dato of [c.titulo, c.autor, c.enlace]) expect(texto, c.titulo).toContain(dato);
-      expect(c.enlace, c.titulo).toMatch(/^https:\/\//);
+      const titulo = typeof c.titulo === "string" ? c.titulo : c.titulo[idioma];
+      for (const dato of [titulo, c.autor, c.enlace]) expect(texto, titulo).toContain(dato);
+      expect(c.enlace, titulo).toMatch(/^https:\/\//);
     }
   });
 
