@@ -27,6 +27,18 @@ En los tres, la fila cruza la dirección del Sol, y ni la casa ni el rover tapan
 
 El aro señala ahora el poste de cada panel, que es donde se usa, y el pie de los escalones mientras ella está arriba. Hacia la puerta de la casa la lleva rodeando la casa y la baranda, nunca a través (`src/scenes/jezero/camino.ts`, también en el exterior del comienzo).
 
+### Que no se quede caminando en el lugar
+
+- **Estacas y postes.** Miden dos centímetros y ella mira adelante por tres líneas separadas 23 cm: cabían entre ellas y los empujaba para siempre. Ahora los ve venir y pasa por el costado (`esquiva`, en `afuera/fisica.ts`).
+- **La vuelta a la casa.** `afuera/senda.ts` busca el camino a pie más corto alrededor de la cuerda, la casa, los escalones y las cajas, y el aro lo sigue. Hacia un panel o la antena hace lo mismo solo si la cuerda o la casa se interponen.
+- **La puerta de la casa.** En el porche la imagen es una toma fija, pero la tecla se leía con un rumbo que giraba con ella: "adelante" la llevaba contra la baranda. Ahora se lee como se ve (`jezero/escena.ts`). Lo mide `tests/visual/porche.mjs`.
+- **La cuerda** empieza un poco más lejos del pie de los escalones, y no hay banderas ahí ni delante de su abertura.
+- `tests/visual/trabas-afuera.mjs` lo mide en los tres sitios: vuelve desde los paneles, la antena, la caja y los dos lados de cada poste, y la empuja contra cada estaca desde doce lados.
+
+## La válvula
+
+`haciaDonde`, en `entrada/esclusa.ts`, es la única regla de si el aire entra o sale. La usan la mano, la tecla y la frase, así que ya no se contradicen con el aire a medias.
+
 ## Cerrar y seguir donde iba
 
 Cada segundo y medio, y con cada aviso a la historia, se guarda dónde está ella y cómo dejó las cosas: tramo, posición, aire y hojas de la esclusa, polvo del traje, casco, paneles, antena, bolsas y puerta del refugio.
@@ -67,7 +79,7 @@ Comprobado con un robot que sigue el aro, a cuatro veces la velocidad: todos los
 
 ## Lo que falta
 
-- Una partida seguida de principio a fin sin recargar, por una persona y en un teléfono de verdad.
+- Que lo juegue una persona, y en un teléfono de verdad. El robot ya lo juega entero en los tres sitios sin recargar.
 - Junto a Perseverance, un giro en el sitio mueve la mano 9,3 cm en un cuadro (tope 8). Es el cambio de fase al girar de `personas/andar.ts`, no del sitio.
 - Las frases nuevas no tienen voz grabada, y nadie ha escuchado todavía la mezcla con altavoces.
 - La opción vieja del refugio habla de "apagar el invernadero", que en este recorrido no existe.
