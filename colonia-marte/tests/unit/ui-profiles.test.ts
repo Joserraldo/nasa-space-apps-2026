@@ -221,6 +221,26 @@ describe("what belongs to each explorer", () => {
     expect(base.getItem(TRIP)).toBe("guest");
   });
 
+  it("tries again when there was no space, and never writes over what came after", () => {
+    const profiles = JSON.stringify({ version: 1, profiles: [{ id: "a1", name: "Ana", color: "amber" }], activeId: "a1" });
+    for (const when of [/brote\./, /viaje\./, /split/]) {
+      const base = memory({ [PROFILES_KEY]: profiles, [TRIP]: "old", [SPROUT]: "s" });
+      createProfileStorage(full(base, when), SAVE);
+      const later = createProfileStorage(base, SAVE);
+      expect(later.getItem(TRIP), String(when)).toBe("old"); expect(later.getItem(SPROUT), String(when)).toBe("s");
+    }
+    const base = memory({ [PROFILES_KEY]: profiles, [TRIP]: "old", [`${TRIP}.a1`]: "new" });
+    expect(createProfileStorage(base, SAVE).getItem(TRIP)).toBe("new");
+  });
+
+  it("erases the progress of everybody, the guest too", () => {
+    const base = memory(), storage = createProfileStorage(base, SAVE);
+    createProfile(base, SAVE, "Ana", "amber", ids("a1")); storage.setItem(TRIP, "a");
+    selectProfile(base, null); for (const key of [SAVE, TRIP, SPROUT]) storage.setItem(key, "guest");
+    selectProfile(base, "a1"); resetProgress(base);
+    for (const key of [SAVE, TRIP, SPROUT, `${TRIP}.a1`]) expect(base.getItem(key), key).toBeNull();
+  });
+
   it("loses nothing of the guest when there is no space, wherever it runs out", () => {
     for (const when of [/profiles\.v1/, /partida\./, /viaje\./, /best\.a1/]) {
       const start = { [SAVE]: "save", [TRIP]: "t", [GUEST_BEST_KEY]: "2" }, base = memory(start);

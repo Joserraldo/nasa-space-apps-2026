@@ -153,17 +153,19 @@ function adoptGuestProgress(storage: Eraser, saveKey: string, id: string, write:
   try { for (const [from, to] of moves) storage.removeItem(done ? from : to); } catch { /* Ignore. */ }
 }
 
-/** Until now every explorer shared one trip and one sprout. They go, once, to whoever was playing: the last to write them. */
+/** Until now every explorer shared one trip and one sprout. They go, once, to whoever was playing: the last to write them.
+ * With no space it is tried again the next time, and what the explorer has done since is never written over. */
 function splitShared(storage: Eraser): void {
   try {
     if (storage.getItem(SPLIT_KEY) !== null) return;
-    storage.setItem(SPLIT_KEY, "1");
     const { activeId } = readProfiles(storage);
-    if (!activeId) return;
-    for (const key of OWN_KEYS) {
-      const value = storage.getItem(key);
-      if (value !== null) { storage.setItem(`${key}.${activeId}`, value); storage.removeItem(key); }
+    for (const key of activeId ? OWN_KEYS : []) {
+      const value = storage.getItem(key), own = `${key}.${activeId}`;
+      if (value === null) continue;
+      if (storage.getItem(own) === null) storage.setItem(own, value);
+      storage.removeItem(key);
     }
+    storage.setItem(SPLIT_KEY, "1");
   } catch { /* No space or blocked: the game goes on. */ }
 }
 
