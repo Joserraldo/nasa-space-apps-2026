@@ -76,6 +76,8 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
   // Walking backwards with the leaf she passes close by the bench, with her side to it.
   const angostos = muebles.map((c) => ({ ...c, medioX: c.medioX - .02, medioZ: c.medioZ - .09 }));
   let vuelta4 = 0, antesAbre = -1;
+  /** Over the end of the open leaf, to see both its faces. */
+  const DE_CANTO = { ojo: new Vector3(-.30, 2.20, -.24), mira: new Vector3(-1.05, .70, .95) }; let canto = 0;
   let anda = false, corte = true, dentro = false, fuera = false, rodea = 0, baile = 0, esquina: Cual = "afuera";
   function filmar(dt: number) {
     pecho.copy(quien.pos).setY(quien.pos.y + .20).lerp(quien.alMundo(aux.copy(quien.e.P("cabeza"))), .66);
@@ -87,7 +89,8 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
     aux.copy(pecho).setY(pecho.y - .12).addScaledVector(atras, -1.1 * (1 - cerca) * (manos ? .25 : 1)).sub(ojo).normalize(); mira.lerp(aux, corte || reducir ? 1 : 1 - Math.exp(-dt * 9)).normalize(); corte = false;
     // Swinging a leaf she crosses the room with it: that is seen from up in a corner that neither of them reaches.
     const b = acciones.baila; if (b) esquina = b; baile += ((b ? 1 : 0) - baile) * Math.min(1, dt * (b ? 3.2 : 1.8)); const m = baile < .004 ? 0 : baile * baile * (3 - 2 * baile); aux.copy(ojo).add(mira);
-    if (m > 0) { const t = ESQUINAS[esquina]; pecho.lerp(t.mira, .45); camara.position.copy(ojo).lerp(t.ojo, m); camara.lookAt(aux.lerp(pecho, m)); } else { camara.position.copy(ojo); camara.lookAt(aux); }
+    canto += ((acciones.tapada ? 1 : 0) - canto) * Math.min(1, dt * 1.7); const cc = canto * canto * (3 - 2 * canto);
+    if (m > 0) { const t = ESQUINAS[esquina]; pecho.lerp(sitio.copy(t.mira).lerp(DE_CANTO.mira, cc), .45); camara.position.copy(ojo).lerp(sitio.copy(t.ojo).lerp(DE_CANTO.ojo, cc), m); camara.lookAt(aux.lerp(pecho, m)); } else { camara.position.copy(ojo); camara.lookAt(aux); }
   }
   function mostrar() {
     for (const [e, c] of [[afuera, "afuera"], [adentro, "adentro"]] as const) { const p = esclusa.puertas[c]; e.poner(p.abre, p.giro, p.seguros); } tablero.poner(esclusa.volante * Math.PI * .75, esclusa.aguja); tablero.piloto(esclusa.silbando ? "cambia" : esclusa.presion > 60 ? "lleno" : "vacio");
@@ -102,7 +105,7 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
     const abre = esclusa.puertas.adentro.abre, cambia = abre !== antesAbre; vuelta4 = (vuelta4 + 1) % 4;
     lamparas.forEach((s, i) => { const suya = (quien.pos.z > MAMPARO.z) === !i, toca = suya ? vuelta4 % 2 === 1 : cambia ? vuelta4 % 2 === 0 : abre > 0 && vuelta4 === 0; s.shadow.autoUpdate = false; if (toca || corte) s.shadow.needsUpdate = true; });
     if (cambia && vuelta4 % 2 === 0) antesAbre = abre;
-    esclusa.paso(dt); polvo.paso(dt, esclusa.presion); brazos.paso(dt); persona.aplicar(dt); acciones.tras(); enseres.manguera(); mostrar(); echarGranos(); filmar(dt);
+    esclusa.paso(dt); polvo.paso(dt, esclusa.presion); brazos.paso(dt); persona.aplicar(dt); acciones.tras(); if (persona.casco && !acciones.conCasco) { const o = enseres.casco, k = persona.casco, c = quien.alCuerpo(k.uCascoC.value.copy(o.position)), cab = quien.e.P("cabeza"); k.uCascoS.value = 1 + Math.min(1, Math.hypot(c.x - cab.x, c.z - cab.z - .03) / .045); k.uCascoQ.value.setFromAxisAngle(aux.set(0, 1, 0), -quien.rumbo).multiply(o.quaternion); } enseres.manguera(); mostrar(); echarGranos(); filmar(dt);
     if (!dentro && quien.pos.z < MAMPARO.z - .35) { dentro = true; ocurre("entra"); }
     // Out through the open hatch: told once each time she goes up to it.
     const z = quien.pos.z; if (fuera) fuera = z > 1.35; else if (z > 1.62 && Math.abs(quien.pos.x) < .5 && quiere.z > .2 && esclusa.puertas.afuera.abre === 1 && !acciones.ocupada) { fuera = true; ocurre("sale"); }

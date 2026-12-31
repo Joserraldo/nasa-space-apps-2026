@@ -32,7 +32,8 @@ export const LIMPIEZA = { cepillo: { a: .94, y: .95 }, aspiradora: { a: 1.13, y:
 /** Workshop side: the bench follows the wall between these angles, `hondo` deep. The hooks and the ring for the helmet are over it. */
 export const BANCO = { desde: Math.PI + .42, hasta: Math.PI + 1.18, alto: .62, hondo: .46 } as const;
 export const GANCHOS = { y: 1.18, angulos: [Math.PI + .50, Math.PI + .66] } as const;
-export const ARO_CASCO = { a: Math.PI + .86, y: .98 } as const;
+/** The pad of the helmet comes out over the bench: hung on the wall, her arms were 24 cm short of it. `fuera`: metres from the wall. */
+export const ARO_CASCO = { a: Math.PI + .86, y: .86, fuera: .43 } as const;
 /** Kilopascals. The air of the houses goes from 56.5 to 70.3 [F2]; outside there is about 0.65. */
 export const PRESION = { casa: 65, marte: .65, tope: 80 } as const;
 export { GRAVEDAD as G } from "../../../game/fisica-marte";

@@ -14,12 +14,13 @@ import { materialTextura, type Ambiente } from "./piel";
 export const BURBUJA = { x: 0, y: 1.012, z: .0215, ancho: .178, arriba: .150, abajo: .175, fondo: .172 } as const;
 const BORDE = .898;
 /** Where the helmet is now: it goes with the chest, not with the head, so she turns her head inside it. */
-export const crearCasco = () => ({ uCascoC: { value: new Vector3() }, uCascoQ: { value: new Quaternion() } });
+export const crearCasco = () => ({ uCascoC: { value: new Vector3() }, uCascoQ: { value: new Quaternion() }, /** 0 with the helmet on; 1 lifted right over her head, when only what is still inside it gives way; 2 away from it. */ uCascoS: { value: 0 } });
 export type Casco = ReturnType<typeof crearCasco>;
 /** Curls that reach the glass flatten against it. For the vertex stage, once `cP` is where the bones take it. */
 export const CONTRA_EL_VIDRIO = /* glsl */`
   { vec3 h0 = gira(vec4(-uCascoQ.xyz, uCascoQ.w), cP - uCascoC), ax = vec3(${BURBUJA.ancho}, h0.y > 0.0 ? ${BURBUJA.arriba.toFixed(3)} : ${BURBUJA.abajo}, ${BURBUJA.fondo}); float l = length(h0 / ax);
-    if (l > 0.86) cP = uCascoC + gira(uCascoQ, h0 * (0.86 + 0.09 * (1.0 - exp((0.86 - l) / 0.09))) / l); }`;
+    float cede = uCascoS < 0.5 ? 1.0 : l < 1.5 ? smoothstep(-0.165, -0.114, h0.y) * clamp(2.0 - uCascoS, 0.0, 1.0) : 0.0;
+    if (l > 0.86 && cede > 0.0) cP = mix(cP, uCascoC + gira(uCascoQ, h0 * (0.86 + 0.09 * (1.0 - exp((0.86 - l) / 0.09))) / l), cede); }`;
 
 const VIDRIO = {
   vertexShader: /* glsl */`varying vec3 vN, vW, vP; void main() { vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 q = modelMatrix * vec4(position, 1.0); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`,
@@ -87,7 +88,7 @@ export async function vestir(m: SkinnedMesh, otras: readonly SkinnedMesh[], e: E
     mallas, vidrio,
     seguir() {
       a.copy(c0).sub(e.R("pecho")).applyQuaternion(e.Q("pecho")).add(e.P("pecho")); b.copy(c0).sub(e.R("cuello")).applyQuaternion(e.Q("cuello")).add(e.P("cuello"));
-      casco.uCascoC.value.copy(a).lerp(b, .2); casco.uCascoQ.value.copy(e.Q("pecho")).slerp(e.Q("cuello"), .2); vidrio.position.copy(casco.uCascoC.value); vidrio.quaternion.copy(casco.uCascoQ.value);
+      casco.uCascoS.value = 0; casco.uCascoC.value.copy(a).lerp(b, .2); casco.uCascoQ.value.copy(e.Q("pecho")).slerp(e.Q("cuello"), .2); vidrio.position.copy(casco.uCascoC.value); vidrio.quaternion.copy(casco.uCascoQ.value);
     },
     dispose() { for (const x of mallas) x.geometry.dispose(); material.dispose(); color.dispose(); relieve.dispose(); bola.dispose(); vm.dispose(); },
   };

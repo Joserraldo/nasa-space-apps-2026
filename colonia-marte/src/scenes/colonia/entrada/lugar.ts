@@ -3,11 +3,13 @@ import { Vector3 } from "three";
 import type { Caja } from "../../jezero/recorrido";
 import { ABIERTA, ALTO, ESCOTILLA, HOJA, MAMPARO, PASO, R, type Cual } from "./medidas";
 
+/** Metres from the plane of the seal to the pin on which a leaf really turns (`escotilla.ts`). */
+const EJE = .07;
 const signo = (c: Cual) => -Math.sign(ESCOTILLA[c].gozne);
 /** A point of the leaf open `abre`: `s` metres from the hinge towards the free edge, `n` out of its face on the side it opens to, at height `y`. */
 export function enHoja(cual: Cual, abre: number, s: number, n: number, y: number, salida: Vector3): Vector3 {
   const e = ESCOTILLA[cual], t = abre * ABIERTA[cual], c = Math.cos(t), b = Math.sin(t), g = signo(cual);
-  return salida.set(e.gozne + g * (s * c - n * b), y, e.z + e.hacia * (s * b + n * c));
+  const m = n - EJE; return salida.set(e.gozne + g * (s * c - m * b), y, e.z + e.hacia * (EJE + s * b + m * c));
 }
 /** Heading of who looks straight at the face of the leaf from the side it opens to. */
 export function deFrente(cual: Cual, abre: number, desdeAtras = false): number {

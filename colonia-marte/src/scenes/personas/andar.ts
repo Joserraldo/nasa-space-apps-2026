@@ -69,7 +69,9 @@ export function moverBrazo(e: Esqueleto, lado: Lado, r: Palma, u: Vector3, f: Ve
   const cadena = [`hombro${lado}`, `brazo${lado}`, `ante${lado}`, `mano${lado}`], antes = cadena.map((n) => e.Q(n).clone());
   // The shoulder helps a far reach before the arm runs out.
   const S = e.P(`brazo${lado}`), lejos = tope((_h.copy(quiereMano.meta).sub(S).length() - .82 * (e.largo(`brazo${lado}`, `ante${lado}`) + e.largo(`ante${lado}`, `mano${lado}`))) / .10, 0, 1);
-  e.Q(`hombro${lado}`).multiply(_q.setFromAxisAngle(Y, s * .42 * lejos)).multiply(_q.setFromAxisAngle(Z, s * .12 * lejos));
+  // And for something over her it goes up with the arm, as the shoulder blade does: about a third of the way is its own.
+  const sube = tope((_h.y / Math.max(.05, _h.length()) - .25) / .55, 0, 1);
+  e.Q(`hombro${lado}`).multiply(_q.setFromAxisAngle(Y, s * .42 * lejos)).multiply(_q.setFromAxisAngle(Z, s * (.12 * lejos + .42 * sube * sube * (3 - 2 * sube))));
   e.colocar(e.i(`brazo${lado}`));
   // Reaching far, the elbow never locks: the last bit is left to the body.
   _j.copy(quiereMano.meta).sub(S);
@@ -141,6 +143,8 @@ export class Caminante {
   /** 1 with a helmet on: the neck goes with the chest, so that the head stays in the middle of the bubble. */
   casco = 0;
   baja = 0;
+  /** Radians she bows her head, over whatever she looks at. */
+  cabecea = 0;
   /** Height of the ground at a place of the world; without it the ground is flat and at zero. */
   get suelo(): ((x: number, z: number) => number) | null { return this.piernas.suelo; }
   set suelo(f: ((x: number, z: number) => number) | null) { this.piernas.suelo = f; }
@@ -382,7 +386,7 @@ export class Caminante {
     cintura(); pecho();
     // The head stays level and looks where the eyes want.
     this.cabeza.seguir(dt, this.mira);
-    const gx = this.cabeza.x + ERGUIDA, gy = this.cabeza.y;
+    const gx = this.cabeza.x + ERGUIDA - this.cabecea, gy = this.cabeza.y;
     // Neck and head share the turn; the head keeps level while the trunk leans.
     eu("cuello", -t * (.5 + .42 * this.casco) + gx * .40 * (1 - .8 * this.casco), gy * .45 * (1 - .6 * this.casco), 0);
     const kg = 1 - Math.exp(-dt * 7);

@@ -191,7 +191,7 @@ function botas(o: Obra): void {
 /** Her bubble is cut off below at this height (see `traje.ts`); the neck ring of the copy sits on that edge. */
 const BORDE = .898, CORTE = Math.acos((BORDE - BURBUJA.y) / BURBUJA.abajo), BOCA_X = BURBUJA.ancho * Math.sin(CORTE), BOCA_Z = BURBUJA.fondo * Math.sin(CORTE), BAJO = BURBUJA.y - BORDE, ARO = .013;
 /** Middle of the hung helmet: `ARO_CASCO.y` is the top of the pad it rests on, `fuera` its distance from the wall. */
-export const COLGADO = { a: ARO_CASCO.a, fuera: .215, y: ARO_CASCO.y + ARO + BAJO } as const;
+export const COLGADO = { a: ARO_CASCO.a, fuera: ARO_CASCO.fuera, y: ARO_CASCO.y + ARO + BAJO } as const;
 const elipse = (g: BufferGeometry, m: Matrix4) => g.applyMatrix4(new Matrix4().makeScale(1, 1, BOCA_Z / BOCA_X)).applyMatrix4(m);
 function soporte(o: Obra): void {
   const s = new Obra(), y = -.012;
