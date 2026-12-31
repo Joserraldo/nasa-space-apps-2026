@@ -27,6 +27,7 @@ import { cuadricula } from "./cuadricula";
 import { losas, sobreLosas, trazarEn } from "./losas";
 import { Perseverance, lecho } from "./perseverance";
 import { bajoRueda, Rodada } from "./rodada";
+import { senalar, type Senal } from "../senal";
 import { CAJA_BRAZO, CAJA_ROVER, chocar, hastaCaja, INICIO, ROVER, RUMBO_INICIO, SITIO_IDS, SITIOS, VELOCIDAD, type SitioId } from "./recorrido";
 import { borde, CAMPO, emparejar, enExplanada, leer, rejilla, rocas, type Explanada } from "./terreno";
 import { Pedregal } from "./piedras";
@@ -331,6 +332,11 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
       const s = SITIOS[id];
       aux.set(s.en[0], suelo(s.en[0], s.en[1]) + s.alto, s.en[1]).project(camara);
       return aux.z > 1 ? null : { x: (aux.x + 1) / 2, y: (1 - aux.y) / 2 };
+    },
+    /** The way to a place that is out of the picture; what is in it has its own ring. `sitio`: the nearest one of `ids`. */
+    haciaDonde(id: "sitio" | "valvula" | "puerta", ids: readonly SitioId[] = SITIO_IDS): Senal | null {
+      if (id === "sitio") { const s = ids.map((k) => SITIOS[k]).sort((a, b) => Math.hypot(a.en[0] - quien.pos.x, a.en[1] - quien.pos.z) - Math.hypot(b.en[0] - quien.pos.x, b.en[1] - quien.pos.z))[0]; if (!s) return null; aux.set(s.en[0], suelo(s.en[0], s.en[1]) + s.alto, s.en[1]); } else casa[id](aux);
+      const p = senalar(aux, camara); return p.lado ? p : null;
     },
     /** The place she is in, if any. */
     donde: (): SitioId | null => SITIO_IDS.find((id) => Math.hypot(quien.pos.x - SITIOS[id].en[0], quien.pos.z - SITIOS[id].en[1]) < SITIOS[id].claro) ?? null,

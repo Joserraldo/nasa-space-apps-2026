@@ -3,6 +3,7 @@ import { SITIO_IDS, SITIOS, type SitioId } from "../../scenes/jezero/recorrido";
 import { comoJugar } from "./como-jugar";
 import { crearMando } from "./mando";
 import { crear, crearMundo } from "./mundo-ui";
+import { objetivoExterior } from "../../game/objetivos";
 import "./explorar.css";
 import "./exterior.css";
 import "./pausa.css";
@@ -120,6 +121,7 @@ export function exterior(op: {
     const dt = Math.max(0, Math.min(.05, (ahora - previo) / 1000)); previo = ahora;
     if (quieto) return;
     const { x, y } = mando.leer(); escena.caminar(x, y); escena.pintar(dt); if (etapa === "suelo") mirarPrueba(); else if (etapa !== "viene") mirarCasa();
+    const o = objetivoExterior(etapa, visto.size, !!elegido); m.objetivo(o, o ? op.t(`objetivo.${o.clave}`) : ""); m.senalar(o?.en && !escena.aMano() && !yendo && escena.prueba().estado === "mano" ? escena.haciaDonde(o.en, SITIO_IDS.filter((id) => !visto.has(id))) : null);
     const libre = escena.prueba().estado === "mano"; m.colocar((id) => { if (id === "valvula" || id === "puerta") { const c = escena!.enPantalla(id); return c && !escena!.aMano() && !yendo && c.x > -.05 && c.x < 1.05 ? c : null; } const s = id as SitioId, c = escena!.enPantalla(s), q = escena!.medidas(); return c && c.x > -.05 && c.x < 1.05 && Math.hypot(q.x - SITIOS[s].en[0], q.z - SITIOS[s].en[1]) > 6 && !elegido && libre ? c : null; });
   }
   const ocurre = (s: SucesoJezero) => {

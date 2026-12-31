@@ -1,6 +1,9 @@
 import titulo from "../foundation/little-giant-leap.svg?raw";
 import "../foundation/letra.css";
 import "./llegada.css";
+import "./objetivo.css";
+import type { Objetivo } from "../../game/objetivos";
+import type { Senal } from "../../scenes/senal";
 
 /**
  * Words over a living scene, in María Paula's hand: a band that fades for who speaks, plain options with one brush mark,
@@ -39,7 +42,12 @@ export function crearMundo(op: OpcionesMundo) {
   saltar.addEventListener("click", () => { op.clic(); op.alSaltar(); });
   pausa.addEventListener("click", () => { op.clic(); op.alPausar(); });
   barra.append(saltar, pausa);
-  root.append(lienzo, cartel, capa, velo, barra);
+  // What there is to do now, and the star that shows where. They stay when the words of a step change.
+  const objetivo = crear("p", "objetivo"), dice = crear("span", "leap-pista objetivo__dice"), cuenta = crear("span", "objetivo__cuenta"), marca = crear("i", "objetivo__marca");
+  objetivo.setAttribute("aria-live", "polite"); objetivo.dataset.ui = "objective"; marca.setAttribute("aria-hidden", "true"); objetivo.hidden = marca.hidden = true;
+  objetivo.append(dice); marca.append(crear("b", "leap-estrella"));
+  root.append(lienzo, cartel, marca, objetivo, capa, velo, barra);
+  let clave: string | null = null, sale = 0;
 
   // The size of the picture, told when it changes. Asking for it at each frame makes the browser work the whole page out again.
   const medida = { ancho: 0, alto: 0 }, medir = new ResizeObserver(([e]) => { medida.ancho = e!.contentRect.width; medida.alto = e!.contentRect.height; }); medir.observe(lienzo);
@@ -57,6 +65,20 @@ export function crearMundo(op: OpcionesMundo) {
     root, lienzo, capa, velo, opcion, medida,
     get primerAro() { return aros[0]?.nodo; },
     limpiar() { capa.replaceChildren(); aros = []; },
+    /** The line of what there is to do, `texto` already in her language; null puts it away. When one thing is done it says so for a moment before the next one comes. */
+    objetivo(o: Objetivo | null, texto = "") {
+      const c = o && o.de !== undefined ? `${o.van}/${o.de}` : "";
+      if (o && o.clave === clave) { if (cuenta.textContent !== c && c) cuenta.textContent = c; return; }
+      const previa = clave; clave = o?.clave ?? null; window.clearTimeout(sale);
+      const pone = () => { objetivo.classList.remove("objetivo--hecho"); objetivo.hidden = !o; if (!o) return; dice.replaceChildren(texto); if (c) { cuenta.textContent = c; dice.append(" ", cuenta); } objetivo.classList.remove("objetivo--nuevo"); void objetivo.offsetWidth; objetivo.classList.add("objetivo--nuevo"); };
+      if (previa === null || objetivo.hidden || o?.urge) { pone(); return; }
+      objetivo.classList.add("objetivo--hecho"); sale = window.setTimeout(pone, op.reducir ? 250 : 900);
+    },
+    /** Each frame: the star over the place, or at the edge of the picture on the side to turn to. */
+    senalar(p: Senal | null) {
+      const { ancho, alto } = medida; marca.hidden = !p || !ancho; if (!p || !ancho) return;
+      marca.style.translate = `${p.x * ancho}px ${p.y * alto}px`; if (marca.dataset.lado !== String(p.lado)) marca.dataset.lado = String(p.lado);
+    },
     /** Something to do later; pausing the game or closing the scene cancels nothing by accident. */
     luego(ms: number, f: () => void) { const id = window.setTimeout(() => { esperas.delete(id); f(); }, op.reducir ? Math.min(ms, 250) : ms); esperas.add(id); },
     /** Someone speaks on a band that fades out at the bottom; the options are lines of text. */
@@ -102,6 +124,6 @@ export function crearMundo(op: OpcionesMundo) {
         rotulo.style.marginLeft = `${Math.max(medio + 10, Math.min(ancho - medio - 10, x)) - x}px`;
       }
     },
-    cerrar() { medir.disconnect(); for (const id of esperas) window.clearTimeout(id); esperas.clear(); },
+    cerrar() { medir.disconnect(); window.clearTimeout(sale); for (const id of esperas) window.clearTimeout(id); esperas.clear(); },
   };
 }

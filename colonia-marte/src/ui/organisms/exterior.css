@@ -10,4 +10,4 @@
 .exterior__rato { position:absolute; inset:0; display:grid; place-items:center; margin:0; font-size:1.25em; color:#ffe3ae; }
 /* The place is what must be seen: the shade under the words is lower and lighter than indoors. */
 .exterior .llegada__banda { padding:7vh 5vw 3.6vh; background:linear-gradient(transparent, #1a113066 45%, #1a1130b8); font-size:.94em; pointer-events:none; }
-@media (max-aspect-ratio:1/1) { .exterior__alcance, .exterior__sigue { left:36%; top:60%; } }
+@media (max-aspect-ratio:1/1) { .exterior__alcance, .exterior__sigue, [data-etapa=casa] :is(.exterior__alcance, .exterior__sigue) { left:50%; top:60%; } .exterior .exterior__sigue { margin:0; translate:-50% 0; top:calc(60% + max(54px,2em) + 2.3em); max-width:88vw; } }

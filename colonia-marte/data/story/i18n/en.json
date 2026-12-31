@@ -586,5 +586,22 @@
   "exterior.casa.llena": "Our first house on Mars! The gold layer reflects the Sun and keeps the heat in. Shall we go in?",
   "exterior.valvula.verde": "Hold until the green zone.",
   "exterior.casa.tendida": "It has its shape! Now we fill it with air to breathe.",
-  "exterior.casa.vacia": "First we empty the entrance chamber. With air behind it, this door would push with eight tonnes."
+  "exterior.casa.vacia": "First we empty the entrance chamber. With air behind it, this door would push with eight tonnes.",
+  "objetivo.nave.ventana": "Find Mars through the window",
+  "objetivo.nave.rumbo": "Point the ship at Mars",
+  "objetivo.nave.escotilla": "Open the round door",
+  "objetivo.nave.hogar": "Find a home for your sprout",
+  "objetivo.nave.descubre": "Discover what else is on the ship",
+  "objetivo.nave.bolsas": "Build the shelter: grab a bag of water",
+  "objetivo.nave.marco": "Put the bag in a frame",
+  "objetivo.nave.refugio": "Stay in the shelter",
+  "objetivo.nave.mensaje": "Tell Earth how it went",
+  "objetivo.exterior.suelo": "Find level ground: test it with the ball",
+  "objetivo.exterior.elige": "Choose where the house will stand",
+  "objetivo.exterior.casa": "Fill the house with air",
+  "objetivo.exterior.puerta": "Go into your new house",
+  "objetivo.llegada.hangar": "Meet the machines, then go to the greenhouse",
+  "objetivo.llegada.elegir": "Choose where your sprout will grow",
+  "objetivo.llegada.plantar": "Plant your sprout",
+  "objetivo.llegada.regar": "Water it"
 }

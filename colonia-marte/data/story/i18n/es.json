@@ -586,5 +586,22 @@
   "exterior.casa.llena": "¡Nuestra primera casa en Marte! La capa dorada refleja el Sol y guarda el calor. ¿Entramos?",
   "exterior.valvula.verde": "Mantén hasta la zona verde.",
   "exterior.casa.tendida": "¡Ya tiene su forma! Ahora la llenamos de aire para respirar.",
-  "exterior.casa.vacia": "Primero vaciamos la cámara de entrada. Con aire detrás, esta puerta empujaría como ocho toneladas."
+  "exterior.casa.vacia": "Primero vaciamos la cámara de entrada. Con aire detrás, esta puerta empujaría como ocho toneladas.",
+  "objetivo.nave.ventana": "Busca Marte por la ventana",
+  "objetivo.nave.rumbo": "Apunta la nave hacia Marte",
+  "objetivo.nave.escotilla": "Abre la puerta redonda",
+  "objetivo.nave.hogar": "Busca un hogar para tu brote",
+  "objetivo.nave.descubre": "Descubre qué más hay en la nave",
+  "objetivo.nave.bolsas": "Arma el refugio: toma una bolsa de agua",
+  "objetivo.nave.marco": "Pon la bolsa en un marco",
+  "objetivo.nave.refugio": "Quédate en el refugio",
+  "objetivo.nave.mensaje": "Cuéntale a la Tierra cómo te fue",
+  "objetivo.exterior.suelo": "Busca suelo parejo: pruébalo con la bola",
+  "objetivo.exterior.elige": "Elige dónde irá la casa",
+  "objetivo.exterior.casa": "Llena la casa de aire",
+  "objetivo.exterior.puerta": "Entra a tu nueva casa",
+  "objetivo.llegada.hangar": "Conoce las máquinas y ve al invernadero",
+  "objetivo.llegada.elegir": "Elige dónde crecerá tu brote",
+  "objetivo.llegada.plantar": "Planta tu brote",
+  "objetivo.llegada.regar": "Riégalo"
 }

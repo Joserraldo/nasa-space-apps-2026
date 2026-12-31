@@ -5,6 +5,7 @@ import { comoJugar } from "./como-jugar";
 import { crearCuaderno } from "./cuaderno";
 import { crearMando } from "./mando";
 import { crear, crearMundo } from "./mundo-ui";
+import { objetivoNave } from "../../game/objetivos";
 import "./explorar.css";
 import "./pausa.css";
 
@@ -245,8 +246,10 @@ export function nave(op: {
       pintarAlcance();
       pintarBotas();
       pintarMedidor();
+      const o = objetivoNave(viaje, escena.cargando === "bolsa");
+      m.objetivo(o, op.t(`objetivo.${o.clave}`)); m.senalar(escena.senal(o.en!));
       if (viaje.mensaje) hacer("cuenta");
-    }
+    } else { m.objetivo(null); m.senalar(null); }
     m.colocar((id) => escena!.enPantalla(id as "brote"));
   }
 
