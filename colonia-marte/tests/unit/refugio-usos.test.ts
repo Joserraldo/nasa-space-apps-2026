@@ -228,4 +228,11 @@ describe("the shelter door", () => {
     j.usos.usar(); expect(j.hasta(() => j.usos.uso === null)).toBe(true); expect(j.usos.puerta).toBe(0); expect(j.sucesos).toContain("destraba");
     expect(j.peor.salto).toBeLessThan(8); expect(j.peor.lejos).toBeLessThan(2);
   });
+  it("keeps both hands on the rim wherever she comes from", () => {
+    for (const [x, z, rumbo] of [[0, 1.2, 0], [-.1, 1.2, 0], [-.18, 1.4, -.27], [.07, 1.4, .55], [-.3, 1.35, -.57], [.3, 1.4, .6]] as const) {
+      const j = jugar(); j.poner(x, z, Math.PI + rumbo);
+      for (let k = 0; k < 2; k++) { j.usos.usar(); expect(j.usos.uso).toBe("puerta"); expect(j.hasta(() => j.usos.uso === null)).toBe(true); }
+      expect(j.peor.lejos, `${x} ${z}`).toBeLessThan(.6); expect(j.peor.salto).toBeLessThan(8);
+    }
+  });
 });

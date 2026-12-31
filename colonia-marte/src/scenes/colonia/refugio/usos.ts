@@ -1,6 +1,7 @@
 /** The other things she does with her body: sits on the bench, takes the lantern down and hangs it back, and pulls the one drawer that opens. No scene. */
 import { Vector3 } from "three";
 import type { Caminante } from "../../personas/andar";
+import { COMODA, enRueda } from "../../personas/rueda";
 import { vuelta } from "../../personas/seguir";
 import { CONTENIDO } from "./alcance";
 import { Andada } from "./andada";
@@ -23,8 +24,8 @@ export const sitioCajon = (): Sitio => { const [x, , z] = enColumna(CAJON.column
 /** The middle of the handle of the drawer, `sale` from 0 shut to 1 open. */
 export const enMango = (sale: number, salida = new Vector3()): Vector3 => salida.set(...enColumna(CAJON.columna, CAJON.mango, CAJON.y, BOLSA.r - CAJON.frente + .022 + CAJON.saca * sale));
 
-/** Before the wheel of the way in. */
-export const sitioPuerta = (): Sitio => ({ x: 0, z: PUERTA.rueda.z - .30, rumbo: Math.PI });
+/** Before the wheel of the way in, near enough for both arms to work at ease. */
+export const sitioPuerta = (): Sitio => ({ x: 0, z: PUERTA.rueda.z - COMODA, rumbo: Math.PI });
 export const sitioRetrete = (): Sitio => {
   const [x, , z] = enColumna(RETRETE.columna, -.28, 0, BOLSA.r - 1.57);
   return { x, z, rumbo: COLUMNAS[RETRETE.columna]! + Math.PI };
@@ -142,10 +143,10 @@ export class Usos {
       pide.set(0, 0, 0); const meta = this.abre ? 1 : 0; this.puerta = hacia(this.puerta, meta, dt / 2.2 * Math.min(1, .2 + this.t * 2));
       if (this.puerta === meta) { this.ocurre(this.abre ? "traba" : "destraba"); this.pasa("deja"); } else if (this.suelta) this.pasa("deja");
     } else { pide.set(0, 0, 0); coge(false); if (this.llega.D <= 0) { this.fin(); return encara; } }
-    const k = suave(this.llega.D), w = PUERTA.rueda, paso = .9; q.inclina = .12 * k; q.baja = 0;
+    const k = suave(this.llega.D), w = PUERTA.rueda; q.inclina = .12 * k; q.baja = 0;
     for (const l of ["D", "I"] as const) {
-      const u = (this.puerta * w.gira / paso + (l === "D" ? 0 : .5)) % 1, vuelve = suave((u - .74) / .26), an = (l === "D" ? .25 : Math.PI - .25) + (u * (1 - vuelve) - .37) * paso;
-      const eje = q.alCuerpo(new Vector3(-Math.cos(an) * w.r, PUERTA.y + Math.sin(an) * w.r, w.z - .035 * Math.sin(Math.PI * vuelve))), giro = new Vector3(0, 1, 0);
+      const { an, retira } = enRueda(l, this.puerta * w.gira);
+      const eje = q.alCuerpo(new Vector3(-Math.cos(an) * w.r, PUERTA.y + Math.sin(an) * w.r, w.z - .035 * retira)), giro = new Vector3(0, 1, 0);
       const barra = new Vector3(Math.sin(an), Math.cos(an), 0).applyAxisAngle(giro, -q.rumbo), dedos = new Vector3(0, .05, 1).applyAxisAngle(giro, -q.rumbo);
       if (barra.y < -.05 || (Math.abs(barra.y) <= .05 && barra.x * (l === "D" ? -1 : 1) < 0)) barra.negate(); dedos.addScaledVector(barra, -dedos.dot(barra)).normalize();
       if (k > 0) q.manos[l] = q.empunar(l, eje, dedos, barra, .017, k);
