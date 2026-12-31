@@ -35,7 +35,7 @@ while(Date.now()<fin){if(process.env.REAL&&n&&!await p.locator('.colonia').count
  const o=await ve();if(o.fin.startsWith("end")){console.log(((Date.now()-t0)/1000).toFixed(1),o.fin);break;}
  const clave=`${o.tramo}/${o.paso}${o.paso==="bolsas"?o.en:""}`;if(clave!==antes&&!o.cambia){antes=clave;desdePaso=Date.now();console.log(((Date.now()-t0)/1000).toFixed(1),clave,JSON.stringify(o.pos),"tecla",o.tecla,"parte",o.parte?.toFixed(2),"hechos",o.hechos);await p.waitForTimeout(250);await p.screenshot({path:`${out}/${String(n++).padStart(2,"0")}-${clave.replace(/\W/g,"_")}.jpg`,quality:70,type:"jpeg"});}
  if(o.banda&&o.banda!==dichoAntes){dichoAntes=o.banda;console.log("      «"+o.banda+"»");}
- if(Date.now()-desdePaso>+(process.env.ATASCO??25)*1000){console.log("ATASCADA en",clave,JSON.stringify(o));await p.screenshot({path:`${out}/atasco.png`});break;}
+ if(Date.now()-desdePaso>+(process.env.ATASCO??25)*1000){process.exitCode=1;console.log("ATASCADA en",clave,JSON.stringify(o));await p.screenshot({path:`${out}/atasco.png`});break;}
  if(o.pos&&Math.hypot(o.pos[0]-pa[0],o.pos[1]-pa[1])>.12||o.hace){pa=o.pos??pa;quieta=Date.now();}
  if(process.env.TRAZA&&!(q++%12))console.log("   ",JSON.stringify(o.pos),o.x?.toFixed(2),[...bajas].join(""),o.uso?.que??o.uso??"",o.tecla??"");
  if(o.cambia){await teclas([]);await dedo(0,0);await p.waitForTimeout(80);continue;}
