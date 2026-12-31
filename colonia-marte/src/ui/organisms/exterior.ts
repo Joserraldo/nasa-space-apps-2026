@@ -3,6 +3,7 @@ import { SITIO_IDS, SITIOS, type SitioId } from "../../scenes/jezero/recorrido";
 import { comoJugar } from "./como-jugar";
 import { crearMando } from "./mando";
 import { crear, crearMundo } from "./mundo-ui";
+import { objetivoExterior } from "../../game/objetivos";
 import "./explorar.css";
 import "./exterior.css";
 import "./pausa.css";
@@ -33,7 +34,7 @@ export function exterior(op: {
   const fin = (sitio: SitioId | null) => { if (!cerrado) op.terminar(sitio); };
   const m = crearMundo({ etiqueta: t("titulo"), saltar: op.t("intro.saltar"), pausa: op.t("pausa.titulo"), clic: op.clic, decir: op.decir, reducir: op.reducir, alPausar: op.pausar, alSaltar: () => fin(elegido) });
   m.root.classList.add("exterior");
-  const luego = (ms: number, f: () => void) => m.luego(ms, () => { if (!cerrado) f(); });
+  const luego = (ms: number, f: () => void, leer = false) => m.luego(ms, () => { if (!cerrado) f(); }, leer);
   /** What the ball said in each place, in seconds. */
   const visto = new Map<SitioId, number>();
   let elegido: SitioId | null = null, avisada = false, dicha = false, turno = 0;
@@ -57,7 +58,7 @@ export function exterior(op: {
   const callar = () => m.capa.querySelector(".llegada__banda")?.remove();
   /** The radio talks and goes quiet by itself: she never stops to be answered. */
   function hablar(clave: string, vars?: Record<string, string | number>, dura = 7500) {
-    callar(); const yo = ++turno; m.hablar("Iris", t(clave, vars), []); luego(dura, () => { if (yo === turno) callar(); });
+    callar(); const yo = ++turno; m.hablar("Iris", t(clave, vars), []); luego(dura, () => { if (yo === turno) callar(); }, true);
   }
   const nombre = (id: SitioId) => op.t(`historia.sitio.${id}`), segundos = (n: number) => op.numero(Math.round(n * 10) / 10);
 
@@ -108,7 +109,7 @@ export function exterior(op: {
   function empezar() {
     for (const id of SITIO_IDS) m.aro(id, nombre(id));
     m.capa.append(alcance, sigue);
-    const guia = crear("div", "llegada__guia exterior__guia"); guia.append(comoJugar(["mover", "saltar"], op.t)); m.capa.append(guia); luego(9000, () => guia.remove());
+    const guia = crear("div", "llegada__guia exterior__guia"); guia.append(comoJugar(["mover", "saltar"], op.t)); m.capa.append(guia); luego(9000, () => guia.remove(), true);
     luego(1500, () => hablar("inicio", undefined, 9500));
     m.root.focus({ preventScroll: true });
   }
@@ -120,11 +121,12 @@ export function exterior(op: {
     const dt = Math.max(0, Math.min(.05, (ahora - previo) / 1000)); previo = ahora;
     if (quieto) return;
     const { x, y } = mando.leer(); escena.caminar(x, y); escena.pintar(dt); if (etapa === "suelo") mirarPrueba(); else if (etapa !== "viene") mirarCasa();
+    const o = objetivoExterior(etapa, visto.size, !!elegido); m.objetivo(o, o ? op.t(`objetivo.${o.clave}`) : ""); m.senalar(o?.en && !escena.aMano() && !yendo && escena.prueba().estado === "mano" ? escena.haciaDonde(o.en, SITIO_IDS.filter((id) => !visto.has(id))) : null);
     const libre = escena.prueba().estado === "mano"; m.colocar((id) => { if (id === "valvula" || id === "puerta") { const c = escena!.enPantalla(id); return c && !escena!.aMano() && !yendo && c.x > -.05 && c.x < 1.05 ? c : null; } const s = id as SitioId, c = escena!.enPantalla(s), q = escena!.medidas(); return c && c.x > -.05 && c.x < 1.05 && Math.hypot(q.x - SITIOS[s].en[0], q.z - SITIOS[s].en[1]) > 6 && !elegido && libre ? c : null; });
   }
   const ocurre = (s: SucesoJezero) => {
     op.ocurre?.(s);
-    if (s === "clava" && escena?.clavada() && elegido) { const id = elegido; hablar(`casa.${id}`, { s: segundos(visto.get(id)!) }, 60000); luego(5600, () => void traer(id)); }
+    if (s === "clava" && escena?.clavada() && elegido) { const id = elegido; hablar(`casa.${id}`, { s: segundos(visto.get(id)!) }, 60000); luego(5600, () => void traer(id), true); }
     else if (s === "sopla") hablar("casa.sopla", undefined, 7000);
     else if (s === "tendida") hablar("casa.tendida", undefined, 8000);
     else if (s === "gira") yendo = true;

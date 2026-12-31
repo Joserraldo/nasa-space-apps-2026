@@ -18,11 +18,13 @@ import { Orbita } from "../personas/orbita";
 import { Seguidora, vuelta } from "../personas/seguir";
 import { AGARRE, crearBrote, LATA } from "./brote";
 import { juntar, temblar } from "./cosas";
+import { senalar, type Senal } from "../senal";
+import type { LugarNave } from "../../game/objetivos";
 import { atar, cajaDe, cargarVolumen, chocar, derivar, Solido, sostener, tropezar, type Gota, type Parte, type Suelta } from "./solido";
 import { crearCielo } from "./tierra";
 import { elegir, Mano, type Uso } from "./usos";
 import { Hoja, tiron, type Tiron } from "./volante";
-import { abrio, type Hallazgo, type LugarBrote, type Viaje } from "./viaje";
+import { abrio, HALLAZGOS, type Hallazgo, type LugarBrote, type Viaje } from "./viaje";
 
 let volumen: ReturnType<typeof cargarVolumen> | null = null;
 const pedirVolumen = () => (volumen ??= cargarVolumen().catch((e) => { volumen = null; throw e; }));
@@ -49,6 +51,8 @@ const CASAS: Record<Exclude<LugarBrote, "mano" | "suelto" | "mochila">, { base: 
   huerta: { base: V(1.21, .86, 9.05), giro: new Quaternion().setFromAxisAngle(Z, Math.PI / 2) },
   cama: { base: V(-1.23, 1.62, 10.30), giro: new Quaternion().setFromAxisAngle(Z, -Math.PI / 2) },
 };
+/** The middle of the shelter. */
+const REFUGIO = V(0, EJE, 13.35);
 /** Water bags that float around before anybody needs them. */
 const BOLSAS = [[.30, .62, 5.2], [-.42, 1.66, 3.1], [.38, 1.60, 8.3], [-.30, .55, 9.9], [.34, 1.70, 11.9], [-.45, .95, 12.2]] as const;
 
@@ -278,6 +282,9 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
   /** What the hands hold: nothing, the sprout, or one of the bags of water. */
   let carga: "brote" | number | null = viaje.brote === "mano" && viaje.hallazgos.length ? "brote" : null;
   const vista = new Seguidora(), atras = new Vector3(), lado = new Vector3(), mano = new Mano();
+  /** What the line on the picture asks for: between two things at hand, that one. */
+  let pide: LugarNave | null = null;
+  const pedido = (id: string) => pide !== null && (pide === "bolsa" ? id.startsWith("agua") : pide === "marco" ? id.startsWith("marco") : pide === "huerta" ? id === "casa-huerta" || id === "casa-cama" : id === pide);
   let foco: Uso | null = null, apretada = false, /** A tap shorter than a frame still counts. */ pulso = false;
   const ojo = new Vector3(), mira = new Vector3(0, 0, -1);
   const golpe: Resorte = { x: 0, v: 0 }, tinteBase = luz.uTinte.value.clone(), soles = { sol: p.sol.value.clone(), cielo: p.cielo.value.clone() }, AMBAR = V(1.55, .72, .62);
@@ -922,11 +929,11 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       const hay = metaMira > 0 ? [] : disponibles(), sigue = mano.activo ? hay.find((u) => u.id === foco?.id) : undefined;
       // Once she has set out for something, that is what she is doing. Standing still she may be facing whoever plays: ahead is always what the player sees.
       const hacia = quieta > .1 ? vista.rumbo : nino.rumbo;
-      foco = sigue ?? elegir(hay, nino.pos, aux.set(-Math.sin(hacia), 0, -Math.cos(hacia)).clone(), foco?.id ?? null);
+      foco = sigue ?? elegir(hay, nino.pos, aux.set(-Math.sin(hacia), 0, -Math.cos(hacia)).clone(), foco?.id ?? null, pedido);
       const hecho = mano.paso(dt, foco, apretada || pulso, llega(foco), Math.hypot(quiere.x, quiere.y) > .12);
       pulso = false;
       if (hecho) { hacer(hecho); foco = null; }
-      if (metaMira === 0 && nino.pos.z < 1.05 && Math.abs(vuelta(nino.rumbo, 0)) < .7 && quieta > .8 && !foco) hallar("ventana");
+      if (metaMira === 0 && nino.pos.z < 1.3 && Math.abs(vuelta(vista.rumbo, 0)) < .8 && quieta > .5 && !mano.activo) hallar("ventana");
     }
     maquinas(dt);
     manos(dt);
@@ -1003,6 +1010,15 @@ export async function crearNave(contenedor: HTMLElement, reducir: boolean, viaje
       return false;
     },
     enPantalla(id: MarcaNave) { return enPantalla(id === "brote" ? brote.pos : id === "marte" ? marte.getWorldPosition(aux) : aux.set(0, 1.12, -1.7)); },
+    /** The place the line of what to do speaks of; null once she is beside it, for then the key says it. */
+    senal(en: LugarNave): Senal | null {
+      pide = en;
+      /** The nearest; `hasta`: the one that makes the shortest way to there. */
+      const cerca = (l: readonly Vector3[], hasta?: Vector3) => { let m: Vector3 | null = null, n = Infinity; for (const v of l) { const d = v.distanceTo(nino.pos) + (hasta ? v.distanceTo(hasta) : 0); if (d < n) { n = d; m = v; } } return m; };
+      const v = en === "bolsa" ? cerca(agua.filter((a, i) => a.marco < 0 && carga !== i).map((a) => a.s.pos), REFUGIO) : en === "marco" ? cerca(MARCOS.filter((_, k) => !viaje.bolsas[k]).map((m) => m.pos)) : en === "refugio" ? REFUGIO
+        : en === "ventana" ? aux.set(0, EJE, -1.0) : en === "huerta" ? CASAS.huerta.base : en === "algo" ? cerca(disponibles().filter((u) => (HALLAZGOS as readonly string[]).includes(u.id) && !viaje.hallazgos.includes(u.id as Hallazgo)).map((u) => u.pos)) : FIJOS[en].pos;
+      return !v || metaMira > 0 || (foco && (pedido(foco.id) || en === "algo" && v === foco.pos)) || (en === "ventana" && v.distanceTo(nino.pos) < 1.9) || (en === "refugio" && Math.abs(nino.pos.z - 13.35) < .72) ? null : senalar(v, camara);
+    },
     /** What is at hand, and the glints of what can still be found nearby. */
     alcance(): { foco: { id: string; clave: string; avance: number; activo: boolean; x: number; y: number } | null; brillos: { id: string; x: number; y: number }[]; suelta: boolean; ella: number } {
       const f = foco && enPantalla(foco.pos), brillos: { id: string; x: number; y: number }[] = [];

@@ -14,14 +14,16 @@ export interface Uso {
   alrededor?: boolean;
 }
 const _d = new Vector3();
+/** Metres of advantage of what the line on the picture asks for, when there are other things at hand. */
+const PEDIDO = .8;
 
 /** The nearest thing that is in front; what is right beside her counts too. Up and down count less: she rises or goes down by herself. The one already in use keeps the turn. */
-export function elegir(usos: readonly Uso[], pecho: Vector3, delante: Vector3, previo: string | null): Uso | null {
+export function elegir(usos: readonly Uso[], pecho: Vector3, delante: Vector3, previo: string | null, pedido: (id: string) => boolean = () => false): Uso | null {
   let mejor: Uso | null = null, nota = Infinity;
   for (const u of usos) {
     const d = _d.copy(u.pos).sub(pecho).setY((u.pos.y - pecho.y) * .6).length(), frente = d < 1e-3 ? 1 : _d.divideScalar(d).dot(delante);
     if (d > u.radio * (u.id === previo ? 1.15 : 1) || (!u.alrededor && frente < .05 && d > .45)) continue;
-    const n = d * (1.45 - .45 * frente) - (u.id === previo ? .12 : 0);
+    const n = d * (1.45 - .45 * frente) - (u.id === previo ? .12 : 0) - (pedido(u.id) ? PEDIDO : 0);
     if (n < nota) { nota = n; mejor = u; }
   }
   return mejor;

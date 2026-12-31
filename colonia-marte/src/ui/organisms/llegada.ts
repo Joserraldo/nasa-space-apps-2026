@@ -1,3 +1,4 @@
+import { objetivoLlegada } from "../../game/objetivos";
 import { crearLlegada, cargarLlegada, type Marca, type Suceso } from "../../scenes/llegada/escena";
 import { avanzarLlegada, COSA_IDS, LUGAR_IDS, type Accion, type CosaId, type LugarId, type Paso } from "../../scenes/llegada/recorrido";
 import { crearMando } from "./mando";
@@ -57,6 +58,7 @@ export function llegada(op: {
 
   function pintarPaso() {
     root.dataset.paso = paso;
+    { const o = objetivoLlegada(paso); m.objetivo(o, o ? op.t(`objetivo.${o.clave}`) : ""); }
     m.limpiar();
     if (paso === "andar") andar("camina");
     else if (paso === "asombro") {
