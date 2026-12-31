@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aguja, bajar, CABE_VIRUTA, calorHastaCero, crearTaladro, derretir, destrabar, echarHielo, empuje, fondoDelTramo, fuerzaDeManivela, FUERZA_DE_CORTE,
-  largoColgado, MASA_CILINDRO, MASA_VIRUTA, partir, perforar, pesoColgado, pozoListo, sacarCilindro, subir, tensionDelCable, tiempoDeDerretir, torsion,
+  largoColgado, MASA_CILINDRO, MASA_VIRUTA, partir, pasarAgua, perforar, pesoColgado, pozoListo, sacarCilindro, subir, tensionDelCable, tiempoDeDerretir, torsion,
   tramoListo, vaciar, type Taladro, type Tanque,
 } from "../../src/game/taladro-hielo";
 
@@ -39,6 +39,7 @@ describe("taladro del hielo: pesos y fuerzas", () => {
   });
   it("la viruta de un tramo entra en la cámara y la de dos no", () => {
     expect(CABE_VIRUTA).toBeGreaterThan(MASA_VIRUTA * 1.2);
+    cerca(CABE_VIRUTA, Math.PI / 4 * (.094 ** 2 - .02 ** 2) * (.48 - .02) * 500, .001);
     expect(CABE_VIRUTA).toBeLessThan(MASA_VIRUTA * 2);
   });
   it("empuja con su peso en Marte, no con el de la Tierra, y solo si toca el fondo", () => {
@@ -82,9 +83,10 @@ describe("taladro del hielo: perforar", () => {
     for (let i = 0; i < 400; i++) { perforar(t, (i % 10) / 10, 1 / 30); cerca(t.viruta + t.amontonada + 1, t.hondo / .25 * MASA_VIRUTA + 1, 1e-9); }
   });
   it("da lo mismo a 30, 60 y 144 cuadros por segundo, también al trabarse", () => {
-    for (const suelto of [.4, .7, 1]) {
-      const h = [30, 60, 144].map((fps) => { const t = enElFondo(); for (let i = 0; i < 6 * fps; i++) perforar(t, suelto, 1 / fps); return t.hondo; });
-      cerca(h[0]!, h[1]!, .005); cerca(h[2]!, h[1]!, .005);
+    // .80822 se traba justo al final del tramo: es donde un cuadro distinto cambiaba el resultado
+    for (const suelto of [.4, .7, .805, .80822, .81, 1]) for (const segundos of [2, 6, 20]) {
+      const [a, b, c] = [30, 60, 144].map((fps) => { const t = enElFondo(); for (let i = 0; i < segundos * fps; i++) perforar(t, suelto, 1 / fps); return t; }) as [Taladro, Taladro, Taladro];
+      for (const o of [a, c]) { cerca(o.hondo, b.hondo, .005); expect(o.trabado, `${suelto} ${segundos}`).toBe(b.trabado); expect(Math.abs(aguja(o) - aguja(b))).toBeLessThan(.02); }
     }
   });
   it("para soltarla hacen falta girar al revés y tirar, las dos", () => {
@@ -94,6 +96,18 @@ describe("taladro del hielo: perforar", () => {
     expect(destrabar(t, true, 20, 1)).toBe(false); expect(destrabar(t, true, 20, 2.1)).toBe(true);
     expect(aguja(t)).toBe(0); expect(perforar(t, .7, 1)).toBeGreaterThan(0);
   });
+  it("para soltarla son 20 N y tres segundos, y lo amontonado sube a la cámara", () => {
+    const t = enElFondo(); perforar(t, 1, 5); const habia = t.viruta + t.amontonada;
+    expect(destrabar(t, true, 19.9, 5)).toBe(false); expect(destrabar(t, true, 20, 1.5)).toBe(false); cerca(t.apretado, .5);
+    expect(destrabar(t, true, 20, 1.45)).toBe(false); expect(destrabar(t, true, 20, .1)).toBe(true);
+    cerca(t.viruta, habia, 1e-9); expect(t.amontonada).toBe(0);
+  });
+  it("un tiempo que no es un tiempo no cambia nada", () => {
+    for (const dt of [0, -1, NaN, Infinity]) {
+      const t = enElFondo(); perforar(t, .7, 1); const a = { ...t }; perforar(t, .7, dt); expect(t).toEqual(a);
+      perforar(t, 1, 5); const b = { ...t }; expect(b.trabado).toBe(true); expect(destrabar(t, true, 50, dt)).toBe(false); expect(t).toEqual(b);
+    }
+  });
 });
 
 describe("taladro del hielo: el orden de las manos", () => {
@@ -102,13 +116,17 @@ describe("taladro del hielo: el orden de las manos", () => {
     const t = enElFondo(); terminar(t);
     expect(subir(t, 1, 500, true)).toBe(0);
     expect(partir(t, 4000)).toBe(false); expect(partir(t, tensionDelCable(70))).toBe(false);
-    expect(partir(t, tensionDelCable(56, true))).toBe(true);
+    // hielo + tubo, viruta y cilindro: 4536,5 + 78,0
+    expect(partir(t, 4613)).toBe(false); expect(tensionDelCable(56, true)).toBeGreaterThan(4616); expect(partir(t, 4616)).toBe(true);
     cerca(pesoColgado(t), 21.02 * 3.71);
-    expect(subir(t, 1, 20)).toBe(0); cerca(subir(t, 1, 30), 2 * Math.PI * .05);
+    expect(subir(t, 1, 20)).toBe(0); cerca(subir(t, 1, 30), .314); cerca(subir(t, 1, 30, true), .01047);
+    expect(vaciar(t)).toBe(0);
     expect(sacarCilindro(t)).toBe(0);
     subir(t, 50, 30); expect(t.punta).toBe(1);
-    cerca(sacarCilindro(t), MASA_CILINDRO); expect(bajar(t, 5)).toBe(0);
-    cerca(vaciar(t), MASA_VIRUTA); cerca(bajar(t, 5), 1.25);
+    cerca(sacarCilindro(t), MASA_CILINDRO);
+    // con viruta baja solo hasta la descarga, no al pozo
+    cerca(bajar(t, 5), .55); expect(t.punta).toBe(.45); expect(bajar(t, 5)).toBe(0);
+    cerca(vaciar(t), MASA_VIRUTA); cerca(bajar(t, 5), .7);
     expect(fondoDelTramo(t)).toBe(.5);
   });
   it("dentro del pozo la viruta no se puede vaciar", () => {
@@ -120,9 +138,9 @@ describe("taladro del hielo: el orden de las manos", () => {
   });
   it("cuatro cilindros hacen el metro, y ahí se acaba", () => {
     const t = crearTaladro(); let kilos = 0;
-    for (let i = 0; i < 4; i++) { bajar(t, 9); terminar(t); partir(t, 1e4); subir(t, 99, 30); kilos += sacarCilindro(t); vaciar(t); }
+    for (let i = 0; i < 4; i++) { bajar(t, 9); terminar(t); partir(t, 1e4); subir(t, 99, 30); kilos += sacarCilindro(t); bajar(t, .55); cerca(vaciar(t), MASA_VIRUTA); }
     expect(pozoListo(t)).toBe(true); expect(t.hondo).toBe(1); cerca(kilos, 4.16);
-    expect(bajar(t, 1)).toBe(0); expect(perforar(t, 1, 1)).toBe(0);
+    expect(bajar(t, 1)).toBe(0); expect(perforar(t, 1, 1)).toBe(0); expect(t.punta).toBe(.45);
   });
   it("300 partidas al azar, con cuadros raros: nunca queda sin salida ni con números rotos", () => {
     for (let k = 0; k < 300; k++) {
@@ -142,7 +160,7 @@ describe("taladro del hielo: el orden de las manos", () => {
         if (t.trabado) destrabar(t, true, 30, .1);
         else if (t.cilindro === "suelto") { subir(t, 1, 60); sacarCilindro(t); }
         else if (tramoListo(t) && t.cilindro === "unido") partir(t, 1e4);
-        else if (t.cilindro === "no" && t.punta > 0 && t.viruta + t.amontonada > 0) vaciar(t);
+        else if (t.cilindro === "no" && t.punta >= .45 && t.viruta + t.amontonada > 0) vaciar(t);
         else if (t.punta > -t.hondo) { if (bajar(t, 1) === 0) subir(t, 1, 60); }
         else perforar(t, .7, .1);
       }
@@ -167,6 +185,14 @@ describe("taladro del hielo: derretir", () => {
     const a = con(1), b = con(1); expect(derretir(a, 500, 200)).toBe(0); expect(a.grados).toBeLessThan(0);
     derretir(a, 500, 400); for (let i = 0; i < 1000; i++) derretir(b, 500, .6);
     cerca(b.agua, a.agua, 1e-6);
+  });
+  it("a medio derretir ya hay la mitad del agua que dice la cuenta", () => {
+    const q = con(1); cerca(derretir(q, 300, 1000), (300_000 - hastaCeroIapws(-80)) / 333_444, .005);
+  });
+  it("el tanque admite una carga y no dos, ni hielo sobre el agua", () => {
+    const q = con(4 * MASA_CILINDRO); expect(echarHielo(q, 4 * MASA_CILINDRO)).toBe(false); expect(pasarAgua(q)).toBe(0);
+    derretir(q, 500, 1e5); expect(echarHielo(q, 1)).toBe(false);
+    cerca(pasarAgua(q), 4.16); expect(echarHielo(q, 4 * MASA_CILINDRO)).toBe(true); expect(q.agua).toBe(0);
   });
   it("mezclar hielo no crea ni pierde calor", () => {
     const q = con(1, -80); echarHielo(q, 2, -10);

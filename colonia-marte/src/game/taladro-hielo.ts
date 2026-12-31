@@ -9,7 +9,7 @@
  *  [N1] CRREL CR-85-21, p. 7: pozo de 111 mm y cilindro de 76 mm. https://icedrill.org/sites/default/files/CR-85-21.pdf
  *  [N2] TRIDENT, LPSC 2024 n.º 1715, p. 2: la viruta traba el taladro. https://www.hou.usra.edu/meetings/lpsc2024/pdf/1715.pdf
  *  [N3] Barreno PICO 8507, p. 29: trabado, se gira al revés mientras se tira hacia arriba. https://icedrill.org/sites/default/files/8507-0009.pdf
- *  [N4] IAPWS R10-06, p. 3 y 12: densidad, calor específico y calor de fusión del hielo. https://iapws.org/technical-guidance/release/Ice-2009.download
+ *  [N4] IAPWS R10-06 (asociación científica, no NASA), p. 12: densidad, calor específico y entalpía del hielo. https://iapws.org/technical-guidance/release/Ice-2009.download
  *  [C]  cálculo nuestro. [D] decisión de diseño, se puede discutir. [S] sin fuente.
  */
 import { GRAVEDAD } from "./fisica-marte";
@@ -22,15 +22,17 @@ export const MEDIDAS = {
   /** Tubo vacío, kg [D]. */
   tubo: 18.8,
   /** Lugar para la viruta dentro del tubo, m³ [C]. */
-  camara: .00305,
+  camara: .003048,
   /** kg/m³: hielo macizo [N4] y viruta suelta [S]. */
   hielo: 917, viruta: 500,
   /** Tambor, brazo de la manivela y polea, m [D]. */
   tambor: .05, manivela: .20, polea: 2.70,
   /** Reducción de la marcha lenta y parte de la fuerza que no se pierde [D]. */
   reductor: 30, rendimiento: .7,
-  /** Altura de la punta para trabajar sobre la bandeja, m [D]. */
-  bandeja: 1,
+  /** Altura de la punta para trabajar sobre la bandeja y para vaciar la viruta, m [D]. */
+  bandeja: 1, descarga: .45,
+  /** Litros que entran en el tanque de Jezero [D]: una carga de cuatro cilindros, no dos. */
+  tanque: 7.8,
   /** Pa para partir el cilindro por abajo [S]. */
   resistencia: 1e6,
   /** Potencia en la broca, W [D], y vueltas por minuto [D], empujando con el peso del tubo vacío. */
@@ -67,12 +69,12 @@ const PESO_TUBO = MEDIDAS.tubo * GRAVEDAD;
 /** N para partir el cilindro por abajo. */
 export const FUERZA_DE_CORTE = area(MEDIDAS.cilindro) * MEDIDAS.resistencia;
 
-/** Tramo más largo que se avanza de una vez, s. */
+/** Se avanza siempre en pasos de esta duración, s: así trabarse no depende de los cuadros por segundo. */
 const PASO = 1 / 240;
 /** Holgura para comparar metros y kilos ya sumados en muchos cuadros. */
 const POCO = 1e-9;
-/** Lo mismo que en `fisica-marte.ts`: un cuadro que no es un tiempo no mueve nada, y uno de más de cinco segundos cuenta como cinco. */
-const cuadro = (dt: number): number => (dt > 0 ? Math.min(dt, 5) : 0);
+/** Un cuadro que no es un tiempo (tampoco infinito) no mueve nada, y uno de más de cinco segundos cuenta como cinco. */
+const cuadro = (dt: number): number => (dt > 0 && Number.isFinite(dt) ? Math.min(dt, 5) : 0);
 const entre = (v: number, a: number, b: number): number => (v > a ? Math.min(v, b) : a);
 
 export interface Taladro {
@@ -89,8 +91,10 @@ export interface Taladro {
   cilindro: "no" | "unido" | "suelto";
   /** Cilindros ya sacados. */
   sacados: number;
+  /** Tiempo de perforar que todavía no llega a un paso, s. */
+  resto: number;
 }
-export const crearTaladro = (): Taladro => ({ punta: MEDIDAS.bandeja, hondo: 0, viruta: 0, amontonada: 0, trabado: false, apretado: 0, cilindro: "no", sacados: 0 });
+export const crearTaladro = (): Taladro => ({ punta: MEDIDAS.bandeja, hondo: 0, viruta: 0, amontonada: 0, trabado: false, apretado: 0, cilindro: "no", sacados: 0, resto: 0 });
 
 /** kg que cuelgan del cable. El cilindro no pesa mientras siga unido al hielo. */
 export const masaColgada = (t: Taladro): number => MEDIDAS.tubo + t.viruta + t.amontonada + (t.cilindro === "suelto" ? MASA_CILINDRO : 0);
@@ -114,18 +118,20 @@ export const aguja = (t: Taladro): number => (t.trabado ? 1 : Math.min(1, t.amon
 const POR_NEWTON = MEDIDAS.tramo / RITMO.segundos / (RITMO.bueno * PESO_TUBO);
 const SUBE_VIRUTA = RITMO.subida * (MASA_VIRUTA / RITMO.segundos);
 
-/** Baja el tubo por el pozo ya abierto. No baja con viruta, con un cilindro dentro ni con el pozo terminado. Devuelve los metros que bajó. */
+/** Baja el tubo: vacío, hasta el fondo del pozo; con viruta, solo hasta donde se descarga. No baja con un cilindro dentro ni con el pozo terminado. Devuelve los metros que bajó. */
 export function bajar(t: Taladro, metros: number): number {
-  if (!(metros > 0) || t.trabado || t.cilindro !== "no" || pozoListo(t) || (t.viruta + t.amontonada > 0 && !tocaFondo(t))) return 0;
-  const baja = Math.max(0, Math.min(metros, t.punta + t.hondo));
-  t.punta = tocaFondo(t) || baja === t.punta + t.hondo ? -t.hondo : t.punta - baja;
-  return baja;
+  const sucio = t.viruta + t.amontonada > 0;
+  if (!(metros > 0) || t.trabado || t.cilindro !== "no" || (pozoListo(t) && !sucio)) return 0;
+  const antes = t.punta, tope = sucio ? MEDIDAS.descarga : -t.hondo;
+  t.punta = Math.min(antes, Math.max(tope, antes - metros)); t.resto = 0;
+  return antes - t.punta;
 }
 
 /** Perfora con el freno suelto de 0 a 1. Si se corta más rápido de lo que sube la viruta, se amontona y traba. Devuelve los metros que avanzó. */
 export function perforar(t: Taladro, suelto: number, dt: number): number {
   if (t.cilindro === "suelto" || !tocaFondo(t) || pozoListo(t)) return 0;
-  const antes = t.hondo, fondo = fondoDelTramo(t), n = Math.ceil(cuadro(dt) / PASO - 1e-9), h = cuadro(dt) / Math.max(1, n);
+  const antes = t.hondo, fondo = fondoDelTramo(t), h = PASO, n = Math.floor((t.resto + cuadro(dt)) / h + 1e-6);
+  t.resto = Math.max(0, t.resto + cuadro(dt) - n * h);
   for (let i = 0; i < n && !t.trabado; i++) {
     const baja = Math.min(empuje(t, suelto) * POR_NEWTON * h, Math.max(0, fondo - t.hondo));
     if (baja > 0) { t.hondo += baja; t.cilindro = "unido"; }
@@ -157,9 +163,11 @@ export const fuerzaDeManivela = (tension: number, lenta = false): number =>
 /** Al revés: con cuánto tira el cable si ella empuja la manivela con `mano` newtons. */
 export const tensionDelCable = (mano: number, lenta = false): number => (mano > 0 ? mano / fuerzaDeManivela(1, lenta) : 0);
 
-/** Parte el cilindro por abajo. Hace falta el tramo entero y tirar más que el hielo y el peso juntos. */
+/** N con que tiene que tirar el cable para partir el cilindro: el hielo, y el peso de todo, cilindro incluido. */
+export const tensionDePartir = (t: Taladro): number => FUERZA_DE_CORTE + pesoColgado(t) + MASA_CILINDRO * GRAVEDAD;
+/** Parte el cilindro por abajo. Hace falta el tramo entero. */
 export function partir(t: Taladro, tension: number): boolean {
-  if (t.trabado || t.cilindro !== "unido" || !tramoListo(t) || !(tension >= FUERZA_DE_CORTE + pesoColgado(t))) return false;
+  if (t.trabado || t.cilindro !== "unido" || !tramoListo(t) || !(tension >= tensionDePartir(t))) return false;
   t.cilindro = "suelto";
   return true;
 }
@@ -179,9 +187,9 @@ export function sacarCilindro(t: Taladro): number {
   return MASA_CILINDRO;
 }
 
-/** Vacía la viruta con el tubo fuera del pozo. Devuelve los kilos que cayeron. */
+/** Vacía la viruta en el montón, con la punta a la altura de la descarga o más arriba. Devuelve los kilos que cayeron. */
 export function vaciar(t: Taladro): number {
-  if (t.punta <= 0) return 0;
+  if (t.punta < MEDIDAS.descarga - POCO) return 0;
   const cae = t.viruta + t.amontonada;
   t.viruta = 0; t.amontonada = 0;
   return cae;
@@ -189,7 +197,7 @@ export function vaciar(t: Taladro): number {
 
 // ---------------------------------------------------------------- derretir
 
-/** J/kg para volver agua el hielo a 0 °C [N4]. */
+/** J/kg para volver agua el hielo a 0 °C [C]: del hielo (−333.444 J/kg en el punto triple [N4]) al agua (casi 0), redondeado. */
 export const CALOR_DE_FUSION = 333_400;
 /** Calor específico del hielo a 0 °C, J/(kg·K), y cuánto baja por cada grado menos: recta entre −80 y 0 °C que se aparta 0,2 % en el total [N4] [C]. */
 const CALOR_HIELO = 2096.8, CALOR_POR_GRADO = 7.2;
@@ -197,11 +205,18 @@ const CALOR_HIELO = 2096.8, CALOR_POR_GRADO = 7.2;
 export const calorHastaCero = (grados: number): number => { const f = -entre(grados, -100, 0); return CALOR_HIELO * f - (CALOR_POR_GRADO / 2) * f * f; };
 
 export interface Tanque { hielo: number; agua: number; /** Temperatura del hielo, °C. */ grados: number }
-/** Mete hielo en el tanque cerrado. Si ya había, la temperatura queda en el medio según el calor de cada parte. */
-export function echarHielo(q: Tanque, kilos: number, grados = -80): void {
-  if (!(kilos > 0)) return;
+/** Mete hielo en el tanque. No lo admite si queda agua (primero se pasa a la colonia) ni si no va a caber derretido. Si ya había hielo, la temperatura queda en el medio según el calor de cada parte. */
+export function echarHielo(q: Tanque, kilos: number, grados = -80): boolean {
+  if (!(kilos > 0) || !Number.isFinite(kilos + grados) || q.agua > 0 || q.hielo + kilos > MEDIDAS.tanque) return false;
   const falta = (q.hielo * calorHastaCero(q.grados) + kilos * calorHastaCero(grados)) / (q.hielo + kilos);
   q.hielo += kilos; q.grados = gradosCon(falta);
+  return true;
+}
+/** Pasa el agua a la colonia, cuando ya no queda hielo. Devuelve los litros. */
+export function pasarAgua(q: Tanque): number {
+  if (q.hielo > 0) return 0;
+  const litros = q.agua; q.agua = 0;
+  return litros;
 }
 /** Temperatura del hielo al que le faltan `falta` J/kg para llegar a 0 °C. */
 const gradosCon = (falta: number): number => -(CALOR_HIELO - Math.sqrt(Math.max(0, CALOR_HIELO ** 2 - 2 * CALOR_POR_GRADO * falta))) / CALOR_POR_GRADO;
