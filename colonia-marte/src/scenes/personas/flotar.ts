@@ -14,7 +14,9 @@ const _q = new Quaternion(), _u = new Vector3(), _f = new Vector3(), _b = new Ve
 const tope = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v)), entre = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Centre of mass of the child, from the soles. */
 const CENTRO = new Vector3(0, .62, 0);
-const EMPUJE = 1.25, MAXIMA = 1.15, AIRE = .16;
+const EMPUJE = 1.7, MAXIMA = 1.15, AIRE = .16;
+/** Nobody flies through a ship without touching it: with nothing asked, her hands on the rails stop her; asked for a way, they take off what goes to a side of it. Each second. */
+const FRENA = 2.6, ENDEREZA = 2.4;
 
 export interface Cabina { x: number; y: readonly [number, number]; z: readonly [number, number] }
 /** Keeps the body out of what is solid: moves it, stops its speed there, and tells how hard and against what. */
@@ -141,6 +143,10 @@ export class Flotador {
     v.y += (tope((altura - this.pos.y) * (.9 + 1.6 * this.prisa), -sube, sube) - v.y) * Math.min(1, dt * (1.4 + 3 * this.prisa));
     // Cabin air hardly slows a body; the hands on the rails keep the speed safe.
     v.multiplyScalar(Math.exp(-AIRE * dt));
+    if (gira) {
+      if (pide < .12) { const k = Math.exp(-FRENA * dt); v.x *= k; v.z *= k; }
+      else { const ux = x / pide, uz = -y / pide, va = v.x * ux + v.z * uz, k = Math.exp(-ENDEREZA * dt), queda = va < 0 ? va * k : va; v.x = ux * queda + (v.x - ux * va) * k; v.z = uz * queda + (v.z - uz * va) * k; }
+    }
     const rapida = Math.hypot(v.x, v.z);
     if (rapida > MAXIMA) { v.x *= MAXIMA / rapida; v.z *= MAXIMA / rapida; }
     this.pos.addScaledVector(v, dt);
@@ -179,7 +185,7 @@ export class Flotador {
     if (gira && pide > .15) this.encara = Math.atan2(-(v.x * .5 + x), -(v.z * .5 - y));
     if (this.encara !== null) {
       const d = Math.atan2(Math.sin(this.encara - this.rumbo), Math.cos(this.encara - this.rumbo));
-      this.giroV += (tope(d * 4.2, -2.6, 2.6) - this.giroV) * Math.min(1, dt * 5);
+      this.giroV += (tope(d * 5.2, -3.6, 3.6) - this.giroV) * Math.min(1, dt * 7);
       if (pide <= .15 && Math.abs(d) < .01 && Math.abs(this.giroV) < .02) this.encara = null;
     } else this.giroV *= Math.exp(-dt * 4);
     this.rumbo += this.giroV * dt;

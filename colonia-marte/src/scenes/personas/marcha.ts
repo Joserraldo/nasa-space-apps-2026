@@ -1,5 +1,5 @@
 /**
- * How people go: whole steps of real ones, recorded, averaged and turned to the proportions of her skeleton (pasos.json says who and with what licence). A step begins when
+ * How people go: whole steps made by an animator or recorded from people, turned to the proportions of her skeleton (pasos.json says who and with what licence). A step begins when
  * the right foot touches, and both sides of it are alike, so the left is the right half a step later. Nothing here knows of ground, size or gravity: piernas.ts fits
  * the legs to those, and andar.ts puts the rest of the body on them.
  */
@@ -53,7 +53,8 @@ export function gesto(m: Modo, hueso: Hueso, lado: "I" | "D" | "", fase: number,
     if (_m.w < 0) _m.set(-_m.x, -_m.y, -_m.z, -_m.w); const an = 2 * Math.acos(Math.min(1, _m.w)), s = Math.sqrt(1 - Math.min(1, _m.w ** 2)); if (s > 1e-5) _m.setFromAxisAngle(_v.set(_m.x / s, _m.y / s, _m.z / s), an * brio);
     _b.copy(UNO).slerp(c.medio[h]!, postura).premultiply(_m); suma += w; salida.slerp(_b, w / suma);
   }
-  if (izq) salida.set(salida.x, -salida.y, -salida.z, salida.w); return salida;
+  if (izq) salida.set(salida.x, -salida.y, -salida.z, salida.w);
+  return salida;
 }
 /** Where the hips are away from their even way: to the right, up and ahead, as shares of the leg. */
 export function vaiven(m: Modo, fase: number, salida: Vector3): Vector3 {
