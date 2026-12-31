@@ -2,7 +2,7 @@
 .radio { position:absolute; left:50%; bottom:4.5vh; translate:-50% 0; width:max-content; max-width:min(86vw,30em); padding:.1em .4em; text-align:center; line-height:1.24; text-wrap:balance; pointer-events:none !important; text-shadow:0 0 10px #1a1130,0 0 5px #1a1130,0 2px 4px #1a1130; opacity:0; transition:opacity .35s; }
 .radio::before { content:""; position:absolute; inset:-1.4em -3em; z-index:-1; background:radial-gradient(closest-side,#1d0f34e0 20%,#1d0f3490 58%,transparent); }
 .radio--habla { opacity:1; } .radio b { display:block; font-weight:400; font-size:.78em; color:#ffd27a; }
-.alcance { position:absolute; left:0; top:0; display:flex; align-items:center; gap:.45em; padding:0; border:0; background:none; font:inherit; font-size:.92em; color:var(--papel); cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; }
+.alcance { position:absolute; left:0; top:0; display:flex; align-items:center; gap:.45em; padding:0; border:0; background:none; font:inherit; font-size:.92em; color:var(--papel); cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
 .alcance[hidden] { display:none; }
 .alcance__tecla { position:relative; flex:none; display:grid; place-items:center; width:max(54px,2em); aspect-ratio:1; margin:calc(max(54px,2em)/-2) 0 0 calc(max(54px,2em)/-2); border-radius:50%; background:conic-gradient(#ffd27a calc(var(--avance,0)*360deg),#fffaf055 0); }
 .alcance__tecla::before { content:""; position:absolute; inset:5px; border-radius:50%; background:#2b1743; } .alcance__tecla kbd { position:relative; font:inherit; font-size:1.05em; line-height:1; }
@@ -27,7 +27,7 @@
 @keyframes brillo-late { 50% { scale:.55; opacity:.6; } } @keyframes cuaderno-late { 40% { scale:1.2; rotate:-6deg; } }
 @media (max-aspect-ratio:1/1) {
   .radio { bottom:9vh; }
-  .alcance, .alcance--izquierda { flex-direction:column; gap:0; width:0; } .alcance__tecla { margin-left:0; } .alcance .alcance__que { position:relative; right:auto; translate:none; margin-top:.2em; }
+  .alcance, .alcance--izquierda { flex-direction:column; gap:0; width:0; } .alcance__tecla { margin-left:0; } .alcance .alcance__que { position:relative; right:auto; translate:none; margin-top:.2em; width:max-content; max-width:66vw; white-space:normal; text-align:center; line-height:1.1; }
 }
 .llegada:is([data-paso=libre],[data-paso=atrapar]) .llegada__guia { top:2vh; bottom:auto; }
 @media (max-aspect-ratio:1/1) { .llegada:is([data-paso=libre],[data-paso=atrapar]) .llegada__guia { top:max(84px,11vh); font-size:.7em; } }
