@@ -2,7 +2,7 @@
 // REAL=1 CADA=9 SITIO=... node tests/visual/retomar-capitulo2.mjs <puerto> <carpeta> <tramo> 75 4
 import { createRequire } from "node:module"; import { mkdirSync } from "node:fs"; const { chromium } = createRequire(process.cwd()+"/x.js")("@playwright/test");
 const [port,out,tramo="llega",tope="100",vel="3",tactil]=process.argv.slice(2);mkdirSync(out,{recursive:true});
-const b=await chromium.launch({args:["--use-angle=d3d11","--enable-gpu","--ignore-gpu-blocklist","--mute-audio"]});
+const b=await chromium.launch({args:["--use-angle=d3d11","--enable-gpu","--ignore-gpu-blocklist","--mute-audio","--force_high_performance_gpu"]});
 const cx=await b.newContext(tactil?{viewport:tactil==="alto"?{width:390,height:844}:{width:844,height:390},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:720}});const p=await cx.newPage();const errs=[];p.on("pageerror",e=>errs.push(e.message));p.on("console",m=>{if(["error","warning"].includes(m.type())&&!/GPU stall|GL Driver/.test(m.text()))errs.push(m.text().slice(0,200));});
 await p.addInitScript((k)=>{const n=performance.now.bind(performance),r=requestAnimationFrame.bind(window),s=setTimeout.bind(window);performance.now=()=>n()*k;window.requestAnimationFrame=f=>r(t=>f(t*k));window.setTimeout=(f,ms,...a)=>s(f,(ms||0)/k,...a);},+vel);
 const base="http://127.0.0.1:"+port;
