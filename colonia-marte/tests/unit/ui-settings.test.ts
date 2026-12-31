@@ -92,6 +92,12 @@ describe("settings state", () => {
     expect(loadSettings(storage).readAloud).toBe(true);
   });
 
+  it("starts and changes language when the browser lets it read but not write", () => {
+    const storage = Object.assign(memoryStorage(), { setItem: () => { throw new Error("QuotaExceededError"); } }) as Storage;
+    expect(() => saveSettings(storage, DEFAULT_SETTINGS)).not.toThrow();
+    expect(loadStartupSettings(storage, "?lang=es", ["en"])).toMatchObject({ settings: { language: "es" }, chooseLanguage: false });
+  });
+
   it("uses hardcore only as an override", () => {
     const state = setSetting(DEFAULT_SETTINGS, "difficulty", "medium");
     expect(effectiveDifficulty(state)).toBe("medium");

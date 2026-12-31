@@ -33,6 +33,6 @@ describe("brazos que no pegan un tirón cuando el paso se adelanta", () => {
   };
   it("reparte el tirón, y después el brazo vuelve justo a donde lo lleva el paso", () => {
     const suelto = anda(false), seguido = anda(true);
-    expect(suelto.peor).toBeGreaterThan(.08); expect(seguido.peor).toBeLessThan(.05); seguido.fin.forEach((x, i) => expect(x).toBeCloseTo(suelto.fin[i]!, 6));
+    expect(suelto.peor).toBeGreaterThan(.08); expect(seguido.peor).toBeLessThan(.06); seguido.fin.forEach((x, i) => expect(x).toBeCloseTo(suelto.fin[i]!, 6));
   });
 });

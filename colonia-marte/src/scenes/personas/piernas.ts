@@ -120,8 +120,8 @@ export class Piernas {
   /** A foot that carries: `u` is how much of its time on the ground has gone. The sole rolls as the one of a person does. */
   rodar(p: Pie, dt: number, u: number, v: number): void {
     p.lleva = u; // The sole rolls as theirs does; and before the ankle folds more than an ankle can, the heel comes up.
-    const q = tope(this.talon(p, pierna(p.modo, true, u).pie) * Math.min(1, v / .45), Math.min(.9, p.canilla - DORSO), Math.max(0, p.canilla + PLANTA));
-    p.cabeceo -= p.empina; p.cabeceo += (q - p.cabeceo) * (1 - Math.exp(-dt * 40)); this.sobre(p, p.ancla, p.rumbo, p.cabeceo, p.tobillo);
+    const q = tope(this.talon(p, pierna(p.modo, true, u).pie) * Math.min(1, v / .45), Math.min(.84, p.canilla - DORSO), Math.max(0, p.canilla + PLANTA));
+    p.cabeceo -= p.empina; p.cabeceo += tope((q - p.cabeceo) * (1 - Math.exp(-dt * 40)), -11 * dt, 11 * dt); this.sobre(p, p.ancla, p.rumbo, p.cabeceo, p.tobillo);
   }
   private talon(p: Pie, pie: number): number { return pie < 0 ? pie * (1 - p.borde) : pie; }
   quieto(p: Pie, dt: number): void { p.cabeceo = (p.cabeceo - p.empina) * Math.exp(-dt * 9); this.sobre(p, p.ancla, p.rumbo, p.cabeceo, p.tobillo); }
@@ -160,7 +160,7 @@ export class Piernas {
     if (Number.isNaN(p.deAngulo)) { const dx = p.sale.x - p.cadera.x, dz = p.sale.z - p.cadera.z, dy = Hy - p.sale.y, x = ante(dx, dz); p.deAngulo = Math.atan2(x, dy); p.deLargo = Math.hypot(x, dy); p.deLado = lado(dx, dz); }
     const fin = this.sobre(p, p.va, p.metaRumbo, llega, _f), tx = fin.x - vel.x * falta - Hx, tz = fin.z - vel.z * falta - Hz, ty = Hy - fin.y, tn = ante(tx, tz), a1 = Math.atan2(tn, ty), l1 = Math.hypot(tn, ty);
     const abre = h1.a - h0.a, hecho = parte(p.modo, u), ancho = tope(Math.abs(a1 - p.deAngulo) / Math.max(.2, Math.abs(abre)), .38, 1), encoge = Math.max(0, entre(h0.l, h1.l, u) - h.l);
-    const an = p.deAngulo + (a1 - p.deAngulo) * hecho, la = Math.max(.30 * this.largo, entre(p.deLargo, l1, suave(u)) - encoge * ancho), de = entre(p.deLado, lado(tx, tz), suave(u)), av = la * Math.sin(an);
+    const an = p.deAngulo + (a1 - p.deAngulo) * hecho, la = Math.max(.30 * this.largo, entre(p.deLargo, l1, suave(u)) - encoge * entre(ancho, 1, .75 * p.modo.trotar)), de = entre(p.deLado, lado(tx, tz), suave(u)), av = la * Math.sin(an);
     p.tobillo.set(Hx - sn * av + cs * de, Hy - la * Math.cos(an), Hz - cs * av - sn * de);
     // The foot is held as theirs, as far as an ankle gives from this shin.
     p.cabeceo = tope(entre(p.deCabeceo, this.talon(p, h.pie) * paso, suave(u / .30)), p.canilla - DORSO, p.canilla + PLANTA);

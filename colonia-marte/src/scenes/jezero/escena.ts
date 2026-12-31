@@ -37,7 +37,7 @@ const DETRAS = 3.7, AL_LADO = .85;
 /** What is heard or seen to happen: `apoya` the plate lands, `abre` its cap, `borde` the ball reaches the rim, `clava` the stake goes in. */
 export type SucesoJezero = "paso" | "salto" | "cae" | "clava" | SucesoPlato | SucesoCasa;
 /** Walking pace, and the one she takes when the way goes on: there is little weight, and running is almost flying. */
-const TROTE = 2.2, ANTES_DE_TROTAR = .75;
+const TROTE = 2.2, ANTES_DE_TROTAR = .25;
 
 export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoJezero) => void = () => {}) {
   const [persona, dem] = await Promise.all([
@@ -211,7 +211,7 @@ export async function crearJezero(contenedor: HTMLElement, reducir: boolean, ocu
     const ocupada = !plato.libre || !estaca.libre || uso > 0;
     if (ocupada && anda && plato.estado === "rueda" && sostiene > .25) plato.levantar();
     sostiene = anda ? sostiene + dt : 0;
-    trota += ((anda && !lento && sostiene > ANTES_DE_TROTAR && !ocupada ? 1 : 0) - trota) * Math.min(1, dt * 2.2);
+    trota += ((anda && !lento && sostiene > ANTES_DE_TROTAR && !ocupada ? 1 : 0) - trota) * Math.min(1, dt * 4);
     fijo.copy(quiere).multiplyScalar(ocupada ? 0 : 1 + (TROTE / VELOCIDAD - 1) * trota);
     let encara: number | undefined; if (casa.puesta && !uso) casa.guia(quien.pos, fijo);
     if (lleva) plato.antes(dt); else { quien.manos.D = quien.manos.I = null; quien.baja = quien.inclina = 0; }
