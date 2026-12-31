@@ -28,7 +28,7 @@ export interface Pie {
   /** Where it left from: across the ground from the body, and height in the world. */ de: Vector3; deCabeceo: number; deSuelo: number;
   /** Where it will land, as chosen, and as the leg follows that choice. */ meta: Vector3; va: Vector3; elegida: boolean; nueva: boolean;
   /** Whether the heel comes to stand out over an edge, from 0 to 1: then the foot comes down on its sole, not on its heel. */ borde: number;
-  /** Extra height that clears what is on the way. */ alza: number; /** Seconds until it lands. */ falta: number;
+  /** Extra height that clears what is on the way. */ alza: number; /** Seconds until it lands. */ falta: number; /** Seconds that were taken from its flight and it has not yet given up. */ tarda: number;
   deRumbo: number; metaRumbo: number; /** Where it left from, in the world. */ sale: Vector3; /** How much further than it wished it must land, to find room. */ corrige: number; /** Extra lift of the heel, so that the leg reaches. */ empina: number; /** Bend of the knee in the last frame, or -1. */ dobla: number; /** Slope of the ground along the foot: the sole lies on it. */ pende: number; metaPende: number; /** How far it goes out of its way round the other leg. */ rodea: number;
   /** Hip joint of this leg in the last frame, in the world. */ cadera: Vector3; /** How the leg left the ground: angle from the vertical, length and side. */ deAngulo: number; deLargo: number; deLado: number;
   /** What kind of step it is, and how much of its time on the ground has gone. */ modo: Modo; lleva: number; /** How far the shin leaned ahead in the last frame. */ canilla: number; atras: boolean; /** Pitch of the sole as it lands. */ llega: number; /** How far it is held back by an edge (or pushed on by the one it leaves). */ espera: number;
@@ -47,7 +47,7 @@ export class Piernas {
   constructor(private readonly e: Esqueleto) {
     this.muslo = e.largo("musloD", "piernaD"); this.canilla = e.largo("piernaD", "pieD"); this.largo = this.muslo + this.canilla;
     this.tobillo = e.R("pieD").y;
-    const pie = (lado: Lado, s: 1 | -1): Pie => ({ lado, s, ancla: new Vector3(), rumbo: 0, vuela: false, u: 1, cabeceo: 0, tobillo: new Vector3(), de: new Vector3(), deCabeceo: 0, deSuelo: 0, meta: new Vector3(), va: new Vector3(), elegida: false, nueva: true, borde: 0, alza: 0, falta: 0, deRumbo: 0, metaRumbo: 0, sale: new Vector3(), corrige: 0, empina: 0, dobla: -1, pende: 0, metaPende: 0, rodea: 0, cadera: new Vector3(), deAngulo: NaN, deLargo: 0, deLado: 0, modo: { andar: 1, trotar: 0, atras: 0, subir: 0, bajar: 0 }, canilla: 0, lleva: 0, atras: false, llega: 0, espera: 0 });
+    const pie = (lado: Lado, s: 1 | -1): Pie => ({ lado, s, ancla: new Vector3(), rumbo: 0, vuela: false, u: 1, cabeceo: 0, tobillo: new Vector3(), de: new Vector3(), deCabeceo: 0, deSuelo: 0, meta: new Vector3(), va: new Vector3(), elegida: false, nueva: true, borde: 0, alza: 0, falta: 0, tarda: 0, deRumbo: 0, metaRumbo: 0, sale: new Vector3(), corrige: 0, empina: 0, dobla: -1, pende: 0, metaPende: 0, rodea: 0, cadera: new Vector3(), deAngulo: NaN, deLargo: 0, deLado: 0, modo: { andar: 1, trotar: 0, atras: 0, subir: 0, bajar: 0 }, canilla: 0, lleva: 0, atras: false, llega: 0, espera: 0 });
     this.pies = [pie("I", -1), pie("D", 1)];
   }
   piso(x: number, z: number): number { return this.suelo ? this.suelo(x, z) : 0; }
@@ -137,10 +137,11 @@ export class Piernas {
   }
   /** One moment of a swing that lasts `dura` and has `falta` left. `adonde` is where the foot would like to land. */
   volar(p: Pie, dt: number, pos: Vector3, vel: Vector3, rumbo: number, dura: number, falta: number, adonde: Vector3, v: number): void {
-    p.falta = falta; this.pos.copy(pos);
+    // When the other foot leaves before its time, this one has suddenly less left to fly: it hears of it little by little, or it would leap forward.
+    if (p.u < .001 || p.nueva) p.tarda = 0; else { const salta = p.falta - dt - falta; if (salta > .02) p.tarda += salta; p.tarda *= Math.exp(-dt * 9); } p.falta = falta; falta += p.tarda * tope(falta / .14, 0, 1); this.pos.copy(pos);
     // Where the ground has steps it makes up its mind half way; on even ground it follows her to the end.
     if (!p.elegida) {
-      const otro = this.pies[p.lado === "I" ? 1 : 0]; this.aSuLado(p, p.meta.copy(adonde), rumbo); this.pisada(p.meta, rumbo, otro.vuela ? null : otro.ancla.y); p.metaRumbo = rumbo; p.metaPende = this.cae(p.meta, rumbo); if (p.nueva) { p.va.copy(p.meta); p.nueva = false; }
+      const otro = this.pies[p.lado === "I" ? 1 : 0]; this.aSuLado(p, p.meta.copy(adonde), rumbo); /* With both in the air, running, it counts from where the other one is about to land: without that she reached for the second tread. */ this.pisada(p.meta, rumbo, otro.vuela ? (otro.nueva ? null : otro.meta.y) : otro.ancla.y); p.metaRumbo = rumbo; p.metaPende = this.cae(p.meta, rumbo); if (p.nueva) { p.va.copy(p.meta); p.nueva = false; }
       p.corrige = Math.hypot(p.meta.x - adonde.x, p.meta.z - adonde.z) < 1e-6 ? 0 : -((p.meta.x - adonde.x) * Math.sin(rumbo) + (p.meta.z - adonde.z) * Math.cos(rumbo));
       if (p.u > (Math.abs(p.corrige) > .012 || this.quiebra(p.sale, p.deSuelo, p.meta) > .035 ? .24 : .92)) p.elegida = true;
     }
