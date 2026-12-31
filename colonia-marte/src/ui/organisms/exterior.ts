@@ -34,7 +34,7 @@ export function exterior(op: {
   const fin = (sitio: SitioId | null) => { if (!cerrado) op.terminar(sitio); };
   const m = crearMundo({ etiqueta: t("titulo"), saltar: op.t("intro.saltar"), pausa: op.t("pausa.titulo"), clic: op.clic, decir: op.decir, reducir: op.reducir, alPausar: op.pausar, alSaltar: () => fin(elegido) });
   m.root.classList.add("exterior");
-  const luego = (ms: number, f: () => void) => m.luego(ms, () => { if (!cerrado) f(); });
+  const luego = (ms: number, f: () => void, leer = false) => m.luego(ms, () => { if (!cerrado) f(); }, leer);
   /** What the ball said in each place, in seconds. */
   const visto = new Map<SitioId, number>();
   let elegido: SitioId | null = null, avisada = false, dicha = false, turno = 0;
@@ -58,7 +58,7 @@ export function exterior(op: {
   const callar = () => m.capa.querySelector(".llegada__banda")?.remove();
   /** The radio talks and goes quiet by itself: she never stops to be answered. */
   function hablar(clave: string, vars?: Record<string, string | number>, dura = 7500) {
-    callar(); const yo = ++turno; m.hablar("Iris", t(clave, vars), []); luego(dura, () => { if (yo === turno) callar(); });
+    callar(); const yo = ++turno; m.hablar("Iris", t(clave, vars), []); luego(dura, () => { if (yo === turno) callar(); }, true);
   }
   const nombre = (id: SitioId) => op.t(`historia.sitio.${id}`), segundos = (n: number) => op.numero(Math.round(n * 10) / 10);
 
@@ -109,7 +109,7 @@ export function exterior(op: {
   function empezar() {
     for (const id of SITIO_IDS) m.aro(id, nombre(id));
     m.capa.append(alcance, sigue);
-    const guia = crear("div", "llegada__guia exterior__guia"); guia.append(comoJugar(["mover", "saltar"], op.t)); m.capa.append(guia); luego(9000, () => guia.remove());
+    const guia = crear("div", "llegada__guia exterior__guia"); guia.append(comoJugar(["mover", "saltar"], op.t)); m.capa.append(guia); luego(9000, () => guia.remove(), true);
     luego(1500, () => hablar("inicio", undefined, 9500));
     m.root.focus({ preventScroll: true });
   }
@@ -126,7 +126,7 @@ export function exterior(op: {
   }
   const ocurre = (s: SucesoJezero) => {
     op.ocurre?.(s);
-    if (s === "clava" && escena?.clavada() && elegido) { const id = elegido; hablar(`casa.${id}`, { s: segundos(visto.get(id)!) }, 60000); luego(5600, () => void traer(id)); }
+    if (s === "clava" && escena?.clavada() && elegido) { const id = elegido; hablar(`casa.${id}`, { s: segundos(visto.get(id)!) }, 60000); luego(5600, () => void traer(id), true); }
     else if (s === "sopla") hablar("casa.sopla", undefined, 7000);
     else if (s === "tendida") hablar("casa.tendida", undefined, 8000);
     else if (s === "gira") yendo = true;

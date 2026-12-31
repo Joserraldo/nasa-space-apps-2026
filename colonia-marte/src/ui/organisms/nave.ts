@@ -37,7 +37,7 @@ export function nave(op: {
   const t = (k: string, v?: Record<string, string | number>) => op.t(`nave.${k}`, v), viaje = op.viaje ?? nuevoViaje(), sigue = viaje.hallazgos.length > 0;
   const m = crearMundo({ etiqueta: t("titulo"), saltar: op.t("intro.saltar"), pausa: op.t("pausa.titulo"), clic: op.clic, decir: op.decir, reducir: op.reducir, alPausar: op.pausar, alSaltar: () => { if (paso !== "libre" && paso !== "cierre") { paso = "libre"; pintarPaso(); } } });
   let paso: PasoNave = sigue ? "libre" : "despertar", escena: EscenaNave | null = null, cuadro = 0, previo = 0, cerrado = false, quieto = false, sola = false;
-  const luego = (ms: number, f: () => void) => m.luego(ms, () => { if (!cerrado) f(); });
+  const luego = (ms: number, f: () => void, leer = false) => m.luego(ms, () => { if (!cerrado) f(); }, leer);
   const hacer = (a: AccionNave) => { const s = avanzarNave(paso, a); if (s !== paso) { paso = s; pintarPaso(); } };
 
   // --- the radio: lines that come and go over the picture, one at a time ---------------------------------------------
@@ -197,7 +197,7 @@ export function nave(op: {
     const guia = crear("div", "llegada__guia");
     guia.append(comoJugar(gestos, op.t));
     m.capa.append(guia);
-    if (ms) luego(ms, () => guia.remove());
+    if (ms) luego(ms, () => guia.remove(), true);
   }
   function pintarPaso() {
     m.root.dataset.paso = paso;

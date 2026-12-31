@@ -27,6 +27,9 @@ export interface OpcionesMundo {
   reducir: boolean;
 }
 
+/** With less motion nothing waits for a movement, but reading takes as long as ever: `leer` keeps the whole time. */
+export const espera = (ms: number, reducir: boolean, leer = false): number => (reducir && !leer ? Math.min(ms, 250) : ms);
+
 export function crearMundo(op: OpcionesMundo) {
   const root = crear("section", "llegada leap");
   root.setAttribute("aria-label", op.etiqueta);
@@ -80,7 +83,7 @@ export function crearMundo(op: OpcionesMundo) {
       marca.style.translate = `${p.x * ancho}px ${p.y * alto}px`; if (marca.dataset.lado !== String(p.lado)) marca.dataset.lado = String(p.lado);
     },
     /** Something to do later; pausing the game or closing the scene cancels nothing by accident. */
-    luego(ms: number, f: () => void) { const id = window.setTimeout(() => { esperas.delete(id); f(); }, op.reducir ? Math.min(ms, 250) : ms); esperas.add(id); },
+    luego(ms: number, f: () => void, leer = false) { const id = window.setTimeout(() => { esperas.delete(id); f(); }, espera(ms, op.reducir, leer)); esperas.add(id); },
     /** Someone speaks on a band that fades out at the bottom; the options are lines of text. */
     hablar(nombre: string, linea: string, opciones: HTMLButtonElement[], quien = "iris", nota?: string) {
       const banda = crear("div", "llegada__banda"), dice = crear("div", "llegada__dice"), quienDice = crear("p", "llegada__nombre", nombre), texto = crear("p", "llegada__texto", linea);
