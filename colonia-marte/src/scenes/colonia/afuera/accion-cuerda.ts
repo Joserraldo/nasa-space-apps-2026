@@ -1,9 +1,10 @@
 /** Following the guide rope with a hand on it. */
 import { Vector3 } from "three";
 import type { Acciones, Pide } from "./acciones";
-import { enRuta, largoRuta, porElHueco, puntoEnRuta, tramoDe, type Punto } from "./fisica";
+import { enRuta, largoRuta, puntoEnRuta, tramoDe, type Punto } from "./fisica";
 import { CUERDA, CUERDA_ALTO, CUERDA_HUECO } from "./medidas";
 import type { Oficio } from "./oficio";
+import { Senda } from "./senda";
 import { vuelta } from "../../personas/seguir";
 
 /** Metres each second along it, and how far from it she walks. */
@@ -13,7 +14,7 @@ export class SeguirCuerda implements Oficio {
   /** Metres along the rope. */
   s = 0;
   private lado = 1; private sentido = 1; private quiere = 1; private gira = 0; private cruza = 0; private pega = 0; private mano: "D" | "I" = "D";
-  constructor(private a: Acciones, private suelo: (x: number, z: number) => number, private ruta: readonly Punto[] = CUERDA) { a.paso = (p, meta) => porElHueco(p, meta, ruta, CUERDA_HUECO); }
+  constructor(private a: Acciones, private suelo: (x: number, z: number) => number, private ruta: readonly Punto[] = CUERDA) { const senda = new Senda(ruta, CUERDA_HUECO); a.paso = (p, meta) => senda.hacia(p, meta); }
   sitio(mira: (x: number, z: number, hasta: number, pesa?: number) => void, p: Punto): void { const r = enRuta(this.ruta, p); if (r.lejos < .75) mira(r.x, r.z, .75, .45); }
   empieza(): void {
     const q = this.a.q, r = enRuta(this.ruta, q.pos); this.cruza = this.pega = 0; this.s = Math.min(largoRuta(this.ruta) - .15, Math.max(.15, r.s));

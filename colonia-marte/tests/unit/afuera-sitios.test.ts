@@ -35,7 +35,8 @@ describe.each(SITIO_IDS)("the colony outside at %s", (id) => {
     const sube = SOL.y / h;
     for (const p of q.paneles) { const y0 = altura(p.en.x, p.en.z) + PANEL.eje; for (let s = -40; s <= 40; s += 40) for (let t = 1; t < 40; t += .5) { const y = y0 + s / 100 + t * sube; expect(altura(p.en.x + sx * t, p.en.z + sz * t), `${id} ${t}`).toBeLessThan(y); } }
   });
-  it("she fits through the opening of the rope, and the ground hardly slopes where she works", () => {
+  it("the rope ends clear of where she turns to go up the steps, she fits through its opening, and the ground hardly slopes where she works", () => {
+    for (const p of linea(q.cuerda)) { const { u, w } = enCasa(p); expect(Math.abs(u) > 1.1 || w > 8.1).toBe(true); }
     expect(lejos(q.cuerda[CUERDA_HUECO]!, q.cuerda[CUERDA_HUECO + 1]!)).toBeGreaterThan(1);
     for (const p of q.paneles) expect(Math.abs(altura(p.en.x, p.en.z) - altura(p.mando.x, p.mando.z))).toBeLessThan(.2);
   });

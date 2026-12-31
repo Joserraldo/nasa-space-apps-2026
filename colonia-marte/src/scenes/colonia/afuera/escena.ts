@@ -7,6 +7,7 @@ import { MeshLambertMaterial, Raycaster, Vector3, type Mesh, type Object3D } fro
 import { SOL } from "../../jezero/acuarela";
 import { chocar, CUERPO, type Caja } from "../../jezero/recorrido";
 import { crearJezero, type SucesoJezero } from "../../jezero/escena";
+import { hastaEscalones } from "../../jezero/camino";
 import { alLugar } from "../../llegada/ilustracion";
 import { ManosSuaves } from "../manos";
 import { Acciones, type Cosa, type Datos, type Pide, type SucesoAccion } from "./acciones";
@@ -16,12 +17,13 @@ import { Antena } from "./antena";
 import { Red, type Cable, type Enchufe, tomasDeCasa } from "./cables";
 import { C, celdas, gastado, preparar, trama } from "./forma";
 import { Campo } from "./energia";
-import { azDe, enRuta, type Circulo } from "./fisica";
+import { azDe, enRuta, esquiva, rodeo, type Circulo } from "./fisica";
 import { aLaVista } from "../comun/vista";
 import type { SitioId } from "../../jezero/recorrido";
 import { ATRAS } from "../../jezero/solar";
 import { ANTENA, CUERDA_HUECO, META, PANEL, TOMA_CASA } from "./medidas";
 import { planoDe } from "./plano";
+import { Senda } from "./senda";
 import { Panel, type Pinturas } from "./panel";
 
 export type SucesoAfuera = SucesoJezero | SucesoAccion;
@@ -75,7 +77,9 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   cables.push({ de: enCentral(.25, .24, 0, 1, 0), a: toma, por: plano.aCasa, grueso: .024, color: C.naranja, marca: C.rojo, banderas: true });
   cables.push({ de: tomaMuro, a: { p: muro.clone(), n: lado.clone(), asiento: .045 }, grueso: .015, color: C.naranja, marca: C.rojo });
   const lejosDe = (p: { x: number; z: number }, x: number, z: number, d: number) => Math.hypot(x - p.x, z - p.z) > d;
-  const sitioBandera = (x: number, z: number) => plano.paneles.every((p) => lejosDe(p.en, x, z, 1.35) && lejosDe(p.mando, x, z, .8)) && lejosDe(PLATO.en, x, z, 1.35) && lejosDe(PLATO.mando, x, z, .5) && lejosDe(CENTRAL, x, z, .6) && enRuta(CUERDA, { x, z }).lejos > .65;
+  /** Where she turns to go up the steps, and the opening of the rope: nothing thin stands there. */
+  const pie = casa.alMundo(V(0, 0, 7.1)), h0 = CUERDA[CUERDA_HUECO]!, h1 = CUERDA[CUERDA_HUECO + 1]!, paso = { x: (h0.x + h1.x) / 2, z: (h0.z + h1.z) / 2 };
+  const sitioBandera = (x: number, z: number) => plano.paneles.every((p) => lejosDe(p.en, x, z, 1.35) && lejosDe(p.mando, x, z, .8)) && lejosDe(PLATO.en, x, z, 1.35) && lejosDe(PLATO.mando, x, z, .5) && lejosDe(CENTRAL, x, z, .8) && lejosDe(pie, x, z, 1.3) && lejosDe(paso, x, z, 1.3) && enRuta(CUERDA, { x, z }).lejos > .80;
   const red = new Red(cables, central, toma, piso, sitioBandera, metal, preparar(pintura("#ffffff"), trama(guardar)), preparar(pintura("#e8dcc4"), null, false), guardar, CUERDA);
   escena.add(alLugar(red.raiz));
   b.sol.lejos.shadow.needsUpdate = true;
@@ -102,10 +106,14 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   quien.suelo = (x, z) => red.encima(x, z, suelo0(x, z));
   piernas.estorbo = (x, z) => !!estorbo0?.(x, z) || dentro(x, z);
   const avanzar = quien.avanzar.bind(quien), aplicar = b.persona.aplicar.bind(b.persona), estampar = b.huellas.estampar.bind(b.huellas);
+  /** Whether her body fits along that way, as far as a step goes. */
+  const cabe = (x: number, z: number) => { const { x: px, z: pz } = quien.pos; for (let d = .10; d <= .46; d += .06) for (const w of [0, -.235, .235]) if (piernas.estorbo!(px + x * d - z * w, pz + z * d + x * w)) return false; return true; };
+  const palos = redondas.filter((c) => c.r <= .12), _va = V(0, 0, 0); let porDonde: 1 | -1 = 1;
   let sombra = 0, huella = "";
   quien.avanzar = (dt, quiere, encara) => {
     const x0 = quien.pos.x, z0 = quien.pos.z, ocupada = acciones.ocupada; let e = encara;
-    if (ocupada) { e = acciones.antes(dt, pide, va, cuerpo) ?? quien.rumbo; quiere = va; } else { cuerpo.inclina *= Math.max(0, 1 - dt * 6); cuerpo.baja *= Math.max(0, 1 - dt * 6); }
+    if (ocupada) { e = acciones.antes(dt, pide, va, cuerpo) ?? quien.rumbo; quiere = va; } else { cuerpo.inclina *= Math.max(0, 1 - dt * 6); cuerpo.baja *= Math.max(0, 1 - dt * 6);
+      const l = Math.hypot(quiere.x, quiere.z), por = l > .05 && e === undefined ? esquiva(quien.pos, quiere.x / l, quiere.z / l, palos, CUERPO + .03, cabe, porDonde) : null; if (por) { porDonde = por.lado; quiere = _va.set(por.x * l, 0, por.z * l); } }
     manos.paso(dt);
     if (ocupada || cuerpo.inclina > .002) { quien.inclina = cuerpo.inclina; quien.baja = cuerpo.baja; }
     avanzar(dt, quiere, e);
@@ -150,8 +158,13 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   let lleva = { x: 0, y: 0 };
   /** Up on the porch or on its steps, between the rails: there is one way down. */
   function enEscalones(): boolean { const p = casa.aCasa(quien.pos.clone()); return Math.abs(p.x) < .8 && p.z > 2.4 && p.z < 6.7; }
-  /** The door, for who is before it; from anywhere else, the foot of the steps, which is the only way up. */
-  const haciaPuerta = (): Vector3 => casa.camino(quien.pos, V(0, 0, 0));
+  /** The door, for who is before it; from anywhere else, the foot of the steps, which is the only way up, by the opening of the rope and round the panels if they are in between. */
+  // The steps as one thing, and a little of the ground before them: she comes to them from the front, not round the end of a rail.
+  const medio = casa.alMundo(V(0, 0, 4.75)), escalera: Caja = { x: medio.x, z: medio.z, rumbo: casa.raiz.rotation.y, medioX: .75, medioZ: 2.05 };
+  const senda = new Senda(CUERDA, CUERDA_HUECO, [...fijas.slice(0, 2), ...casa.cajas(), escalera]), alPie = casa.alMundo(V(0, .7, 7.35));
+  const haciaPuerta = (): Vector3 => { const q = casa.aCasa(quien.pos.clone()); const e = hastaEscalones(q.x, q.z); if (!e) return casa.puerta(V(0, 0, 0)); if (Math.abs(q.x) < .7 && q.z < 7.4 && q.z > 2.4) return casa.alMundo(V(e.x, .7, e.z)); const h = rodeo(quien.pos, senda.hacia(quien.pos, alPie), bultos()); return V(h.x, alPie.y, h.z); };
+  /** A panel or the dish; or, with the rope or the house in between, the first turn of the way there. */
+  const haciaCosa = (c: number | "antena"): Vector3 => { const mando = c === "antena" ? plano.antena.mando : plano.paneles[c]!.mando, h = senda.hacia(quien.pos, mando); return h !== mando ? V(h.x, piso(h.x, h.z) + .7, h.z) : c === "antena" ? antena.raiz.position.clone().add(V(0, 1, 0)) : paneles[c]!.puesto.position.clone().add(V(0, .8, 0)); };
   return {
     /** `x` to the right and `y` ahead, from -1 to 1. While her hands are busy they work the thing. */
     caminar(x: number, y: number) {
@@ -175,7 +188,8 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
       x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo, pide: lleva,
     }),
     /** Place on the picture, from 0 to 1, of the post that works a panel, the dish or the door of the house. */
-    enPantalla: (c: number | "antena" | "puerta") => aLaVista(camara, c === "puerta" ? haciaPuerta() : enEscalones() ? casa.alMundo(V(0, .7, 7.6)) : c === "antena" ? antena.raiz.position.clone().add(V(0, 1, 0)) : paneles[c]!.puesto.position.clone().add(V(0, .8, 0))),
+    enPantalla: (c: number | "antena" | "puerta") => aLaVista(camara, c === "puerta" ? haciaPuerta() : enEscalones() ? casa.alMundo(V(0, .7, 7.6)) : haciaCosa(c)),
+    haciaPuerta,
     /** What stays for the next time she comes out. */
     quedan: () => paneles.map((p) => ({ abre: p.abre, az: p.az, polvo: p.capa.media() })),
     plano,

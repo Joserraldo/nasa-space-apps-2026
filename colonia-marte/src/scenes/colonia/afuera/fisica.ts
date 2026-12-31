@@ -64,6 +64,19 @@ export function rodeo(p: Punto, meta: Punto, cosas: readonly Circulo[], margen =
   return { x, z };
 }
 
+/**
+ * Which way to walk from `p`, asked to go along (`dx`, `dz`), of length one: straight on, or turned as little as it takes to pass beside the thin things that stand
+ * ahead. They are too thin for how she looks where she goes, so she would push against them for ever. `junto`: from her middle to the middle of the thing as she goes by.
+ * `cabe` tells whether anything else is in that way. `lado` is the side she last took: she does not change her mind in front of it. Null if there is nowhere to go.
+ */
+export function esquiva(p: Punto, dx: number, dz: number, palos: readonly Circulo[], junto: number, cabe: (dx: number, dz: number) => boolean, lado: 1 | -1 = 1, mira = .8): { x: number; z: number; lado: 1 | -1 } | null {
+  const cerca = palos.filter((c) => Math.hypot(c.x - p.x, c.z - p.z) < mira + junto);
+  const libre = (x: number, z: number) => cerca.every((c) => { const u = c.x - p.x, v = c.z - p.z, r = c.r + junto, t = u * x + v * z; return t <= 0 || t > mira || Math.abs(u * z - v * x) >= Math.min(r, Math.hypot(u, v) - 1e-6); });
+  if (libre(dx, dz)) return { x: dx, z: dz, lado };
+  for (let a = .1; a < 1.9; a += .1) for (const s of [lado, -lado as 1 | -1]) { const c = Math.cos(a * s), n = Math.sin(a * s), x = dx * c + dz * n, z = dz * c - dx * n; if (libre(x, z) && cabe(x, z)) return { x, z, lado: s }; }
+  return null;
+}
+
 /** Nearest point of a run of posts and rope to `p`: how far along it (metres), how far off, and which way it goes there. */
 export function enRuta(ruta: readonly Punto[], p: Punto): { s: number; lejos: number; x: number; z: number; dx: number; dz: number } {
   let mejor = { s: 0, lejos: Infinity, x: 0, z: 0, dx: 0, dz: 1 }, s0 = 0;
@@ -90,18 +103,4 @@ export function tramoDe(ruta: readonly Punto[], s: number): number {
   let queda = s, i = 0;
   for (; i + 2 < ruta.length; i++) { const l = Math.hypot(ruta[i + 1]!.x - ruta[i]!.x, ruta[i + 1]!.z - ruta[i]!.z); if (queda <= l) break; queda -= l; }
   return i;
-}
-const cruzan = (a: Punto, b: Punto, c: Punto, d: Punto): boolean => {
-  const lado = (p: Punto, q: Punto, r: Punto) => Math.sign((q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x));
-  return lado(a, b, c) * lado(a, b, d) < 0 && lado(c, d, a) * lado(c, d, b) < 0;
-};
-/** Where to go first when the rope is between her and where she goes: to the opening, and through it. */
-export function porElHueco(p: Punto, meta: Punto, ruta: readonly Punto[], hueco: number): Punto {
-  const corta = ruta.some((a, i) => i !== hueco && i + 1 < ruta.length && cruzan(p, meta, a, ruta[i + 1]!));
-  if (!corta) return meta;
-  const a = ruta[hueco]!, b = ruta[hueco + 1]!, l = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2;
-  const lado = Math.sign((p.x - cx) * nx + (p.z - cz) * nz) || 1, aqui = { x: cx + nx * .6 * lado, z: cz + nz * .6 * lado }, alla = { x: cx - nx * .6 * lado, z: cz - nz * .6 * lado };
-  // In the opening already, or close before it: straight through.
-  const enPaso = Math.abs((p.x - cx) * nz - (p.z - cz) * nx) < .25 && Math.abs((p.x - cx) * nx + (p.z - cz) * nz) < .75;
-  return enPaso ? alla : aqui;
 }

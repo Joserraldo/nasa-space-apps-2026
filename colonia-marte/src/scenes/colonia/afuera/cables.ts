@@ -124,7 +124,8 @@ export class Red {
       const p = via[i]!, q = via[i + 1]!; s += p.distanceTo(q); if (s < 1.3 || p.y - this.suelo(p.x, p.z) > .06) continue;
       const d = q.clone().sub(p).setY(0).normalize(), x = p.x + d.z * .11, z = p.z - d.x * .11, h = this.suelo(x, z);
       // None where she works or walks by the rope: a flag there would be one more thing to trip on.
-      if (!this.libre(x, z)) continue;
+      // Nor so near another that she would not fit between the two.
+      if (!this.libre(x, z) || this.palos.some((c) => Math.hypot(c.x - x, c.z - z) < .60)) continue;
       s = 0;
       barra(o, V(x, h - .02, z), V(x, h + .50, z), .0065, C.aluminio, 7);
       o.pon(torno([[0, 0], [.012, 0], [.009, .012], [0, .02]], 8), C.laton, en(x, h + .495, z));
