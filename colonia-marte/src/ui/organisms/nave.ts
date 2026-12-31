@@ -67,7 +67,7 @@ export function nave(op: {
   }
 
   // --- the notebook --------------------------------------------------------------------------------------------------
-  const cuaderno = crearCuaderno({ t: op.t, clic: op.clic, decir: op.decir, alCerrar: () => { quieto = false; mando.soltar(); previo = performance.now(); if (paso === "cierre" && !cuaderno.esFinal) { viaje.mensaje = false; paso = "libre"; m.root.dataset.paso = paso; } m.root.focus({ preventScroll: true }); }, alSeguir: () => op.terminar(viaje) });
+  const cuaderno = crearCuaderno({ t: op.t, clic: op.clic, decir: op.decir, alCerrar: () => { if (cerrado) return; quieto = false; mando.soltar(); previo = performance.now(); if (paso === "cierre" && !cuaderno.esFinal) { viaje.mensaje = false; paso = "libre"; m.root.dataset.paso = paso; mostrarLibre(); } m.root.focus({ preventScroll: true }); }, alSeguir: () => op.terminar(viaje) });
   const libreta = crear("button", "llegada__cuaderno"), cuenta = crear("span", "");
   libreta.type = "button";
   libreta.dataset.ui = "notebook";
@@ -198,6 +198,8 @@ export function nave(op: {
     m.capa.append(guia);
     if (ms) luego(ms, () => guia.remove());
   }
+  /** What is over the picture while she is free to go. The end takes it away, and staying a while brings it back. */
+  function mostrarLibre() { m.capa.append(brillos, radio, medidor, alcance); }
   function pintarPaso() {
     m.root.dataset.paso = paso;
     m.limpiar();
@@ -211,7 +213,7 @@ export function nave(op: {
       escena?.explorar();
       m.root.querySelector(".llegada__barra")!.insertBefore(libreta, m.root.querySelector(".llegada__pausa"));
       libreta.before(bota);
-      m.capa.append(brillos, radio, medidor, alcance);
+      mostrarLibre();
       contar();
       guiar(["usar", "botas", "cuaderno"], 15000);
       if (viaje.clima === "paso") emitir(t("tormenta.contar"), "control"); else { if (!sigue) emitir(t("dice.brote"), "yo"); emitir(t(sigue ? "sigue" : "tuya")); }
