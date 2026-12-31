@@ -1,10 +1,11 @@
-"""Sala común: una sola tabla de medidas; de ella salen las dos plantas, el corte, las cuentas y las comprobaciones.
+"""Sala común: una sola tabla de medidas; de ella salen las dos plantas, el corte, las escotillas, las cuentas y las comprobaciones.
 Desde colonia-marte/:  python docs/colonia-real/sala_comun_plano.py docs/colonia-real   (solo biblioteca estándar)
 Metros. Origen en el centro del piso. x = este, y = norte, z = altura. Ángulos: 0 = este, 90 = norte.
 Origen de las medidas: [N] NASA · [C] cuenta · [D] decisión de diseño · [S] sin fuente.
 Si una comprobación falla, el programa lo dice y sale con error sin dibujar."""
 import sys
 from math import sqrt, pi, cos, sin, radians, hypot
+from heapq import heappush, heappop
 
 # ---------- tabla de medidas ----------
 D, ALTO = 6.50, 2.50                          # [D] por dentro (NTRS 20220013669 p. 3 da 6,5 por fuera)
@@ -13,18 +14,32 @@ PISO_HUECO, BALDOSA = 0.30, 0.03              # [D] hueco bajo el piso y grueso 
 RM = D / 2
 def R(z): u = max(-1, min(1, (z - ALTO / 2) / (ALTO / 2))); return RM - PANZA * (1 - sqrt(1 - u * u))
 MARCO_D, MARCO_W, MARCO_H = 2.70, 1.70, 2.40  # [D] marco rígido: distancia al centro, ancho, alto
-ESC_W, ESC_H, UMBRAL = 1.44, 1.44, 0.15       # ancho y alto: la casa de José [D]; umbral [D]
+# escotillas: (ancho, alto, umbral, radio de esquina). La actual es la entregada; la alternativa NO está decidida
+PULGADA = 0.0254
+ESC_ACTUAL = (1.44, 1.44, 0.15, 0.0)          # la de esta sala [D] (la casa dibuja otra: redonda, Ø 1,44, borde 0,03)
+ESC_ALT = (40 * PULGADA, 60 * PULGADA, 12 * PULGADA, 0.25)   # ancho, alto y escalón [N7] (borde a 72"); radio de esquina [D]
+ESC_W, ESC_H, UMBRAL, ESC_RADIO = ESC_ACTUAL  # la que se está comprobando: la cambia armar()
+UMBRAL_MAX = 12 * PULGADA                     # escalón máximo [N7]
+LUZ_SOBRE = 0.20                              # [D] la luz de salida va esto por encima del borde de arriba
+MESA_X = 0.0                                  # corrimiento de la mesa al este: lo cambia armar()
+MESA_X_PROPUESTA = 0.25                       # [D] propuesta: mesa, taburetes y lámpara 25 cm al este
 HOJA_E = 0.06                                 # [D] grueso de la hoja de la escotilla
 MESA_D, MESA_H, TAPA_E = 1.40, 0.74, 0.03     # [D]
 TAB_D, TAB_H, TAB_H_ELLA, TAB_R = 0.34, 0.45, 0.55, 0.90   # [D]
 SENT_R, SENT_ANCHO, SENT_FONDO = 0.93, 0.66, 0.45          # ancho: STD p. 333 [N]; resto [D]
 ELLA_ANCHO, ELLA_FONDO = 0.46, 0.34           # [D]
-TRAJE_W, TRAJE_F = 0.90, 0.65                 # persona con traje presurizado [S]
+TRAJE_D = 1.09                                # cilindro de cálculo para una persona con traje [N8]
+ALTO_PERSONA = 1.90                           # [D] hasta esta altura un mueble estorba el paso
+GRILLA = 0.01                                 # [C] paso de la grilla con la que se busca el mejor recorrido
 AYUDANTE = 0.66                               # [N] STD p. 333
 ALCANCE_Z, ALCANCE_H = (0.40, 1.40), 0.45     # [D] de ella: altura desde sus pies y distancia en planta
+MANDO_A_PIEZA, PIE_LIBRE = 0.05, 0.12         # [D] mando a su pieza, como mucho; centro de los pies a un mueble, como poco
 DUCTO, CABLE = 0.15, 0.03                     # [D] diámetros dibujados; el caudal no está calculado [S]
 Z_AIRE_ALTO, Z_AIRE_BAJO, Z_RIEL = 2.25, -0.22, 2.43   # [D]
 Z_AGUA, Z_LUZ, Z_DATOS = -0.045, -0.085, -0.125          # [D] una capa bajo el piso para cada clase de línea fina
+CASA_LADO = "norte"                           # [D] de qué lado del centro del marco oeste se entrega la electricidad a la casa
+CASA_E8 = (-2.70, 0.30, -0.085)               # [D] punto de entrega (x, y, z): es la interfaz, no la punta del cable
+E8_FIN = (0.30, -0.085)                       # [D] dónde termina hoy el cable E8: cuánto al norte y a qué altura
 R_DUCTO_ALTO = 2.30                           # [D] distancia al centro del ducto de arriba
 PIE_D, BASE_D, BASE_H = 0.10, 0.50, 0.04      # [D] columna y base del pie de la mesa
 LAMP_D, LAMP_Z0, LAMP_Z1 = 0.90, 2.40, 2.46   # [D] lámpara, sobre el centro de la mesa
@@ -94,11 +109,20 @@ def pasamuro(a, t, z):
     n = f"marco {'ENOS'[a // 90]} t={t:+.2f} z={z:.3f}"; d = DUCTO if z in (Z_AIRE_ALTO, Z_AIRE_BAJO) else CABLE; EQUIPOS[n] = (caja(a, d, .04, MARCO_D + .02, t), z - d / 2, z + d / 2); return n, (*pm(a, t), z)
 def equipo(nombre, a, r, z, w=.20, f=.20, h=.05):
     EQUIPOS[nombre] = (caja(a, w, f, r + f / 2), z - h / 2, z + h / 2); return nombre
-equipo("rejilla SO", 225, 1.92, 2.18); equipo("rejilla S", 270, 1.92, 2.18); equipo("rejilla de la ventana", 303, 1.92, 2.18)
-for a, n in enumerate("ENOS"): equipo(f"luz de salida {n}", a * 90, MARCO_D - .02, 1.79, .25, .04, .08)
-EQUIPOS["calentador"] = (caja(53, .30, .30, 2.40), .16, .50)
-EQUIPOS["heladera"] = (caja(37, .40, .40, 2.45), .16, .60)
-EQUIPOS["pileta"] = (caja(44, .35, .30, 2.35), .70, .90)
+def interfaz_casa():
+    x, y, z = CASA_E8; n = f"marco O t={-y:+.2f} entrega a la casa"
+    EQUIPOS[n] = ([(x - .02, y - CABLE / 2), (x + .02, y - CABLE / 2), (x + .02, y + CABLE / 2), (x - .02, y + CABLE / 2)], z - CABLE / 2, z + CABLE / 2); return n
+def z_luz_salida(): return UMBRAL + ESC_H + LUZ_SOBRE
+def luces():
+    for a, n in enumerate("ENOS"): equipo(f"luz de salida {n}", a * 90, MARCO_D - .02, z_luz_salida(), .25, .04, .08)
+luces()
+
+def base_equipos():
+    equipo("rejilla SO", 225, 1.92, 2.18); equipo("rejilla S", 270, 1.92, 2.18); equipo("rejilla de la ventana", 303, 1.92, 2.18)
+    EQUIPOS["calentador"] = (caja(53, .30, .30, 2.40), .16, .50)
+    EQUIPOS["heladera"] = (caja(37, .40, .40, 2.45), .16, .60)
+    EQUIPOS["pileta"] = (caja(44, .35, .30, 2.35), .70, .90)
+base_equipos()
 
 def at(a, r, z): return (*pol(a, r), z)
 def aro(a0, a1, r, z): n = max(2, int(abs(a1 - a0) / 6)); return [at(a0 + (a1 - a0) * i / n, r, z) for i in range(n + 1)]
@@ -132,33 +156,39 @@ def resto():
     linea3("E3", "Electricidad", "tablero", "heladera", "luz", [*del_tablero(137, 1.55), at(132, 1.66, lu), at(100, 1.55, lu), at(60, 1.60, lu), at(39, 2.50, lu), at(39, 2.50, .30), at(39, 2.40, .30)])
     linea3("E4", "Electricidad", "tablero", "pantallas", "luz", [fondo(131.7, 1.55), tras(131.7, 1.55), tras(131.7, 1.30), fondo(131.7, 1.30)])
     linea3("E4b", "Electricidad", "tablero", "radio", "luz", [fondo(130.7, 1.62), tras(130.7, 1.62), at(118.8, 2.60, 1.62), at(118.8, 2.60, .86), at(121, 2.39, .86)])
-    linea3("E5", "Electricidad", "tablero", "lámpara de la mesa", "luz", [fondo(135, 1.70), tras(135, 1.70), tras(135, Z_RIEL), at(135, LAMP_D / 2 - .005, Z_RIEL)])
+    q = tras(135, Z_RIEL); d = hypot(q[0] - MESA_X, q[1]); e = (LAMP_D / 2 - .005) / d   # entra al borde de la lámpara, esté donde esté
+    linea3("E5", "Electricidad", "tablero", "lámpara de la mesa", "luz", [fondo(135, 1.70), tras(135, 1.70), q, (MESA_X + (q[0] - MESA_X) * e, q[1] * e, Z_RIEL)])
     linea3("E6", "Electricidad", "tablero", "estante de la planta", "luz", [*del_tablero(139, 1.55), *aro(152, 322, 1.98, lu), at(332, 2.45, lu), at(332, 2.45, .70)])
-    def luz(n, da_=0): a = "ENOS".index(n) * 90; return at(a + da_, MARCO_D - .02, 1.80)
+    zl = z_luz_salida() + .01
+    def luz(n, da_=0): a = "ENOS".index(n) * 90; return at(a + da_, MARCO_D - .02, zl)
     def riel(a0, a1): return aro(a0, a1, 2.60, Z_RIEL)
-    def baja(a): return [at(a, 2.68, Z_RIEL), at(a, 2.68, 1.80)]
+    def baja(a): return [at(a, 2.68, Z_RIEL), at(a, 2.68, zl)]
     linea3("E7a", "Luz de salida", "tablero", "luz de salida N", "luz", [fondo(130, 1.80), tras(130, 1.80), *riel(130, 92), *baja(91), luz("N", 1)])
     linea3("E7b", "Luz de salida", "luz de salida N", "luz de salida E", "luz", [luz("N", -1), *baja(89)[::-1], *riel(88, 2), *baja(1), luz("E", 1)])
     linea3("E7c", "Luz de salida", "tablero", "luz de salida O", "luz", [fondo(140.2, 1.80), tras(140.2, 1.80), *riel(140, 178), *baja(179), luz("O", -1)])
     linea3("E7d", "Luz de salida", "luz de salida O", "luz de salida S", "luz", [luz("O", 1), *baja(181)[::-1], *riel(182, 268), *baja(269), luz("S", -1)])
+    linea3("E8", "Electricidad a la casa", "tablero", interfaz_casa(), "luz", [*del_tablero(140.4, 1.55), at(152, 2.45, lu), at(170, 2.45, lu), (-MARCO_D, *E8_FIN)])
     n, p = pasamuro(90, .55, da); linea3("D1", "Datos de sensores", n, "pantallas", "datos", [p, at(103, 2.15, da), at(120, 2.12, da), at(126.5, 2.30, da), tras(126.5, da), tras(126.5, 1.10), fondo(126.5, 1.10)])
     n, p = pasamuro(90, .70, da); linea3("D2", "Radio a la antena", "radio", n, "datos", [at(120.5, 2.39, .78), at(118, 2.61, .78), at(118, 2.61, da), at(118, 2.30, da), at(108, 2.33, da), p])
 aire(); resto()
 JUNTAS = {("A1", "A1c"): at(225, R_DUCTO_ALTO, Z_AIRE_ALTO), ("A1", "A3"): at(180, R_DUCTO_ALTO, Z_AIRE_ALTO), ("A1b", "A5"): at(0, R_DUCTO_ALTO, Z_AIRE_ALTO),
           ("A2", "A4"): at(113, 2.50, Z_AIRE_BAJO), ("A2b", "A6"): at(67, 2.50, Z_AIRE_BAJO)}
 
-# lo que ella toca: (letra, qué, punto, dónde pone los pies, sube a algo)
+# lo que ella toca: (letra, qué, punto, dónde pone los pies, sube a algo, pieza que toca, con la mesa en qué estado)
+DOS = ("puesta", "guardada")
 MANDOS = [
-    ("a", "Trabas de la mesa", at(0, .55, .68), pol(0, .92), 0),
-    ("b", "Llave de agua", at(50, 2.09, 1.05), pol(50, 1.83), ALTO_BANQUITO),
-    ("c", "Perilla de las pantallas", at(131, 2.16, .80), pol(131, 1.88), 0),
-    ("d", "Filtro del retorno NO", at(113, ER - .25, .50), pol(113, 2.10), 0),
-    ("e", "Manivela de la ventana", at(319, 2.39, .95), pol(319, 2.12), 0),
-    ("f", "Hojas de la planta", at(332, 2.32, .90), pol(332, 2.00), 0),
-    ("g", "Taburete de arriba de la pila", at(143, 2.20, .60), pol(143, 1.85), 0),
+    ("a", "Trabas de la mesa", at(0, .55, .68), pol(0, .92), 0, "tapa de la mesa", ("puesta",)),
+    ("b", "Llave de agua", at(50, 2.09, 1.05), pol(50, 1.83), ALTO_BANQUITO, "llave", DOS),
+    ("c", "Perilla de las pantallas", at(131, 2.16, .80), pol(131, 1.88), 0, "perilla", DOS),
+    ("d", "Filtro del retorno NO", at(113, ER - .25, .50), pol(113, 2.10), 0, "retorno NO", DOS),
+    ("e", "Manivela de la ventana", at(319, 2.39, .95), pol(319, 2.12), 0, "poste de la manivela", DOS),
+    ("f", "Hojas de la planta", at(332, 2.32, .90), pol(332, 2.00), 0, "estante de la planta", DOS),
+    ("g", "Taburete de arriba de la pila", at(143, 2.20, .60), pol(143, 1.85), 0, "pila de taburetes 2", ("guardada",)),
 ]
 CAMINO_TRAJE = [(0, -3.60), (0, -2.0), *[pol(262 - (262 - 98) * i / 24, 1.63) for i in range(25)], (0, 2.0), (0, 3.60)]
 CAMINO_GUARDADA = [(0, -3.60), (0, 3.60)]
+CAMINO_PROPUESTA = [(0, -3.60), (0, -2.0), *[pol(245 - (245 - 115) * i / 24, 1.525) for i in range(25)], (0, 2.0), (0, 3.60)]   # [C] con la mesa corrida
+CAMINOS = {"actual": CAMINO_TRAJE, "verde": CAMINO_PROPUESTA, "central": CAMINO_GUARDADA}
 def escotillas_abiertas():
     """jambas y hojas abiertas a 90 grados hacia el túnel, en las dos escotillas del camino"""
     o = {}
@@ -276,37 +306,118 @@ def estados(banquito_g=None, banquito_a=None):
             "mesa puesta, banquito abierto": {**base_, **MESA, **TABURETES, **(banquito_a or BANQUITO_ABIERTO)},
             "mesa guardada, banquito guardado": {**base_, **GUARDADOS, **(banquito_g or BANQUITO_GUARDADO)},
             "mesa guardada, banquito abierto": {**base_, **GUARDADOS, **(banquito_a or BANQUITO_ABIERTO)}}
-def sin_piso(plataformas, camino=None):
-    """puntos sin suelo entre la sala y cada escotilla (y a lo ancho del camino con traje)"""
+def sin_piso(plataformas):
+    """puntos sin suelo entre la sala y cada escotilla"""
     def hay(q): return hypot(*q) <= R(0) + 1e-9 or any(dentro(p, q) for p, *_ in plataformas.values())
     mal = []
     for a, _ in ESCOTILLAS:
         peor = 0
-        for i in range(-71, 72):
+        medio = int(ESC_W * 50) - 1
+        for i in range(-medio, medio + 1):
             n = sum(not hay(pm(a, i / 100, 2.30 + k * .005)) for k in range(80))   # de 2,30 a 2,695
             peor = max(peor, n * 5)
         if peor: mal.append(f"escotilla {a}: faltan {peor} mm de piso")
-    for p in muestras(camino or CAMINO_TRAJE, .05):
-        if hypot(*p) < MARCO_D - .11 and not (hay((p[0] - TRAJE_W / 2, p[1])) and hay((p[0] + TRAJE_W / 2, p[1])) and hay(p)): mal.append(f"camino sin piso en ({p[0]:.2f}, {p[1]:.2f})"); break
     return mal
-def alcance(mandos, grupo):
+def huella_sin_piso(plataformas):
+    """barre el círculo entero del traje por cada recorrido. Más allá de un marco se supone piso de túnel [D]"""
+    def hay(x, y):
+        if hypot(x, y) <= R(0) + 1e-9 or any(dentro(p, (x, y)) for p, *_ in plataformas.values()): return True
+        return any(x * u[0] + y * u[1] >= MARCO_D - 1e-9 and abs(-x * u[1] + y * u[0]) <= MARCO_W / 2 for u in (pol(a, 1) for a, _ in ESCOTILLAS))
+    huella = [(rad * cos(2 * pi * i / 90), rad * sin(2 * pi * i / 90)) for rad in (TRAJE_D / 2 - .001, .40, .27, .13) for i in range(90)] + [(0, 0)]
     mal = []
-    for k, que, p, pie, sube in mandos:
+    for nombre, camino in CAMINOS.items():
+        for px, py in muestras(camino, .03):
+            if not all(hay(px + dx, py + dy) for dx, dy in huella): mal.append(f"recorrido {nombre}: falta piso en ({px:.2f}, {py:.2f})"); break
+    return mal
+def alcance(mandos, estados_):
+    """cada mando toca una pieza que existe en su estado; los pies no chocan con nada de ese estado"""
+    mal = []
+    for k, que, p, pie, sube, pieza, en in mandos:
         h = hypot(p[0] - pie[0], p[1] - pie[1]); z = p[2] - sube
         if h > ALCANCE_H + 1e-9 or not ALCANCE_Z[0] <= z <= ALCANCE_Z[1]: mal.append(f"{k} {que}: a {h:.2f} en planta y {z:.2f} de alto")
-        for n, (pl, z0, z1) in grupo.items():
-            if n not in ("banquito", "lámpara de la mesa") and z1 > .16 and z0 < 1.0 and (dentro(pl, pie) or min(dist_seg(pie, pl[i - 1], pl[i]) for i in range(len(pl))) < .12): mal.append(f"{k} {que}: los pies no caben, {n}")
+        for estado in en:
+            grupo = estados_[estado]
+            if pieza not in grupo: mal.append(f"{k} {que}: con la mesa {estado} no existe «{pieza}»"); continue
+            d = dist_pieza(p, grupo[pieza])
+            if d > MANDO_A_PIEZA: mal.append(f"{k} {que}: a {d * 1000:.0f} mm de «{pieza}»")
+            if sube and not ("banquito" in grupo and dentro(grupo["banquito"][0], pie)): mal.append(f"{k} {que}: no hay banquito bajo los pies")
+            for n, (pl, z0, z1) in grupo.items():
+                if n not in ("banquito", "lámpara de la mesa") and z1 > .16 and z0 < 1.0 and (dentro(pl, pie) or min(dist_seg(pie, pl[i - 1], pl[i]) for i in range(len(pl))) < PIE_LIBRE): mal.append(f"{k} {que}: los pies no caben, {n}")
     return mal
 def paso(cam, grupo):
     """ancho libre = 2 x la menor distancia del eje del camino a algo de más de 0,16 m de alto"""
     m = (9, "")
     for p in muestras(cam, .02):
         for n, (pl, z0, z1) in grupo.items():
-            if z1 <= .16 or z0 >= 1.90: continue
+            if z1 <= .16 or z0 >= ALTO_PERSONA: continue
             for i in range(len(pl)):
                 d = dist_seg(p, pl[i - 1], pl[i])
                 if d < m[0]: m = (d, n)
     return 2 * m[0], m[1]
+
+def ancho_mayor(grupo):
+    """el cilindro más ancho que puede ir de la escotilla sur a la norte por CUALQUIER recorrido (grilla de GRILLA)"""
+    obst = [(p, min(q[0] for q in p), max(q[0] for q in p), min(q[1] for q in p), max(q[1] for q in p)) for p, z0, z1 in grupo.values() if z1 > .16 and z0 < ALTO_PERSONA]
+    n = int(3.0 / GRILLA); fin = int(MARCO_D / GRILLA) - 5; memo = {}
+    def libre(c):
+        if c not in memo:
+            x, y = c[0] * GRILLA, c[1] * GRILLA; corredor = abs(x) < MARCO_W / 2 and abs(y) > 1.8
+            d = 9 if corredor else R(0) - hypot(x, y)
+            for p, x0, x1, y0, y1 in obst:
+                if d < 0 or x < x0 - d or x > x1 + d or y < y0 - d or y > y1 + d: continue
+                d = -1 if dentro(p, (x, y)) else min(d, min(dist_seg((x, y), p[i - 1], p[i]) for i in range(len(p))))
+            memo[c] = d
+        return memo[c]
+    ini = (0, -fin); cola = [(-libre(ini), ini)]; visto = {ini}
+    while cola:   # siempre se avanza por el punto más holgado: el peor por el que hubo que pasar es el ancho
+        d, c = heappop(cola)
+        if c == ini: peor = -d
+        peor = min(peor, -d)
+        if c[1] >= fin and abs(c[0] * GRILLA) < .8: return 2 * peor
+        for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            v = (c[0] + di, c[1] + dj)
+            if abs(v[0]) <= n and abs(v[1]) <= n and v not in visto: visto.add(v); heappush(cola, (-libre(v), v))
+    return 0
+
+def armar(mesa_x=0.0, esc=ESC_ACTUAL):
+    """rehace todo lo que depende de dónde va la mesa y de qué escotilla se usa"""
+    global MESA_X, ESC_W, ESC_H, UMBRAL, ESC_RADIO
+    MESA_X = mesa_x; ESC_W, ESC_H, UMBRAL, ESC_RADIO = esc
+    def corre(p): return [(x + mesa_x, y) for x, y in p]
+    MUEBLES["lámpara de la mesa"] = (circulo((mesa_x, 0), LAMP_D), LAMP_Z0, LAMP_Z1)
+    MESA.clear(); MESA.update({"tapa de la mesa": (circulo((mesa_x, 0), MESA_D), MESA_H - TAPA_E, MESA_H), "columna de la mesa": (circulo((mesa_x, 0), PIE_D), BASE_H, MESA_H - TAPA_E), "base de la mesa": (circulo((mesa_x, 0), BASE_D), 0, BASE_H)})
+    TABURETES.clear(); SENTADOS.clear()
+    for a in ASIENTOS:
+        ella = a == ELLA
+        TABURETES[f"taburete {a}"] = (corre(circulo(pol(a, TAB_R), TAB_D)), 0, asiento(a))
+        SENTADOS[f"tronco {a}"] = (corre(ovalo(pol(a, SENT_R), a, ELLA_FONDO if ella else SENT_FONDO, ELLA_ANCHO if ella else SENT_ANCHO)), asiento(a), 1.35)
+        SENTADOS[f"muslos {a}"] = (corre(caja(a, .30 if ella else .36, .30, .76)), asiento(a), asiento(a) + .15)
+    MANDOS[0] = ("a", "Trabas de la mesa", (.55 + mesa_x, 0, .68), (.92 + mesa_x, 0), 0, "tapa de la mesa", ("puesta",))
+    EQUIPOS.clear(); EQUIPOS.update(MUEBLES); base_equipos(); luces(); LINEAS.clear(); aire(); resto()
+
+def entrega_a_la_casa():
+    """la interfaz por sí sola: en el marco oeste, entera (con el radio del cable), del lado dicho y con E8 llegando a ella"""
+    x, y, z = CASA_E8; rr = CABLE / 2; mal = []
+    if abs(x + MARCO_D) > .001: mal.append("no está en el plano del marco oeste")
+    if abs(y) + rr > MARCO_W / 2 or z - rr < -PISO_HUECO or z + rr > MARCO_H: mal.append(f"fuera del marco (a {abs(y):.2f} del centro, medio marco {MARCO_W / 2:.2f})")
+    if y * {"norte": 1, "sur": -1}[CASA_LADO] <= 0: mal.append(f"no está al {CASA_LADO} del centro")
+    fin = next(l for l in LINEAS if l[0] == "E8")[5][-1]; d = sqrt(sum((fin[i] - CASA_E8[i]) ** 2 for i in range(3)))
+    if d > .010: mal.append(f"E8 se corta a {d * 1000:.0f} mm de la entrega")
+    return mal
+
+def estados_de_paso():
+    puertas = escotillas_abiertas()
+    abierta = {**MUEBLES, **BANQUITO_GUARDADO, **MESA, **TABURETES, **puertas}
+    return (("seis sentados", {**abierta, **SENTADOS}, CAMINO_TRAJE), ("mesa puesta, nadie", abierta, CAMINO_TRAJE),
+            ("mesa guardada", {**MUEBLES, **BANQUITO_GUARDADO, **GUARDADOS, **puertas}, CAMINO_GUARDADA))
+
+def escotilla_en_marco():
+    mal = []
+    if ESC_W >= MARCO_W or UMBRAL + ESC_H >= MARCO_H: mal.append("el hueco no cabe en el marco")
+    if UMBRAL > UMBRAL_MAX + 1e-9: mal.append(f"umbral {UMBRAL:.2f} mayor que {UMBRAL_MAX:.2f}")
+    if 2 * ESC_RADIO > min(ESC_W, ESC_H): mal.append("las esquinas no caben")
+    if z_luz_salida() + .04 >= MARCO_H: mal.append("la luz de salida no cabe en el marco")
+    return mal
 
 # ---------- volumen y piso ----------
 def area_poli(p): return abs(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p)))) / 2
@@ -335,7 +446,7 @@ def volumen(grupo, nz=500):
     return bruto, libre, piso
 
 f2 = lambda v, d=2: f"{v:.{d}f}".replace(".", ",")
-def cuenta():
+def comprobar():
     abierta = {**MUEBLES, **BANQUITO_GUARDADO, **MESA, **TABURETES}
     guardada = {**MUEBLES, **BANQUITO_GUARDADO, **GUARDADOS}
     comiendo = {**abierta, **SENTADOS}
@@ -351,19 +462,40 @@ def cuenta():
         "líneas que no caben": fuera_de_sitio(LINEAS),
         "líneas que se cruzan o se enciman": se_encimen(LINEAS),
         "líneas que atraviesan muebles": sorted({f"{m} ({k})" for k, g in estados().items() for m in atraviesan(LINEAS, g)}),
+        "entrega de electricidad a la casa": entrega_a_la_casa(),
         "piso que falta": sin_piso(PLATAFORMAS),
-        "fuera del alcance de ella": alcance(MANDOS, {**MUEBLES, **MESA}),
+        "piso bajo la huella del traje": huella_sin_piso(PLATAFORMAS),
+        "fuera del alcance de ella": alcance(MANDOS, {"puesta": {**MUEBLES, **BANQUITO_ABIERTO, **MESA, **TABURETES}, "guardada": {**MUEBLES, **BANQUITO_ABIERTO, **GUARDADOS}}),
+        "escotilla en su marco": escotilla_en_marco(),
     }
-    for k, v in fallas.items(): print(f"{k}: {'; '.join(v) if v else 'ninguno'}")
-    if any(fallas.values()): sys.exit("HAY FALLAS: no se dibuja")
-    puertas = escotillas_abiertas()
-    for n, g, c in (("seis sentados", comiendo, CAMINO_TRAJE), ("mesa puesta, nadie", abierta, CAMINO_TRAJE), ("mesa guardada", guardada, CAMINO_GUARDADA)):
-        w, q = paso(c, {**g, **puertas}); ws, qs = paso(c[1:-1] if len(c) > 2 else [(0, -2.3), (0, 2.3)], g)
-        print(f"PASO {n}: {f2(w)} m de punta a punta (limita: {q}); dentro de la sala {f2(ws)} (limita: {qs})")
-    print(f"escotilla: hueco {f2(ESC_W)} x {f2(ESC_H)}, umbral {f2(UMBRAL)}, dintel a {f2(UMBRAL+ESC_H)}; dos a la par piden {f2(TRAJE_W+AYUDANTE)}")
+    return fallas
+
+def cuenta():
+    anchos = {}
+    for nombre, mx, esc in (("entregado", 0, ESC_ACTUAL), ("propuesta mesa corrida", MESA_X_PROPUESTA, ESC_ACTUAL),
+                            ("alternativa de escotilla", 0, ESC_ALT), ("las dos propuestas", MESA_X_PROPUESTA, ESC_ALT)):
+        armar(mx, esc); fallas = comprobar()
+        print(f"--- {nombre}: mesa corrida {f2(mx)}; escotilla {f2(ESC_W)} x {f2(ESC_H)}, umbral {f2(UMBRAL)}, borde de arriba {f2(UMBRAL+ESC_H)}; {len(LINEAS)} líneas")
+        for k, v in fallas.items(): print(f"{k}: {'; '.join(v) if v else 'ninguno'}")
+        if any(fallas.values()): sys.exit("HAY FALLAS: no se dibuja")
+        veredicto = lambda v: "PASA" if v >= TRAJE_D else "NO PASA"
+        for n, g, _ in estados_de_paso():
+            for cn, camino in CAMINOS.items():
+                w, q = paso(camino, g); anchos[nombre, n, cn] = w
+                print(f"PASO {n}, recorrido {cn}: {f2(w)} m -> {veredicto(w)} (limita: {q})")
+            m = ancho_mayor(g); anchos[nombre, n, "mejor"] = m
+            print(f"PASO {n}, mejor recorrido posible: {f2(m)} m -> {veredicto(m)}")
+        if nombre == "propuesta mesa corrida" and any(anchos[nombre, n, "central" if n == "mesa guardada" else "verde"] < TRAJE_D for n, *_ in estados_de_paso()):
+            sys.exit("HAY FALLAS: con la mesa corrida el cilindro no pasa; no se dibuja")
+    armar()
+    abierta = {**MUEBLES, **BANQUITO_GUARDADO, **MESA, **TABURETES}
+    guardada = {**MUEBLES, **BANQUITO_GUARDADO, **GUARDADOS}
+    print(f"cilindro del traje: {f2(TRAJE_D)} m")
+    print(f"dos a la par piden {f2(TRAJE_D)} + {f2(AYUDANTE)} = {f2(TRAJE_D+AYUDANTE)} m")
     print(f"mesa: {f2(pi*MESA_D/6)} m de borde por persona; {f2(SENT_R)} m en línea recta entre centros")
-    h_puesta = sum(area_poli(p) for n, (p, *_) in {**MESA, **TABURETES}.items() if n not in ("columna de la mesa", "base de la mesa"))
-    h_guardada = sum(area_poli(GUARDADOS[f"pila de taburetes {i}"][0]) for i in (1, 2))
+    disco_m2 = lambda d: pi * d * d / 4
+    h_puesta = disco_m2(MESA_D) + len(ASIENTOS) * disco_m2(TAB_D)
+    h_guardada = 2 * disco_m2(TAB_D)   # dos pilas
     print(f"huella en el piso: puesta {f2(h_puesta)} m2, guardada {f2(h_guardada)} m2 (fuera de la percha, que está siempre), libera {f2(h_puesta-h_guardada)} m2; círculo comiendo {f2(pi*(SENT_R+SENT_FONDO/2)**2)} m2; piso {f2(pi*R(0)**2)} m2")
     for n, g in (("puesta", abierta), ("guardada", guardada)):
         b, l, lp = volumen(g); print(f"volumen mesa {n}: bruto {f2(b,1)}; libre {f2(l,1)}; sobre piso {f2(lp,1)} m3; por persona {f2(l/6,1)}; {f2(100*l/150,0)} % de 150")
@@ -405,7 +537,7 @@ def base():
         m = [pm(a, -MARCO_W / 2), pm(a, MARCO_W / 2), pm(a, MARCO_W / 2, RM + .50), pm(a, -MARCO_W / 2, RM + .50)]
         o += poli([P(q) for q in m], "#fffaf0", T, 3) + linea([P(pm(a, -ESC_W / 2)), P(pm(a, ESC_W / 2))], NAR, 9, "14 6")
         o += poli([P(q) for q in caja(a, HOJA_E, ESC_W, MARCO_D + .04 + ESC_W, ESC_W / 2 + HOJA_E / 2)], NAR, T, 1.5)
-        x, y = P(pm(a, 0, RM + .28)); giro = {0: 90, 180: -90, 90: 0, 270: 0}[a]
+        x, y = P(pm(a, {90: -.40, 270: .40}.get(a, 0), RM + .28)); giro = {0: 90, 180: -90, 90: 0, 270: 0}[a]   # los nombres van a un lado del camino
         o += f'<g transform="rotate({giro} {x:.1f} {y:.1f})">' + txt(x, y + 7, nombre, 21, T, 700, "middle") + "</g>"
     for p, z0, z1 in PLATAFORMAS.values(): o += poli([P(q) for q in p], "#e6e7ec", T, 2)
     for n, (p, z0, z1) in MUEBLES.items():
@@ -431,16 +563,17 @@ def planta():
     x, y = P(pol(ELLA, .40)); o += txt(x, y + 6, "ella", 20, T, 700, "middle")
     o += disco(CX, CY, LAMP_D / 2 * K, "none", "#b98f12", 3, "8 6")
     o += linea([P(q) for q in CAMINO_TRAJE], ROSA, 4, "2 9", 'stroke-linecap="round"')
-    for a in (232, 180, 128): o += poli([P(q) for q in ovalo(pol(a, 1.63), a, TRAJE_W, TRAJE_F)], "none", ROSA, 3, 'stroke-dasharray="9 5"')
+    for a in (232, 180, 128): o += disco(*P(pol(a, 1.63)), TRAJE_D / 2 * K, "none", ROSA, 3, "9 5")
     w, _ = paso([p for p in CAMINO_TRAJE if abs(p[1]) <= 2.3], {**MUEBLES, **MESA, **TABURETES, **SENTADOS})
-    o += txt(CX - 1.63 * K, CY + 100, f"paso {f2(w)}", 20, ROSA, 700, "middle", "#fffef8")
+    o += txt(CX - 2.0 * K, CY + 130, f"paso {f2(w)}", 20, ROSA, 700, "middle", "#fffef8") + txt(CX - 2.0 * K, CY + 154, f"no llega a {f2(TRAJE_D)}", 18, ROSA, 700, "middle", "#fffef8")
+    o += disco(*P((MESA_X_PROPUESTA, 0)), MESA_D / 2 * K, "none", VER, 4, "14 8") + linea([P(q) for q in CAMINO_PROPUESTA], VER, 4, "16 8")
     # corte A-A quebrado
     o += linea([P(pol(CORTE[0], RM + .50)), P((0, 0)), P(pol(CORTE[1], RM + .50))], T, 2.5, "22 7 4 7")
     for a in CORTE:
         o += linea([P(pol(a, RM + .14)), P(pol(a, RM + .52))], T, 7)
         x, y = P(pol(a, RM + .70)); o += txt(x, y + 10, "A", 34, T, 700, "middle")
     o += linea([P(pol(303 + d, R(VENT_Z))) for d in (-5.3, -2.7, 0, 2.7, 5.3)], "#4aa3d8", 14)
-    for k, que, p, pie, sube in MANDOS:
+    for k, que, p, pie, sube, *_ in MANDOS:
         x, y = P(p[:2]); o += disco(x, y, 12, VER, "#fff", 2) + txt(x, y + 6, k, 17, "#fff", 700, "middle")
     o += cota(CX - MESA_D / 2 * K, CY - 24, CX + MESA_D / 2 * K, CY - 24, f"mesa {f2(MESA_D)} [D]")
     for n, q in ((1, (-.30, -.30)), (2, pol(33, 2.30)), (3, pol(152, 2.33)), (4, pol(213, 2.45)), (5, pol(296, 2.38)), (6, pol(337, 2.45)), (7, pol(72, 2.20)), (8, pol(256, 2.33))):
@@ -456,16 +589,18 @@ def planta():
         (7, T, "Retornos de aire", "Dos cajas de 0,30 × 0,25 × 0,65, con filtro"),
         (8, T, "Extintor", "Junto a la puerta de la entrada")], 78)
     y = 880; o += txt(1660, y, "Ella toca (a no más de 0,45 m)", 28, T, 700)
-    for i, (k, que, p, pie, sube) in enumerate(MANDOS):
+    for i, (k, que, p, pie, sube, *_) in enumerate(MANDOS):
         yy = y + 44 + i * 36; o += disco(1676, yy - 7, 13, VER, "#fff", 2) + txt(1676, yy - 1, k, 18, "#fff", 700, "middle") + txt(1700, yy, f"{que}: {f2(p[2])} m" + (" (con banquito)" if sube else ""), 20, G)
     y = 1220
-    o += linea([(1664, y), (1730, y)], ROSA, 4, "2 9", 'stroke-linecap="round"') + txt(1748, y + 7, f"Persona con traje, {f2(TRAJE_W)} × {f2(TRAJE_F)} [S]", 20, G)
+    o += linea([(1664, y), (1730, y)], ROSA, 4, "2 9", 'stroke-linecap="round"') + txt(1748, y + 7, f"Traje: cilindro de {f2(TRAJE_D)} [N8]", 20, G)
     o += linea([(1664, y + 40), (1730, y + 40)], NAR, 9, "14 6") + txt(1748, y + 47, f"Escotilla de {f2(ESC_W)} [D]; hoja abierta al túnel", 20, G)
     o += linea([(1664, y + 80), (1730, y + 80)], GRIS, 2, "8 7") + txt(1748, y + 87, "Borde del piso; más allá, la panza", 20, G)
     o += rect(1668, y + 108, 56, 24, "none", T, 2, 2, 'stroke-dasharray="7 5"') + txt(1748, y + 127, "Arriba de otra cosa, o banquito abierto", 20, G)
     o += rect(1668, y + 188, 56, 24, "#e6e7ec", T, 2, 2) + txt(1748, y + 207, "Plataforma de umbral [D]", 20, G)
     o += disco(1696, y + 240, 14, "none", "#b98f12", 3, "8 6") + txt(1748, y + 247, f"Lámpara Ø {f2(LAMP_D)}, en el techo [D]", 20, G)
     o += rect(1668, y + 148, 56, 24, "#dcebf6", AZUL, 3, 2, 'stroke-dasharray="6 4"') + txt(1748, y + 167, "Rejilla de aire limpio, en el techo", 20, G)
+    o += disco(1696, y + 280, 14, "none", VER, 4, "7 4") + txt(1748, y + 287, f"Propuesta: mesa {f2(MESA_X_PROPUESTA)} al este [D]", 20, G)
+    o += linea([(1664, y + 320), (1730, y + 320)], VER, 4, "16 8") + txt(1748, y + 327, "y el paso del traje con la mesa corrida", 20, G)
     return hoja(2260, 1860, "La sala común, vista desde arriba", "A escala, en metros. Mesa puesta, seis sentados y alguien con traje que cruza. Tubos y cables: en la otra planta. Propuesta, sin aprobar.", o)
 
 def planta_lineas():
@@ -480,7 +615,7 @@ def planta_lineas():
         for q in (pts[0], pts[-1]): o += disco(*P(q), 5, c, c, 1)
     etiquetas = {"A1": (200, 2.30), "A1b": (20, 2.30), "A1c": (222, 2.10), "A2": (99, 2.55), "A2b": (80, 2.52), "A3": (176, 2.45), "A4": (163, 2.48), "A5": (5, 2.45), "A6": (20, 2.48),
                  "W1": (66, 2.16), "W1b": (68, 2.40), "W1c": (46, 1.93), "W2": (62, 1.93), "E1": (113, 2.22), "E2": (88, 1.79), "E3": (88, 1.52), "E4": (141, 2.30), "E4b": (125, 2.60),
-                 "E5": (135, 1.20), "E6": (240, 1.98), "E7a": (112, 2.68), "E7b": (45, 2.68), "E7c": (162, 2.68), "E7d": (245, 2.68), "D1": (117, 2.04), "D2": (105, 1.84)}
+                 "E5": (135, 1.20), "E6": (240, 1.98), "E7a": (112, 2.68), "E7b": (45, 2.68), "E7c": (162, 2.68), "E7d": (245, 2.68), "E8": (173, 2.28), "D1": (117, 2.04), "D2": (105, 1.84)}
     for cod, que, de, ha, cl, pts in LINEAS:
         a, r = etiquetas[cod]; x, y = P(pol(a, r)); o += txt(x, y + 6, cod, 18, CLASE[cl][0] if cl != "usado" else "#50546a", 700, "middle", "#fffef8")
     o += cotas_planta()
@@ -489,7 +624,7 @@ def planta_lineas():
                                     ("gris", "Agua usada", "bajo el piso, a −0,045"), ("luz", "Electricidad", "a −0,085; luces a 2,43"), ("datos", "Datos y radio", "bajo el piso, a −0,125"))):
         c, g, d = CLASE[cl]; yy = y + 50 + i * 62; o += linea([(1664, yy - 7), (1730, yy - 7)], c, 6, d) + txt(1748, yy, s, 22, T, 700) + txt(1748, yy + 25, z + " m [D]", 19, G)
     for i, s in enumerate(("Mesa guardada: las dos medias tapas y el pie", "en la percha (sudoeste); los taburetes en dos", "pilas bajo la mesa del mando.", "",
-                           "Cada punta está a 10 mm o menos de su equipo,", "medido en x, y, alto. Ninguna línea pasa por", "el hueco de una escotilla (0,15 a 1,59 m).")):
+                           "Cada punta está a 10 mm o menos de su equipo,", "medido en x, y, alto. Ninguna línea pasa por", f"el hueco de una escotilla ({f2(UMBRAL)} a {f2(UMBRAL+ESC_H)} m).", "", "E8: electricidad hasta el marco de la casa.")):
         o += txt(1660, 640 + i * 30, s, 20, G)
     return hoja(2260, 1860, "La sala común: tubos, cables y mesa guardada", "A escala, en metros. La planta no muestra la altura: está en la tabla de SALA-COMUN.md. Propuesta, sin aprobar.", o)
 
@@ -557,6 +692,52 @@ def corte():
     o += txt(1560, 960, "Línea cortada: proyectado, fuera del plano de corte.", 19, G) + txt(1560, 990, "La tierra dibujada (0,45) no está calculada [S].", 19, G)
     return hoja(2180, 1110, "La sala común, corte quebrado A-A", "A la misma escala que las plantas. Del mando al centro, y del centro a la ventana (ver la línea A-A). Propuesta, sin aprobar.", o)
 
+def escotillas():
+    """las dos escotillas de frente, vistas desde la sala hacia el oeste (la de la casa), y el cilindro visto desde arriba"""
+    k, o = 260, ""
+    for i, (esc, titulo, nota) in enumerate(((ESC_ACTUAL, "Actual: la de esta sala", "Es la que está en los otros planos."), (ESC_ALT, "Alternativa: ancha 1,02 y alta 1,52", "Sin decidir."))):
+        armar(0, esc); cx, fy = 560 + i * 1060, 895
+        X = lambda t_: cx - t_ * k   # mirando al oeste, el sur queda a la izquierda
+        Y = lambda z: fy - z * k
+        o += txt(cx, 180, titulo, 30, T, 700, "middle") + txt(cx, 214, nota, 20, G, 400, "middle")
+        o += rect(X(MARCO_W / 2), Y(MARCO_H), MARCO_W * k, MARCO_H * k, "#e6e7ec", T, 4, 2)
+        o += rect(X(1.9), Y(0), 3.8 * k, PISO_HUECO * k, "#f3efe2", T, 2, 0) + rect(X(1.9), Y(0), 3.8 * k, BALDOSA * k, GRIS, T, 1.5, 0)
+        o += rect(X(ESC_W / 2), Y(UMBRAL + ESC_H), ESC_W * k, ESC_H * k, "#fffef8", NAR, 6, ESC_RADIO * k)
+        for nombre, (p, z0, z1) in EQUIPOS.items():   # lo que cruza este marco, leído de las líneas
+            if nombre.startswith("marco O "):
+                lado = float(nombre.split("t=")[1].split()[0]); z = (z0 + z1) / 2; d = z1 - z0
+                cod = next(l[0] for l in LINEAS if nombre in (l[2], l[3]))
+                c = AZUL if z > 1 else GRIS if d > .1 else NAR
+                o += disco(X(lado), Y(z), d / 2 * k, "#fff", c, 4) + txt(X(lado) + d / 2 * k + 8, Y(z) + 6, cod, 18, c, 700, "start", "#fffef8")
+        zl = z_luz_salida()
+        o += rect(X(.125), Y(zl + .04), .25 * k, .08 * k, "#ffe9a8", T, 2, 2)
+        # cilindro del traje: solo ancho; su alto no tiene dato
+        for lado in (-TRAJE_D / 2, TRAJE_D / 2): o += linea([(X(lado), Y(0)), (X(lado), Y(1.98))], ROSA, 4, "10 7")
+        o += linea([(X(TRAJE_D / 2), Y(.62)), (X(-TRAJE_D / 2), Y(.62))], ROSA, 3, "10 7") + txt(cx, Y(.62) - 10, f"cilindro del traje: {f2(TRAJE_D)} [N8]", 20, ROSA, 700, "middle", "#fffef8")
+        for sx, alto, color, que in ((1.33, 1.70, "#7f97b5", "adulto 1,70"), (-1.45, 1.30, NAR, "ella 1,30")):
+            x = X(sx); c = alto * (.17 if alto < 1.5 else .135) / 2
+            o += rect(x - .14 * k, Y(alto * .47), .12 * k, alto * .47 * k, "#2c4a93", T, 3, 8) + rect(x + .02 * k, Y(alto * .47), .12 * k, alto * .47 * k, "#2c4a93", T, 3, 8)
+            o += rect(x - .19 * k, Y(alto - 2 * c), .38 * k, (alto - 2 * c - alto * .45) * k, color, T, 3, 16) + disco(x, Y(alto - c), c * k, "#7a4a2a", T, 3)
+            o += txt(x, Y(alto) - 12, que, 20, T, 700, "middle", "#fffef8")
+        o += cota(X(ESC_W / 2), Y(1.05), X(-ESC_W / 2), Y(1.05), f"{f2(ESC_W)} de ancho")
+        lx = .58 if ESC_W > 1.2 else .66
+        o += cota(X(lx), Y(UMBRAL), X(lx), Y(UMBRAL + ESC_H), f"{f2(ESC_H)} de alto")
+        o += cota(X(-.66), Y(0), X(-.66), Y(UMBRAL), "") + txt(X(-.89), Y(UMBRAL / 2) + 6, f"escalón {f2(UMBRAL)}", 18, T, 700, "start", "#fffef8")
+        o += linea([(X(-ESC_W / 2), Y(UMBRAL + ESC_H)), (X(-.98), Y(UMBRAL + ESC_H))], T, 1.5, "4 5") + txt(X(-1.0), Y(UMBRAL + ESC_H) + 6, f"borde a {f2(UMBRAL + ESC_H)}", 18, T, 700, "start", "#fffef8")
+        o += txt(cx, Y(MARCO_H) - 14, f"marco rígido {f2(MARCO_W)} × {f2(MARCO_H)} [D]; arriba, la luz de salida a {f2(zl)}", 19, G, 400, "middle")
+        # desde arriba
+        ay = 1180
+        o += txt(cx, 1018, "La misma boca, vista desde arriba", 22, T, 700, "middle")
+        for s_ in (-1, 1): o += rect(min(X(s_ * ESC_W / 2), X(s_ * MARCO_W / 2)), ay - .06 * k, (MARCO_W - ESC_W) / 2 * k, .12 * k, "#e6e7ec", T, 2.5, 0)
+        o += disco(cx, ay, TRAJE_D / 2 * k, "none", ROSA, 4, "10 7")
+        d = (ESC_W - TRAJE_D) / 2
+        o += txt(cx, ay + 8, f"{f2(TRAJE_D)} en {f2(ESC_W)}", 24, ROSA, 700, "middle")
+        o += txt(cx, 1365, f"Sobran {d*100:.0f} cm por lado." if d >= 0 else f"El cilindro es {-d*200:.0f} cm más ancho que el hueco.", 22, T, 700, "middle")
+    armar()
+    o += txt(80, 1425, "El cilindro es el espacio que se reserva al calcular, no el cuerpo ni el traje. Su alto no está dibujado: no hay dato.", 20, G)
+    o += txt(80, 1455, "Los círculos son tubos y cables que cruzan el marco del oeste, fuera del hueco. Radio de las esquinas de la alternativa: 0,25 [D].", 20, G)
+    return hoja(2180, 1485, "Las dos escotillas, lado a lado", "De frente, a la misma escala, en metros. La actual se conserva. Ninguna de las dos está aprobada.", o)
+
 if __name__ == "__main__":
     cuenta(); d = sys.argv[1] if len(sys.argv) > 1 else "."
-    for n, f in (("sala-comun-planta", planta), ("sala-comun-lineas", planta_lineas), ("sala-comun-corte", corte)): open(f"{d}/{n}.svg", "w", encoding="utf8", newline="\n").write(f())
+    for n, f in (("sala-comun-planta", planta), ("sala-comun-lineas", planta_lineas), ("sala-comun-corte", corte), ("sala-comun-escotillas", escotillas)): open(f"{d}/{n}.svg", "w", encoding="utf8", newline="\n").write(f())
