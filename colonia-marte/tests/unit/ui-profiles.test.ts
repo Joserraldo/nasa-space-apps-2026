@@ -181,3 +181,52 @@ describe("chapter progress", () => {
     expect(chapterStates(3, 3, 6)).toEqual(["done", "done", "done", "soon", "soon", "soon"]);
   });
 });
+
+describe("what belongs to each explorer", () => {
+  const TRIP = "colonia.progress.viaje", SPROUT = "colonia.progress.brote";
+  /** A store that runs out of space when it is asked to write a key that matches. */
+  const full = (base: Storage, when: RegExp): Storage => ({
+    getItem: key => base.getItem(key), removeItem: key => base.removeItem(key), key: index => base.key(index), clear: () => base.clear(),
+    get length() { return base.length; },
+    setItem: (key, value) => { if (when.test(key)) throw new Error("QuotaExceededError"); base.setItem(key, value); },
+  });
+
+  it("keeps the trip and the sprout of two explorers apart", () => {
+    const base = memory(), storage = createProfileStorage(base, SAVE);
+    createProfile(base, SAVE, "Ana", "amber", ids("a1"));
+    storage.setItem(TRIP, "ana-trip"); storage.setItem(SPROUT, "ana-sprout");
+    createProfile(base, SAVE, "Leo", "cyan", ids("l1"));
+    expect(storage.getItem(TRIP)).toBeNull(); expect(storage.getItem(SPROUT)).toBeNull();
+    storage.setItem(TRIP, "leo-trip"); storage.removeItem(SPROUT);
+    selectProfile(base, "a1");
+    expect(storage.getItem(TRIP)).toBe("ana-trip"); expect(storage.getItem(SPROUT)).toBe("ana-sprout");
+    removeProfile(base, SAVE, "a1");
+    expect(base.getItem(`${TRIP}.a1`)).toBeNull(); expect(base.getItem(`${SPROUT}.a1`)).toBeNull(); expect(base.getItem(`${TRIP}.l1`)).toBe("leo-trip");
+  });
+
+  it("gives the first profile the trip and the sprout of the guest", () => {
+    const base = memory({ [TRIP]: "t", [SPROUT]: "s" }), storage = createProfileStorage(base, SAVE);
+    createProfile(base, SAVE, "Ana", "amber", ids("a1"));
+    expect(storage.getItem(TRIP)).toBe("t"); expect(storage.getItem(SPROUT)).toBe("s");
+    expect(base.getItem(TRIP)).toBeNull();
+  });
+
+  it("hands what was shared to whoever was playing, only once", () => {
+    const profiles = JSON.stringify({ version: 1, profiles: [{ id: "a1", name: "Ana", color: "amber" }], activeId: "a1" });
+    const base = memory({ [PROFILES_KEY]: profiles, [TRIP]: "old" });
+    expect(createProfileStorage(base, SAVE).getItem(TRIP)).toBe("old");
+    // A guest plays later: that trip is not Ana's.
+    selectProfile(base, null); createProfileStorage(base, SAVE).setItem(TRIP, "guest"); selectProfile(base, "a1");
+    expect(createProfileStorage(base, SAVE).getItem(TRIP)).toBe("old");
+    expect(base.getItem(TRIP)).toBe("guest");
+  });
+
+  it("loses nothing of the guest when there is no space, wherever it runs out", () => {
+    for (const when of [/profiles\.v1/, /partida\./, /viaje\./, /best\.a1/]) {
+      const start = { [SAVE]: "save", [TRIP]: "t", [GUEST_BEST_KEY]: "2" }, base = memory(start);
+      createProfile(full(base, when), SAVE, "Ana", "amber", ids("a1"));
+      for (const [key, value] of Object.entries(start)) expect(base.getItem(key), `${when} ${key}`).toBe(value);
+      expect(base.length).toBe(3);
+    }
+  });
+});

@@ -26,7 +26,7 @@ const BROTE: Partial<Record<Viaje["brote"], readonly [number, number]>> = { vent
 export function crearCuaderno(op: { t: (k: string, v?: Record<string, string | number>) => string; clic: () => void; decir: (texto: string) => void; alCerrar: () => void; alSeguir: () => void }) {
   const dialog = crear("dialog", "leap cuaderno");
   dialog.setAttribute("aria-labelledby", "cuaderno-titulo");
-  let elegido: Hallazgo | null = null, final = false;
+  let elegido: Hallazgo | null = null, final = false, sigue = false;
 
   function plano(v: Viaje, yo: { x: number; z: number; rumbo: number }): HTMLElement {
     const caja = crear("div", "cuaderno__plano"), abierta = abrio(v), a = px(7.22), fin = px(15.4);
@@ -69,19 +69,20 @@ export function crearCuaderno(op: { t: (k: string, v?: Record<string, string | n
     const cerrar = crear("button", "leap-opcion", op.t(final ? "cuaderno.seguir" : "cuaderno.cerrar"));
     cerrar.type = "button";
     cerrar.dataset.ui = final ? "notebook-next" : "notebook-close";
-    cerrar.addEventListener("click", () => { op.clic(); const f = final; dialog.close(); if (f) op.alSeguir(); });
+    cerrar.addEventListener("click", () => { op.clic(); const f = sigue = final; dialog.close(); if (f) op.alSeguir(); });
     pie.append(cerrar);
-    if (final) { const mas = crear("button", "leap-opcion", op.t("cuaderno.quedarse")); mas.type = "button"; mas.addEventListener("click", () => { op.clic(); final = false; dialog.close(); }); pie.append(mas); }
+    if (final) { const mas = crear("button", "leap-opcion", op.t("cuaderno.quedarse")); mas.type = "button"; mas.addEventListener("click", () => { op.clic(); dialog.close(); }); pie.append(mas); }
     hoja.append(cabeza, plano(v, yo), pagina, pie);
     dialog.replaceChildren(hoja);
   }
-  dialog.addEventListener("close", () => { op.alCerrar(); });
+  // Any way of closing it that is not going on (the button, Escape, the back key of a phone) is staying a while.
+  dialog.addEventListener("close", () => { if (!sigue) final = false; op.alCerrar(); });
   dialog.addEventListener("keydown", (e) => { if (e.code === "KeyM" && !final) { e.preventDefault(); e.stopPropagation(); dialog.close(); } });
   return {
     dialog,
     abrir(v: Viaje, yo: { x: number; z: number; rumbo: number }, cierre = false) {
       if (dialog.open) return;
-      final = cierre;
+      final = cierre; sigue = false;
       elegido = cierre ? null : v.hallazgos.at(-1) ?? null;
       pintar(v, yo);
       dialog.showModal();

@@ -2,14 +2,18 @@
  * Explorer profiles ("credentials") for kids 7-10: a nickname and a color, nothing else.
  * No password, no email, no age. Everything stays in this browser (localStorage).
  *
- * Each profile owns its save slot and its "furthest chapter" record. Both live under `colonia.progress.`
+ * Each profile owns its save slot, its trip, its sprout and its "furthest chapter" record. All live under `colonia.progress.`
  * so Settings > "Reset progress" wipes them, while the nicknames themselves stay.
- * `createProfileStorage` redirects the game's single save key to the active profile without touching
+ * `createProfileStorage` redirects those keys of the game to the active profile without touching
  * the save module: with no active profile the key is untouched (guest slot, the legacy save keeps working).
  */
 export const PROFILES_KEY = "colonia.profiles.v1";
 export const BEST_PREFIX = "colonia.progress.best.";
 export const GUEST_BEST_KEY = `${BEST_PREFIX}guest`;
+/** What else belongs to one explorer besides the save: the trip in the ship and the place of the sprout. */
+export const OWN_KEYS = ["colonia.progress.viaje", "colonia.progress.brote"] as const;
+/** Set once the trip and the sprout that everybody used to share have found their owner. */
+export const SPLIT_KEY = "colonia.profiles.split";
 export const MAX_PROFILES = 4;
 export const MAX_NAME_LENGTH = 12;
 export const PROFILE_COLORS = ["amber", "cyan", "rust", "green", "mist"] as const;
@@ -73,10 +77,12 @@ export function readProfiles(storage: Reader): ProfileStore {
   }
 }
 
-function writeProfiles(storage: Writer, store: ProfileStore): void {
+/** False when there was no space: the game goes on without it. */
+function writeProfiles(storage: Writer, store: ProfileStore): boolean {
   try {
     storage.setItem(PROFILES_KEY, JSON.stringify({ version: 1, ...store }));
-  } catch { /* No space: keep playing. */ }
+    return true;
+  } catch { return false; }
 }
 
 export function activeProfile(store: ProfileStore): Profile | null {
@@ -128,18 +134,37 @@ export function createProfile(
   let id = makeId();
   while (!ID_PATTERN.test(id) || store.profiles.some(profile => profile.id === id)) id = randomId();
   const profile: Profile = { id, name: check.name, color };
-  if (store.profiles.length === 0) adoptGuestProgress(storage, saveKey, id);
-  writeProfiles(storage, { profiles: [...store.profiles, profile], activeId: id });
+  const write = () => writeProfiles(storage, { profiles: [...store.profiles, profile], activeId: id });
+  if (store.profiles.length === 0) adoptGuestProgress(storage, saveKey, id, write); else write();
   return { ok: true, profile };
 }
 
-function adoptGuestProgress(storage: Eraser, saveKey: string, id: string): void {
+/** The guest's things are erased only when the copies and the profile are written: with no space, the guest keeps them. */
+function adoptGuestProgress(storage: Eraser, saveKey: string, id: string, write: () => boolean): void {
+  const moves = [...[saveKey, ...OWN_KEYS].map(key => [key, `${key}.${id}`] as const), [GUEST_BEST_KEY, BEST_PREFIX + id] as const];
+  let done = false;
   try {
-    const save = storage.getItem(saveKey);
-    if (save !== null) { storage.setItem(`${saveKey}.${id}`, save); storage.removeItem(saveKey); }
-    const best = storage.getItem(GUEST_BEST_KEY);
-    if (best !== null) { storage.setItem(BEST_PREFIX + id, best); storage.removeItem(GUEST_BEST_KEY); }
-  } catch { /* Ignore. */ }
+    for (const [from, to] of moves) {
+      const value = storage.getItem(from);
+      if (value !== null) storage.setItem(to, value);
+    }
+    done = write();
+  } catch { /* No space: undone below. */ }
+  try { for (const [from, to] of moves) storage.removeItem(done ? from : to); } catch { /* Ignore. */ }
+}
+
+/** Until now every explorer shared one trip and one sprout. They go, once, to whoever was playing: the last to write them. */
+function splitShared(storage: Eraser): void {
+  try {
+    if (storage.getItem(SPLIT_KEY) !== null) return;
+    storage.setItem(SPLIT_KEY, "1");
+    const { activeId } = readProfiles(storage);
+    if (!activeId) return;
+    for (const key of OWN_KEYS) {
+      const value = storage.getItem(key);
+      if (value !== null) { storage.setItem(`${key}.${activeId}`, value); storage.removeItem(key); }
+    }
+  } catch { /* No space or blocked: the game goes on. */ }
 }
 
 /** Forgets a profile with its save slot and record (an adult action: no screen offers it to kids yet). */
@@ -148,19 +173,21 @@ export function removeProfile(storage: Eraser, saveKey: string, id: string): Pro
   const profiles = store.profiles.filter(profile => profile.id !== id);
   const next = { profiles, activeId: store.activeId === id ? null : store.activeId };
   writeProfiles(storage, next);
-  try { storage.removeItem(`${saveKey}.${id}`); storage.removeItem(BEST_PREFIX + id); } catch { /* Ignore. */ }
+  try { for (const key of [saveKey, ...OWN_KEYS]) storage.removeItem(`${key}.${id}`); storage.removeItem(BEST_PREFIX + id); } catch { /* Ignore. */ }
   return next;
 }
 
 /**
- * Wraps a Storage so that `saveKey` points at the active profile's slot. Every other key passes through,
+ * Wraps a Storage so that `saveKey` and `OWN_KEYS` point at the active profile's slots. Every other key passes through,
  * and `key()`/`length` enumerate the real keys, so "Reset progress" (prefix `colonia.progress.`) still wipes all.
  */
 export function createProfileStorage(base: Storage, saveKey: string): Storage {
+  splitShared(base);
+  const own = new Set<string>([saveKey, ...OWN_KEYS]);
   const slot = (key: string): string => {
-    if (key !== saveKey) return key;
+    if (!own.has(key)) return key;
     const { activeId } = readProfiles(base);
-    return activeId ? `${saveKey}.${activeId}` : key;
+    return activeId ? `${key}.${activeId}` : key;
   };
   return {
     getItem: key => base.getItem(slot(key)),

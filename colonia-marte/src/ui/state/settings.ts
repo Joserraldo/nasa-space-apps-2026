@@ -104,7 +104,7 @@ export function loadStartupSettings(storage: Storage, search: string, languages:
 }
 
 export function saveSettings(storage: Storage, state: SettingsState): void {
-  storage.setItem(SETTINGS_KEY, JSON.stringify(state));
+  try { storage.setItem(SETTINGS_KEY, JSON.stringify(state)); } catch { /* No space or blocked: the choice holds for this visit. */ }
 }
 
 export function resetProgress(storage: Storage): void {
