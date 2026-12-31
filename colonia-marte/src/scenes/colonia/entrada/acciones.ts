@@ -2,7 +2,7 @@
 import { Matrix4, Quaternion, Vector3, type Group } from "three";
 import type { Caminante } from "../../personas/andar";
 import { vuelta } from "../../personas/seguir";
-import { GIRO_VALVULA, type Esclusa } from "./esclusa";
+import { GIRO_VALVULA, haciaDonde, type Esclusa } from "./esclusa";
 import { muro } from "./forma";
 import { deFrente, enHoja } from "./lugar";
 import { ARO_CASCO, enPared, ESCOTILLA, HOJA, LIMPIEZA, MAMPARO, PASO, PRESION, REJILLA, TABLERO, type Cual } from "./medidas";
@@ -135,7 +135,7 @@ export class Acciones {
       if (this.uso) { this.cambiar(c, h.abre, dt); this.enVolante(c, h.abre, h.giro); }
     } else if (this.uso === "valvula") {
       const e = this.esclusa, r = this.a(VALVULA, dt, .60, pide); encara = r.encara;
-      if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (this.llega >= 1) { const vacia = e.presion < PRESION.casa / 2; this.n = e.silbando ? 0 : vacia ? 1 : this.conCasco ? -1 : 0; e.girarValvula(this.n as -1 | 0 | 1); this.fase = "gira"; this.t = 0; } else if (this.suelta && this.llega <= 0) this.fin(); }
+      if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (this.llega >= 1) { const va = haciaDonde(e.presion, this.saliendo); this.n = e.silbando ? 0 : va > 0 || this.conCasco ? va : 0; e.girarValvula(this.n as -1 | 0 | 1); this.fase = "gira"; this.t = 0; } else if (this.suelta && this.llega <= 0) this.fin(); }
       else if (this.fase === "gira" && (this.t > (this.n ? 1.5 : .9) || this.suelta)) this.fase = "acaba"; else if (this.fase === "acaba") { this.toma(dt, false); if (this.llega <= 0) this.fin(); }
       if (this.uso) { const an = Math.PI * .30 - e.volante * GIRO_VALVULA * .55; this.palma("D", _a.set(TABLERO.x + .085 * Math.cos(an), TABLERO.valvula + .085 * Math.sin(an), MAMPARO.z + MAMPARO.grueso / 2 + .115), _b.set(-Math.sin(an), Math.cos(an), 0), _c.set(-.35, .1, -1), this.llega, .012); inclina = .10 * this.llega; }
     } else if (this.uso === "tunel") {

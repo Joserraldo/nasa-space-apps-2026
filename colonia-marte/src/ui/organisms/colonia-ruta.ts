@@ -1,5 +1,6 @@
 /** The way through chapter 2 once the house is up: which place comes after which, and what is still to be done in each. No scene: it only reads what the places tell. */
 import type { Cosa as CosaEntrada } from "../../scenes/colonia/entrada/acciones";
+import { haciaDonde } from "../../scenes/colonia/entrada/esclusa";
 import type { Cual } from "../../scenes/colonia/entrada/medidas";
 
 /**
@@ -17,10 +18,12 @@ export const tramoDe = (escena: string): Tramo | null => TRAMOS[escena] ?? null;
 export interface Paso<L> { clave: string; n?: number; en: L | null }
 
 type Hoja = { abre: number; seguros: number };
-export interface VeEntrada { presion: number; aguja: number; silba: boolean; /** 1 letting air in, -1 letting it out, 0 shut. */ valvula: number; afuera: Hoja; adentro: Hoja; limpio: number; conCasco: boolean; z: number }
+export interface VeEntrada { presion: number; aguja: number; silba: boolean; /** 1 letting air in, -1 letting it out, 0 shut. */ valvula: number; /** She is on her way out. */ saliendo: boolean; afuera: Hoja; adentro: Hoja; limpio: number; conCasco: boolean; z: number }
 /** Kilopascals from which the airlock is full, and under which it is empty. */
 const LLENA = 63, VACIA = 2;
 export const cerrada = (h: Hoja): boolean => h.abre === 0 && h.seguros === 1;
+/** Open, or being opened: the air no longer counts. */
+const cruzada = (h: Hoja): boolean => h.abre > 0;
 const paso = <L>(clave: string, en: L | null, n?: number): Paso<L> => (n === undefined ? { clave, en } : { clave, en, n });
 
 /** The things of the entrance, and the places she goes through. */
@@ -30,6 +33,8 @@ export function pasoDentro(e: VeEntrada, limpia: boolean): Paso<EnEntrada> | nul
   if (!cerrada(e.afuera)) return paso("cerrar", "afuera");
   if (limpia && e.limpio < .85 && e.presion < LLENA) return paso("limpiar", "cepillo");
   if (e.presion < LLENA) return e.silba && e.valvula > 0 ? { clave: "sube", en: null } : paso("aire", "valvula");
+  // Shut a little before the end, the air left still holds the hatch.
+  if (!e.silba && !cruzada(e.adentro) && haciaDonde(e.presion, false) > 0) return paso("aire", "valvula");
   return null;
 }
 /** Through the inner hatch, once it is wide open. */
@@ -45,7 +50,7 @@ export function pasoSale(e: VeEntrada, enEsclusa: boolean): Paso<EnEntrada> {
   if (!e.conCasco) return paso("ponCasco", "casco");
   if (!enEsclusa && e.adentro.abre === 0) return paso("adentro", "adentro");
   if (!cerrada(e.adentro)) return paso("cierraAdentro", "adentro");
-  return e.presion <= VACIA ? paso("abrir", "afuera") : e.silba && e.valvula < 0 ? { clave: "baja", en: null } : paso("vaciar", "valvula");
+  return e.presion <= VACIA && (e.silba || haciaDonde(e.presion, true) > 0) ? paso("abrir", "afuera") : e.silba && e.valvula < 0 ? { clave: "baja", en: null } : paso("vaciar", "valvula");
 }
 export function pasoEsclusa(e: VeEntrada, dentro: boolean): Paso<EnEntrada> {
   return pasoDentro(e, false) ?? (dentro ? paso("tunel", "tunel") : cruza(e));
@@ -77,5 +82,5 @@ export function pasoRefugio(r: VeRefugio, celdas: number): Paso<number | "puerta
 export function teclaEntrada(c: CosaEntrada, e: VeEntrada): string {
   const hoja = (h: Hoja, cual: Cual) => (h.abre > 0 ? "cerrar." : "abrir.") + cual;
   if (c === "afuera" || c === "adentro") return hoja(e[c], c);
-  return c === "valvula" ? (e.silba ? "valvula" : e.presion < LLENA / 2 ? "aire" : "vaciar") : c === "casco" ? (e.conCasco ? "quitaCasco" : "ponCasco") : c;
+  return c === "valvula" ? (e.silba ? "valvula" : haciaDonde(e.presion, e.saliendo) > 0 ? "aire" : "vaciar") : c === "casco" ? (e.conCasco ? "quitaCasco" : "ponCasco") : c;
 }

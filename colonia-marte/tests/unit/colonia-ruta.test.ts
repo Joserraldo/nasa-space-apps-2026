@@ -3,7 +3,8 @@ import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
 import { continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, responder, type Juego } from "../../src/game/flujo";
 import { avisar, type HechoSala } from "../../src/game/hechos-sala";
-import { tramoDe, type Tramo } from "../../src/ui/organisms/colonia-ruta";
+import { pasoDentro, pasoSale, teclaEntrada, tramoDe, type Tramo, type VeEntrada } from "../../src/ui/organisms/colonia-ruta";
+import { Esclusa, haciaDonde } from "../../src/scenes/colonia/entrada/esclusa";
 import { DEFAULT_SETTINGS } from "../../src/ui/state/settings";
 
 type Dificultad = typeof DEFAULT_SETTINGS.difficulty;
@@ -30,6 +31,16 @@ describe("chapter 2, walked", () => {
       expect(["aplicado", "guardado"], hecho.tipo).toContain(r.estado); j = r.juego;
     }
     expect(j.fase).not.toBe("escena"); expect(j.partida.resultado).toBe("exito");
+  });
+
+  it("with the air halfway, what comes next, what the key says and what the valve does are the same thing", () => {
+    const hoja = { abre: 0, seguros: 1 };
+    for (let presion = .65; presion <= 65; presion += .05) for (const saliendo of [false, true]) {
+      const e: VeEntrada = { presion, aguja: presion, silba: false, valvula: 0, saliendo, afuera: hoja, adentro: hoja, limpio: 1, conCasco: true, z: 1 }, p = saliendo ? pasoSale(e, true) : pasoDentro(e, false), pide = p?.clave ?? "adentro", aqui = `${presion.toFixed(2)} ${saliendo}`;
+      if (p?.en === "valvula") { expect(teclaEntrada("valvula", e), aqui).toBe(pide); expect(haciaDonde(presion, saliendo), aqui).toBe(pide === "aire" ? 1 : -1); }
+      // And whenever she is sent to a hatch, the air lets it open.
+      else { const m = new Esclusa(); m.dejar(presion, false, false); expect(m.diferencia(saliendo ? "afuera" : "adentro"), aqui).toBeLessThanOrEqual(1); }
+    }
   });
 
   it("every text of the walk is in both languages", () => {

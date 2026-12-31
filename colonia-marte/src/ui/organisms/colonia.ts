@@ -156,6 +156,8 @@ export function colonia(op: {
       caminar: (x, y) => (abriendo() && y > -.3 ? s.caminar(0, 0) : s.caminar(x, y)), saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => s.usar(si), tocar: () => { if (!alcance.hidden) s.usar(); },
       mano: () => {
         const c = s.aMano(), e = s.estado(); if (e.uso) return { clave: "soltar", hace: true, ...(["girar", "antena", "cuerda"].includes(e.uso.que) ? { ayuda: e.uso.que } : {}) };
+        // Once it has found the relay there is nothing more to do with it.
+        if (c && c !== 1 && c !== 2 && c.que === "antena" && e.antena.enlazada) return null;
         return c === 2 ? (vuelve ? { clave: "casa", hace: abriendo() } : null) : c && c !== 1 ? { clave: c.que, hace: false } : null;
       },
       sigue() {
