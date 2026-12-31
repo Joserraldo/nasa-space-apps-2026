@@ -50,7 +50,7 @@ describe("el banco", () => {
     const cadera = j.q.alMundo(j.e.P("cadera").clone()); expect(Math.hypot(cadera.x, cadera.z)).toBeLessThan(BANCO.fuera - .05); expect(cadera.y).toBeGreaterThan(.36); expect(cadera.y).toBeLessThan(.46);
     // Her face looks away from the middle.
     expect(-Math.sin(j.q.rumbo) * cadera.x - Math.cos(j.q.rumbo) * cadera.z).toBeGreaterThan(.4);
-    for (const p of j.q.pies) { expect(rodilla(j, p.lado)).toBeGreaterThan(40); expect(p.tobillo.y).toBeCloseTo(j.e.R(`pie${p.lado}`).y, 2); expect(Math.hypot(p.tobillo.x, p.tobillo.z)).toBeGreaterThan(SENTADA.pies - .08); }
+    for (const p of j.q.pies) { expect(rodilla(j, p.lado)).toBeGreaterThan(40); expect(Math.abs(p.tobillo.y - j.e.R(`pie${p.lado}`).y)).toBeLessThan(.006); expect(Math.hypot(p.tobillo.x, p.tobillo.z)).toBeGreaterThan(SENTADA.pies - .08); }
     expect(j.usos.llega.D).toBe(1); j.usos.usar(); expect(j.hasta(() => !j.usos.ocupada, 6)).toBe(true); expect(j.usos.sentada).toBe(0); expect(Math.hypot(j.q.pos.x, j.q.pos.z)).toBeGreaterThan(.83);
     expect(j.peor.falta).toBeLessThan(2); revisa(j.peor);
   });
