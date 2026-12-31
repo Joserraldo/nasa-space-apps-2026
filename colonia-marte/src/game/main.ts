@@ -140,7 +140,8 @@ export function mountJuego(): void {
         },
         onPreview: (canal) => mezclador.probar(canal),
         controles: () => comoJugar(["mover", "saltar", "tocar", "pausa"], t),
-        onResetProgress: () => { resetProgress(almacen); juego = null; },
+        // On the real store: the one of the explorer would leave the guest's things behind. And the pause it came from ends here.
+        onResetProgress: () => { resetProgress(almacenBase); juego = null; mezclador.pausar(false); },
         onBack: () => {
           mezclador.detenerPrueba();
           alCerrar(ajustes.language !== idiomaAlAbrir);
@@ -221,13 +222,14 @@ export function mountJuego(): void {
     });
     mostrarInicio({
       capa, almacen, base: almacenBase, ajustes: () => ajustes, textos, ajustesMenu, salirDeMenu,
-      reanudar: (partida) => { juego = partida; mostrar(); },
+      // Another explorer may be the one going on: what the last one skipped or saw is not theirs.
+      reanudar: (partida) => { juego = partida; llegadaVista = exteriorSaltado = false; mostrar(); },
       nuevaPartida: () => {
         borrar(almacen);
         olvidarDatos();
         almacen.removeItem(CLAVE_BROTE);
         almacen.removeItem(CLAVE_VIAJE);
-        llegadaVista = false;
+        llegadaVista = exteriorSaltado = false;
         juego = nuevoJuego(ajustes);
         verNave();
       },
