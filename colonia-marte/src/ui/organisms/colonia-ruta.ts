@@ -81,6 +81,9 @@ export function pasoRefugio(r: VeRefugio, celdas: number): Paso<number | "puerta
   return r.puerta < 1 ? paso("puerta", "puerta") : null;
 }
 
+/** Milliseconds to wait. With less motion nothing waits for a movement, but reading takes as long as ever: `leer` keeps the whole time. */
+export const tarda = (ms: number, reducir: boolean, leer: boolean): number => (reducir && !leer ? Math.min(ms, 250) : ms);
+
 /** What the key says over a thing of the entrance, as that thing is now. */
 export function teclaEntrada(c: CosaEntrada, e: VeEntrada): string {
   const hoja = (h: Hoja, cual: Cual) => (h.abre > 0 ? "cerrar." : "abrir.") + cual;

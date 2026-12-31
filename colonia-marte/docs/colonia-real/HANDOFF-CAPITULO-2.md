@@ -9,6 +9,7 @@ Rama `feat/colonia-capitulo-2`, con `feat/c2-primera-casa` ya traída. El PR va 
 - Los cuatro pedidos de Paula del 30 de diciembre (#471): estacas y postes, aire a medio entrar, frase del traje y tecla de la antena.
 - Otro agente lo revisó. Se arregló todo lo que encontró: la historia seguía en pausa, el sello se quedaba esperando con la puerta de adentro abierta, y al volver había paneles que ella no abrió.
 - El aro señala bien lo que no se ve. Antes, con la casa a la espalda, seguirlo la llevaba de costado sin fin.
+- Con las animaciones apagadas, las frases duran lo mismo que con ellas. Antes duraban 0,25 s.
 
 ## Comprobado
 
@@ -17,7 +18,7 @@ Rama `feat/colonia-capitulo-2`, con `feat/c2-primera-casa` ya traída. El PR va 
 - Partida entera con el código final, de la bola a "¡Misión cumplida!" y sin recargar: llanura central y pared sur con teclas, Perseverance con toque vertical.
 - `retomar-capitulo2`: cierra y vuelve cada nueve segundos en los tres sitios, y queda igual.
 - `revisar-mundo` en entrada, afuera y refugio: cámara, manos, cuerpo y errores pasan. El tiempo por cuadro en computadora no pasa en la gráfica integrada (30 a 42 ms, tope 26,3), y **tampoco pasaba antes** de estos cambios. En una dedicada va de 2,5 a 4,6 ms.
-- Pruebas: pasan 1294. Fallan las tres de `audio-carpetas`, que ya fallaban en Windows.
+- Pruebas: pasan 1295. Fallan las tres de `audio-carpetas`, que ya fallaban en Windows.
 
 ## Sin comprobar
 
@@ -26,6 +27,7 @@ Rama `feat/colonia-capitulo-2`, con `feat/c2-primera-casa` ya traída. El PR va 
 
 ## De otros
 
+- #556 (María Paula) y este PR cambian `en.json` y `es.json`: el que se una segundo resuelve el conflicto.
 - María Paula, `personas/andar.ts`: si los dos pies quedan lejos del cuerpo a la vez, la línea que adelanta la fase (`this.fase + z.apoyo - f`) la mueve dos veces en el mismo cuadro. Siempre levanta el mismo pie y ella no arranca hasta soltar la tecla. Con un `break` después del primer pie se destrabó en la prueba, pero cambian algunas pausas: hay que mirarlo con ojos. No se tocó.
 - María Paula: el salto de fase al girar en el mismo archivo (la mano se mueve 9,3 cm en un cuadro; tope 8).
 - Santiago: revisar los cambios en `src/audio/mezclador.ts` y `src/game/guardado.ts`, y mirar juntos el orden de los pasos (#543).

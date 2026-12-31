@@ -3,7 +3,7 @@ import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
 import { continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, responder, type Juego } from "../../src/game/flujo";
 import { avisar, type HechoSala } from "../../src/game/hechos-sala";
-import { pasoCampo, pasoDentro, pasoEsclusa, pasoLlega, pasoRefugio, pasoSale, pasoSello, selloFirme, teclaEntrada, tramoDe, type Tramo, type VeEntrada } from "../../src/ui/organisms/colonia-ruta";
+import { pasoCampo, pasoDentro, pasoEsclusa, pasoLlega, pasoRefugio, pasoSale, pasoSello, selloFirme, tarda, teclaEntrada, tramoDe, type Tramo, type VeEntrada } from "../../src/ui/organisms/colonia-ruta";
 import { Esclusa, haciaDonde } from "../../src/scenes/colonia/entrada/esclusa";
 import { DEFAULT_SETTINGS } from "../../src/ui/state/settings";
 
@@ -59,6 +59,10 @@ describe("chapter 2, walked", () => {
     expect(pasoCampo(campo(p(1, 1, 0), p(0, 1, 0)), false)).toEqual({ clave: "paneles", en: 1, n: 1 }); expect(pasoCampo(campo(p(1, .9, .2), p(1, .2, 0)), false)).toEqual({ clave: "girar", en: 1 }); expect(pasoCampo(campo(p(1, .9, .2), p(1, .9, .7)), false)).toEqual({ clave: "barrer", en: 1 });
     expect(pasoCampo(campo(), true)!.clave).toBe("antena"); expect(pasoCampo({ ...campo(), enlazada: true }, true)).toBeNull();
     const r = (llave: number, agua: number, puerta: number) => pasoRefugio({ columnas: [{ llave: 1, agua: 3 }, { llave, agua }], puerta }, 3)?.clave; expect([r(0, 0, 0), r(1, 1, 0), r(1, 3, .4), r(1, 3, 1)]).toEqual(["bolsas", "llenando", "puerta", undefined]);
+  });
+
+  it("with less motion the waits for a movement get short, and the time to read does not", () => {
+    expect([tarda(640, true, false), tarda(100, true, false), tarda(9000, true, true), tarda(9000, false, false)]).toEqual([250, 100, 9000, 9000]);
   });
 
   it("every text of the walk is in both languages", () => {

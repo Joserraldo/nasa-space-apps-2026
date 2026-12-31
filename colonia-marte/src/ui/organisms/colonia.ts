@@ -8,7 +8,7 @@ import { crearRefugio, type SucesoRefugio } from "../../scenes/colonia/refugio/e
 import { META } from "../../scenes/colonia/afuera/medidas";
 import { CELDAS } from "../../scenes/colonia/refugio/medidas";
 import type { SitioId } from "../../scenes/jezero/recorrido";
-import { BASTA, cerrada, pasoCampo, pasoEsclusa, pasoLlega, pasoRefugio, pasoSale, pasoSello, selloFirme, teclaEntrada, type Paso, type Tramo } from "./colonia-ruta";
+import { BASTA, cerrada, pasoCampo, pasoEsclusa, pasoLlega, pasoRefugio, pasoSale, pasoSello, selloFirme, tarda, teclaEntrada, type Paso, type Tramo } from "./colonia-ruta";
 import { crearMando } from "./mando";
 import { crear, crearMundo } from "./mundo-ui";
 import "./explorar.css";
@@ -70,7 +70,7 @@ export function colonia(op: {
   const esperas = new Set<{ falta: number; desde: number; id: number; f: () => void }>();
   type Espera = typeof esperas extends Set<infer E> ? E : never;
   const correr = (e: Espera) => { e.desde = performance.now(); e.id = window.setTimeout(() => { esperas.delete(e); e.f(); }, e.falta); };
-  const luego = (ms: number, f: () => void) => { if (cerrado) return; const e: Espera = { falta: op.reducir ? Math.min(ms, 250) : ms, desde: 0, id: 0, f }; esperas.add(e); if (!quieto) correr(e); };
+  const luego = (ms: number, f: () => void, leer = false) => { if (cerrado) return; const e: Espera = { falta: tarda(ms, op.reducir, leer), desde: 0, id: 0, f }; esperas.add(e); if (!quieto) correr(e); };
   const detener = (si: boolean) => { for (const e of esperas) if (si) { clearTimeout(e.id); e.falta = Math.max(0, e.falta - (performance.now() - e.desde)); } else correr(e); };
 
   // --- the key at hand, the line of what comes next and the ring over it ------------------------------------------------
@@ -86,14 +86,14 @@ export function colonia(op: {
 
   const callar = () => m.capa.querySelector(".llegada__banda")?.remove();
   /** Someone talks on the radio and goes quiet by themselves: she never stops to be answered. */
-  function dice(quien: Quien, texto: string, dura = 8000, nota?: string) { callar(); const yo = ++turno; m.hablar(op.nombre(quien), texto, [], quien, nota); luego(dura, () => { if (yo === turno) callar(); }); }
+  function dice(quien: Quien, texto: string, dura = 8000, nota?: string) { callar(); const yo = ++turno; m.hablar(op.nombre(quien), texto, [], quien, nota); luego(dura, () => { if (yo === turno) callar(); }, true); }
   /** Each thing is said once, the first time it comes up. */
   const dichas = new Set<string>();
   const unaVez = (clave: string, quien: Quien = "iris", dura?: number) => { if (dichas.has(clave)) return; dichas.add(clave); dice(quien, t(`dice.${clave}`), dura); };
   const texto = (n: HTMLElement, x: string) => { if (n.textContent !== x) n.textContent = x; };
 
   /** True while the story goes on. If it has ended before its time, what follows is told by the cards. */
-  function cuenta(h: HechoSala): boolean { const r = op.avisar(h); pide = true; if (!r.sigue) luego(4200, () => oscuro(() => fin(true))); return r.sigue; }
+  function cuenta(h: HechoSala): boolean { const r = op.avisar(h); pide = true; if (!r.sigue) luego(4200, () => oscuro(() => fin(true)), true); return r.sigue; }
   function oscuro(f: () => void) { cambia = true; m.velo.classList.add("llegada__velo--cerrado"); luego(640, f); }
 
   /** Kept every second and a half, and at once when something has been told. */
@@ -139,7 +139,7 @@ export function colonia(op: {
   /** The seal holds, and meanwhile the answer has come. */
   function responde() {
     unaVez("sello.firme", "tess", 6500); if (!cuenta({ tipo: "sello-revisado", donde: "puerta" })) return;
-    luego(7000, () => { dice("control", op.t("c2.respuesta"), 9000); op.clima?.("calma"); luego(7500, () => { op.avisar({ tipo: "respuesta-leida" }); oscuro(() => fin(true)); }); });
+    luego(7000, () => { dice("control", op.t("c2.respuesta"), 9000); op.clima?.("calma"); luego(7500, () => { op.avisar({ tipo: "respuesta-leida" }); oscuro(() => fin(true)); }, true); }, true);
   }
 
   async function abrirCampo(): Promise<Vista> {
@@ -152,11 +152,11 @@ export function colonia(op: {
     if (vuelve && !informe) { op.clima?.("aviso"); luego(1200, () => unaVez("campo.cuerda", "iris", 9000)); }
     function enlaza() {
       if (vuelve) return;
-      if (informe) { let r = op.avisar({ tipo: "informe-enviado" }); for (let i = 0; r.falta && r.sigue && i < 12; i++) r = op.avisar({ tipo: "informe-enviado" }); if (!r.sigue) { luego(4200, () => oscuro(() => fin(true))); return; } vuelve = pide = true; dice("vera", op.t("c2.viaje"), 9000, op.t("fuente.nasa.retrasoSenal")); return; }
+      if (informe) { let r = op.avisar({ tipo: "informe-enviado" }); for (let i = 0; r.falta && r.sigue && i < 12; i++) r = op.avisar({ tipo: "informe-enviado" }); if (!r.sigue) { luego(4200, () => oscuro(() => fin(true)), true); return; } vuelve = pide = true; dice("vera", op.t("c2.viaje"), 9000, op.t("fuente.nasa.retrasoSenal")); return; }
       // Aimed before the panels, the link is kept and the warning waits.
       if (luz) tormenta();
     }
-    function tormenta() { if (vuelve || !cuenta({ tipo: "antena-apuntada" })) return; vuelve = true; op.clima?.("aviso"); dice("vera", op.t("c2.aviso"), 7000, op.t("juego.fuente.rad")); luego(7200, () => unaVez("campo.cuerda", "iris", 9000)); }
+    function tormenta() { if (vuelve || !cuenta({ tipo: "antena-apuntada" })) return; vuelve = true; op.clima?.("aviso"); dice("vera", op.t("c2.aviso"), 7000, op.t("juego.fuente.rad")); luego(7200, () => unaVez("campo.cuerda", "iris", 9000), true); }
     /** Turning the wheel of the house door: only a step back lets go of it, for who comes walking is still leaning on the stick. */
     const abriendo = () => { const c = s.banco.jezero.casa(); return c.uso === 2 && !c.abierta; };
     return {
@@ -186,11 +186,11 @@ export function colonia(op: {
       else if (x === "destraba" && pasada) void ir("informe");
     });
     lugar = s; if (r && en) s.retomar(r.columnas, r.puerta, en.x, en.z, en.rumbo);
-    if (pasada) luego(900, () => unaVez("refugio.paso", "vera", 9000)); else if (!bajo) { unaVez("refugio.iris", "iris", 4600); luego(4800, () => unaVez("refugio.medidor", "vera", 9000)); }
+    if (pasada) luego(900, () => unaVez("refugio.paso", "vera", 9000)); else if (!bajo) { unaVez("refugio.iris", "iris", 4600); luego(4800, () => unaVez("refugio.medidor", "vera", 9000), true); }
     /** Shut in: the hours of the storm go by in the dark. */
     function aSalvo() {
       espera = true; const sigue = cuenta({ tipo: "refugio-cerrado" }); dice("nia", t("dice.refugio.salvo"), 4000); if (!sigue) return;
-      luego(4200, () => oscuro(() => { const r = crear("p", "exterior__rato", t("cambio.tormenta")); m.velo.append(r); luego(2600, () => { r.remove(); pasada = true; espera = false; cambia = false; previo = performance.now(); op.clima?.("calma"); m.velo.classList.remove("llegada__velo--cerrado"); luego(900, () => unaVez("refugio.paso", "vera", 9000)); }); }));
+      luego(4200, () => oscuro(() => { const r = crear("p", "exterior__rato", t("cambio.tormenta")); m.velo.append(r); luego(2600, () => { r.remove(); pasada = true; espera = false; cambia = false; previo = performance.now(); op.clima?.("calma"); m.velo.classList.remove("llegada__velo--cerrado"); luego(900, () => unaVez("refugio.paso", "vera", 9000)); }, true); }), true);
     }
     return {
       caminar: s.caminar, saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => { if (si) s.usar(); }, tocar: (x, y) => { if (!espera) s.tocar(x, y); },
