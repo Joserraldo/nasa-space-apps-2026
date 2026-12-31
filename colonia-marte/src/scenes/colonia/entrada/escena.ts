@@ -124,7 +124,7 @@ export async function crearEntrada(contenedor: HTMLElement, reducir: boolean, oc
     /** She is going out, or coming in. */
     salir(si: boolean) { acciones.saliendo = si; },
     /** Place on the picture, from 0 to 1; what is behind her is at the edge of its side. */
-    enPantalla: (c: Cosa | "salida" | "esclusa" | "taller") => aLaVista(camara, lugarDe(c)),
+    enPantalla: (c: Cosa | "salida" | "esclusa" | "taller") => aLaVista(camara, lugarDe(c), quien.pos),
     /** `x` to the right and `y` ahead, from -1 to 1. */
     caminar(x: number, y: number) { const d = vista.leer(x, y); anda = Math.hypot(d.x, d.y) > .12; quiere.set(d.x, 0, -d.y); if (quiere.lengthSq() > 1) quiere.normalize(); quiere.multiplyScalar(VELOCIDAD); },
     saltar() { if (!acciones.ocupada) quien.saltar(); },

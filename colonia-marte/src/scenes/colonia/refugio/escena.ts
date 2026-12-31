@@ -211,7 +211,7 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
     retomar(columnas: readonly { baja: number; enganchada: boolean; llave: number; agua: number }[], cerrada: boolean, x: number, z: number, rumbo: number) { estado.columnas.forEach((c, i) => Object.assign(c, columnas[i])); usos.puerta = +cerrada; this.poner(x, z, rumbo); },
     poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); manos.olvida(); vista.poner(rumbo); corte = true; },
     /** Place on the picture, from 0 to 1, of a column or of the way in. */
-    enPantalla: (c: number | "puerta") => aLaVista(camara, c === "puerta" ? new Vector3(0, PUERTA.y, PUERTA.rueda.z) : new Vector3(...enColumna(c, 0, .80, .1))),
+    enPantalla: (c: number | "puerta") => aLaVista(camara, c === "puerta" ? new Vector3(0, PUERTA.y, PUERTA.rueda.z) : new Vector3(...enColumna(c, 0, .80, .1)), quien.pos),
     paso, pintar(dt: number) { paso(dt); if (ritmo.paso(dt)) encuadrar(); dibujar(); },
     /** A free look, for tests and pictures: from `o` to `h`, in metres of the room. */
     mirar(o: readonly [number, number, number], h: readonly [number, number, number], fov = 50) { camara.position.set(...o); camara.lookAt(...h); const antes = camara.fov; camara.fov = fov; camara.updateProjectionMatrix(); camara.updateMatrixWorld(true); dibujar(); camara.fov = antes; camara.updateProjectionMatrix(); },

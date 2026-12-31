@@ -162,9 +162,11 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
   // The steps as one thing, and a little of the ground before them: she comes to them from the front, not round the end of a rail.
   const medio = casa.alMundo(V(0, 0, 4.75)), escalera: Caja = { x: medio.x, z: medio.z, rumbo: casa.raiz.rotation.y, medioX: .75, medioZ: 2.05 };
   const senda = new Senda(CUERDA, CUERDA_HUECO, [...fijas.slice(0, 2), ...casa.cajas(), escalera]), alPie = casa.alMundo(V(0, .7, 7.35));
-  const haciaPuerta = (): Vector3 => { const q = casa.aCasa(quien.pos.clone()); const e = hastaEscalones(q.x, q.z); if (!e) return casa.puerta(V(0, 0, 0)); if (Math.abs(q.x) < .7 && q.z < 7.4 && q.z > 2.4) return casa.alMundo(V(e.x, .7, e.z)); const h = rodeo(quien.pos, senda.hacia(quien.pos, alPie), bultos()); return V(h.x, alPie.y, h.z); };
+  /** A turn of the way, at the height of her waist; towards the camera it comes down to the ground, or it would be drawn right over her as if she were there. */
+  const vuelta = (x: number, z: number): Vector3 => { const m = camara.matrixWorld.elements, l = Math.hypot(m[8]!, m[10]!) || 1, k = Math.min(1, Math.max(0, ((x - quien.pos.x) * m[8]! + (z - quien.pos.z) * m[10]!) / l)); return V(x, piso(x, z) + .7 * (1 - k), z); };
+  const haciaPuerta = (): Vector3 => { const q = casa.aCasa(quien.pos.clone()); const e = hastaEscalones(q.x, q.z); if (!e) return casa.puerta(V(0, 0, 0)); if (Math.abs(q.x) < .7 && q.z < 7.4 && q.z > 2.4) return casa.alMundo(V(e.x, .7, e.z)); const h = rodeo(quien.pos, senda.hacia(quien.pos, alPie), bultos()); return vuelta(h.x, h.z); };
   /** A panel or the dish; or, with the rope or the house in between, the first turn of the way there. */
-  const haciaCosa = (c: number | "antena"): Vector3 => { const mando = c === "antena" ? plano.antena.mando : plano.paneles[c]!.mando, h = senda.hacia(quien.pos, mando); return h !== mando ? V(h.x, piso(h.x, h.z) + .7, h.z) : c === "antena" ? antena.raiz.position.clone().add(V(0, 1, 0)) : paneles[c]!.puesto.position.clone().add(V(0, .8, 0)); };
+  const haciaCosa = (c: number | "antena"): Vector3 => { const mando = c === "antena" ? plano.antena.mando : plano.paneles[c]!.mando, h = senda.hacia(quien.pos, mando); return h !== mando ? vuelta(h.x, h.z) : c === "antena" ? antena.raiz.position.clone().add(V(0, 1, 0)) : paneles[c]!.puesto.position.clone().add(V(0, .8, 0)); };
   return {
     /** `x` to the right and `y` ahead, from -1 to 1. While her hands are busy they work the thing. */
     caminar(x: number, y: number) {
@@ -188,7 +190,7 @@ export async function crearAfuera(contenedor: HTMLElement, reducir: boolean, ocu
       x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo, pide: lleva,
     }),
     /** Place on the picture, from 0 to 1, of the post that works a panel, the dish or the door of the house. */
-    enPantalla: (c: number | "antena" | "puerta") => aLaVista(camara, c === "puerta" ? haciaPuerta() : enEscalones() ? casa.alMundo(V(0, .7, 7.6)) : haciaCosa(c)),
+    enPantalla: (c: number | "antena" | "puerta") => aLaVista(camara, c === "puerta" ? haciaPuerta() : enEscalones() ? casa.alMundo(V(0, .7, 7.6)) : haciaCosa(c), quien.pos),
     haciaPuerta,
     /** What stays for the next time she comes out. */
     quedan: () => paneles.map((p) => ({ abre: p.abre, az: p.az, polvo: p.capa.media() })),
