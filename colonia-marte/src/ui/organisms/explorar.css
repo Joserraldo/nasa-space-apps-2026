@@ -27,7 +27,7 @@
 @keyframes brillo-late { 50% { scale:.55; opacity:.6; } } @keyframes cuaderno-late { 40% { scale:1.2; rotate:-6deg; } }
 @media (max-aspect-ratio:1/1) {
   .radio { bottom:9vh; }
-  .alcance, .alcance--izquierda { flex-direction:column; gap:0; width:0; } .alcance__tecla { margin-left:0; } .alcance .alcance__que { position:relative; right:auto; translate:none; margin-top:.2em; width:max-content; max-width:66vw; white-space:normal; text-align:center; line-height:1.1; }
+  .alcance, .alcance--izquierda { flex-direction:column; gap:0; width:0; } .alcance__tecla { margin-left:0; } .alcance .alcance__que { position:relative; right:auto; translate:none; margin-top:.2em; }
 }
 .llegada:is([data-paso=libre],[data-paso=atrapar]) .llegada__guia { top:2vh; bottom:auto; }
 @media (max-aspect-ratio:1/1) { .llegada:is([data-paso=libre],[data-paso=atrapar]) .llegada__guia { top:max(84px,11vh); font-size:.7em; } }

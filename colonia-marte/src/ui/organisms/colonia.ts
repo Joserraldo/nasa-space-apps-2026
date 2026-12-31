@@ -76,7 +76,7 @@ export function colonia(op: {
   // --- the key at hand, the line of what comes next and the ring over it ------------------------------------------------
   const alcance = crear("button", "alcance leap exterior__alcance"), tecla = crear("span", "alcance__tecla"), que = crear("span", "leap-pista alcance__que"), ayuda = crear("p", "leap-pista exterior__sigue"), ahora = crear("p", "leap-pista colonia__paso");
   alcance.type = "button"; alcance.dataset.ui = "use"; tecla.append(crear("kbd", "", "E")); alcance.append(tecla, que); alcance.hidden = ayuda.hidden = ahora.hidden = true; ahora.setAttribute("aria-live", "polite");
-  let baja = false, viendo: { paso: string | null; en: unknown; tecla: string | null; hace: boolean } = { paso: null, en: null, tecla: null, hace: false };
+  let baja = false, cabe = "", viendo: { paso: string | null; en: unknown; tecla: string | null; hace: boolean } = { paso: null, en: null, tecla: null, hace: false };
   const usar = (si: boolean) => { if (si === baja || !vista) return; baja = si; if (si && (quieto || cambia || alcance.hidden)) return; if (si) op.clic(); vista.usar(si); };
   alcance.addEventListener("pointerdown", (e) => { e.stopPropagation(); alcance.setPointerCapture(e.pointerId); usar(true); });
   for (const s of ["pointerup", "pointercancel", "lostpointercapture"] as const) alcance.addEventListener(s, () => usar(false));
@@ -230,7 +230,9 @@ export function colonia(op: {
     const dt = Math.max(0, Math.min(.05, (hora - previo) / 1000)); previo = hora; if (quieto || cambia || !vista) return;
     const { x, y } = mando.leer(); vista.caminar(x, y); vista.pintar(dt); op.cuadro?.(dt, vista?.presion?.()); if (cambia || !vista) return;
     const p = vista.sigue(), c = vista.mano();
-    alcance.hidden = !c || !!c.firme; ayuda.hidden = !c?.ayuda; if (c) { const dicho = t(`tecla.${c.clave}`); if (que.textContent !== dicho) { que.textContent = dicho; alcance.setAttribute("aria-label", dicho); } if (c.ayuda) texto(ayuda, t(`ayuda.${c.ayuda}`)); }
+    alcance.hidden = !c || !!c.firme; ayuda.hidden = !c?.ayuda; if (alcance.hidden) cabe = ""; if (c) { const dicho = t(`tecla.${c.clave}`); if (que.textContent !== dicho) { que.textContent = dicho; alcance.setAttribute("aria-label", dicho); }
+      // Upright on a phone the words are centred under the key, and the long ones move over so as not to go out on the left.
+      if (!alcance.hidden && cabe !== dicho) { cabe = dicho; que.style.translate = `${Math.max(0, 8 + que.offsetWidth / 2 - alcance.offsetLeft)}px`; } if (c.ayuda) texto(ayuda, t(`ayuda.${c.ayuda}`)); }
     viendo = { paso: p?.clave ?? null, en: p?.en ?? null, tecla: c?.clave ?? null, hace: !!c?.hace };
     if (pide || hora - guardado > CADA) recuerda();
     ahora.hidden = !p; if (p) texto(ahora, t(`paso.${p.clave}`, p.n === undefined ? undefined : { n: p.n }));
