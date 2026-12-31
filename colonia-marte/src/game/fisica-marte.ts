@@ -238,3 +238,149 @@ export function flotar(m: Mota, piso: Piso, dt: number, viento: Punto3 = { x: 0,
   if (t !== null) { m.y = altura(piso, m.x, m.z); m.vx = m.vy = m.vz = 0; m.quieta = true; return; }
   m.vx = viento.x + (vx - viento.x) * q; m.vy = wy + (vy - wy) * q; m.vz = viento.z + (vz - viento.z) * q;
 }
+
+// ---------------------------------------------------------------- piedras que tira el motor al aterrizar
+
+/*
+ * Una piedra ya suelta, que vuela por aire quieto sobre piso plano. No calcula el chorro del motor: la velocidad y el ángulo de salida
+ * se dan desde afuera. Fuentes de esta parte:
+ *  [F]  NASA NSSDC, «Mars Fact Sheet»: densidad del aire en el suelo, 0,016 ± 0,006 kg/m³. Se usa 0,020, dentro de ese margen [D].
+ *       https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html
+ *  [B]  Baratoux y otros, AGU 2014 (resumen): roca de Marte sin poros, 3100 a 3700 kg/m³. Se usa 3100.
+ *       https://studio.m-anage.com/agu/fm14/webprogram/Paper8495.html
+ *  [M]  Metzger y otros (NASA Kennedy), «ISRU Implications for Lunar and Martian Plume Effects», p. 8, ec. 1: arrastre de
+ *       Schiller y Naumann, Cd = 24/Re (1 + 0,15 Re^0,687). https://arxiv.org/abs/2104.06248
+ *  [T]  NOL, NOLTR 72-34 (NTRS 19720017345), tabla 1: Cd medido de una bola según Re y Mach. Con Mach 0,1 esta cuenta queda
+ *       a menos de 15 % entre Re 200 y 10000. https://ntrs.nasa.gov/citations/19720017345
+ * Para Re > 1000 se deja Cd = 0,44, el valor que ahí da la fórmula de [M] [D].
+ *
+ * OJO, el alcance que sale acá es un TOPE: no se cuenta el número de Mach. Cerca de la velocidad del sonido (en Marte, unos 230 m/s
+ * [S]), desde los 120 m/s más o menos, el aire frena bastante más de lo que aquí se cuenta (en [T], con Re 1000, el Cd pasa de 0,455
+ * con Mach 0,1 a 0,73 con Mach 0,5 y a 1,06 con Mach 0,9). El alcance real es menor. Cunningham tampoco está medido para piedras
+ * rápidas, ni se cuenta lo que cambia una bola grande muy rápida. Además se suponen bolas [D]: una piedra con puntas frena más.
+ *
+ * Solo se calcula dentro de `DOMINIO`. Afuera el resultado dice `valido: false` y no trae ningún número.
+ */
+
+/** kg/m³ [F]. */
+export const DENSIDAD_AIRE = .02;
+/** kg/m³ [B]. */
+export const DENSIDAD_ROCA = 3100;
+/** Densidad del CO2 a 5 mbar y 273 K, donde vale `CAMINO_LIBRE`, kg/m³: presión por masa molar sobre R por temperatura [C]. */
+const AIRE_REFERENCIA = (500 * .04401) / (8.314 * 273);
+/** Lo que se acepta, de menor a mayor [D]: m, m/s, m, kg/m³, kg/m³ (el aire además puede ser 0) y Cd. El ángulo, de -π/2 a π/2. */
+export const DOMINIO = { diametro: [1e-5, 1], velocidad: [0, 200], alto: [0, 1000], densidad: [500, 8000], aire: [.005, .05], cd: [0, 10] } as const;
+/** Error que se tolera en cada tramo, comparando un paso entero con dos medios. */
+const TOLERANCIA = 1e-4;
+/** Tramos que se prueban como mucho; dentro de `DOMINIO` se usan muchos menos. */
+const PASOS_MAXIMOS = 20000;
+
+/** Cómo sale la piedra. `diametro` en m, `velocidad` en m/s, `angulo` en radianes sobre el piso, `alto` en m. */
+export interface Salida {
+  diametro: number; velocidad: number; angulo: number; alto?: number;
+  densidad?: number;
+  /** 0 es sin aire. */
+  aire?: number;
+  /** Para pruebas: un Cd fijo en lugar del que depende de Reynolds. */
+  cd?: number;
+  /** Para pruebas: cortar antes. Si no llega al piso, el resultado no vale. */
+  pasos?: number;
+}
+/** Con `valido: false` todo lo demás es 0 y no significa nada: no es «cayó acá». `velocidadFinal` es con la que pega. */
+export interface Alcance { valido: boolean; distancia: number; tiempo: number; velocidadFinal: number; alturaMaxima: number }
+/** `x` es lo avanzado de costado y `y` la altura, a los `t` segundos; `k` es cuánto frena el aire hasta el punto siguiente, 1/s. */
+export interface PuntoDeVuelo { t: number; x: number; y: number; vx: number; vy: number; k: number }
+export interface Vuelo extends Alcance { puntos: PuntoDeVuelo[] }
+
+const QUIETO: PuntoDeVuelo = { t: 0, x: 0, y: 0, vx: 0, vy: 0, k: 0 };
+/** Uno nuevo cada vez: si se compartiera, quien lo cambie arruinaría los siguientes. */
+const nada = (): Alcance => ({ valido: false, distancia: 0, tiempo: 0, velocidadFinal: 0, alturaMaxima: 0 });
+const dentro = (v: number, [min, max]: readonly [number, number]): boolean => v >= min * (1 - 1e-9) && v <= max * (1 + 1e-9);
+
+/** Avanza `h` segundos con el aire frenando `k` veces la velocidad: con `k` fijo hay fórmula exacta, y nunca gana energía. */
+function avanzar(p: PuntoDeVuelo, k: number, h: number): PuntoDeVuelo {
+  let e = 1, a = h, b = (h * h) / 2; // cuánto queda de la velocidad, y lo que suman la velocidad y la gravedad a la posición
+  if (k * h > 1e-5) { e = Math.exp(-k * h); a = -Math.expm1(-k * h) / k; b = (h - a) / k; }
+  else if (k > 0) { e = Math.exp(-k * h); a = h * (1 - (k * h) / 2); b = ((h * h) / 2) * (1 - (k * h) / 3); }
+  return { t: p.t + h, x: p.x + p.vx * a, y: p.y + p.vy * a - GRAVEDAD * b, vx: p.vx * e, vy: p.vy * e - GRAVEDAD * a, k };
+}
+
+/** Hace la cuenta entera. Si `puntos` viene, guarda ahí el camino para dibujarlo. */
+function integrar(s: Salida, puntos?: PuntoDeVuelo[]): Alcance {
+  const { diametro: d, velocidad: v, angulo, alto = 0, densidad = DENSIDAD_ROCA, aire = DENSIDAD_AIRE, cd } = s;
+  if (!(dentro(d, DOMINIO.diametro) && dentro(v, DOMINIO.velocidad) && dentro(alto, DOMINIO.alto) && dentro(densidad, DOMINIO.densidad)
+    && (aire === 0 || dentro(aire, DOMINIO.aire)) && (cd === undefined || dentro(cd, DOMINIO.cd)) && Math.abs(angulo) <= Math.PI / 2 + 1e-9)) return nada();
+  let p: PuntoDeVuelo = { t: 0, x: 0, y: alto, vx: v * Math.cos(angulo), vy: v * Math.sin(angulo), k: 0 }, alturaMaxima = alto;
+  const fin = (): Alcance => ({ valido: true, distancia: p.x, tiempo: p.t, velocidadFinal: Math.hypot(p.vx, p.vy), alturaMaxima });
+  puntos?.push(p);
+  if (alto === 0 && !(p.vy > 0)) return fin();
+  // Cunningham: el camino libre crece cuando hay menos aire. Es lo mismo que mirar, en el aire de referencia, una mota más chica en esa
+  // proporción; y con esta densidad inventada, `velocidadDeCaida` devuelve solo el factor.
+  const mota = (d * aire) / AIRE_REFERENCIA, escapa = aire > 0 ? velocidadDeCaida(mota, (18 * VISCOSIDAD) / (GRAVEDAD * mota * mota)) : 1;
+  const freno = ({ vx, vy }: PuntoDeVuelo): number => {
+    if (aire === 0) return 0;
+    const rapidez = Math.hypot(vx, vy);
+    if (cd !== undefined) return (.75 * aire * cd * rapidez) / (densidad * d);
+    const re = (aire * rapidez * d) / VISCOSIDAD, f = re > 1000 ? (.44 * re) / 24 : 1 + .15 * re ** .687;
+    return (18 * VISCOSIDAD * f) / (densidad * d * d * escapa);
+  };
+  /** Un tramo: el freno se toma a mitad de camino. */
+  const paso = (de: PuntoDeVuelo, h: number): PuntoDeVuelo => avanzar(de, freno(avanzar(de, freno(de), h / 2)), h);
+  const tope = Math.min(s.pasos ?? PASOS_MAXIMOS, PASOS_MAXIMOS);
+  let h = 1e-3;
+  for (let i = 0; i < tope; i++) {
+    const entero = paso(p, h), medio = paso(p, h / 2), dos = paso(medio, h / 2);
+    const error = Math.max(
+      Math.hypot(entero.vx - dos.vx, entero.vy - dos.vy) / (Math.hypot(dos.vx, dos.vy) + .1 * GRAVEDAD * h),
+      Math.hypot(entero.x - dos.x, entero.y - dos.y) / (Math.hypot(dos.x - p.x, dos.y - p.y) + .1 * GRAVEDAD * h * h));
+    const cambio = .9 * Math.cbrt(TOLERANCIA / Math.max(error, 1e-30));
+    if (error > TOLERANCIA && h > 1e-12) { h *= Math.max(.1, cambio); continue; }
+    for (const q of [medio, dos]) {
+      const de = p;
+      de.k = q.k;
+      if (q.y <= 0) {
+        // El último tramo se vuelve a calcular, acortándolo hasta que termina justo en el piso.
+        let a = 0, b = h / 2;
+        for (let n = 0; n < 60; n++) { const m = (a + b) / 2; if (paso(de, m).y > 0) a = m; else b = m; }
+        const golpe = paso(de, b);
+        de.k = golpe.k; p = { ...golpe, y: 0 };
+      } else p = q;
+      if (de.vy > 0 && p.vy <= 0) { const sube = de.k > 1e-12 ? Math.log1p((de.k * de.vy) / GRAVEDAD) / de.k : de.vy / GRAVEDAD; alturaMaxima = Math.max(alturaMaxima, avanzar(de, de.k, sube).y); }
+      alturaMaxima = Math.max(alturaMaxima, p.y);
+      puntos?.push(p);
+      if (p.y === 0) return fin();
+    }
+    // Cayendo parejo los tramos pueden ser largos, pero no tanto que el dibujo pierda la forma.
+    h = Math.min(h * Math.min(2, cambio), Math.max(.25, .05 * p.t));
+  }
+  return nada(); // se acabaron los tramos sin llegar al piso
+}
+
+/** Todo el camino de una piedra, desde que sale hasta que toca el piso. Si no vale, es un solo punto quieto. */
+export function vueloDePiedra(s: Salida): Vuelo {
+  const puntos: PuntoDeVuelo[] = [], alcance = integrar(s, puntos);
+  return { ...alcance, puntos: alcance.valido ? puntos : [{ ...QUIETO }] };
+}
+
+/** Dónde está la piedra a los `t` segundos, para dibujarla: no depende del tamaño del cuadro. Desde que pega queda quieta donde tocó. */
+export function posicionDePiedra(vuelo: Vuelo, t: number): PuntoDeVuelo {
+  const p = vuelo.puntos, cuando = t > 0 ? t : 0;
+  if (cuando >= vuelo.tiempo) { const { x, y } = p[p.length - 1]!; return { t: vuelo.tiempo, x, y, vx: 0, vy: 0, k: 0 }; }
+  let a = 0, b = p.length - 1;
+  while (b - a > 1) { const m = (a + b) >> 1; if (p[m]!.t <= cuando) a = m; else b = m; }
+  return avanzar(p[a]!, p[a]!.k, cuando - p[a]!.t);
+}
+
+/** Hasta dónde llega una piedra: distancia de costado (m), tiempo en el aire (s), velocidad al pegar (m/s) y altura máxima (m). */
+export function alcanceDePiedra(s: Salida): Alcance {
+  return integrar(s);
+}
+
+/** El ángulo (rad, entre 0 y π/2) con que esa piedra llega más lejos; `NaN` si la salida no vale. */
+export function anguloDeMayorAlcance(s: Omit<Salida, "angulo">): number {
+  let vale = true;
+  const llega = (angulo: number) => { const q = integrar({ ...s, angulo }); vale &&= q.valido; return q.distancia; }, r = (Math.sqrt(5) - 1) / 2;
+  let a = 0, b = Math.PI / 2;
+  for (let i = 0; i < 24 && vale; i++) { const x = b - r * (b - a), y = a + r * (b - a); if (llega(x) < llega(y)) a = x; else b = y; }
+  return vale ? (a + b) / 2 : NaN;
+}
