@@ -16,6 +16,8 @@ type Sitio = { x: number; z: number; rumbo: number };
 const Y = new Vector3(0, 1, 0), suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); }, mezcla = (a: number, b: number, t: number) => a + (b - a) * t;
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _q = new Quaternion(), _m = new Matrix4();
 /** Middle of the pressed rim of a leaf, where a hand closes round it: metres from the hinge, out of its face, and half its thickness. */
+/** Seconds after which she gives up getting somewhere, and a leaf goes on by itself. Both take less than nine. */
+const TARDA = 12;
 const FILO = { s: 1.63, n: .062, radio: .033 } as const;
 /** A place round the rim, `g` degrees from straight beyond it, an arm away. */
 const ronda = (abre: number, g: number, r = .27) => [abre, FILO.s + r * Math.cos(g * Math.PI / 180), FILO.n + r * Math.sin(g * Math.PI / 180)] as const;
@@ -127,6 +129,8 @@ export class Acciones {
   /** Before her pose. Writes in `pide` the way she goes and returns the heading she keeps. */
   antes(dt: number, pide: Vector3): number | undefined {
     const q = this.q; q.manos.D = q.manos.I = null; let inclina = 0, baja = 0, encara: number | undefined; if (!this.uso) { q.inclina = q.baja = 0; return undefined; } this.t += dt;
+    // Nothing keeps her for ever: what she cannot get to, she leaves.
+    if (this.fase === "va" && this.t > TARDA) this.suelta = true;
     if (this.uso === "afuera" || this.uso === "adentro") {
       const c = this.uso, e = this.esclusa, h = e.puertas[c]; if (this.fase === "va") this.detras = this.atras(c); const s = this.junto(c), r = this.a(s, dt, this.fase === "mueve" ? .92 : .60, pide); encara = r.encara;
       if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (r.listo && this.llega >= 1) { this.fase = h.abre > 0 ? "mueve" : h.seguros > 0 ? "suelta" : "mueve"; this.n = h.abre > 0 ? -1 : 1; this.t = 0; if (this.fase === "mueve") this.mover(c); } else if (this.suelta && this.llega <= 0) this.fin(); }
@@ -230,7 +234,9 @@ export class Acciones {
   /** The leaf goes only as her hands take it: 0 when none has hold of it. */
   private llevada(dt: number, lejos: number): number {
     const m = this.asas; if (!m) return 0; let d = 1; for (const l of ["D", "I"] as const) if (m[l].u >= 1) d = Math.min(d, this.falta(l));
-    const r = Math.min(1, Math.max(0, 1.5 - d / .025)) * Math.min(1, Math.max(.15, 1.3 - lejos / .25)); this.espera = r > 0 ? 0 : this.espera + dt; return this.espera > 2 ? .10 : r;
+    const r = Math.min(1, Math.max(0, 1.5 - d / .025)) * Math.min(1, Math.max(.15, 1.3 - lejos / .25)); this.espera = r > .1 ? 0 : this.espera + dt;
+    // A hand a little off its place would hold the leaf still, or all but still. And after a while it goes to its end whatever happens: with it halfway she could not leave.
+    return Math.max(r, this.espera > 2 ? .10 : 0, Math.min(1, (this.t - TARDA) / 3));
   }
   /** Hand over hand: one lets go only while the other has hold. */
   private cambiar(c: Cual, a: number, dt: number): void {
