@@ -173,7 +173,8 @@ export class Casa {
   /** Through the open door one goes by the middle: whoever walks towards it aims at the opening, and not at its frame. */
   guia(p: Vector3, va: Vector3): void {
     if (!this.abierta || va.lengthSq() < 1e-4) return; const q = this.aCasa(_a.copy(p)); if (Math.abs(q.x) > .8 || q.z > 6.4 || q.z < 3.2) return;
-    const v = va.length(), r = this.raiz.rotation.y, meta = this.alMundo(_b.set(-.02, 0, Math.min(3.35, q.z - .5))).sub(p).setY(0).normalize(); if (-(va.x * Math.sin(r) + va.z * Math.cos(r)) / v > .5) va.copy(meta).multiplyScalar(v);
+    // Close to the frame and to one side she goes across first: straight in, her shoulder would be held by it.
+    const junto = q.z > 3.6 && q.z < 4 && Math.abs(q.x + .02) > .24, v = va.length(), r = this.raiz.rotation.y, meta = this.alMundo(_b.set(-.02, 0, Math.min(3.35, q.z - .5) + (junto ? .45 : 0))).sub(p).setY(0).normalize(); if (-(va.x * Math.sin(r) + va.z * Math.cos(r)) / v > .5) va.copy(meta).multiplyScalar(v);
   }
   /** She is by the lever, or on the porch before the closed door. */
   cerca(p: Vector3): 0 | 1 | 2 {
