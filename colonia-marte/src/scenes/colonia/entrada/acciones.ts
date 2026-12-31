@@ -101,6 +101,8 @@ export class Acciones {
     if (this.uso) { this.suelta = true; return; } const c = this.aMano(); if (!c || !this.q.apoyada) return;
     this.uso = c; this.sostiene = this.t = this.llega = this.n = this.espera = 0; this.asas = null; this.suelta = this.esta = false; this.fase = "va";
   }
+  /** Whether what she is doing can be left halfway now: not a leaf on its way, nor the helmet in the air. */
+  get puedeSoltar(): boolean { return !!this.uso && !this.suelta && !["mueve", "traba", "acaba", "pasa"].includes(this.fase) && !(this.uso === "tunel" && this.n > 0); }
   /** Walking away is letting go, if what she is doing can be left halfway. */
   dejar(dt: number, anda: boolean): void { this.sostiene = anda ? this.sostiene + dt : 0; if (this.uso && this.sostiene > .15) this.suelta = true; }
 

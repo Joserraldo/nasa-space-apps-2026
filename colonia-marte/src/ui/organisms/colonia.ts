@@ -8,7 +8,7 @@ import { crearRefugio, type SucesoRefugio } from "../../scenes/colonia/refugio/e
 import { META } from "../../scenes/colonia/afuera/medidas";
 import { CELDAS } from "../../scenes/colonia/refugio/medidas";
 import type { SitioId } from "../../scenes/jezero/recorrido";
-import { BASTA, pasoCampo, pasoDentro, pasoEsclusa, pasoLlega, pasoRefugio, pasoSale, selloFirme, teclaEntrada, type Paso, type Tramo } from "./colonia-ruta";
+import { BASTA, cerrada, pasoCampo, pasoEsclusa, pasoLlega, pasoRefugio, pasoSale, pasoSello, selloFirme, teclaEntrada, type Paso, type Tramo } from "./colonia-ruta";
 import { crearMando } from "./mando";
 import { crear, crearMundo } from "./mundo-ui";
 import "./explorar.css";
@@ -24,7 +24,7 @@ interface Vista {
   caminar(x: number, y: number): void; saltar(): void; pintar(dt: number): void; dispose(): void;
   usar(si: boolean): void; tocar(x: number, y: number): void;
   /** What the key says now; `hace` while her hands are at it. */
-  mano(): { clave: string; hace: boolean; ayuda?: string } | null;
+  mano(): { clave: string; hace: boolean; ayuda?: string; /** Her hands cannot leave it halfway: there is nothing to press. */ firme?: boolean } | null;
   /** What comes next. Looked at on every frame: it also tells when something is done. */
   sigue(): Paso<unknown> | null;
   donde(en: unknown): { x: number; y: number };
@@ -66,7 +66,12 @@ export function colonia(op: {
   const m = crearMundo({ etiqueta: t("titulo"), saltar: op.t("intro.saltar"), pausa: op.t("pausa.titulo"), clic: op.clic, decir: op.decir, reducir: op.reducir, alPausar: op.pausar, alSaltar: () => fin(false) });
   const fin = (hecho: boolean) => { if (!cerrado) op.terminar(hecho); };
   m.root.classList.add("exterior", "colonia"); m.velo.classList.add("llegada__velo--cerrado");
-  const luego = (ms: number, f: () => void) => m.luego(ms, () => { if (!cerrado) f(); });
+  /** What is to happen later waits too while the game is paused: the story does not go on without her. */
+  const esperas = new Set<{ falta: number; desde: number; id: number; f: () => void }>();
+  type Espera = typeof esperas extends Set<infer E> ? E : never;
+  const correr = (e: Espera) => { e.desde = performance.now(); e.id = window.setTimeout(() => { esperas.delete(e); e.f(); }, e.falta); };
+  const luego = (ms: number, f: () => void) => { if (cerrado) return; const e: Espera = { falta: op.reducir ? Math.min(ms, 250) : ms, desde: 0, id: 0, f }; esperas.add(e); if (!quieto) correr(e); };
+  const detener = (si: boolean) => { for (const e of esperas) if (si) { clearTimeout(e.id); e.falta = Math.max(0, e.falta - (performance.now() - e.desde)); } else correr(e); };
 
   // --- the key at hand, the line of what comes next and the ring over it ------------------------------------------------
   const alcance = crear("button", "alcance leap exterior__alcance"), tecla = crear("span", "alcance__tecla"), que = crear("span", "leap-pista alcance__que"), ayuda = crear("p", "leap-pista exterior__sigue"), ahora = crear("p", "leap-pista colonia__paso");
@@ -93,7 +98,7 @@ export function colonia(op: {
 
   /** Kept every second and a half, and at once when something has been told. */
   const CADA = 1500; let ella: Recorrido["ella"] | null = null, guardado = 0, pide = false;
-  function recuerda(): void { if (!vista || cambia || !op.recordar) return; const g = vista.guarda(); ella = g.ella ?? ella; guardado = performance.now(); pide = false; if (ella) op.recordar({ ...g, tramo, ella }); }
+  function recuerda(): void { if (!vista || cambia || !op.recordar) return; const g = vista.guarda(); ella = g.ella ?? ella; guardado = performance.now(); pide = false; if (ella) op.recordar({ ...g, tramo, ella, ...(paneles && { paneles }) }); }
   const libre = (e: { x: number; z: number; rumbo: number; uso: unknown }) => (e.uso === null ? { x: e.x, z: e.z, rumbo: e.rumbo } : null);
 
   // --- the places ---------------------------------------------------------------------------------------------------------
@@ -109,17 +114,19 @@ export function colonia(op: {
     });
     lugar = s; s.abrirTunel(mio === "esclusa"); s.salir(sale); if (r && en) s.retomar(r, en.x, en.z, en.rumbo);
     const ve = () => ({ ...s.estado(), limpio: s.estado().limpio });
+    /** While the seal is being looked at, the inner hatch stays shut: it is not offered. */
+    const sinTecla = (c: ReturnType<typeof s.aMano>, e: ReturnType<typeof s.estado>) => mio === "sello" && c === "adentro" && !e.uso && cerrada(e.adentro);
     if (mio === "sello") luego(1200, () => dice("tess", op.t("c2.tarea"), 7000));
     return {
-      caminar: s.caminar, saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => { if (si) s.usar(); }, tocar: () => s.usar(),
-      mano: () => { const c = s.aMano(), e = s.estado(); return c && { clave: e.uso ? "soltar" : teclaEntrada(c, e), hace: !!e.uso }; },
+      caminar: s.caminar, saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => { if (si) s.usar(); }, tocar: () => { if (!alcance.hidden) s.usar(); },
+      mano: () => { const c = s.aMano(), e = s.estado(); if (sinTecla(c, e)) return null; return c && { clave: e.uso ? "soltar" : teclaEntrada(c, e), hace: !!e.uso, firme: !!e.uso && !e.suelta }; },
       sigue() {
         const e = ve();
         if (mio === "esclusa") { const p = pasoEsclusa(e, dentro); if (p.clave === "cerrar") unaVez("esclusa.cerrar"); return p; }
         if (mio === "sello") {
-          const p = pasoDentro(e, false); if (p) { firme = 0; return p; }
+          const p = pasoSello(e); if (p.clave !== "sello") { if (firme > 0) firme = 0; return p; }
           if (firme >= 0 && selloFirme(e) && ++firme > 90) { firme = -1; responde(); }
-          return { clave: "sello", en: "valvula" };
+          return p;
         }
         if (!sale) { const p = pasoLlega(e, dentro); if (p) { if (HABLADOS.has(p.clave)) unaVez(`llega.${p.clave}`); return p; } sale = true; s.salir(true); unaVez("llega.luz", "iris", 9000); }
         const p = pasoSale(e, e.z > MAMPARO.z); if (p.clave === "vaciar") unaVez("llega.vaciar"); return p;
@@ -186,14 +193,16 @@ export function colonia(op: {
       luego(4200, () => oscuro(() => { const r = crear("p", "exterior__rato", t("cambio.tormenta")); m.velo.append(r); luego(2600, () => { r.remove(); pasada = true; espera = false; cambia = false; previo = performance.now(); op.clima?.("calma"); m.velo.classList.remove("llegada__velo--cerrado"); luego(900, () => unaVez("refugio.paso", "vera", 9000)); }); }));
     }
     return {
-      caminar: s.caminar, saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => { if (si) s.usar(); }, tocar: (x, y) => s.tocar(x, y),
+      caminar: s.caminar, saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => { if (si) s.usar(); }, tocar: (x, y) => { if (!espera) s.tocar(x, y); },
       mano: () => { const c = s.aMano(), e = s.estado(); if (c === null || espera) return null; return e.uso !== null ? { clave: "soltar", hace: true } : { clave: typeof c === "number" ? "bolsa" : c === "puerta" ? (e.puerta < .5 ? "puerta" : "abrirPuerta") : c, hace: false }; },
       sigue() {
-        if (pasada) return { clave: "abrirPuerta", en: "puerta" }; if (espera) return null;
-        const e = s.estado(), p = pasoRefugio(e, CELDAS); if (p?.clave === "puerta") unaVez("refugio.puerta", "vera"); if (!p && e.uso === null) aSalvo(); return p;
+        const e = s.estado();
+        // More than half open and let go of: it is open. Turning it again would shut her in.
+        if (pasada) { if (e.uso === null && e.puerta < .5) void ir("informe"); return { clave: "abrirPuerta", en: "puerta" }; } if (espera) return null;
+        const p = pasoRefugio(e, CELDAS); if (p?.clave === "puerta") unaVez("refugio.puerta", "vera"); if (!p && e.uso === null) aSalvo(); return p;
       },
       donde: (en) => s.enPantalla(en as Parameters<typeof s.enPantalla>[0]),
-      guarda: () => { const e = s.estado(); return { ella: libre(e), refugio: { puerta: e.puerta >= 1, bajo, pasada, columnas: e.columnas } }; },
+      guarda: () => { const e = s.estado(); return { ella: libre(e), refugio: { puerta: e.puerta >= (pasada ? .5 : 1), bajo, pasada, columnas: e.columnas } }; },
     };
   }
 
@@ -221,7 +230,7 @@ export function colonia(op: {
     const dt = Math.max(0, Math.min(.05, (hora - previo) / 1000)); previo = hora; if (quieto || cambia || !vista) return;
     const { x, y } = mando.leer(); vista.caminar(x, y); vista.pintar(dt); op.cuadro?.(dt, vista?.presion?.()); if (cambia || !vista) return;
     const p = vista.sigue(), c = vista.mano();
-    alcance.hidden = !c; ayuda.hidden = !c?.ayuda; if (c) { const dicho = t(`tecla.${c.clave}`); if (que.textContent !== dicho) { que.textContent = dicho; alcance.setAttribute("aria-label", dicho); } if (c.ayuda) texto(ayuda, t(`ayuda.${c.ayuda}`)); }
+    alcance.hidden = !c || !!c.firme; ayuda.hidden = !c?.ayuda; if (c) { const dicho = t(`tecla.${c.clave}`); if (que.textContent !== dicho) { que.textContent = dicho; alcance.setAttribute("aria-label", dicho); } if (c.ayuda) texto(ayuda, t(`ayuda.${c.ayuda}`)); }
     viendo = { paso: p?.clave ?? null, en: p?.en ?? null, tecla: c?.clave ?? null, hace: !!c?.hace };
     if (pide || hora - guardado > CADA) recuerda();
     ahora.hidden = !p; if (p) texto(ahora, t(`paso.${p.clave}`, p.n === undefined ? undefined : { n: p.n }));
@@ -230,8 +239,8 @@ export function colonia(op: {
   return {
     root: m.root,
     async abrir() { await mostrar(); if (cerrado) return; m.root.classList.add("llegada--lista"); if (tramo === "esclusa" || tramo === "refugio" && !op.retoma?.refugio?.pasada) op.clima?.("aviso"); cuadro = requestAnimationFrame(girar); },
-    parar(si: boolean) { if (si) recuerda(); quieto = si; mando.soltar(); usar(false); previo = performance.now(); if (!si) m.root.focus({ preventScroll: true }); },
-    cerrar() { recuerda(); cerrado = true; cancelAnimationFrame(cuadro); mando.cerrar(); m.cerrar(); vista?.dispose(); vista = null; op.entra?.(null); },
+    parar(si: boolean) { if (si) recuerda(); if (si !== quieto) { quieto = si; detener(si); } mando.soltar(); usar(false); previo = performance.now(); if (!si) m.root.focus({ preventScroll: true }); },
+    cerrar() { recuerda(); cerrado = true; for (const e of esperas) clearTimeout(e.id); esperas.clear(); cancelAnimationFrame(cuadro); mando.cerrar(); m.cerrar(); vista?.dispose(); vista = null; op.entra?.(null); },
     /** For the tests. */
     get lugar() { return lugar; },
     donde: () => ({ tramo, cambia, ...viendo }),

@@ -18,9 +18,14 @@ describe("the walk is taken up where it was left", () => {
     r.campo!.paneles.forEach((p, i) => { const q = campo.campo!.paneles[i]!; expect(p.abre).toBe(q.abre); expect(p.polvo).toBeCloseTo(q.polvo, 9); expect(Math.cos(p.az - q.az)).toBeCloseTo(1, 9); });
     expect(cargarColonia(a).paneles[1]!.desplegado).toBe(.4); expect(cargarColonia(a).casa.inflada).toBe(1);
   });
-  it("keeps the panels while she is in the airlock, once they are all open", () => {
-    const a = almacen(); guardarRecorrido(a, DE, campo); guardarRecorrido(a, DE, { tramo: "esclusa", ella, entrada }); expect(cargarRecorrido(a, DE)!.paneles).toBeUndefined();
-    campo.campo!.paneles.forEach((p) => { p.abre = 1; }); guardarRecorrido(a, DE, campo); guardarRecorrido(a, DE, { tramo: "esclusa", ella, entrada }); const r = cargarRecorrido(a, DE)!; expect(r.paneles).toHaveLength(2); expect(r.entrada).toEqual(entrada);
+  it("keeps the panels while she is in the airlock, once they are all open and she has been out to them", () => {
+    const a = almacen(), tres = (abre: number) => [0, 1, 2].map((i) => ({ abre: i === 2 ? abre : 1, az: i, polvo: .1 })), fuera = (abre: number): Recorrido => ({ ...campo, campo: { ...campo.campo!, paneles: tres(abre) } });
+    guardarRecorrido(a, DE, fuera(.4)); guardarRecorrido(a, DE, { tramo: "esclusa", ella, entrada, paneles: tres(.4) }); expect(cargarRecorrido(a, DE)!.paneles).toBeUndefined();
+    guardarRecorrido(a, DE, fuera(1)); guardarRecorrido(a, DE, { tramo: "esclusa", ella, entrada, paneles: tres(1) }); const r = cargarRecorrido(a, DE)!; expect(r.paneles).toHaveLength(3); expect(r.entrada).toEqual(entrada);
+  });
+  it("does not take for hers the panels of a new colony, nor those of another time through", () => {
+    const a = almacen(), llega: Recorrido = { tramo: "llega", ella, entrada }; guardarRecorrido(a, DE, llega); expect(cargarRecorrido(a, DE)!.paneles).toBeUndefined();
+    guardarRecorrido(a, DE, { ...campo, campo: { ...campo.campo!, paneles: [0, 1, 2].map(() => ({ abre: 1, az: 0, polvo: 0 })) } }); guardarRecorrido(a, DE, llega); expect(cargarRecorrido(a, DE)!.paneles).toBeUndefined();
   });
   it("reads as nothing saved when the story is elsewhere, or it is broken", () => {
     const a = almacen(); guardarRecorrido(a, DE, { tramo: "esclusa", ella, entrada }); expect(cargarRecorrido(a, { ...DE, escena: "c2-aviso" })).toBeNull(); expect(cargarRecorrido(a, { ...DE, sitio: "pie-de-la-pared-sur" })).toBeNull();

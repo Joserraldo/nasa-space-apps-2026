@@ -3,7 +3,7 @@ import en from "../../data/story/i18n/en.json";
 import es from "../../data/story/i18n/es.json";
 import { continuar, decidirEnIntro, empezarCapitulo, escenaActual, nuevoJuego, responder, type Juego } from "../../src/game/flujo";
 import { avisar, type HechoSala } from "../../src/game/hechos-sala";
-import { pasoDentro, pasoSale, teclaEntrada, tramoDe, type Tramo, type VeEntrada } from "../../src/ui/organisms/colonia-ruta";
+import { pasoCampo, pasoDentro, pasoEsclusa, pasoLlega, pasoRefugio, pasoSale, pasoSello, selloFirme, teclaEntrada, tramoDe, type Tramo, type VeEntrada } from "../../src/ui/organisms/colonia-ruta";
 import { Esclusa, haciaDonde } from "../../src/scenes/colonia/entrada/esclusa";
 import { DEFAULT_SETTINGS } from "../../src/ui/state/settings";
 
@@ -43,7 +43,27 @@ describe("chapter 2, walked", () => {
     }
   });
 
+  const shut = { abre: 0, seguros: 1 }, open = { abre: 1, seguros: 0 }, full: VeEntrada = { presion: 65, aguja: 65, silba: false, valvula: 0, saliendo: false, afuera: shut, adentro: shut, limpio: 1, conCasco: true, z: 1 };
+  it("at the seal, an open hatch is asked to be shut: the needle is only watched when it can tell something", () => {
+    expect(pasoSello(full).clave).toBe("sello"); expect(selloFirme(full)).toBe(true);
+    for (const adentro of [open, { abre: .3, seguros: 0 }, { abre: 0, seguros: .4 }]) { const e = { ...full, adentro }; expect(pasoSello(e)).toEqual({ clave: "cierraAdentro", en: "adentro" }); expect(selloFirme(e)).toBe(false); }
+    expect(pasoSello({ ...full, afuera: open, presion: .7 }).clave).toBe("cerrar"); expect(pasoSello({ ...full, presion: 30 }).clave).toBe("aire");
+    // Whatever the state, if there is nothing else to be done the seal holds: she never waits for nothing.
+    for (const presion of [.7, 20, 46, 62, 63, 64, 65]) for (const afuera of [shut, open]) for (const adentro of [shut, open]) { const e = { ...full, presion, aguja: presion, afuera, adentro }; if (pasoSello(e).clave === "sello") expect(selloFirme(e), JSON.stringify(e)).toBe(true); }
+  });
+  it("in every place, one thing leads to the next", () => {
+    const e = { ...full, afuera: open, presion: .7, limpio: .1 }; expect(pasoLlega(e, false)!.clave).toBe("cerrar"); expect(pasoLlega({ ...e, afuera: shut }, false)!.clave).toBe("limpiar"); expect(pasoLlega({ ...e, afuera: shut, limpio: .9 }, false)!.clave).toBe("aire");
+    expect(pasoLlega(full, false)!.clave).toBe("adentro"); expect(pasoLlega({ ...full, adentro: open }, false)!.clave).toBe("cruza"); expect(pasoLlega({ ...full, adentro: open }, true)!.clave).toBe("casco"); expect(pasoLlega({ ...full, adentro: open, conCasco: false }, true)).toBeNull();
+    expect(pasoEsclusa({ ...full, adentro: open }, true).clave).toBe("tunel");
+    const p = (abre: number, deFrente: number, polvo: number) => ({ abre, deFrente, polvo }), campo = (...paneles: ReturnType<typeof p>[]) => ({ paneles, parte: 0, enlazada: false });
+    expect(pasoCampo(campo(p(1, 1, 0), p(0, 1, 0)), false)).toEqual({ clave: "paneles", en: 1, n: 1 }); expect(pasoCampo(campo(p(1, .9, .2), p(1, .2, 0)), false)).toEqual({ clave: "girar", en: 1 }); expect(pasoCampo(campo(p(1, .9, .2), p(1, .9, .7)), false)).toEqual({ clave: "barrer", en: 1 });
+    expect(pasoCampo(campo(), true)!.clave).toBe("antena"); expect(pasoCampo({ ...campo(), enlazada: true }, true)).toBeNull();
+    const r = (llave: number, agua: number, puerta: number) => pasoRefugio({ columnas: [{ llave: 1, agua: 3 }, { llave, agua }], puerta }, 3)?.clave; expect([r(0, 0, 0), r(1, 1, 0), r(1, 3, .4), r(1, 3, 1)]).toEqual(["bolsas", "llenando", "puerta", undefined]);
+  });
+
   it("every text of the walk is in both languages", () => {
+    expect(Object.keys(es).filter((k) => k.startsWith("colonia.")).sort()).toEqual(Object.keys(en).filter((k) => k.startsWith("colonia.")).sort());
+    for (const c of ["afuera", "adentro", "valvula", "casco", "cepillo", "aspiradora", "tunel"] as const) for (const h of [shut, open]) for (const v of [{}, { silba: true }, { saliendo: true }, { conCasco: false }]) { const k = `colonia.tecla.${teclaEntrada(c, { ...full, afuera: h, adentro: h, ...v })}`; expect(en, k).toHaveProperty([k]); }
     const mios = Object.keys(en).filter((k) => k.startsWith("colonia.")); expect(mios.length).toBeGreaterThan(70);
     for (const k of mios) expect((es as Record<string, string>)[k], k).toBeTruthy();
     // Every key the code can ask for exists: the literal ones, and those of the steps.

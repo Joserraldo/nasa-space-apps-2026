@@ -58,6 +58,9 @@ export function pasoEsclusa(e: VeEntrada, dentro: boolean): Paso<EnEntrada> {
 /** The needle has settled up there with both hatches shut: the seal holds. */
 export const selloFirme = (e: VeEntrada): boolean => cerrada(e.afuera) && cerrada(e.adentro) && e.presion >= LLENA && !e.silba && Math.abs(e.aguja - e.presion) < 1;
 
+/** The hatches shut, the air in, and then the needle is watched. With the inner hatch open there would be nothing to see. */
+export function pasoSello(e: VeEntrada): Paso<EnEntrada> { return pasoDentro(e, false) ?? (cerrada(e.adentro) ? paso("sello", "valvula") : paso("cierraAdentro", "adentro")); }
+
 export interface VeCampo { paneles: readonly { abre: number; polvo: number; deFrente: number }[]; parte: number; enlazada: boolean }
 /** Part of the light that could be had from which the house has enough. */
 export const BASTA = .5;

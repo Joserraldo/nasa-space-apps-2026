@@ -41,6 +41,11 @@ describe("palos finos en el camino", () => {
     for (let d = -.3; d <= .3; d += .02) for (const dt of [1 / 30, 1 / 60, 1 / 144]) { const { t, cerca } = anda([{ x: 0, z: 0, r: .02 }], d, dt); expect(t, `${d}`).toBeLessThan(3.2); expect(cerca).toBeGreaterThan(.22); }
   });
   it("rodea dos tan juntas que no cabe en medio", () => { for (let d = -.3; d <= .3; d += .02) { const { t, cerca } = anda([{ x: -.12, z: 0, r: .02 }, { x: .13, z: .05, r: .02 }], d); expect(t, `${d}`).toBeLessThan(3.8); expect(cerca).toBeGreaterThan(.22); } });
+  it("va por el lado donde cabe, y delante del palo no cambia de idea", () => {
+    const palo = [{ x: 0, z: .5, r: .02 }], va = (cabe: (x: number) => boolean, lado: 1 | -1) => esquiva({ x: 0, z: 0 }, 0, 1, palo, .25, cabe, lado);
+    // Free on both sides, the side she already took; with a wall on one, the other, whichever she had taken.
+    for (const lado of [1, -1] as const) { const a = va(() => true, lado)!; expect(a.lado).toBe(lado); expect(Math.sign(a.x)).toBe(lado); expect(va((x) => x > 0, lado)!.x).toBeGreaterThan(0); expect(va((x) => x > 0, lado)!.lado).toBe(1); expect(va((x) => x < 0, lado)!.x).toBeLessThan(0); expect(va((x) => x < 0, lado)!.lado).toBe(-1); expect(va(() => false, lado)).toBeNull(); }
+  });
   it("sin nada delante no cambia el camino, y al lado de una puede alejarse", () => {
     expect(esquiva({ x: 0, z: 0 }, 0, 1, [{ x: .3, z: .4, r: .02 }, { x: 0, z: -.3, r: .02 }], .25, () => true)).toMatchObject({ x: 0, z: 1 });
     for (let a = 0; a < 6.28; a += .3) { const c = [{ x: .235 * Math.sin(a), z: .235 * Math.cos(a), r: .02 }]; for (let b = 0; b < 6.28; b += .3) expect(esquiva({ x: 0, z: 0 }, Math.sin(b), Math.cos(b), c, .25, () => true)).not.toBeNull(); }

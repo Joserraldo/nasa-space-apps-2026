@@ -16,7 +16,7 @@ export interface Recorrido {
   entrada?: { presion: number; afuera: boolean; adentro: boolean; conCasco: boolean; limpio: number; dentro: boolean; sale: boolean };
   /** `az` as the scenes turn; dust from 0 to 1. */
   campo?: { luz: boolean; vuelve: boolean; enlazada: boolean; paneles: PanelDejado[]; antena: { az: number; el: number } };
-  /** Only on reading: how the panels stay outside while she is in another place. */
+  /** How the panels stay outside while she is in another place, once she has been out to them. */
   paneles?: PanelDejado[];
   refugio?: { puerta: boolean; bajo: boolean; pasada: boolean; columnas: ColumnaGuardada[] };
 }
@@ -36,7 +36,7 @@ export function guardarRecorrido(almacen: Pick<Storage, "getItem" | "setItem">, 
     if (campo || refugio) guardarColonia(almacen, colonia);
     almacen.setItem(CLAVE_RECORRIDO, JSON.stringify({ v: 1, ...de, tramo: r.tramo, ella: r.ella, ...(r.entrada && { entrada: r.entrada }),
       // The panels are kept on the way from the field to the next time she goes out.
-      ...(campo && { campo: { luz: campo.luz, vuelve: campo.vuelve, enlazada: campo.enlazada } }), ...(refugio && { refugio: { puerta: refugio.puerta, bajo: refugio.bajo, pasada: refugio.pasada } }) }));
+      ...(r.paneles && { salio: true }), ...(campo && { campo: { luz: campo.luz, vuelve: campo.vuelve, enlazada: campo.enlazada } }), ...(refugio && { refugio: { puerta: refugio.puerta, bajo: refugio.bajo, pasada: refugio.pasada } }) }));
   } catch { /* No room, or blocked: the game goes on. */ }
 }
 
@@ -46,7 +46,8 @@ export function cargarRecorrido(almacen: Pick<Storage, "getItem">, de: De): Reco
     if (!obj(x) || x.v !== 1 || x.escena !== de.escena || x.sitio !== de.sitio || !TRAMOS.includes(x.tramo as Recorrido["tramo"]) || !obj(x.ella)) return null;
     const { x: ex, z, rumbo } = x.ella; if (!n(ex, -200, 200) || !n(z, -200, 200) || !n(rumbo, -1e4, 1e4)) return null;
     const r: Recorrido = { tramo: x.tramo as Recorrido["tramo"], ella: { x: ex, z, rumbo } }, colonia = cargarColonia(almacen), e = x.entrada, c = x.campo, f = x.refugio;
-    const paneles = colonia.paneles.map((p) => ({ abre: p.desplegado, az: radianes(p.azimutGrados), polvo: p.polvo / POLVO_MAXIMO })); if (paneles.every((p) => p.abre >= 1)) r.paneles = paneles;
+    const paneles = colonia.paneles.map((p) => ({ abre: p.desplegado, az: radianes(p.azimutGrados), polvo: p.polvo / POLVO_MAXIMO })); // Those of a new colony, or of another time through the chapter, are not hers.
+    if (x.salio === true && paneles.every((p) => p.abre >= 1)) r.paneles = paneles;
     if (r.tramo === "refugio") { if (!obj(f) || !si(f, "puerta", "bajo", "pasada") || !colonia.refugio.columnas.length) return null; r.refugio = { puerta: f.puerta === true, bajo: f.bajo === true, pasada: f.pasada === true, columnas: colonia.refugio.columnas }; }
     else if (r.tramo === "campo" || r.tramo === "informe") {
       if (!obj(c) || !si(c, "luz", "vuelve", "enlazada")) return null;
