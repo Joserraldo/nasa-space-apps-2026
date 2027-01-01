@@ -11,7 +11,14 @@ name: Despliegue (Cloudflare Workers)
 on:
   push:
     branches: [main, feat/ui-escenarios, feat/c2-primera-casa]
+  # Botón «Run workflow» en la pestaña Actions. Desde feat/c2-primera-casa, marcando «produccion», publica la colonia en
+  # PRODUCCIÓN sin fusionar a main (con tipos y pruebas antes). Sin marcar, publica la preview como un push normal.
   workflow_dispatch:
+    inputs:
+      produccion:
+        description: "Publicar en PRODUCCIÓN (Worker nasa-space-apps-2026). Solo funciona desde feat/c2-primera-casa"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -58,7 +65,7 @@ jobs:
         run: npm run build
 
       - name: Publicar preview (feat/c2-primera-casa)
-        if: steps.hay.outputs.ok == 'true' && github.ref_name == 'feat/c2-primera-casa'
+        if: steps.hay.outputs.ok == 'true' && github.ref_name == 'feat/c2-primera-casa' && inputs.produccion != true
         working-directory: infra/worker
         run: npx --yes wrangler@4 deploy --env preview
 
@@ -72,9 +79,15 @@ jobs:
         working-directory: infra/worker
         run: npx --yes wrangler@4 deploy --env=""
 
+      # Solo a mano: alguien con permiso marca «produccion» en Run workflow, parado en feat/c2-primera-casa.
+      - name: Publicar producción (a mano, desde feat/c2-primera-casa)
+        if: steps.hay.outputs.ok == 'true' && github.event_name == 'workflow_dispatch' && inputs.produccion == true && github.ref_name == 'feat/c2-primera-casa'
+        working-directory: infra/worker
+        run: npx --yes wrangler@4 deploy --env=""
+
       # La clave va por stdin: nunca aparece en el comando ni en el log (GitHub la enmascara igual).
       - name: Clave de la IA al Worker de preview
-        if: steps.hay.outputs.ok == 'true' && github.ref_name == 'feat/c2-primera-casa' && env.BAI_API_KEY != ''
+        if: steps.hay.outputs.ok == 'true' && github.ref_name == 'feat/c2-primera-casa' && inputs.produccion != true && env.BAI_API_KEY != ''
         working-directory: infra/worker
         run: printf %s "$BAI_API_KEY" | npx --yes wrangler@4 secret put BAI_API_KEY --env preview
 
@@ -84,7 +97,7 @@ jobs:
         run: printf %s "$BAI_API_KEY" | npx --yes wrangler@4 secret put BAI_API_KEY --env escenarios
 
       - name: Clave de la IA al Worker de producción
-        if: steps.hay.outputs.ok == 'true' && github.ref_name == 'main' && env.BAI_API_KEY != ''
+        if: steps.hay.outputs.ok == 'true' && (github.ref_name == 'main' || (github.event_name == 'workflow_dispatch' && inputs.produccion == true && github.ref_name == 'feat/c2-primera-casa')) && env.BAI_API_KEY != ''
         working-directory: infra/worker
         run: printf %s "$BAI_API_KEY" | npx --yes wrangler@4 secret put BAI_API_KEY --env=""
 
