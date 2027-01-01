@@ -71,3 +71,13 @@ describe("moves without a glitch", () => {
     expect(m.giro.v, "turn of a joint in one frame, degrees").toBeLessThan(25); expect(m.salto.v, "change of speed of a joint, cm in a frame").toBeLessThan(7.5); expect(m.cadera.v, "hips up or down in one frame, cm").toBeLessThan(4.2);
   });
 });
+// One distance can go well by luck: the foot that meets the first tread, or the stone, is another one each time.
+describe("trots up to it from any distance", () => {
+  it.each([["a stair", escalera], ["stones and slopes", piedras]] as const)("%s", (_nombre, suelo) => {
+    for (const a of [0, .3]) for (let d = 0; d < 17; d++) {
+      const c = nina(), x = a ? .4 : 0, z = 2.4 + d * .071, de = `from ${z.toFixed(2)} m, turned ${a}`; c.suelo = suelo; c.pos.set(x, suelo(x, z), z); c.plantar(x, z, a); for (let i = 0; i < 30; i++) c.avanzar(1 / 60, quieta);
+      const m = medir(c, () => ({ v: va(2.2, a) }), 330);
+      expect(m.falta.v, `foot away from its place, cm, ${de}`).toBeLessThan(.6); expect(m.hunde.v, `sole under the ground, cm, ${de}`).toBeLessThan(4.6); expect(m.cuelga.v, `sole over the ground, cm, ${de}`).toBeLessThan(1); expect(m.salto.v, `change of speed of a joint, cm in a frame, ${de}`).toBeLessThan(7.5);
+    }
+  });
+});

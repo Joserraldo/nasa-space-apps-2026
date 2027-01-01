@@ -20,7 +20,7 @@ export interface Zancada { periodo: number; apoyo: number; vuelo: number; despeg
 /** Rhythm of a stride at speed `v`: period, share of it each foot is down, time in the air, and how far the legs give. */
 export function zancada(v: number, pierna: number, cadera: number, g = G_MARTE): Zancada {
   // Past a walk nobody runs on Mars as on Earth: with little weight the step is held back and turns into a long, low flight.
-  const fr = (v * v) / (g * cadera), flota = 1 - .36 * suave((fr - .5) / 1.7), pasos = Math.sqrt(g / cadera) * (.54 + .50 * Math.sqrt(fr)) * flota, periodo = 2 / pasos;
+  const fr = (v * v) / (g * cadera), flota = 1 - .49 * suave((fr - .5) / 1.7), pasos = Math.sqrt(g / cadera) * (.54 + .50 * Math.sqrt(fr)) * flota, periodo = 2 / pasos;
   // A foot can only stay down while the leg reaches it: longer strides must fly.
   const apoyo = Math.min(.62 - .10 * Math.min(1, fr), (.86 * pierna) / Math.max(.05, v * periodo));
   const vuelo = Math.max(0, .5 - apoyo) * periodo, despegue = (g * vuelo) / 2;
@@ -90,6 +90,11 @@ export function moverBrazo(e: Esqueleto, lado: Lado, r: Palma, u: Vector3, f: Ve
   cerrarDedos(e, lado, r, [c(0), c(1), c(2), c(3)], entre(op, quiereMano.oponer, w), quiereMano.cenido ?? null, w);
 }
 
+/** Radians her face is held over what she looks at: at rest the curls fall over the brow and the chin sits on the ring, and level she seemed to look at the floor. The eyes give it back. */
+const ERGUIDA = .12;
+/** Metres each second, at most, going sideways, and backwards. */
+const DE_COSTADO = .42, HACIA_ATRAS = .55;
+
 export class Caminante {
   readonly pos = new Vector3();
   rumbo = 0;
@@ -107,6 +112,8 @@ export class Caminante {
   /** How much sooner than its time the next step comes; and how much of the walk there is in the body, from 0 to 1. */
   private prisa = 1; private andando = 0; private vaiven = 0;
   private marcha = false;
+  /** The foot that went up last. */
+  private ultimo: Pie | null = null;
   private readonly piernas: Piernas;
   get pies(): readonly [Pie, Pie] { return this.piernas.pies; }
   private readonly pierna: number;
@@ -179,6 +186,12 @@ export class Caminante {
   private apoyar(v: Vector3): Vector3 { return v.setY(this.piso(v.x, v.z)); }
   get rapidez(): number { return Math.hypot(this.vel.x, this.vel.z); }
   get apoyada(): boolean { return !this.aire; }
+  /** Seconds at this speed that take her as far as she will really get in `aire` seconds, and `apoya` more once she lands: before a stair she is slowing down, and a foot thrown as if she were not lands out of reach. */
+  private recorre(aire: number, apoya: number, elegida: boolean): number {
+    const v = this.rapidez; if (!this.suelo || elegida || v < 1) return aire + apoya;
+    const dx = this.vel.x / v, dz = this.vel.z / v; let w = v, x = 0; for (let t = aire; t > 0; t -= .08) { const h = Math.min(.08, t); w = Math.min(w, Math.max(w - .62 * this.g * h, this.piernas.prudente(this.pos.x + dx * x, this.pos.z + dz * x, dx, dz, .336 * this.g))); x += w * h; }
+    return (x + w * apoya) / v;
+  }
   /** Something has stopped her: she goes on only as fast as she really moved, or her feet would run against a wall. `x`, `z`: where she was a moment ago. */
   frenada(x: number, z: number, dt: number): void { if (dt <= 0) return; const vx = (this.pos.x - x) / dt, vz = (this.pos.z - z) / dt, v = Math.hypot(this.vel.x, this.vel.z), r = Math.hypot(vx, vz), k = r > v && r > 1e-6 ? v / r : 1; this.vel.x = vx * k; this.vel.z = vz * k; }
   saltar(): void { if (!this.aire && this.agacha < 0) this.agacha = 0; }
@@ -190,6 +203,8 @@ export class Caminante {
     this.tiempo += dt;
     // What is asked is where to; how to get there, and whether one can, is hers.
     const quiere = _w0.copy(pide).setY(0), cuanto = quiere.length(); if (cuanto > .05 && encara === undefined && !this.aire) { const va = this.piernas.camino(this.pos.x, this.pos.z, quiere.x / cuanto, quiere.z / cuanto, _w1); if (va) quiere.copy(va).multiplyScalar(cuanto); else { quiere.set(0, 0, 0); encara = Math.atan2(-pide.x, -pide.z); } }
+    // Facing one way and going another, a step can only be as wide as the hips give: nobody goes fast sideways or backwards.
+    if (encara !== undefined && cuanto > .05) { const l = quiere.length(), c = Math.cos(this.rumbo), n = Math.sin(this.rumbo), lado = l > .05 ? Math.abs(quiere.x * c - quiere.z * n) / l : 0, atras = l > .05 ? Math.max(0, (quiere.x * n + quiere.z * c) / l) : 0, cabe = atras > .05 ? entre(DE_COSTADO, HACIA_ATRAS, atras) : DE_COSTADO + (1 - lado) * 2; if (l > cabe) quiere.multiplyScalar(cabe / l); }
     const rumbo = encara ?? (cuanto > .05 && quiere.lengthSq() > 0 ? Math.atan2(-quiere.x, -quiere.z) : this.rumbo);
     // Traction and balance limit how fast speed can change where weight is small. She slows down before a stair, and to turn round.
     const giro = Math.atan2(Math.sin(rumbo - this.rumbo), Math.cos(rumbo - this.rumbo)), querida = Math.hypot(quiere.x, quiere.z), agarra = .62 * this.g;
@@ -243,23 +258,28 @@ export class Caminante {
       if (quieta && this.marcha) this.marcha = false;
       if (this.marcha) {
         // A foot that is left too far behind is not waited for: the next step comes sooner.
-        let pide = 1; for (const p of this.pies) if (!p.vuela) pide = Math.max(pide, 1 + tope((Math.hypot(p.ancla.x - this.pos.x, p.ancla.z - this.pos.z) - .25) / .06, 0, 1.6));
+        // Running, a foot is always further behind than that when it leaves: hurried by it, she never had time to float, whatever rhythm was asked of her.
+        const cuanta = z.vuelo > 0 ? .25 + .33 * suave((v - 1.7) / .4) : .25; let pide = 1; for (const p of this.pies) if (!p.vuela) pide = Math.max(pide, 1 + tope((Math.hypot(p.ancla.x - this.pos.x, p.ancla.z - this.pos.z) - cuanta) / .06, 0, 1.6));
         this.prisa += (pide - this.prisa) * (1 - Math.exp(-dt * (pide > this.prisa ? 14 : 5))); const prisa = this.prisa;
         // And one that the leg would lose is lifted now, if the other one holds her.
-        for (const p of this.pies) if (!p.vuela && (z.vuelo > 0 || !this.pies[p.lado === "I" ? 1 : 0].vuela) && Math.hypot(p.ancla.x - this.pos.x, p.ancla.z - this.pos.z) > (z.vuelo > 0 ? .35 : .30)) { const f = (this.fase + (p.lado === "D" ? 0 : .5)) % 1; if (f < z.apoyo) { this.fase = (this.fase + z.apoyo - f) % 1; this.atraso += z.apoyo - f; } }
+        // One at a time, and the one that is furthest from its own place under her. The furthest from her body can be the wrong one: with both on one side of her it may
+        // not cross the other, so it went up for ever and came down where it was, the other stayed nailed behind, and her hips sank to it.
+        let tarde: Pie | null = null, falta = -1; const hasta = z.vuelo > 0 ? .35 : .30;
+        if (this.pies.some((p) => !p.vuela && Math.hypot(p.ancla.x - this.pos.x, p.ancla.z - this.pos.z) > hasta) && (z.vuelo > 0 || this.pies.every((p) => !p.vuela))) for (const p of this.pies) { if (p.vuela) continue; const c = this.casa(p, _h), d = Math.hypot(p.ancla.x - c.x, p.ancla.z - c.z) - (p === this.ultimo ? .03 : 0); if (d > falta) { tarde = p; falta = d; } }
+        if (tarde) { const f = (this.fase + (tarde.lado === "D" ? 0 : .5)) % 1; if (f < z.apoyo) { this.fase = (this.fase + z.apoyo - f) % 1; this.atraso += z.apoyo - f; /* The other one, still flying, will land sooner than it thought: it chooses its place again. */ for (const o of this.pies) if (o.vuela && o.u < .80) o.elegida = false; } }
         const antes = this.fase; this.fase = (this.fase + dt * prisa / z.periodo) % 1;
         for (const p of this.pies) {
           const de = p.lado === "D" ? 0 : .5, f = (this.fase + de) % 1, vuelta = f < (antes + de) % 1;
-          if (p.vuela && vuelta) { P.posar(p); this.ocurre("paso"); } else if (!p.vuela && f >= z.apoyo) P.soltar(p, this.pos);
+          if (p.vuela && vuelta) { P.posar(p); this.ocurre("paso"); } else if (!p.vuela && f >= z.apoyo) { P.soltar(p, this.pos); this.ultimo = p; }
          
           if (!p.vuela) { P.girar(p, dt, this.rumbo, .60); P.rodar(p, dt, f / z.apoyo, v); continue; }
           // The next place of the foot: less ahead of the hip than it will end behind it, for it is behind that a leg pushes.
           const falta = (1 - f) * z.periodo; p.u += (1 - p.u) * Math.min(1, dt * prisa / Math.max(dt, falta + dt * prisa));
-          P.volar(p, dt, this.pos, this.vel, this.rumbo, (1 - z.apoyo) * z.periodo / prisa, falta / prisa, this.casa(p, _h, .80).addScaledVector(this.vel, falta / prisa + z.apoyo * z.periodo * (p.atras ? .55 : .40 * p.modo.andar + .33 * p.modo.trotar + .49 * (p.modo.subir + p.modo.bajar))), v);
+          P.volar(p, dt, this.pos, this.vel, this.rumbo, (1 - z.apoyo) * z.periodo / prisa, falta / prisa, this.casa(p, _h, .80).addScaledVector(this.vel, this.recorre(falta / prisa, z.apoyo * z.periodo * (p.atras ? .55 : .48 * p.modo.andar + .33 * p.modo.trotar + .49 * (p.modo.subir + p.modo.bajar)), p.elegida)), v);
         }
         const w = ((this.fase * 2) % 1), suelo = Math.min(1, z.apoyo * 2);
         // Running she falls and rises between steps; walking, the height of the body is that of the leg that carries it (see `posar`).
-        const vuela = z.vuelo > 0 ? (w < suelo ? -z.hundida * Math.sin((Math.PI * w) / suelo) : (() => { const t = (w - suelo) * z.periodo / 2; return z.despegue * t - (this.g * t * t) / 2; })()) - .016 : 0;
+        const vuela = z.vuelo > 0 ? (w < suelo ? -.6 * z.hundida * Math.sin((Math.PI * w) / suelo) : (() => { const t = (w - suelo) * z.periodo / 2; return z.despegue * t - (this.g * t * t) / 2; })()) - .002 : 0;
         this.ritmo = w; this.dura = z.periodo / 2; this.andando += (1 - this.andando) * (1 - Math.exp(-dt * 9)); this.corre += (suave((v - 1.0) / .7) - this.corre) * (1 - Math.exp(-dt * 8)); y = this.vaiven = vuela * this.corre * this.andando;
       } else {
         // Standing: a foot left far from its place takes a short step of its own.
@@ -303,8 +323,8 @@ export class Caminante {
     // Up a stair the trunk goes ahead of the feet, the more the shorter one is, and nods over each foot that takes the weight; down it, it hardly leans.
     const paseo = this.andando * (this.aire ? 0 : 1), kc = 1 - Math.exp(-dt * 6);
     this.cuesta.sube += (Math.max(izq.modo.subir, der.modo.subir) * (this.marcha ? 1 : 0) - this.cuesta.sube) * kc; this.cuesta.baja += (Math.max(izq.modo.bajar, der.modo.bajar) * (this.marcha ? 1 : 0) - this.cuesta.baja) * kc;
-    // To speed up where weight is small, the whole body must lean: tan(lean) = a / g.
-    resorte(this.torso, (Math.atan2(adelante, this.g) * .55 + .16 * this.cuesta.sube + this.inclina) * 70, 70, 13, dt);
+    // To speed up she leans a little and comes back at once: at an even speed she goes upright.
+    resorte(this.torso, (tope(Math.atan2(adelante, this.g) * .22, -.10, .10) + .16 * this.cuesta.sube + this.inclina) * 70, 70, 13, dt);
     const li = this.alCuerpo(izq.tobillo.clone()), ld = this.alCuerpo(der.tobillo.clone());
     const abre = tope((li.z - ld.z) / .42, -1, 1);                                         // +1: right foot fully ahead
     const cargaD = der.vuela && !izq.vuela ? 0 : izq.vuela && !der.vuela ? 1 : .5;
@@ -362,7 +382,7 @@ export class Caminante {
     cintura(); pecho();
     // The head stays level and looks where the eyes want.
     this.cabeza.seguir(dt, this.mira);
-    const { x: gx, y: gy } = this.cabeza;
+    const gx = this.cabeza.x + ERGUIDA, gy = this.cabeza.y;
     // Neck and head share the turn; the head keeps level while the trunk leans.
     eu("cuello", -t * (.5 + .42 * this.casco) + gx * .40 * (1 - .8 * this.casco), gy * .45 * (1 - .6 * this.casco), 0);
     const kg = 1 - Math.exp(-dt * 7);
