@@ -1,0 +1,40 @@
+diff --git a/colonia-marte/src/scenes/personas/cuerpo.ts b/colonia-marte/src/scenes/personas/cuerpo.ts
+index 31b406c8..1c02da72 100644
+--- a/colonia-marte/src/scenes/personas/cuerpo.ts
++++ b/colonia-marte/src/scenes/personas/cuerpo.ts
+@@ -44,7 +44,7 @@ vec3 gira(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w
+ };
+ 
+ const suave = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+-/** The poses in which the cloth was left to fall (pose_tela.py), as directions of the upper arm, and as angles. */
++/** The poses in which the cloth was left to fall, as directions of the upper arm, and as angles. */
+ const POSE = { arriba: [.60, .74, -.30], delante: [.16, .08, -.98] } as const, CODO = 95 * Math.PI / 180, RODILLA = 100 * Math.PI / 180, CADERA = 80 * Math.PI / 180;
+ 
+ export class Ropa {
+@@ -75,6 +75,16 @@ export class Ropa {
+       e.Q(`giro${l}`).copy(e.Q(`ante${l}`)).multiply(_q.setFromAxisAngle(_d, g));
+       e.colocar(e.i(`giro${l}`));
+     }
++    // Thigh and upper arm turn about themselves little by little, from the trunk down: next to the hip and the shoulder the cloth takes the swing and not the turn.
++    for (const [h, f] of [["muslo", "pierna"], ["brazo", "ante"]] as const) for (const l of ["I", "D"]) {
++      const n = `${h}Giro${l}`; if (!this.tiene(n)) continue;
++      const k = e.i(h + l), p = e.giro[e.padre[k]!]!;
++      _d.copy(e.R(f + l)).sub(e.R(h + l)).normalize();
++      _q.copy(p).invert().multiply(e.giro[k]!);
++      const a = _d.x * _q.x + _d.y * _q.y + _d.z * _q.z, c = Math.hypot(a, _q.w);
++      e.Q(n).copy(e.giro[k]!); if (c > 1e-6) e.Q(n).multiply(_r.set(-_d.x * a / c, -_d.y * a / c, -_d.z * a / c, _q.w / c));
++      e.colocar(e.i(n));
++    }
+     const zonas = [e.P("pecho"), e.P("anteI"), e.P("anteD"), e.P("piernaI"), e.P("piernaD")], r = this.rumbo(), h = Math.max(dt, 1 / 240);
+     zonas.forEach((z, i) => {
+       const a = this.antes[i]!;
+@@ -111,7 +121,8 @@ export class Ropa {
+       brazo.set(x / t, y / t, suave((codo - codo0) / (CODO - codo0)));
+       const m0 = _d.copy(e.R(`pierna${l}`)).sub(e.R(`muslo${l}`)).normalize(), m = _v.copy(e.P(`pierna${l}`)).sub(e.P(`muslo${l}`)).normalize(), k = _p.copy(e.P(`pie${l}`)).sub(e.P(`pierna${l}`)).normalize(), rodilla = k.angleTo(m);
+       m.applyQuaternion(cadera);
+-      pierna.set(suave(rodilla / RODILLA), m.z < m0.z ? suave(m.angleTo(m0) / CADERA) : 0);
++      // The folds of knee and hip were worked out together, over whole movements: here they are simply added.
++      const dobla = suave(rodilla / RODILLA), sube = m.z < m0.z ? suave(m.angleTo(m0) / CADERA) : 0; pierna.set(dobla, sube);
+     }
+   }
+   private huesos(): void {

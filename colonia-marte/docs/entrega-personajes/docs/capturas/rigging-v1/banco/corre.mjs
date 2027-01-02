@@ -1,0 +1,7 @@
+// Opens the bench, runs one test in the page and keeps what it gives: pictures as jpg, the rest as json.   node corre.mjs <test.js> <outdir> [json of options]
+import { createRequire } from "node:module"; import fs from "node:fs"; import path from "node:path"; const { chromium } = createRequire(new URL("file:///" + process.cwd().replaceAll("\\", "/").replace(/^\//,"") + "/x.js"))("@playwright/test");
+const [prueba, out, op] = process.argv.slice(2), puerto = process.env.PUERTO ?? 5281; fs.mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--mute-audio"] }), p = await b.newPage(); p.on("pageerror", (e) => console.log("ERR", e.stack?.slice(0, 600))); p.on("console", (m) => { if (m.type() === "error" || m.text().startsWith("#")) console.log(m.text().slice(0, 3000)); });
+await p.route("**/vacio", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><body></body>" })); await p.goto(`http://127.0.0.1:${puerto}/vacio`);
+const u = "/@fs/" + path.resolve(prueba).replace(/\\/g, "/"), R = await p.evaluate(async ([u, o]) => (await import(u)).default(o), [u, op ? JSON.parse(op) : {}]);
+for (const [n, d] of Object.entries(R.fotos ?? {})) fs.writeFileSync(`${out}/${n}.jpg`, Buffer.from(d.split(",")[1], "base64")); delete R.fotos; if (Object.keys(R).length) fs.writeFileSync(`${out}/datos.json`, JSON.stringify(R)); await b.close();
