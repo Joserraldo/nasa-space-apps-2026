@@ -618,7 +618,9 @@ export function mountJuego(): void {
         // Mission won: the map opens with every place done before the result card (María Paula, 2026-11-29).
         if (paso.juego.partida.resultado === "exito") {
           guardar(almacen, paso.juego);     // won is won: closing the page on the map does not undo it
-          await hud.showMap(estadoHud(vistaDe(paso.juego), idioma, ajustes).missionMap!);
+          const mapa = estadoHud(vistaDe(paso.juego), idioma, ajustes).missionMap;
+          // Chapters 4, 5 and the Final have no route on the map yet: it would open empty.
+          if (mapa?.missions.some(m => m.number === mapa.current && !m.locked)) await hud.showMap(mapa);
         }
         if (juego !== paso.juego) return;
         mostrar(evento.detail === 0, explorar ? sala.escenario : undefined);
