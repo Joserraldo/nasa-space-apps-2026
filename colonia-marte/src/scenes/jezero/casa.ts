@@ -8,6 +8,7 @@ import { BufferAttribute, CircleGeometry, DataTexture, DoubleSide, FloatType, Gr
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import type { Caminante } from "../personas/andar";
+import { COMODA, enRueda } from "../personas/rueda";
 import type { Caja } from "./recorrido";
 import { Inflado } from "./inflado";
 import { conNiveles } from "./niveles";
@@ -16,6 +17,8 @@ import { BOCA, DS, EJE, LARGO, lleno, NS, NU, RADIO, VENTANA } from "./tela";
 /** Steps under the porch: low ones, a quarter of her leg each, for a child to go up and down as one does. */
 const PELDANOS = 6;
 const CARA = 3.65, REJA = .84, UMBRAL = .945;
+/** Radians the wheel of the door is turned. */
+const GIRA = 2.4;
 /** Places of the parts that move, from `casa.py`: lever, needle, wheel and hinge, with the way the post looks. */
 const PALANCA = new Vector3(2.3718, .69, 3.4474), AGUJA = new Vector3(2.3562, .885, 3.4278), RUEDA_PUERTA = new Vector3(0, 1.62, 3.71), BISAGRA = new Vector3(.54, 1.72, 3.765), FUERA = new Vector3(.6222, 0, .7828), PILOTO = new Vector3(-.80, 2.27, 3.765);
 /** Foot of the filling post. */
@@ -109,7 +112,7 @@ export class Casa {
   // --- hands ------------------------------------------------------------------------------------------------------------
   /** Where she stands to use the lever, or the wheel of the door, and which way she looks. When the door comes, she steps back from it. */
   sitio(que: 1 | 2): { p: Vector3; rumbo: number } {
-    const f = que === 1 ? FUERA : _f.set(0, 0, 1), p = que === 1 ? PALANCA.clone().addScaledVector(FUERA, .385).addScaledVector(LADO, -.085) : this.salida > 1.7 ? new Vector3(-.42, 0, 4.66) : new Vector3(-.02, 0, 4.08); p.y = 0;
+    const f = que === 1 ? FUERA : _f.set(0, 0, 1), p = que === 1 ? PALANCA.clone().addScaledVector(FUERA, .385).addScaledVector(LADO, -.085) : this.salida > 1.7 ? new Vector3(-.42, 0, 4.66) : new Vector3(0, 0, RUEDA_PUERTA.z + .085 + COMODA); p.y = 0;
     return { p: this.alMundo(p), rumbo: Math.atan2(f.x, f.z) + this.raiz.rotation.y };
   }
   /** Lever down or up; on the door, turning the wheel. */
@@ -126,7 +129,10 @@ export class Casa {
       q.inclina = .10 * llega + .13 * this.brazo; q.baja = .012 * this.brazo;
     } else {
       const w = llega * (1 - suave((this.salida - 1.5) / .4)); if (w <= 0) return;
-      (["D", "I"] as const).forEach((l, i) => { const an = (i ? Math.PI * .78 : Math.PI * .22) - this.vuelta * .9 * Math.sin(Math.min(1, this.vuelta) * Math.PI), eje = q.alCuerpo(this.alMundo(_a.copy(RUEDA_PUERTA).add(_b.set(Math.cos(an) * .13, Math.sin(an) * .13, .085)))), t = dir(_b.set(-Math.sin(an) * (i ? -1 : 1), Math.cos(an) * (i ? -1 : 1), 0)).clone(); q.manos[l] = q.empunar(l, eje.clone(), new Vector3(i ? .25 : -.25, .05, -1).normalize(), t.y < 0 ? t.negate() : t, .012, w); }); q.inclina = .12 * w;
+      for (const l of ["D", "I"] as const) {
+        const { an, retira } = enRueda(l, -this.vuelta * GIRA), s = l === "D" ? 1 : -1, eje = q.alCuerpo(this.alMundo(_a.copy(RUEDA_PUERTA).add(_b.set(Math.cos(an) * .13, Math.sin(an) * .13, .085 + .035 * retira)))), barra = dir(_b.set(-Math.sin(an), Math.cos(an), 0)).clone(); if (barra.y < 0) barra.negate();
+        const dedos = dir(_b.set(-.12 * s, .05, -1)).clone(); q.manos[l] = q.empunar(l, eje.clone(), dedos.addScaledVector(barra, -dedos.dot(barra)).normalize(), barra, .012, w);
+      } q.inclina = .12 * w;
     }
   }
   private get angulo(): number { return .78 - 1.02 * this.brazo; }
@@ -143,7 +149,7 @@ export class Casa {
     if (this.mano === 2 && this.baja && this.salida < 0) { this.salida = 0; this.ocurre("gira"); }
     if (this.salida >= 0 && this.giro < 1.6) {
       // With air behind it the door would weigh eight tonnes: the chamber is emptied first, and then a child can move it.
-      const a = this.salida; this.salida += dt; const s = this.salida, cruza = (t: number) => a < t && s >= t; this.vuelta = suave(s / 1.6); this.volante.rotation.z = -this.vuelta * 2.4;
+      const a = this.salida; this.salida += dt; const s = this.salida, cruza = (t: number) => a < t && s >= t; this.vuelta = suave(s / 1.6); this.volante.rotation.z = -this.vuelta * GIRA;
       if (cruza(1.7)) this.ocurre("vacia"); const k = suave((s - 1.7) / 1.5); (this.piloto.material as MeshBasicMaterial).color.setRGB(.85 * (1 - k) + .20 * k, .16 * (1 - k) + .85 * k, .10 * (1 - k) + .42 * k);
       if (cruza(3.3)) this.ocurre("puerta"); const t = Math.max(0, s - 3.3) / 2.1; this.giro = 1.6 * Math.min(1, t < 1 ? t * t * (3 - 2 * t) : 1); this.hoja.rotation.y = this.giro;
     }

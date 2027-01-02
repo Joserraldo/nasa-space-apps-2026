@@ -1,6 +1,8 @@
 /** What she does here with her hands: goes to the thing by herself, takes hold of it, works it and lets go. The machine (`Esclusa`) and the dust (`Polvo`) decide what comes of it. */
 import { Matrix4, Quaternion, Vector3, type Group } from "three";
+import { CUERPO } from "../../jezero/recorrido";
 import type { Caminante } from "../../personas/andar";
+import { COMODA, enRueda } from "../../personas/rueda";
 import { vuelta } from "../../personas/seguir";
 import { GIRO_VALVULA, haciaDonde, type Esclusa } from "./esclusa";
 import { muro } from "./forma";
@@ -13,31 +15,35 @@ export type Cosa = Cual | "valvula" | "cepillo" | "aspiradora" | "casco" | "tune
 export type SucesoAccion = "toma" | "deja" | "cepilla" | "aspira" | "quitaCasco" | "poneCasco" | "tunel";
 export interface Util { objeto: Group; lugar: Vector3; giro: Quaternion; radio: number }
 type Sitio = { x: number; z: number; rumbo: number };
-const Y = new Vector3(0, 1, 0), suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); }, mezcla = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Seconds to take the helmet off, or to put it on. */
+const DURA_CASCO = 3.6;
+const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); }, mezcla = (a: number, b: number, t: number) => a + (b - a) * t;
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _q = new Quaternion(), _m = new Matrix4();
-/** Middle of the pressed rim of a leaf, where a hand closes round it: metres from the hinge, out of its face, and half its thickness. */
 /** Seconds after which she gives up getting somewhere, and a leaf goes on by itself. Both take less than nine. */
 const TARDA = 12;
-const FILO = { s: 1.63, n: .062, radio: .033 } as const;
-/** A place round the rim, `g` degrees from straight beyond it, an arm away. */
-const ronda = (abre: number, g: number, r = .27) => [abre, FILO.s + r * Math.cos(g * Math.PI / 180), FILO.n + r * Math.sin(g * Math.PI / 180)] as const;
-/** Where she stands as each leaf moves: [open, metres from the hinge, metres out of its face]. Always where her arms get to what they hold: before the wheel, between it and the rim, and round the rim. */
-const SALE = [[0, .89, .39], [.05, 1.02, .39], [.10, 1.24, .29], [.15, 1.36, .29], [.20, 1.43, .29], [.25, 1.58, .33]] as const;
-const CAMINO: Record<Cual, readonly (readonly [number, number, number])[]> = {
-  afuera: [...SALE, ronda(.31, 60), ronda(.38, 25), ronda(.46, -10), ronda(1, -62, .28)],
-  adentro: [...SALE, ronda(.30, 50), ronda(.34, 0), ronda(.42, -45), ronda(.56, -70), ronda(.72, -85), ronda(1, -92)],
-};
-/** Where a hand can be: on the wheel at its own side, on the wheel at the side of the free edge, or round the rim. */
-type Asa = 0 | 1 | 2;
-interface Agarre { asa: Asa; de: Asa; u: number; meta: Vector3; radio: number }
+/** Metres from a leaf to the rim of its wheel, on the side it opens to and behind it, as `escotilla.ts` draws them; and the pressed edge of the leaf, where a hand closes round it: from the hinge, out of its face, half its thickness, and its height. */
+const RUEDA = .205, DETRAS = .115, FILO = { s: 1.63, n: .062, radio: .033, y: .70 } as const;
+/**
+ * A leaf is 1.6 m across and heavy, and nobody runs round a room holding on to one. She starts it with her hands, lets go, steps out of its way and it swings alone; and she shuts it the same way,
+ * by its edge, to press it home and turn its wheel at the end. `libre`: where neither leaf nor wall reaches her. `tira` and `junta`: how open it is when she lets go of the wheel, and when it waits for her to press it home.
+ */
+const LIBRE: Record<Cual, { x: number; z: number }> = { afuera: { x: .80, z: .80 }, adentro: { x: -.95, z: -1.20 } }, TIRA = .13, SUELTA = .90, JUNTA = .11;
+/** Where she stands to take the edge of the open leaf, before the face she comes to: metres from the hinge and from the leaf. */
+const BORDE = { s: 1.52, n: -.25 } as const;
+/** The outer leaf she shuts from behind it, as a round vault door is shut: both palms on it, her weight on them, and walking after it. Metres from the hinge, and from the face to her. */
+/** From the hinge to where her whole body is past the free edge of the outer leaf. Turning any sooner, she walks against that edge and stays there. */
+const PUNTA = Math.abs(ESCOTILLA.afuera.gozne) + HOJA.radio + CUERPO + .04;
+const EMPUJA = { s: 1.32, n: .315, ancho: .125, alto: .80, cara: .054 } as const;
+interface Agarre { meta: Vector3; /** Under 0, an open palm. */ radio: number }
 /** The two handles of the temporary door of the tunnel (`tuberia.ts`), by hand; she stands before the middle of them. */
 const TUNEL = { D: -.22, I: -.02, alto: .01, fuera: .082, radio: .013 } as const;
 const enTunel = (l: "D" | "I"): Vector3 => muro(Math.PI, PASO.centro)(TUNEL[l], TUNEL.alto, TUNEL.fuera).p;
-const ANTE_TUNEL: Sitio = (() => { const p = enTunel("D").add(enTunel("I")).multiplyScalar(.5); return { x: p.x, z: p.z + .29, rumbo: 0 }; })();
+const ANTE_TUNEL: Sitio = (() => { const p = enTunel("D").add(enTunel("I")).multiplyScalar(.5); return { x: p.x, z: p.z + COMODA, rumbo: 0 }; })();
 /** Pushing, she goes behind the wheel as far as it goes. */
-const ANTE = .40;
+const ANTE = DETRAS + COMODA + .025;
 const deCara = (a: number, dentro: number): Sitio => ({ ...enPared(a, dentro), rumbo: a + Math.PI });
-const VALVULA: Sitio = { x: TABLERO.x - .10, z: MAMPARO.z + .56, rumbo: 0 }, BARRE: Sitio = { x: REJILLA.x, z: REJILLA.z, rumbo: Math.PI * .80 };
+/** The wheel of the valve is small and high: before the middle of it, near enough to turn it by its lower right side with the elbow bent. */
+const VALVULA: Sitio = { x: TABLERO.x, z: MAMPARO.z + MAMPARO.grueso / 2 + .115 + .24, rumbo: 0 }, BARRE: Sitio = { x: REJILLA.x, z: REJILLA.z, rumbo: Math.PI * .80 };
 /** The brush: zones she reaches, from above so that what falls is brushed again; and where on her body, right hand, metres in her own frame. The pack is out of reach. */
 const ZONAS: readonly { zona: Zona; en: readonly [number, number, number]; lado: "D" | "I"; largo: number; inclina: number; baja: number }[] = [
   { zona: "brazos", en: [-.165, .62, -.115], lado: "D", largo: .09, inclina: .02, baja: 0 },
@@ -70,7 +76,9 @@ export class Acciones {
   /** Leaf she is swinging with her own hands: it does not push her. */
   get mueve(): Cual | null { return (this.uso === "afuera" || this.uso === "adentro") && (this.fase !== "va" || this.cerca < .30) ? this.uso : null; }
   /** She and the leaf need the whole room: 0 no, else which one. */
-  get baila(): Cual | null { const c = this.mueve; return c && !this.atras(c) && this.fase !== "acaba" && this.fase !== "va" ? c : null; }
+  /** She is behind the open outer leaf, where the usual corner does not see her. */
+  get tapada(): boolean { return this.uso === "afuera" && this.porBorde === true && this.esclusa.puertas.afuera.abre > .55; }
+  get baila(): Cual | null { if (this.uso === "afuera" && this.porBorde) return "afuera"; const c = this.mueve; return c && !this.atras(c) && this.fase !== "acaba" && this.fase !== "va" ? c : null; }
   /** While she has the helmet in her hands, or has left it on its ring. */
   get cascoFuera(): boolean { return !this.conCasco; }
 
@@ -95,16 +103,20 @@ export class Acciones {
   private junto(c: Cual): Sitio {
     const a = this.esclusa.puertas[c].abre, s0 = Math.abs(ESCOTILLA[c].gozne);
     if (this.atras(c)) { enHoja(c, a, s0, -ANTE, 0, _a); return { x: _a.x, z: _a.z, rumbo: deFrente(c, a, true) }; }
-    // Shut, she stands before the wheel; as it opens she goes out round the free edge, and always looks at what she holds.
-    const k = suave(a / .28), K = CAMINO[c]; let i = 0; while (i < K.length - 2 && a > K[i + 1]![0]) i++; const p0 = K[i]!, p1 = K[i + 1]!, u = Math.min(1, Math.max(0, (a - p0[0]) / (p1[0] - p0[0]))); enHoja(c, a, mezcla(p0[1], p1[1], u), mezcla(p0[2], p1[2], u), 0, _a); const x = _a.x, z = _a.z; enHoja(c, a, mezcla(s0, FILO.s, k), 0, 0, _b); return { x, z, rumbo: Math.atan2(x - _b.x, z - _b.z) };
+    if (this.uso === c && this.porBorde !== null ? this.porBorde : a > .2) { if (c === "afuera") {
+        // Round its free edge, without stopping at the corners.
+        const { s, n } = this.enLaHoja(c, a); if (this.fase === "va" && a > .9 && s > .3 && (n < .20 || n < .40 && s > 1.70)) { if (n < -.12 && s < PUNTA) { enHoja(c, a, 2.10, -.10, 0, _a); return { x: _a.x, z: _a.z, rumbo: .7 }; } enHoja(c, a, 1.96, .56, 0, _a); return { x: _a.x, z: _a.z, rumbo: Math.PI * .72 }; }
+        enHoja(c, a, EMPUJA.s, EMPUJA.n, 0, _a); return { x: _a.x, z: _a.z, rumbo: deFrente(c, a, false) };
+      } enHoja(c, a, BORDE.s, BORDE.n, 0, _a); return { x: _a.x, z: _a.z, rumbo: deFrente(c, a, true) }; }
+    /* Coming along the leaf she keeps clear of the wheel until she is before it. */ const falta = this.uso === c && this.fase === "sigue" ? Math.min(1, Math.max(0, Math.abs(this.enLaHoja(c, a).s - s0) - .05) / .15) : 0; enHoja(c, a, s0, RUEDA + COMODA + .16 * falta, 0, _a); return { x: _a.x, z: _a.z, rumbo: deFrente(c, a, false) };
   }
 
   usar(): void {
     if (this.uso) { this.suelta = true; return; } const c = this.aMano(); if (!c || !this.q.apoyada) return;
-    this.uso = c; this.sostiene = this.t = this.llega = this.n = this.espera = 0; this.asas = null; this.suelta = this.esta = false; this.fase = "va";
+    this.uso = c; this.sostiene = this.t = this.llega = this.n = this.espera = 0; this.asas = {}; this.porBorde = null; this.suelta = this.esta = false; this.fase = "va";
   }
   /** Whether what she is doing can be left halfway now: not a leaf on its way, nor the helmet in the air. */
-  get puedeSoltar(): boolean { return !!this.uso && !this.suelta && !["mueve", "traba", "acaba", "pasa"].includes(this.fase) && !(this.uso === "tunel" && this.n > 0); }
+  get puedeSoltar(): boolean { return !!this.uso && !this.suelta && !["mueve", "jala", "aparta", "tira", "sigue", "cierra", "traba", "acaba", "pasa"].includes(this.fase) && !(this.uso === "tunel" && this.n > 0); }
   /** Walking away is letting go, if what she is doing can be left halfway. */
   dejar(dt: number, anda: boolean): void { this.sostiene = anda ? this.sostiene + dt : 0; if (this.uso && this.sostiene > .15) this.suelta = true; }
 
@@ -120,11 +132,11 @@ export class Acciones {
     if (d > .03) pide.set(dx, 0, dz).multiplyScalar(Math.min(vel, d * (vel > .9 ? 9 : 3)) / d); else pide.set(0, 0, 0);
     // Being there has two edges, to come in and to go out: swaying on a single one she would never have arrived.
     this.esta = d < (this.esta ? .12 : .06);
-    return { listo: this.esta && Math.abs(vuelta(s.rumbo, this.q.rumbo)) < .14, encara: d > .06 && this.junta > 0 ? undefined : d < .70 || vel > .6 ? s.rumbo : undefined };
+    return { listo: this.esta && Math.abs(vuelta(s.rumbo, this.q.rumbo)) < .14, encara: d > .06 && this.junta > 0 ? undefined : d < (this.fase === "va" ? .40 : .30) || vel > .9 ? s.rumbo : undefined };
   }
   private dir(v: Vector3): Vector3 { return v.applyAxisAngle(Y, -this.q.rumbo); }
   private toma(dt: number, si: boolean): void { this.llega = Math.min(1, Math.max(0, this.llega + dt / .30 * (si ? 1 : -1))); }
-  private fin(): void { this.uso = null; this.asas = null; this.espera = 0; this.fase = ""; this.llega = 0; this.zona = null; }
+  private fin(): void { this.uso = null; this.q.cabecea = 0; this.asas = {}; this.porBorde = null; this.esclusa.ritmo = 1; this.espera = 0; this.fase = ""; this.llega = 0; this.zona = null; }
 
   /** Before her pose. Writes in `pide` the way she goes and returns the heading she keeps. */
   antes(dt: number, pide: Vector3): number | undefined {
@@ -132,18 +144,31 @@ export class Acciones {
     // Nothing keeps her for ever: what she cannot get to, she leaves.
     if (this.fase === "va" && this.t > TARDA) this.suelta = true;
     if (this.uso === "afuera" || this.uso === "adentro") {
-      const c = this.uso, e = this.esclusa, h = e.puertas[c]; if (this.fase === "va") this.detras = this.atras(c); const s = this.junto(c), r = this.a(s, dt, this.fase === "mueve" ? .92 : .60, pide); encara = r.encara;
-      if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (r.listo && this.llega >= 1) { this.fase = h.abre > 0 ? "mueve" : h.seguros > 0 ? "suelta" : "mueve"; this.n = h.abre > 0 ? -1 : 1; this.t = 0; if (this.fase === "mueve") this.mover(c); } else if (this.suelta && this.llega <= 0) this.fin(); }
-      else if (this.fase === "suelta") { e.girar(c, -1, dt); inclina = .10; const topada = h.seguros > .5 && this.t > 1.1; if (h.seguros === 0) { this.fase = "mueve"; this.n = 1; this.t = 0; this.mover(c); } else if (topada || this.suelta) this.fase = "acaba"; }
-      else if (this.fase === "traba") { e.girar(c, 1, dt); inclina = .06; if (h.seguros === 1 || this.t > 4) this.fase = "acaba"; }
-      else if (this.fase === "mueve") { inclina = .10; e.ritmo = this.llevada(dt, Math.hypot(s.x - q.pos.x, s.z - q.pos.z)); if (this.n > 0 ? h.abre === 1 : h.abre === 0) { if (this.n < 0) { if (this.enRueda || this.t > 9) { this.fase = "traba"; this.t = 0; } } else this.fase = "acaba"; } }
+      const c = this.uso, e = this.esclusa, h = e.puertas[c]; if (this.fase === "va") { this.detras = this.atras(c); this.porBorde = !this.detras && h.abre > .2; }
+      // While the leaf swings alone she waits out of its way; and as soon as it has gone by, she goes to its wheel.
+      const { s: s0, n } = this.enLaHoja(c, h.abre), pasa = this.fase === "sigue" && (n < .33 || s0 > 1.78 && h.abre > .45), rueda = this.junto(c), s: Sitio = /* Having pulled, she steps to the open side and the leaf goes by before her. Backing off before it, she ended shut in between it and the wall. */ this.fase === "aparta" || pasa ? { ...LIBRE[c], rumbo: Math.atan2(LIBRE[c].x - ESCOTILLA[c].gozne * .4, LIBRE[c].z - ESCOTILLA[c].z) } : rueda, r = this.a(s, dt, ["mueve", "jala", "tira", "cierra", "aparta"].includes(this.fase) ? .92 : this.fase === "va" && this.porBorde ? .88 : .60, pide), lejos = Math.hypot(s.x - q.pos.x, s.z - q.pos.z); encara = r.encara;
+      // On her way round the leaf she is nowhere yet.
+      if (this.fase === "va" && this.porBorde && c === "afuera") { const v = enHoja(c, h.abre, EMPUJA.s, EMPUJA.n, 0, _d); if (Math.hypot(v.x - q.pos.x, v.z - q.pos.z) > .16) r.listo = false; }
+      const pasaA = (f: string) => { this.fase = f; this.t = this.espera = 0; };
+      if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (r.listo && this.llega >= 1) { this.n = h.abre > 0 ? -1 : 1; if (this.porBorde) { pasaA("tira"); this.mover(c); } else if (h.abre > 0 || h.seguros === 0) { pasaA(this.detras ? "mueve" : this.n > 0 ? "jala" : "cierra"); this.mover(c); } else pasaA("suelta"); } else if (this.suelta && this.llega <= 0) this.fin(); }
+      else if (this.fase === "suelta") { e.girar(c, -1, dt); inclina = .10; const topada = h.seguros > .5 && this.t > 1.1; if (h.seguros === 0) { this.n = 1; pasaA(this.detras ? "mueve" : "jala"); this.mover(c); } else if (topada || this.suelta) this.fase = "acaba"; }
+      else if (this.fase === "traba") { e.girar(c, 1, dt); inclina = .08; if (h.seguros === 1 || this.t > 4) this.fase = "acaba"; }
+      else if (this.fase === "mueve") { inclina = this.n > 0 ? .06 : -.05; /* Pulling, she leans away from it: bent over it, her face went into the wheel. */ e.ritmo = this.llevada(dt, lejos); if (this.n > 0 ? h.abre === 1 : h.abre === 0) { if (this.n < 0) pasaA("traba"); else this.fase = "acaba"; } }
+      else if (this.fase === "jala") { inclina = -.09; e.ritmo = .55 * this.llevada(dt, lejos); if (h.abre >= TIRA) pasaA("aparta"); }
+      else if (this.fase === "aparta") { this.toma(dt, false); e.ritmo = this.paso(c, h.abre, 1); if (h.abre === 1 && this.llega <= 0 && (lejos < .25 || this.t > 5)) this.fin(); }
+      else if (this.fase === "tira" && c === "afuera") { inclina = .17; e.ritmo = this.llevada(dt, lejos); if (h.abre === 0) pasaA("sigue"); }
+      else if (this.fase === "tira") { inclina = -.04; e.ritmo = .55 * this.llevada(dt, lejos); if (h.abre <= SUELTA) pasaA("sigue"); }
+      else if (this.fase === "sigue") {
+        const cerca = !this.porBorde && !pasa && r.listo && h.abre < JUNTA + .02; this.toma(dt, cerca); if (this.porBorde && this.llega <= 0) this.porBorde = false;
+        e.ritmo = Math.min(this.paso(c, h.abre, -1), Math.max(0, (h.abre - JUNTA) / .12)); if (cerca && this.llega >= 1 || this.t > 2 * TARDA) pasaA("cierra");
+      } else if (this.fase === "cierra") { inclina = .14; e.ritmo = Math.max(.5 * this.llevada(dt, lejos), this.t > 3 ? .3 : 0); if (h.abre === 0) pasaA("traba"); }
       if (this.fase === "acaba") { e.ritmo = 1; this.toma(dt, false); if (this.llega <= 0) { this.fin(); } }
-      if (this.uso) { this.cambiar(c, h.abre, dt); this.enVolante(c, h.abre, h.giro); }
+      if (this.uso) { if (this.porBorde) this.enFilo(c, h.abre); else this.enVolante(c, h.abre, h.giro); }
     } else if (this.uso === "valvula") {
       const e = this.esclusa, r = this.a(VALVULA, dt, .60, pide); encara = r.encara;
       if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (this.llega >= 1) { const va = haciaDonde(e.presion, this.saliendo); this.n = e.silbando ? 0 : va > 0 || this.conCasco ? va : 0; e.girarValvula(this.n as -1 | 0 | 1); this.fase = "gira"; this.t = 0; } else if (this.suelta && this.llega <= 0) this.fin(); }
       else if (this.fase === "gira" && (this.t > (this.n ? 1.5 : .9) || this.suelta)) this.fase = "acaba"; else if (this.fase === "acaba") { this.toma(dt, false); if (this.llega <= 0) this.fin(); }
-      if (this.uso) { const an = Math.PI * .30 - e.volante * GIRO_VALVULA * .55; this.palma("D", _a.set(TABLERO.x + .085 * Math.cos(an), TABLERO.valvula + .085 * Math.sin(an), MAMPARO.z + MAMPARO.grueso / 2 + .115), _b.set(-Math.sin(an), Math.cos(an), 0), _c.set(-.35, .1, -1), this.llega, .012); inclina = .10 * this.llega; }
+      if (this.uso) { const an = -.40 - e.volante * GIRO_VALVULA * .32; this.palma("D", _a.set(TABLERO.x + .085 * Math.cos(an), TABLERO.valvula + .085 * Math.sin(an), MAMPARO.z + MAMPARO.grueso / 2 + .115), _b.set(-Math.sin(an), Math.cos(an), 0), _c.set(-.35, .1, -1), this.llega, .012); inclina = .10 * this.llega; }
     } else if (this.uso === "tunel") {
       const r = this.a(ANTE_TUNEL, dt, .75, pide); encara = r.encara; const suelta = this.suelta && this.n === 0; this.toma(dt, r.listo && !suelta || this.n > 0); if (suelta && this.llega <= 0) this.fin();
       if (this.uso) { if (this.llega >= 1 && this.n === 0 && (this.espera += dt) > .35) { this.n = 1; this.ocurre("tunel"); } for (const l of ["D", "I"] as const) this.palma(l, enTunel(l), _b.set(0, 1, 0), _c.set(0, .1, -1), this.llega, TUNEL.radio); inclina = .14 * this.llega; }
@@ -151,15 +176,23 @@ export class Acciones {
       const u = this.utiles.casco, en = deCara(ARO_CASCO.a, .73), lejos = Math.hypot(q.pos.x, q.pos.z);
       // From along the wall the corner of the bench is in between: she comes away from the wall first.
       const r = this.a(this.fase === "va" && lejos > 1.38 && Math.hypot(en.x - q.pos.x, en.z - q.pos.z) > .35 ? { x: q.pos.x * 1.15 / lejos, z: q.pos.z * 1.15 / lejos, rumbo: en.rumbo } : en, dt, .60, pide); if (Math.hypot(en.x - q.pos.x, en.z - q.pos.z) > .2) r.listo = false; encara = r.encara; const quita = this.n === 0 ? this.conCasco : this.n > 0; if (this.fase === "va") { if (r.listo) { this.n = this.conCasco ? 1 : -1; this.fase = "pasa"; this.t = 0; this.lleva = null; } else if (this.suelta) this.fin(); }
-      if (this.fase === "pasa") { inclina = .26 * this.llega * suave((((this.n === 0 ? this.conCasco : this.n > 0) ? this.t : 3 - this.t) - 1.2) / .8);
-        const DURA = 3.0, k = this.t / DURA, va = quita ? k : 1 - k, peso = suave(k / .16) * (1 - suave((k - .86) / .14)); this.llega = peso;
-        const cabeza = q.alMundo(_a.set(0, 1.012, -.02)), alto = _d.copy(cabeza).setY(cabeza.y + .235), m = u.lugar, v = Math.min(1, Math.max(0, (va - .18) / .64));
-        const p = u.objeto.position; if (v < .35) p.lerpVectors(cabeza, alto, suave(v / .35)); else { const w = suave((v - .35) / .65); p.lerpVectors(alto, m, w); p.y += .03 * Math.sin(w * Math.PI); }
-        this.enAlto = suave(v / .12) * (1 - suave((v - .86) / .14)) * suave(peso);
-        u.objeto.quaternion.copy(_q.setFromAxisAngle(Y, q.rumbo)).slerp(u.giro, suave((v - .4) / .6));
-        const fuera = v > .02; if (fuera === this.conCasco) { this.conCasco = !fuera; if (quita === fuera) this.ocurre(quita ? "quitaCasco" : "poneCasco"); }
-        const cen = _c.copy(p), lx = Math.cos(q.rumbo), lz = -Math.sin(q.rumbo); for (const l of ["D", "I"] as const) { const s = l === "D" ? 1 : -1; q.manos[l] = q.agarrar(l, q.alCuerpo(new Vector3(cen.x + lx * s * .195, cen.y - .115, cen.z + lz * s * .195)), new Vector3(-s * .15, .75, -.65).normalize(), new Vector3(-s * .3, .3, 1).normalize(), .12, peso); }
-        q.mira.lerp(this.alOjo(p), .7 * peso).normalize(); if (k >= 1) this.fin();
+      // As a man does alone with an Apollo suit, seen picture by picture: both hands undo the latch, lie open on the sides and lift, and it comes off
+      // tipped back while he bows his head. Only then is it brought down in front. His latch is under the chin; hers are the two golden ones at the sides of the ring. To put it on, the same way back.
+      if (this.fase === "pasa") {
+        const T = quita ? this.t : DURA_CASCO - this.t, en1 = (a: number, d: number) => suave((T - a) / d), traba = en1(.05, .45), sube = en1(.98, .34), alza2 = en1(1.30, .70), alza = en1(1.40, .85), lejos1 = (T - 2.30) / .95, fin = en1(3.22, .36), bow = en1(1.10, .55) * (1 - en1(2.45, .50)), peso = traba * (1 - fin); this.llega = peso;
+        inclina = .22 * bow + .20 * en1(2.80, .40) * (1 - fin); q.cabecea = .60 * bow;
+        const e = q.e, puesto = _a.set(0, 1.012, .0215).sub(e.R("pecho")).applyQuaternion(e.Q("pecho")).add(e.P("pecho")).clone(), giro = new Quaternion().setFromAxisAngle(Y, q.rumbo), /* Up it goes tipped back; and over in front it rolls the other way, its mouth towards her, so that the rim behind goes over the curls and not through them. */ atras = .42 * en1(1.40, .55) - 1.30 * en1(2.22, .50), p = u.objeto.position;
+        u.objeto.quaternion.copy(giro).multiply(_q.setFromAxisAngle(X, atras)).slerp(u.giro, suave((lejos1 - .62) / .38));
+        const alto = puesto.clone(); alto.y += .235 * alza; alto.z += .02 * alza; q.alMundo(alto); p.lerpVectors(alto, u.lugar, suave(lejos1 / .62)); p.y = mezcla(alto.y, u.lugar.y, suave((lejos1 - .42) / .58));
+        const fuera = T > 1.44; if (fuera === this.conCasco) { this.conCasco = !fuera; if (quita === fuera) this.ocurre(quita ? "quitaCasco" : "poneCasco"); }
+        const cen = q.alCuerpo(p.clone()), suyo = giro.clone().invert().multiply(u.objeto.quaternion), palmas = new Vector3();
+        for (const l of ["D", "I"] as const) {
+          const s = l === "D" ? 1 : -1, abre = en1(.62, .26), broche = new Vector3(s * (.166 + .004 * abre), -.112 - .008 * abre, -.030).add(cen), vidrio = new Vector3(s * .157, -.082, .004).applyQuaternion(suyo).add(cen);
+          const meta = broche.lerp(vidrio, sube); meta.x += s * .018 * Math.sin(Math.PI * sube); palmas.add(vidrio);
+          const dedos = new Vector3(-s * .14, .34, .93).lerp(new Vector3(-s * .22, .93, -.28).applyQuaternion(suyo), alza2).normalize(), pulgar = new Vector3(0, -.93, .34).lerp(new Vector3(0, .08, 1), alza2).normalize();
+          q.manos[l] = q.agarrar(l, meta, dedos, pulgar, mezcla(.34 + .22 * abre, .13, sube), peso); q.manos[l]!.polo = new Vector3(s, -.55, -.12 - .45 * (1 - alza2));
+        }
+        this.deManos.copy(cen).addScaledVector(palmas, -.5); this.enAlto = alza * (1 - en1(3.00, .22)); q.mira.lerp(this.alOjo(p), .7 * peso * (1 - bow)).normalize(); if (this.t >= DURA_CASCO) { q.cabecea = 0; this.fin(); }
       }
     } else {
       const cepillo = this.uso === "cepillo", u = cepillo ? this.utiles.cepillo : this.utiles.boquilla, casa = deCara(cepillo ? LIMPIEZA.cepillo.a : LIMPIEZA.aspiradora.a, cepillo ? .62 : .80);
@@ -195,7 +228,7 @@ export class Acciones {
   /** After her pose: what she carries goes where the hand really is. */
   tras(): void {
     // The helmet is where her two palms are, and not where they were sent.
-    if (this.uso === "casco" && this.enAlto > 0) { const p = this.utiles.casco.objeto.position; _a.copy(this.q.palma("D", _a)).add(this.q.palma("I", _b)).multiplyScalar(.5); this.q.alMundo(_a); _a.y += .125; p.lerp(_a, this.enAlto); }
+    if (this.uso === "casco" && this.enAlto > 0) { const p = this.utiles.casco.objeto.position; _a.copy(this.q.palma("D", _a)).add(this.q.palma("I", _b)).multiplyScalar(.5); this.q.alMundo(_a); p.lerp(_a.add(_b.copy(this.deManos).applyAxisAngle(Y, this.q.rumbo)), this.enAlto); }
     const u = this.lleva; if (!u || this.fase === "libre") return; this.enPuno(u, u.objeto.position, u.objeto.quaternion); if (this.fase === "vuelve" && this.t >= 100) { const k = suave((this.t - 100) / .45); u.objeto.position.lerp(u.lugar, k); u.objeto.quaternion.slerp(u.giro, k); } }
 
   private readonly ultima = new Vector3();
@@ -209,6 +242,8 @@ export class Acciones {
   private junta = 0;
   private sube = 0;
   private enAlto = 0;
+  /** From the middle of her two palms to the middle of the helmet they hold, in her frame. */
+  private readonly deManos = new Vector3();
   private readonly apunta = new Vector3();
   private alOjo(p: Vector3): Vector3 { return this.q.alCuerpo(_d.copy(p)).sub(this.q.e.P("cabeza")).normalize(); }
   /** The tool in the closed hand, as the hand is. */
@@ -223,51 +258,44 @@ export class Acciones {
   private palma(lado: "D" | "I", eje: Vector3, barra: Vector3, dedos: Vector3, peso: number, radio: number): void {
     const q = this.q, d = this.dir(dedos.clone()).normalize(), b = this.dir(barra.clone()).normalize(); if (b.y < -.05 || (Math.abs(b.y) <= .05 && b.x * (lado === "D" ? -1 : 1) < 0)) b.negate(); d.addScaledVector(b, -d.dot(b)).normalize(); q.manos[lado] = q.empunar(lado, q.alCuerpo(eje.clone()), d, b, radio, peso);
   }
-  private asas: Record<"D" | "I", Agarre> | null = null;
+  /** What each hand has hold of, in the room. */
+  private asas: Partial<Record<"D" | "I", Agarre>> = {};
+  /** Whether it is the edge of the leaf that she goes to, and not its wheel. */
+  private porBorde: boolean | null = null;
   private espera = 0;
-  /** Both hands on the wheel, each at its own side. */
-  private get enRueda(): boolean { const m = this.asas; return !m || (["D", "I"] as const).every((l) => m[l].asa === 0 && m[l].u >= 1); }
-  /** The hand on the side of the free edge, seen from where she stands. */
-  private delFilo(c: Cual): "D" | "I" { return Math.sign(Math.cos(deFrente(c, 0, false))) * -Math.sign(ESCOTILLA[c].gozne) > 0 ? "D" : "I"; }
   /** How far each hand is from what it holds, in metres, as she was last seen. */
-  private falta(l: "D" | "I"): number { const m = this.asas![l]; return this.q.alMundo(this.q.empunado(l, m.radio, _a)).distanceTo(m.meta); }
+  private falta(l: "D" | "I"): number { const m = this.asas[l]; return m ? this.q.alMundo(m.radio < 0 ? this.q.palma(l, _a) : this.q.empunado(l, m.radio, _a)).distanceTo(m.meta) : 0; }
   /** The leaf goes only as her hands take it: 0 when none has hold of it. */
   private llevada(dt: number, lejos: number): number {
-    const m = this.asas; if (!m) return 0; let d = 1; for (const l of ["D", "I"] as const) if (m[l].u >= 1) d = Math.min(d, this.falta(l));
-    const r = Math.min(1, Math.max(0, 1.5 - d / .025)) * Math.min(1, Math.max(.15, 1.3 - lejos / .25)); this.espera = r > .1 ? 0 : this.espera + dt;
+    const d = Math.max(this.falta("D"), this.falta("I")), r = Math.min(1, Math.max(0, 1.5 - d / .025)) * Math.min(1, Math.max(.15, 1.3 - lejos / .25)); this.espera = r > .1 ? 0 : this.espera + dt;
     // A hand a little off its place would hold the leaf still, or all but still. And after a while it goes to its end whatever happens: with it halfway she could not leave.
     return Math.max(r, this.espera > 2 ? .10 : 0, Math.min(1, (this.t - TARDA) / 3));
   }
-  /** Hand over hand: one lets go only while the other has hold. */
-  private cambiar(c: Cual, a: number, dt: number): void {
-    const filo = this.delFilo(c), otra = filo === "D" ? "I" : "D", cierra = this.n < 0, nueva = (asa: Asa): Agarre => ({ asa, de: asa, u: 1, meta: new Vector3(), radio: .014 });
-    const m = this.asas ??= { D: nueva(a > .2 && !this.detras ? 2 : 0), I: nueva(a > .2 && !this.detras ? 2 : 0) }; for (const l of ["D", "I"] as const) m[l].u = Math.min(1, m[l].u + dt / .36);
-    const va = (l: "D" | "I", asa: Asa) => { const x = m[l], y = m[l === "D" ? "I" : "D"]; if (x.asa === asa || x.u < 1 || y.u < 1 || this.falta(l === "D" ? "I" : "D") > .025) return; x.de = x.asa; x.asa = asa; x.u = 0; };
-    if (this.fase === "va" || this.detras) return;
-    if (cierra) { if (a < .12 && m[otra].asa === 1) va(filo, 0); if (a < .02 && m[filo].asa === 0) va(otra, 0); else if (a < .17 && a >= .02 && m[otra].asa === 2) va(otra, 1); }
-    else { if (a > .17 && m[filo].asa === 2) va(otra, 2); else if (a > .05 && m[otra].asa === 0) va(otra, 1); if (a > .13 && m[otra].asa === 1) va(filo, 2); }
+  /** Where she is, seen from the leaf: metres along it from the hinge, and out of the face with the big wheel. */
+  private enLaHoja(c: Cual, abre: number): { s: number; n: number } {
+    const o = enHoja(c, abre, 0, 0, 0, _a), u = enHoja(c, abre, 1, 0, 0, _b).sub(o), v = enHoja(c, abre, 0, 1, 0, _c).sub(o), x = this.q.pos.x - o.x, z = this.q.pos.z - o.z; return { s: x * u.x + z * u.z, n: x * v.x + z * v.z };
   }
-  /** Both hands on the wheel, taking turns to let go and take it again; when the leaf swings away they go over to its rim, one after the other. */
+  /** How fast a leaf that swings alone may go: it waits for her if she is still in its way. `va` 1 opening, -1 closing. */
+  private paso(c: Cual, abre: number, va: 1 | -1): number { const { s, n } = this.enLaHoja(c, abre), d = n * va; return s > 1.78 || d < -.05 ? 1 : Math.min(1, Math.max(0, (d - .36) / .12)); }
+  /** One hand round the edge of the open leaf, the one on that side. */
+  private enFilo(c: Cual, abre: number): void {
+    if (c === "afuera") {
+      const f = deFrente(c, abre, false), d = (v: Vector3) => v.applyAxisAngle(Y, f), signo = Math.sign(Math.cos(deFrente(c, 0, false))) * -Math.sign(ESCOTILLA[c].gozne); this.asas = {};
+      for (const l of ["D", "I"] as const) { const s = l === "D" ? 1 : -1, en = enHoja(c, abre, EMPUJA.s + s * signo * EMPUJA.ancho, EMPUJA.cara, EMPUJA.alto, new Vector3()); this.asas[l] = { meta: en.clone(), radio: -1 }; this.q.manos[l] = this.q.agarrar(l, this.q.alCuerpo(en), this.dir(d(new Vector3(s * .16, .95, -.26))).normalize(), this.dir(d(new Vector3(-s, .12, 0))).normalize(), .10, this.llega); this.q.manos[l]!.polo = new Vector3(s * .6, -.8, .3); }
+      return;
+    }
+    const l = ESCOTILLA[c].gozne < 0 ? "D" : "I", eje = enHoja(c, abre, FILO.s, FILO.n - .02, FILO.y, new Vector3()), mira = new Vector3(-Math.sin(this.q.rumbo), .02, -Math.cos(this.q.rumbo));
+    this.asas = { [l]: { meta: eje.clone(), radio: FILO.radio } }; this.palma(l, eje, Y.clone(), mira, this.llega, FILO.radio); this.q.mira.lerp(this.alOjo(eje), .5 * this.llega).normalize();
+  }
+  /** Both hands on the wheel, taking turns to let go and take it again. */
   private enVolante(c: Cual, abre: number, giro: number): void {
-    const atras = this.atras(c), s0 = Math.abs(ESCOTILLA[c].gozne), signoX = -Math.sign(ESCOTILLA[c].gozne), gira = this.fase === "suelta" || this.fase === "traba", vista = Math.sign(Math.cos(deFrente(c, 0, atras))) * signoX, PASO_MANO = .9;
-    const mira = new Vector3(-Math.sin(this.q.rumbo), .05, -Math.cos(this.q.rumbo));
-    // From beyond the rim she takes the leaf between her palms, one on each face, with the fingers along it.
-    const adentro = enHoja(c, abre, 0, 0, 0, new Vector3()).sub(enHoja(c, abre, 1, 0, 0, _b)), alCanto = mira.clone().lerp(adentro, .9 * Math.max(0, mira.dot(adentro)) * suave((abre - .24) / .12)).normalize();
+    const atras = this.atras(c), s0 = Math.abs(ESCOTILLA[c].gozne), signoX = -Math.sign(ESCOTILLA[c].gozne), vista = Math.sign(Math.cos(deFrente(c, 0, atras))) * signoX, frente = deFrente(c, abre, atras), mira = new Vector3(-Math.sin(frente), .05, -Math.cos(frente));
     for (const l of ["D", "I"] as const) {
-      // Seen from where she stands, right is +1.
-      const lado = (l === "D" ? 1 : -1) * vista, u = ((giro / PASO_MANO + (l === "D" ? 0 : .5)) % 1 + 1) % 1, vuelve = gira ? suave((u - .74) / .26) : 0, lleva = (gira ? u * (1 - vuelve) - .37 : 0) * PASO_MANO;
-      const asa = (i: Asa): { eje: Vector3; barra: Vector3; radio: number } => {
-        // The rim stands out on the face of the rods, with a hollow behind it: that hand closes tighter, to hook its fingers there.
-        const varillas = (l === "D") === (c === "afuera") ? suave((abre - .24) / .12) : 0;
-        if (i === 2) return { eje: enHoja(c, abre, FILO.s, FILO.n + .013 * varillas, l === "D" ? .82 : .67, new Vector3()), barra: new Vector3(0, 1, 0), radio: varillas > .5 ? .018 : FILO.radio };
-        const an = i === 1 ? .80 : (lado > 0 ? .25 : Math.PI - .25) + lleva * signoX, ds = HOJA.volante * Math.cos(an);
-        const eje = enHoja(c, abre, s0 + ds, atras ? -.135 : .135, PASO.centro + HOJA.volante * Math.sin(an), new Vector3()), barra = enHoja(c, abre, -Math.sin(an), 0, 0, _a).sub(enHoja(c, abre, 0, 0, 0, _b)).setY(Math.cos(an)).normalize().clone();
-        return { eje: eje.addScaledVector(mira, -.035 * Math.sin(Math.PI * vuelve)), barra, radio: .014 };
-      };
-      const m = this.asas?.[l], k = m ? suave(m.u) : 1, dedos = mira.clone().lerp(alCanto, (m?.asa === 2 ? k : 0) + (m?.de === 2 ? 1 - k : 0) * (m?.asa === 2 ? 0 : 1)).normalize(), y = asa(m?.asa ?? 0), x = m && m.u < 1 ? asa(m.de) : y;
-      // Going over it draws back a little, so as not to scrape the face.
-      if (m && m.u < 1) { if (x.barra.dot(y.barra) < 0) x.barra.negate(); y.eje.lerpVectors(x.eje, y.eje.clone(), k).addScaledVector(mira, -.07 * Math.sin(Math.PI * k)); y.barra.lerpVectors(x.barra, y.barra.clone(), k).normalize(); if (k < .5) y.radio = x.radio; }
-      if (m) { m.meta.copy(y.eje); m.radio = y.radio; } this.palma(l, y.eje, y.barra, dedos, this.llega, y.radio);
+      // `an` as she sees it, and then along the leaf from its hinge.
+      const { an: suyo, retira } = enRueda(l, giro * signoX * vista), an = vista > 0 ? suyo : Math.PI - suyo;
+      const eje = enHoja(c, abre, s0 + HOJA.volante * Math.cos(an), atras ? -DETRAS : RUEDA, PASO.centro + HOJA.volante * Math.sin(an), new Vector3()).addScaledVector(mira, -.035 * retira), barra = enHoja(c, abre, -Math.sin(an), 0, 0, _a).sub(enHoja(c, abre, 0, 0, 0, _b)).setY(Math.cos(an)).normalize().clone();
+      if (this.fase === "sigue" && this.llega <= 0) { this.asas = {}; continue; }
+      this.asas[l] = { meta: eje.clone(), radio: .014 }; this.palma(l, eje, barra, mira.clone(), this.llega, .014);
     }
     this.q.mira.lerp(this.alOjo(enHoja(c, abre, s0, .10, PASO.centro + .1, this.foco)), .6 * this.llega).normalize();
   }
