@@ -94,10 +94,12 @@ export function mountJuego(): void {
   document.addEventListener("visibilitychange", () => mezclador.ocultar(document.hidden));
 
   const escenario = crearEscenario3d(lienzo);
-  window.addEventListener("pagehide", () => {
+  window.addEventListener("pagehide", (e) => {
+    // The browser may keep the page to come back to it with «Back», as from a NASA link: then it has to be as it was.
+    if (e.persisted) { mezclador.voz.callar(); return; }
     escenario.dispose();
     mezclador.cerrar();
-  }, { once: true });
+  });
   let juego: Juego | null = null;
   /** Detiene lo que esté corriendo en la pantalla actual. */
   let salir = () => {};
@@ -615,7 +617,10 @@ export function mountJuego(): void {
         datoPendiente = datoVisto;
         // Mission won: the map opens with every place done before the result card (María Paula, 2026-11-29).
         if (paso.juego.partida.resultado === "exito") {
-          await hud.showMap(estadoHud(vistaDe(paso.juego), idioma, ajustes).missionMap!);
+          guardar(almacen, paso.juego);     // won is won: closing the page on the map does not undo it
+          const mapa = estadoHud(vistaDe(paso.juego), idioma, ajustes).missionMap;
+          // Chapters 4, 5 and the Final have no route on the map yet: it would open empty.
+          if (mapa?.missions.some(m => m.number === mapa.current && !m.locked)) await hud.showMap(mapa);
         }
         if (juego !== paso.juego) return;
         mostrar(evento.detail === 0, explorar ? sala.escenario : undefined);
