@@ -617,6 +617,7 @@ export function mountJuego(): void {
         datoPendiente = datoVisto;
         // Mission won: the map opens with every place done before the result card (María Paula, 2026-11-29).
         if (paso.juego.partida.resultado === "exito") {
+          guardar(almacen, paso.juego);     // won is won: closing the page on the map does not undo it
           await hud.showMap(estadoHud(vistaDe(paso.juego), idioma, ajustes).missionMap!);
         }
         if (juego !== paso.juego) return;
