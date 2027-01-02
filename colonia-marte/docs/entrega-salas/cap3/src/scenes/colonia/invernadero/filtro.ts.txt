@@ -1,0 +1,86 @@
+/**
+ * The strainer that hangs on the way from the pump to the trays. Bits of root go round in it until they make a felt, and the water no longer passes.
+ * Nobody says it: the bowl is brown, and the tray over it is dry. She unscrews it, looks at what is inside, tips it into the bucket and puts it back.
+ */
+import { Group, Mesh, Quaternion, Vector3, type BufferGeometry, type Material } from "three";
+import type { Caminante } from "../../personas/andar";
+import { G } from "./pelicula";
+/** Where the bowl screws in, and what her fist goes round, under it. */
+export const CABEZA = new Vector3(-.42, .585, .235); const TOMA = -.072, RADIO = .0385;
+/** Right under it: it also takes the drops. (In the file it stands apart.) */
+export const BALDE = new Vector3(-.402, 0, .385); const BALDE_ARCHIVO = new Vector3(-.235, 0, .455);
+export const PUESTO = { x: -.529, z: .58 } as const;
+/** How far she leans and bends for it, where her fingers point (more to the left the higher she holds it), and how much she tips it towards her to look inside. */
+export const POSTURA = { inclina: .778, baja: .161, dedos: .119, alto: .005, vierte: .162, ladea: .504, codo: -.751, codoV: -.618, sube: .902, vuelca: 1.692, /** Her fist goes a little aslant round it. */ sesgo: .49, /** And less where it screws in. */ rosca: .10 } as const;
+type Cuadro = { t: number; p: readonly [number, number, number]; gira: number; /** Share of `POSTURA.vuelca`. */ vuelca: number };
+const EN = [CABEZA.x, CABEZA.y + TOMA, CABEZA.z] as const, ABAJO = [CABEZA.x, .438, .262] as const, FUERA = [-.395, .55, .37] as const, MIRA = [-.37, .87, .37] as const, SOBRE = [-.335, .56, .40] as const, VUELCA = [-.322, .455, .40] as const;
+/** Out and up to her eyes, while the key is down. */
+const SACA: readonly Cuadro[] = [{ t: 0, p: EN, gira: 0, vuelca: 0 }, { t: .60, p: EN, gira: -.9, vuelca: 0 }, { t: 1.05, p: ABAJO, gira: -.9, vuelca: 0 }, { t: 1.45, p: FUERA, gira: -.8, vuelca: 0 }, { t: 2.05, p: MIRA, gira: -.55, vuelca: 0 }];
+/** Over the bucket, tipped, shaken, and back to its place. */
+const LIMPIA: readonly Cuadro[] = [{ t: 0, p: MIRA, gira: -.55, vuelca: 0 }, { t: .75, p: SOBRE, gira: -.6, vuelca: .12 }, { t: 1.35, p: VUELCA, gira: -.6, vuelca: 1 }, { t: 2.55, p: VUELCA, gira: -.6, vuelca: 1 }, { t: 3.15, p: SOBRE, gira: -.6, vuelca: 0 }, { t: 3.75, p: FUERA, gira: -.8, vuelca: 0 }, { t: 4.20, p: ABAJO, gira: -.9, vuelca: 0 }, { t: 4.70, p: EN, gira: -.9, vuelca: 0 }, { t: 5.30, p: EN, gira: 0, vuelca: 0 }];
+const suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); }, X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), q0 = new Quaternion(), qv = new Quaternion(), a = new Vector3(), b = new Vector3();
+export type SucesoFiltro = "afloja" | "mira" | "vuelca" | "cae" | "ajusta";
+
+export class Filtro {
+  readonly raiz = new Group();
+  private readonly vaso = new Group(); private readonly nudo = new Group();
+  /** Where her fist is, how far the bowl has turned and how much it is tipped. */
+  readonly puno = new Vector3(...EN); gira = 0; vuelca = 0;
+  private fase: "puesto" | "saca" | "limpia" = "puesto"; private t = 0; private visto = false;
+  /** 0 clean, 1 felted; and water in the bowl. */ sucio = 0; readonly lleno = { value: 1 }; readonly turbio = { value: 0 };
+  /** How it is held, apart from its turn on the thread. */ private readonly porte = new Quaternion();
+  private suelto: { v: Vector3; giro: number; quieto: boolean } | null = null; private desliza = 0;
+  constructor(private readonly ocurre: (s: SucesoFiltro) => void, private readonly gotea: (en: Vector3) => void) { this.raiz.add(this.vaso, this.nudo); this.colocar(); }
+  poner(nombre: string, g: BufferGeometry, m: Material): void {
+    if (nombre === "balde") { g.translate(BALDE.x - BALDE_ARCHIVO.x, 0, BALDE.z - BALDE_ARCHIVO.z); const x = new Mesh(g, m); x.castShadow = x.receiveShadow = true; this.raiz.add(x); return; }
+    const x = new Mesh(g.translate(-CABEZA.x, -CABEZA.y, -CABEZA.z), m); x.frustumCulled = false; if (nombre === "vaso") x.renderOrder = 6; else x.castShadow = true; (nombre === "mugre" ? this.nudo : this.vaso).add(x);
+  }
+  /** Starts blocked: `cuanto` of the way is shut. */
+  atascar(cuanto: number): void { this.sucio = cuanto; this.turbio.value = cuanto; this.nudo.visible = cuanto > 0; }
+  /** While it is out, the pump has nothing to push. */
+  get puesto(): boolean { return this.gira > -.35 && this.fase !== "limpia" || this.fase === "limpia" && this.t > 5.0; }
+  get libre(): boolean { return this.fase === "puesto"; }
+  /** It is in front of her eyes. */
+  get mirando(): number { return this.fase === "saca" ? suave((this.t - 1.45) / .6) : this.fase === "limpia" ? 1 - suave(this.t / .6) : 0; }
+  get fuera(): number { return this.fase === "saca" ? suave(this.t / 1.2) : this.fase === "limpia" ? 1 - suave((this.t - 4.4) / .8) : 0; }
+  /** `coge`: her hand is on it and the key is down. Letting go before she has seen it puts it back; after, she empties it. */
+  paso(dt: number, coge: boolean): void {
+    if (this.fase === "puesto" && coge) { this.fase = "saca"; this.t = 0; this.visto = false; this.ocurre("afloja"); }
+    else if (this.fase === "saca") {
+      const fin = SACA[SACA.length - 1]!.t; if (coge) { this.t = Math.min(fin, this.t + dt); if (this.t >= fin && !this.visto) { this.visto = true; this.ocurre("mira"); } }
+      else if (this.visto) { this.fase = "limpia"; this.t = 0; } else { this.t -= dt * 1.3; if (this.t <= 0) { this.t = 0; this.fase = "puesto"; } }
+    } else if (this.fase === "limpia") {
+      const antes = this.t; this.t += dt; if (antes < 1 && this.t >= 1) this.ocurre("vuelca"); if (antes < 4.75 && this.t >= 4.75) this.ocurre("ajusta");
+      if (this.t >= LIMPIA[LIMPIA.length - 1]!.t) { this.fase = "puesto"; this.t = 0; this.sucio = 0; }
+    }
+    this.colocar();
+    // Tipped, the water runs out first and the knot slides after it; from the edge both fall as things fall on Mars.
+    const cae = Math.max(0, Math.sin(this.vuelca) - .55) + Math.max(0, -Math.cos(this.vuelca));
+    if (cae > 0 && this.lleno.value > 0) { this.lleno.value = Math.max(0, this.lleno.value - dt * 1.9); for (let k = 0; k < 2; k++) this.gotea(a.set((Math.random() - .5) * .03, -.018, (Math.random() - .5) * .04).applyQuaternion(this.vaso.quaternion).add(this.vaso.position)); }
+    if (this.puesto && this.fase !== "saca") { this.lleno.value = Math.min(1, this.lleno.value + dt * 1.1); if (this.sucio === 0 || this.fase === "limpia") this.turbio.value = 0; }
+    if (!this.suelto) {
+      this.nudo.position.copy(this.vaso.position); this.nudo.quaternion.copy(this.vaso.quaternion);
+      if (this.nudo.visible && cae > .3) { this.desliza += (.12 + this.desliza * 5) * dt; this.nudo.position.add(a.set(0, this.desliza, 0).applyQuaternion(this.vaso.quaternion)); if (this.desliza > .115) this.suelto = { v: a.set(0, .16, 0).applyQuaternion(this.vaso.quaternion).clone(), giro: 0, quieto: false }; }
+    } else if (!this.suelto.quieto) {
+      const s = this.suelto, p = this.nudo.position; s.v.y -= G * dt; p.addScaledVector(s.v, dt); this.nudo.quaternion.premultiply(q0.setFromAxisAngle(Z, dt * 2.2));
+      // In the bucket: it goes towards the middle and stays, flat on the bottom.
+      b.set(0, -.07, 0).applyQuaternion(this.nudo.quaternion).add(p); const lejos = Math.hypot(b.x - BALDE.x, b.z - BALDE.z); if (lejos > .055 && b.y < .2) { p.x += (BALDE.x - b.x) * Math.min(1, dt * 14); p.z += (BALDE.z - b.z) * Math.min(1, dt * 14); s.v.x = s.v.z = 0; }
+      if (b.y < .045) { p.y += .045 - b.y; s.quieto = true; this.ocurre("cae"); }
+    }
+  }
+  private colocar(): void {
+    const l = this.fase === "limpia" ? LIMPIA : SACA, t = this.fase === "puesto" ? 0 : this.t; let i = 0; while (i < l.length - 2 && t >= l[i + 1]!.t) i++; const p = l[i]!, n = l[i + 1]!, u = Math.min(1, Math.max(0, (t - p.t) / (n.t - p.t))), k = suave(u);
+    // Through the middle places it does not stop: a curve that goes by all of them.
+    const o = l[Math.max(0, i - 1)]!.p, f = l[Math.min(l.length - 1, i + 2)]!.p, quieto = (c: readonly number[], d: readonly number[]) => c.every((v, j) => v === d[j]);
+    for (const [j, e] of (["x", "y", "z"] as const).entries()) { const m0 = i === 0 || quieto(p.p, o) ? 0 : (n.p[j]! - o[j]!) * .5, m1 = i + 2 >= l.length || quieto(n.p, f) ? 0 : (f[j]! - p.p[j]!) * .5, u2 = u * u, u3 = u2 * u; this.puno[e] = (2 * u3 - 3 * u2 + 1) * p.p[j]! + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * n.p[j]! + (u3 - u2) * m1; }
+    this.gira = p.gira + (n.gira - p.gira) * k; this.vuelca = (p.vuelca + (n.vuelca - p.vuelca) * k) * POSTURA.vuelca;
+    // Two shakes, so that nothing stays inside.
+    if (this.fase === "limpia" && t > 1.5 && t < 2.4) this.puno.y += .014 * Math.sin((t - 1.5) * 21) * suave((t - 1.5) / .15) * suave((2.4 - t) / .15);
+    this.porte.setFromAxisAngle(Z, this.vuelca).multiply(q0.setFromAxisAngle(X, POSTURA.ladea * this.mirando)); this.vaso.quaternion.copy(this.porte).multiply(q0.setFromAxisAngle(Y, this.gira)); this.vaso.position.set(0, -TOMA, 0).applyQuaternion(this.vaso.quaternion).add(this.puno);
+  }
+  /** Her right hand goes round the bowl from its side, thumb up, as one takes a glass. */
+  antesDe(q: Caminante, llega: number): void {
+    const d = (x: Vector3) => x.applyAxisAngle(Y, -q.rumbo), v = suave(this.vuelca / 1.5), sesgo = (POSTURA.rosca + (POSTURA.sesgo - POSTURA.rosca) * suave((this.puno.z - CABEZA.z) / .13)) * (1 - v), dedos = new Vector3(0, 0, -1).applyAxisAngle(X, sesgo).applyQuaternion(q0.copy(this.porte).multiply(qv.setFromAxisAngle(Y, POSTURA.dedos + POSTURA.alto * this.mirando + POSTURA.vierte * v + this.gira * .55))), pulgar = new Vector3(0, 1, 0).applyAxisAngle(X, sesgo).applyQuaternion(this.porte), bajo = suave((.88 - this.puno.y) / .40);
+    const m = q.empunar("D", q.alCuerpo(a.copy(this.puno)).clone(), d(dedos), d(pulgar), RADIO, llega); m.polo = new Vector3((.45 + POSTURA.sube * v), POSTURA.codo + (POSTURA.codoV - POSTURA.codo) * v, .30).normalize(); q.manos.D = m; q.inclina = (.06 + POSTURA.inclina * bajo) * llega; q.baja = POSTURA.baja * bajo * llega;
+  }
+}

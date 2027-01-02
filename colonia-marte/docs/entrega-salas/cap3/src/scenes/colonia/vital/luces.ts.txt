@@ -1,0 +1,113 @@
+/**
+ * Light of the room in two parts, as engines do it today: what stands still is worked out once, and only what moves is drawn anew.
+ * - Shadows: each lamp keeps a still map of the room and a small live one for her and for what she carries.
+ * - Bounced light: a grid of probes keeps the colour of every corner. She takes it from the nearest places of a line along the aisle.
+ * Trial by Claude for María Paula, 28 dic 2026. three.js 0.187.
+ */
+import { BufferAttribute, BufferGeometry, Color, CubeCamera, Data3DTexture, HalfFloatType, LinearFilter, type HemisphereLight, type Mesh, type Object3D, type Scene, SpotLight, Vector3, WebGLCubeRenderTarget, type WebGLRenderer, DataUtils } from "three";
+import { LightProbeGridWebGL } from "three/addons/lighting/LightProbeGridWebGL.js";
+// @ts-expect-error three brings it without types
+import { MeshoptSimplifier } from "three/addons/libs/meshopt_simplifier.module.js";
+import { alLugar, CAPA_LUGAR } from "../../llegada/ilustracion";
+import type { Ambiente } from "../../personas/piel";
+import { ALTO } from "./medidas";
+
+const QUIETO = 10, VIVO = 11;
+/** Heavier than this, a piece of the room is part of the building and never moves. */
+const PESADO = 2000;
+
+/** A light body with the same bones: for a shadow, one point in eight is enough. */
+export async function aligerar(malla: Mesh, parte = .12): Promise<void> {
+  const g = malla.geometry, p = g.getAttribute("position"), ix = g.index; if (!ix || ix.count < 3000) return;
+  await MeshoptSimplifier.ready;
+  // The seams of the pictures split the points: joined by place, the surface is whole again.
+  const xyz = new Float32Array(p.count * 3), vistos = new Map<string, number>(), junto = new Uint32Array(p.count);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = `${Math.round(x * 2e4)},${Math.round(y * 2e4)},${Math.round(z * 2e4)}`; xyz.set([x, y, z], i * 3); const v = vistos.get(k); if (v === undefined) { vistos.set(k, i); junto[i] = i; } else junto[i] = v; }
+  const caras = new Uint32Array(ix.count); for (let i = 0; i < ix.count; i++) caras[i] = junto[ix.getX(i)]!;
+  const [menos] = (MeshoptSimplifier as { simplify(i: Uint32Array, p: Float32Array, s: number, n: number, e: number, f: string[]): [Uint32Array, number] }).simplify(caras, xyz, 3, Math.floor(ix.count * parte / 3) * 3, .04, []);
+  const n = new BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) n.setAttribute(k, a); n.morphAttributes = g.morphAttributes; n.morphTargetsRelative = g.morphTargetsRelative; n.setIndex(new BufferAttribute(menos, 1)); malla.geometry = n;
+}
+
+export class Luces {
+  readonly vivos: SpotLight[] = [];
+  readonly sondas = new LightProbeGridWebGL(4.2, ALTO, 6, 7, 4, 9);
+  /** What reaches her from above and from below, along the aisle. */
+  private luzElla: { p: Vector3; cielo: Color; suelo: Color }[] = [];
+  private quietos: Mesh[] = []; private medio = new Color(); private medioS = new Color();
+  private vez = 0;
+  constructor(private escena: Scene, private focos: readonly SpotLight[], private ambiente: HemisphereLight) {
+    focos.forEach((f) => {
+      const v = new SpotLight(new Color(1e-6, 1e-6, 1e-6), 1, 0, f.angle, f.penumbra, f.decay); v.position.copy(f.position); v.target = f.target; v.castShadow = true;
+      v.shadow.mapSize.set(1024, 1024); v.shadow.camera.near = f.shadow.camera.near; v.shadow.camera.far = f.shadow.camera.far; v.shadow.bias = f.shadow.bias; v.shadow.normalBias = f.shadow.normalBias; v.shadow.radius = f.shadow.radius;
+      escena.add(alLugar(v)); this.vivos.push(v); v.shadow.camera.layers.set(VIVO); f.shadow.camera.layers.set(QUIETO); f.shadow.autoUpdate = v.shadow.autoUpdate = false;
+    });
+  }
+  /**
+   * The light as it was worked out beforehand (`public/models/vital/luz.bin`, 17 kB): a child's computer has only to read it.
+   * First the triangles of the room it was made for, then her 21 places, then the atlas of the probes. False when the room is another.
+   */
+  leer(datos: ArrayBuffer): boolean {
+    const n = this.sondas.resolution, capas = 7 * (n.z + 2), largo = n.x * n.y * capas * 4; if (datos.byteLength !== 4 + 21 * 36 + largo * 2 || new Uint32Array(datos, 0, 1)[0] !== this.pesa()) return false;
+    const f = new Float32Array(datos, 4, 21 * 9); for (let i = 0; i < 21; i++) { const k = i * 9; this.luzElla.push({ p: new Vector3(f[k]!, f[k + 1]!, f[k + 2]!), cielo: new Color(f[k + 3]!, f[k + 4]!, f[k + 5]!), suelo: new Color(f[k + 6]!, f[k + 7]!, f[k + 8]!) }); }
+    const t = new Data3DTexture(new Uint16Array(datos.slice(4 + 21 * 36)), n.x, n.y, capas); t.type = HalfFloatType; t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; (this.sondas as unknown as { texture: Data3DTexture }).texture = t; this.leida = t; return true;
+  }
+  private leida: Data3DTexture | null = null;
+  private pesa(): number { let n = 0; for (const m of this.quietos) n += m.geometry.index?.count ?? m.geometry.getAttribute("position").count; return n; }
+  /** For the tool that makes the file. */
+  escribir(renderer: WebGLRenderer): Uint8Array {
+    const n = this.sondas.resolution, capas = 7 * (n.z + 2), porCapa = n.x * n.y * 4, s = new ArrayBuffer(4 + 21 * 36 + porCapa * capas * 2), a = new Uint16Array(porCapa * capas), lee = new Float32Array(porCapa), g = renderer.getContext() as WebGL2RenderingContext, rt = (this.sondas as unknown as { _renderTarget: Parameters<WebGLRenderer["setRenderTarget"]>[0] })._renderTarget;
+    new Uint32Array(s, 0, 1)[0] = this.pesa(); const f = new Float32Array(s, 4, 21 * 9); this.luzElla.forEach((e, i) => f.set([e.p.x, e.p.y, e.p.z, e.cielo.r, e.cielo.g, e.cielo.b, e.suelo.r, e.suelo.g, e.suelo.b], i * 9));
+    for (let z = 0; z < capas; z++) { renderer.setRenderTarget(rt, z); g.readPixels(0, 0, n.x, n.y, g.RGBA, g.FLOAT, lee); for (let i = 0; i < porCapa; i++) a[z * porCapa + i] = DataUtils.toHalfFloat(lee[i]!); } renderer.setRenderTarget(null); new Uint8Array(s).set(new Uint8Array(a.buffer), 4 + 21 * 36); return new Uint8Array(s);
+  }
+  /** Once, with everything in its place: `ella` is left out. */
+  preparar(renderer: WebGLRenderer, ella: Object3D, l: Ambiente, pintura: { uSat: { value: number }; uTinte: { value: Vector3 } }, datos: ArrayBuffer | null): void {
+    // The colour of the painting is put once, at the end: what bounces is the plain light.
+    const sat = pintura.uSat.value, tinte = pintura.uTinte.value.clone(); pintura.uSat.value = 1; pintura.uTinte.value.set(1, 1, 1);
+    this.escena.updateMatrixWorld(true);
+    this.escena.traverse((o) => { const m = o as Mesh; if (!m.isMesh || !m.castShadow) return; const n = (m.geometry.index?.count ?? m.geometry.getAttribute("position").count) / 3, quieta = n > PESADO && !(m as unknown as { isSkinnedMesh?: boolean }).isSkinnedMesh; m.layers.enable(quieta ? QUIETO : VIVO); if (quieta) this.quietos.push(m); });
+    const antes = ella.visible; ella.visible = false;
+    for (const f of [...this.focos, ...this.vivos]) f.shadow.needsUpdate = true;
+    escenaConSondas(this.escena, this.sondas); this.sondas.position.set(0, ALTO / 2, 0); this.sondas.updateMatrixWorld(true); this.sondas.updateBoundingBox();
+    if (!datos || !this.leer(datos)) this.calcular(renderer);
+    ella.visible = antes; pintura.uSat.value = sat; pintura.uTinte.value.copy(tinte); this.ambiente.intensity *= .45;
+    for (const e of this.luzElla) { this.medio.add(e.cielo); this.medioS.add(e.suelo); } this.medio.multiplyScalar(1 / this.luzElla.length); this.medioS.multiplyScalar(1 / this.luzElla.length);
+    this.base = { sol: l.sol.value.clone(), cielo: l.cielo.value.clone(), suelo: l.suelo.value.clone() };
+    for (const f of this.focos) f.shadow.needsUpdate = true;
+  }
+  /** Two bounces from 252 places: 4 536 pictures of the room. Seconds of work, so it is done once, by us. */
+  private calcular(renderer: WebGLRenderer): void {
+    // The cameras of the probes look at layer 0: the room stands there while they work.
+    const lugar: Object3D[] = []; this.escena.traverse((o) => { if (o.layers.isEnabled(CAPA_LUGAR) && !o.layers.isEnabled(0)) { o.layers.enable(0); lugar.push(o); } });
+    this.sondas.bake(renderer, this.escena, { cubemapSize: 16, near: .04, far: 12, bounces: 2 }); for (const o of lugar) o.layers.disable(0);
+    // The same places seen from her height, read back: her colours are numbers, not a picture.
+    const rt = new WebGLCubeRenderTarget(8, { type: HalfFloatType }), cc = new CubeCamera(.04, 12, rt), px = new Uint16Array(8 * 8 * 4); alLugar(cc); escenaPon(this.escena, cc);
+    for (const x of [-.75, 0, .75]) for (const z of [-2.1, -1.4, -.7, 0, .7, 1.4, 2.1]) {
+      cc.position.set(x, .85, z); cc.updateMatrixWorld(true); renderer.shadowMap.autoUpdate = false; cc.update(renderer, this.escena); renderer.shadowMap.autoUpdate = true;
+      const cara = (k: number) => { renderer.readRenderTargetPixels(rt, 0, 0, 8, 8, px, k); const c = new Color(0, 0, 0); for (let i = 0; i < 64; i++) { c.r += DataUtils.fromHalfFloat(px[i * 4]!); c.g += DataUtils.fromHalfFloat(px[i * 4 + 1]!); c.b += DataUtils.fromHalfFloat(px[i * 4 + 2]!); } return c.multiplyScalar(1 / 64); };
+      const lados = [0, 1, 4, 5].map(cara).reduce((a, b) => a.add(b), new Color(0, 0, 0)).multiplyScalar(.25), cielo = cara(2).multiplyScalar(.5).add(lados.clone().multiplyScalar(.5)), suelo = cara(3).multiplyScalar(.6).add(lados.multiplyScalar(.4));
+      this.luzElla.push({ p: cc.position.clone(), cielo, suelo });
+    }
+    cc.removeFromParent(); rt.dispose();
+  }
+  private base = { sol: new Color(), cielo: new Color(), suelo: new Color() };
+  private a = new Color(); private b = new Color(); private v = new Vector3(); private w = new Vector3();
+  /** Her light at a place: what bounces there against the mean of the room, and how much of the lamps reaches her. */
+  alumbrar(l: Ambiente, en: Vector3, dt: number): void {
+    const { a, b, v, w } = this; a.setRGB(0, 0, 0); b.setRGB(0, 0, 0); let t = 0; const k = 1 - Math.exp(-dt * 6);
+    for (const e of this.luzElla) { const d = 1 / (.06 + (e.p.x - en.x) ** 2 + (e.p.z - en.z) ** 2) ** 2; t += d; a.r += e.cielo.r * d; a.g += e.cielo.g * d; a.b += e.cielo.b * d; b.r += e.suelo.r * d; b.g += e.suelo.g * d; b.b += e.suelo.b * d; }
+    const pon = (de: Color, base: Color, m: Color, hacia: Color) => { const f = (x: number, y: number) => Math.min(1.9, Math.max(.55, x / t / Math.max(y, 1e-3))); hacia.r += (base.r * f(de.r, m.r) - hacia.r) * k; hacia.g += (base.g * f(de.g, m.g) - hacia.g) * k; hacia.b += (base.b * f(de.b, m.b) - hacia.b) * k; };
+    pon(a, this.base.cielo, this.medio, l.cielo.value); pon(b, this.base.suelo, this.medioS, l.suelo.value);
+    let toca = 0; w.setScalar(0);
+    for (const f of this.focos) { v.copy(f.position).sub(en).setY(f.position.y - .85); const d = v.length(); v.divideScalar(d); const eje = this.eje.copy(f.position).sub(f.target.position).normalize(), c = Math.cos(f.angle), dentro = Math.min(1, Math.max(0, (v.dot(eje) - c) / (Math.cos(f.angle * (1 - f.penumbra)) - c))), s = f.intensity * dentro * dentro * (3 - 2 * dentro) / d ** f.decay; toca += s; w.addScaledVector(v, s); }
+    // The key comes from where the lamp is, never from below.
+    const s = .55 + .85 * Math.min(1, toca / 9); l.sol.value.r += (this.base.sol.r * s - l.sol.value.r) * k; l.sol.value.g += (this.base.sol.g * s - l.sol.value.g) * k; l.sol.value.b += (this.base.sol.b * s - l.sol.value.b) * k;
+    if (toca > .01) this.hacia.copy(w).normalize(); else this.hacia.set(0, 1, 0);
+  }
+  private eje = new Vector3();
+  readonly hacia = new Vector3(0, 1, 0);
+  /** The live maps, one lamp at a time. The still ones are kept. */
+  paso(corte: boolean): void { this.vez ^= 1; this.vivos.forEach((v, i) => { if (this.vez === i || corte) v.shadow.needsUpdate = true; }); }
+  dispose(): void { this.leida?.dispose(); this.sondas.dispose(); for (const v of this.vivos) v.dispose(); }
+}
+const escenaPon = (e: Scene, o: Object3D) => { e.add(o); };
+const escenaConSondas = (e: Scene, s: LightProbeGridWebGL) => { e.add(alLugar(s)); };

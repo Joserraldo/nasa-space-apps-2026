@@ -1,0 +1,50 @@
+/**
+ * Roots as threads with weight. They come out of the cup, fall to the floor of the tray and lie along it the way the water goes. When the lid is lifted they come with it
+ * and hang. (Position based dynamics with small steps, as the cloth of the house.)
+ */
+import { G } from "./pelicula";
+export const NUDOS = 11;
+export interface Vaso { x: number; y: number; z: number; /** Way out of the cup. */ nx: number; ny: number; nz: number }
+export interface Cauce { /** Height of the floor of the tray there; -Infinity out of it. */ piso(x: number, z: number): number; /** Speed of the water there, towards +x, and its depth. */ corre(x: number): number; hondo(x: number): number; medioX: number; medioZ: number }
+export class Raices {
+  readonly n: number; readonly pos: Float32Array; private readonly antes: Float32Array; private readonly tramo: Float32Array; private readonly nace: Float32Array;
+  /** Water that each thread holds, 0 to 1. */ readonly moja: Float32Array;
+  constructor(readonly plantas: number, readonly porPlanta: number, largo: (planta: number, k: number) => number) {
+    this.n = plantas * porPlanta; this.pos = new Float32Array(this.n * NUDOS * 3); this.antes = new Float32Array(this.pos.length); this.tramo = new Float32Array(this.n); this.nace = new Float32Array(this.n * 2); this.moja = new Float32Array(this.n).fill(1);
+    for (let i = 0; i < this.n; i++) { const p = Math.floor(i / porPlanta), k = i % porPlanta, a = k * 2.39996 + p, r = .019 * Math.sqrt((k + .5) / porPlanta); this.tramo[i] = largo(p, k) / (NUDOS - 1); this.nace[i * 2] = Math.cos(a) * r; this.nace[i * 2 + 1] = Math.sin(a) * r; }
+  }
+  largo(i: number, l: number): void { this.tramo[i] = l / (NUDOS - 1); }
+  largoDe(i: number): number { return this.tramo[i]! * (NUDOS - 1); }
+  /** Hangs them straight and lets them fall into place. */
+  plantar(vasos: readonly Vaso[], c: Cauce): void {
+    for (let i = 0; i < this.n; i++) { const v = vasos[Math.floor(i / this.porPlanta)]!, l = this.tramo[i]!, a = i * 1.7; for (let j = 0; j < NUDOS; j++) { const o = (i * NUDOS + j) * 3, baja = Math.min(j * l, .035), va = Math.max(0, j * l - .035); this.pos[o] = v.x + this.nace[i * 2]! + va * .9; this.pos[o + 1] = v.y - baja; this.pos[o + 2] = v.z + this.nace[i * 2 + 1]! + Math.sin(a) * va * .35; } }
+    this.antes.set(this.pos); for (let k = 0; k < 90; k++) this.paso(1 / 60, vasos, c);
+  }
+  paso(dt: number, vasos: readonly Vaso[], c: Cauce): void {
+    if (dt <= 0) return; const P = this.pos, A = this.antes, n = 3, d = Math.min(dt, 1 / 30) / n;
+    for (let s = 0; s < n; s++) for (let i = 0; i < this.n; i++) {
+      const v = vasos[Math.floor(i / this.porPlanta)]!, l = this.tramo[i]!, u = this.nace[i * 2]!, w = this.nace[i * 2 + 1]!, o0 = i * NUDOS * 3, fino = .5 + .5 * ((i * 7) % 11) / 10;
+      for (let j = 0; j < 2; j++) {                                             // two knots belong to the cup: they give the way out
+        const o = o0 + j * 3, b = j * l; P[o] = v.x + u - v.nx * b; P[o + 1] = v.y - w * v.nz - v.ny * b; P[o + 2] = v.z + w * v.ny - v.nz * b; A[o] = P[o]!; A[o + 1] = P[o + 1]!; A[o + 2] = P[o + 2]!;
+      }
+      for (let j = 2; j < NUDOS; j++) {
+        const o = o0 + j * 3, x = P[o]!, y = P[o + 1]!, z = P[o + 2]!, suelo = c.piso(x, z), dentro = y < suelo + .0012 + c.hondo(x), va = dentro ? c.corre(x) * .8 : 0, roce = Math.exp(-d * (dentro ? 26 : 2.6));
+        let vx = (x - A[o]!) / d, vy = (y - A[o + 1]!) / d, vz = (z - A[o + 2]!) / d; vx = va + (vx - va) * roce; vz *= roce; vy = vy * roce - G * d; A[o] = x; A[o + 1] = y; A[o + 2] = z; P[o] = x + vx * d; P[o + 1] = y + vy * d; P[o + 2] = z + vz * d;
+      }
+      for (let k = 0; k < 3; k++) {
+        for (let j = 2; j < NUDOS; j++) {
+          const o = o0 + j * 3, a = o - 3, dx = P[o]! - P[a]!, dy = P[o + 1]! - P[a + 1]!, dz = P[o + 2]! - P[a + 2]!, m = Math.hypot(dx, dy, dz) || 1e-6, f = (m - l) / m, g = j === 2 ? 1 : .5;
+          P[o]! -= dx * f * g; P[o + 1]! -= dy * f * g; P[o + 2]! -= dz * f * g; if (j > 2) { P[a]! += dx * f * .5; P[a + 1]! += dy * f * .5; P[a + 2]! += dz * f * .5; }
+        }
+        // A root does not fold back on itself: it keeps a little of the way it had.
+        for (let j = 2; j < NUDOS; j++) { const o = o0 + j * 3, a = o - 6, dx = P[o]! - P[a]!, dy = P[o + 1]! - P[a + 1]!, dz = P[o + 2]! - P[a + 2]!, m = Math.hypot(dx, dy, dz) || 1e-6, quiere = l * (1.62 + .2 * fino); if (m < quiere) { const f = (m - quiere) / m * .35; P[o]! -= dx * f; P[o + 1]! -= dy * f; P[o + 2]! -= dz * f; } }
+        for (let j = 2; j < NUDOS; j++) {
+          const o = o0 + j * 3, s1 = c.piso(P[o]!, P[o + 2]!) + .0011 + .0016 * fino; if (s1 === -Infinity) continue;
+          if (P[o + 1]! < s1) { P[o + 1] = s1; }
+          // Inside the tray, its walls hold them.
+          if (P[o + 1]! < s1 + .055) { P[o] = Math.min(c.medioX - .004, Math.max(-c.medioX + .004, P[o]!)); P[o + 2] = Math.min(c.medioZ - .004, Math.max(-c.medioZ + .004, P[o + 2]!)); }
+        }
+      }
+    }
+  }
+}

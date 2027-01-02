@@ -1,0 +1,69 @@
+/**
+ * The greenhouse round the tray she works at: two rows of racks that face each other across the aisle, each with two shelves, as EDEN ISS in Antarctica;
+ * and at the ends of the cloth body, the bulkhead, the hatch and the deck of life support, because it is the same building.
+ * Axes of bandeja.ts: x along the aisle, its middle at z = 1.30.
+ */
+import { BufferGeometry, DoubleSide, Group, Mesh, Object3D, TorusGeometry, Vector3, type Material, type MeshLambertMaterial } from "three";
+import { alLugar } from "../../llegada/ilustracion";
+import { caja as canteada } from "../comun/formas";
+import { cabeza, cara, disco } from "../entrada/forma";
+import { en, HECHOS, Obra } from "../entrada/obra";
+import { CASCO, cubierta, escotilla } from "../vital/cuarto";
+import { menos } from "./menos";
+import type { Bandeja } from "./bandeja";
+import { HOJAS, Lechugas, ROJA, VERDE } from "./lechuga";
+import { crearPintura, FILA, QUIETO, type Luces } from "./luz";
+import { crearTomateras } from "./tomatera";
+
+/** Where each bulkhead stands, and the free tray: the one that waits for her seeds. */
+export const FIN = 5.15, LIBRE = { k: 1, cerca: true } as const;
+const CENTRO = { y: 1.6, r: 3.30 } as const, TAPA = .826, HUECOS = [-.265, 0, .265].flatMap((x) => [.095, -.095].map((z) => new Vector3(x, 0, z)));
+/** Days of the plants of each rack of the two rows, lower shelf: a greenhouse never has everything ready at once, or one day there is nothing to eat. 0: free. */
+const DIAS = { cerca: [25, 27, 24, 0, 0, 27, 24], frente: [27, 23, 26, 28, 15, 25, 27] } as const;
+
+export class Jardin {
+  readonly raiz = new Group(); private readonly matas: { l: Lechugas; en: Vector3 }[] = [];
+  private constructor() {}
+  static async crear(b: Bandeja, mb: MeshLambertMaterial, luces: Luces, pintura: ReturnType<typeof crearPintura>, guardar: <T extends { dispose(): void }>(x: T) => T): Promise<Jardin> {
+    const j = new Jardin(), pon = (o: Object3D, en: Object3D = j.raiz) => { en.add(alLugar(o)); return o; };
+    // --- racks: the same model, lighter ----------------------------------------------------------------------------------
+    const de = (g: Object3D): Mesh[] => { const s: Mesh[] = []; g.traverse((o) => { if (o instanceof Mesh && !(o instanceof Lechugas)) s.push(o); }); return s; }, ligero = async (m: Mesh, parte: number) => { return new Mesh(guardar(await menos(m.geometry as BufferGeometry, parte)), m.material as Material); };
+    const cuerpo = await ligero(b.cuerpo!, .22), tapa = await ligero(b.tapaMalla!, .14), focos = await Promise.all(de(b.lampara).map((m) => ligero(m, .3)));
+    const estante = new Obra(), A = FILA.piso2; // upper shelf: a tray on two rails, as the one below
+    estante.pon(canteada(1.12, .080, .400, .018), HECHOS.blanca, en(0, A - .040, 0)).pon(canteada(1.06, .010, .345, .004), { color: "#efe9dd" }, en(0, A + .004, 0));
+    for (const z of [-.215, .215]) estante.pon(canteada(1.27, .035, .030, .004), HECHOS.aluminio, en(0, A - .070, z)); for (const x of [-.60, .60]) estante.pon(canteada(.030, .035, .46, .004), HECHOS.aluminio, en(x, A - .070, 0));
+    for (const h of HUECOS) estante.pon(new TorusGeometry(.026, .005, 5, 14), { color: "#d8d2c6" }, en(h.x, A + .009, h.z, Math.PI / 2));
+    const obra = guardar(pintura("#ffffff", undefined, 0, true)), piso2 = estante.malla(obra, guardar);
+    const agua = new Mesh(guardar(canteada(.58, .135, .27, 0)), guardar(pintura("#78b6c4", undefined, .5)));
+    const rojos: Vector3[] = [], sitio = (k: number, cerca: boolean) => { const g = new Group(); g.position.set(k * FILA.paso, 0, cerca ? 0 : 2 * FILA.eje); g.rotation.y = cerca ? 0 : Math.PI; return g; };
+    for (const cerca of [true, false]) for (let k = -FILA.hasta; k <= FILA.hasta; k++) {
+      const g = sitio(k, cerca), suya = cerca && k === 0; j.raiz.add(g); g.updateMatrixWorld(true); const puesta = (m: Mesh, y = 0, sombra = true) => { const x = new Mesh(m.geometry, m.material); x.position.y = y; if (sombra) { x.castShadow = true; x.layers.enable(QUIETO); } pon(x, g); x.layers.enable(QUIETO); return x; };
+      if (!suya) { puesta(cuerpo); puesta(agua, .245, false).position.set(.06, .245, .035); puesta(tapa).position.copy(b.tapaMalla!.parent!.position); for (const f of focos) puesta(f, 0, false); } puesta(piso2); for (const f of focos) puesta(f, FILA.alta - 1.258, false);
+      const plantar = (y: number, dias: readonly number[], clase: typeof VERDE) => { const l = guardar(new Lechugas(HUECOS, luces, dias, { ...clase, vecina: true, base: y })); l.malla.position.y = y; l.malla.castShadow = false; pon(l.malla, g); g.updateMatrixWorld(true); j.matas.push({ l, en: l.malla.getWorldPosition(new Vector3()) }); };
+      const d = DIAS[cerca ? "cerca" : "frente"][k + FILA.hasta]!; if (d && !suya) plantar(TAPA, HUECOS.map((_, i) => d - (i * 7 % 5) * .6), (k + (cerca ? 0 : 1)) % 3 === 0 ? ROJA : VERDE);
+      if ((k + (cerca ? 0 : 1)) % 2 === 0) for (const x of [-.34, 0, .34]) rojos.push(g.localToWorld(new Vector3(x, A + .008, 0))); else plantar(A + .006, HUECOS.map((_, i) => 21 + (i * 5 % 4)), k % 3 ? ROJA : VERDE);
+    }
+    for (const o of [crearTomateras(rojos, pintura, guardar)]) { o.traverse((x) => alLugar(x)); j.raiz.add(o); }
+    // --- the ends and the deck, from life support --------------------------------------------------------------------------
+    const casa = new Obra(), extremo = new Obra(), S = cara(0, 1, 0, CENTRO.y);
+    extremo.pon(disco(S, [[CENTRO.r + .05, -.02], [CENTRO.r, .05], [CENTRO.r - .10, .06], [CENTRO.r - .12, 0], [0, 0]], 56), CASCO);
+    for (const r of [1.50, 2.55]) { // The wide seam ends in the skirting, where the head meets the deck.
+      const baja = r > CENTRO.y ? Math.acos((CENTRO.y - .07) / r) : 0; extremo.pon(new TorusGeometry(r, .014, 4, 64, Math.PI * 2 - 2 * baja), HECHOS.aluminio, en(0, CENTRO.y, .012, 0, 0, -Math.PI / 2 + baja)); for (let i = 0; i < 28; i++) { const t = i / 28 * Math.PI * 2; if (CENTRO.y + r * Math.sin(t) > .12) extremo.pon(cabeza(S, r * Math.cos(t), r * Math.sin(t), .020, .011, .006), HECHOS.acero); } }
+    // Bars to hold on to, at both sides of the way through.
+    for (const x of [-.86, .86]) { extremo.pon(canteada(.032, .46, .032, .014), HECHOS.agarre, en(x, 1.0, .09)); for (const s of [-.20, .20]) extremo.pon(canteada(.03, .03, .09, .006), HECHOS.acero, en(x, 1.0 + s, .045)); }
+    extremo.pon(canteada(5.66, .115, .060, .010), HECHOS.aluminio, en(0, .030, .030)); for (let i = -6; i <= 6; i++) extremo.pon(cabeza(S, i * .42, .050 - CENTRO.y, .060, .009, .005), HECHOS.acero);
+    escotilla(extremo, -1, .02);
+    const suelo = new Obra(); cubierta(suelo, FIN, 16, 2.80);
+    // The cloth goes down behind a rail on each side of the deck.
+    for (const z of [-2.80, 2.80]) casa.pon(canteada(2 * FIN, .115, .060, .010), HECHOS.aluminio, en(0, .030, FILA.eje + z));
+    // Under the plates, the dark where the drains run: nothing is seen through a joint.
+    casa.pon(canteada(2 * FIN + .30, .02, 5.95, 0), HECHOS.oscuro, en(0, -.045, FILA.eje));
+    casa.suma(suelo, en(0, 0, FILA.eje, 0, Math.PI / 2)).suma(extremo, en(-FIN, 0, FILA.eje, 0, Math.PI / 2)).suma(extremo, en(FIN, 0, FILA.eje, 0, -Math.PI / 2));
+    const m = pon(casa.malla(obra, guardar)) as Mesh; m.castShadow = false; j.raiz.updateMatrixWorld(true); return j;
+  }
+  /** What is far is drawn lighter. */
+  lejos(ojo: Vector3): void { for (const { l, en } of this.matas) { const d = ojo.distanceTo(en); l.lejos(d); } }
+  /** Leaves of all the trays, for the tests. */
+  get hojas(): number { return this.matas.length * 6 * HOJAS; }
+}
+export { DoubleSide };

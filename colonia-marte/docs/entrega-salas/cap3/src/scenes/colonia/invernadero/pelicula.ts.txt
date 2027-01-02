@@ -1,0 +1,56 @@
+/**
+ * The water of one tray. It is a film of about a millimetre that runs down a sloping floor by its own weight, as in the growing chamber of NASA Kennedy
+ * (NASA/TM-20205008832): in at one end, over the roots, out at the other and back to the tank, where a pump takes it up again.
+ *
+ * A film this thin is laminar and its speed is known (Nusselt, 1916): flow per metre of width = g · slope · h³ / 3ν. On Mars, for the same flow, it runs 38 % thicker and 28 % slower.
+ * Nothing is made up along the way: tank + film + what falls + what the plants have drunk is always the same water.
+ */
+import { GRAVEDAD } from "../../../game/fisica-marte";
+export const G = GRAVEDAD;
+/** Water at 23 °C, m²/s. */ const NU = .93e-6;
+/** Metres: length under the lid, and width. 0.31 m², as one tray of that chamber. */
+export const LARGO = .80, ANCHO = .39;
+/** Three in a hundred; two is the least that keeps a film running (Oregon State, EM 9457). */
+export const PENDIENTE = .03;
+/** Cells along the tray. */ export const CELDAS = 48;
+/** What the pump gives with the valve open, m³/s: 2.4 litres a minute. */
+export const CAUDAL = 2.4e-3 / 60;
+const DX = LARGO / CELDAS, /** A wet floor keeps this much; it does not run. */ PEGADA = 4e-5;
+
+export class Pelicula {
+  /** Depth of the film in each cell, metres. */ readonly h = new Float64Array(CELDAS);
+  /** Speed on its surface, metres each second. */ readonly v = new Float64Array(CELDAS);
+  /** m³ in the tank, falling from the end of the tray, and drunk by the plants so far. */
+  tanque = .030; cae = 0; bebida = 0;
+  /** m³/s that goes in and that leaves the tray, now. */ entra = 0; sale = 0;
+  /** From 0, shut, to 1. */ llave = 0; bomba = true;
+  /** 0 clean, 1 blocked: a dirty strainer chokes the pump, more than in proportion (src/game/cultivo-hidroponico.ts). */ sucio = 0;
+  /** How much the roots hold the water back, for each cell. */ readonly freno = new Float64Array(CELDAS).fill(1);
+  private readonly q = new Float64Array(CELDAS + 1);
+  get total(): number { let s = 0; for (const x of this.h) s += x; return this.tanque + s * DX * ANCHO + this.cae + this.bebida; }
+  /** Share of a tray that is wet enough for roots. */
+  get mojada(): number { let n = 0; for (const x of this.h) if (x > 2e-4) n++; return n / CELDAS; }
+  paso(dt: number, bebe = 0): void {
+    // The front of the water moves less than a cell each time.
+    const n = Math.max(1, Math.ceil(dt / .012)), d = dt / n; for (let k = 0; k < n; k++) this.trozo(d, bebe);
+  }
+  private trozo(dt: number, bebe: number): void {
+    const { h, q, v, freno } = this;
+    this.entra = this.bomba ? Math.min(CAUDAL * this.llave * (1 - this.sucio) ** 4, this.tanque / dt) : 0;
+    q[0] = this.entra / ANCHO;
+    for (let i = 0; i < CELDAS; i++) { const x = Math.max(0, h[i]! - PEGADA), nu = NU * freno[i]!; q[i + 1] = Math.min(G * PENDIENTE * x * x * x / (3 * nu), x * DX / dt); v[i] = G * PENDIENTE * x * x / (2 * nu); }
+    for (let i = 0; i < CELDAS; i++) h[i]! += (q[i]! - q[i + 1]!) * dt / DX;
+    this.tanque -= this.entra * dt; this.sale = q[CELDAS]! * ANCHO; this.cae += this.sale * dt;
+    // From the tray to the tank it takes the time of the fall.
+    const llega = this.cae * Math.min(1, dt / CAIDA); this.cae -= llega; this.tanque += llega;
+    if (bebe > 0) for (let i = 0; i < CELDAS; i++) { const x = Math.min(h[i]!, bebe * dt / (LARGO * ANCHO)); h[i]! -= x; this.bebida += x * DX * ANCHO; }
+  }
+  /** Depth and speed at a share of the length. */
+  en(u: number, que: "h" | "v" = "h"): number { const x = Math.min(CELDAS - 1.001, Math.max(0, u * CELDAS - .5)), i = Math.floor(x), t = x - i, a = this[que]; return a[i]! + (a[i + 1]! - a[i]!) * t; }
+}
+/** Seconds from the end of the tray to the water of the tank: half a metre, falling. */
+export const CAIDA = Math.sqrt(2 * .5 / G);
+/** A stream gets thinner as it falls faster: radius after falling `y` metres. */
+export const chorro = (q: number, v0: number, y: number): number => Math.sqrt(q / (Math.PI * Math.sqrt(v0 * v0 + 2 * G * Math.max(0, y))));
+/** Below this flow a stream breaks into drops. They are 2.6 times as heavy as on the Earth. */
+export const HILO = 2.2e-6, GOTA = .072 * 2 * Math.PI * .004 * .6 / (1000 * G);
