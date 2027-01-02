@@ -51,6 +51,10 @@ export class Usos {
   retrete = 0;
   /** How far the wheel of the way in is turned: 0 loose, 1 shut tight. */
   puerta = 0;
+  /** Which way the door was last being taken: left half way, the next turn goes on with it. */
+  private cerrando = true;
+  /** What turning the wheel now would do: shut the door, or open it. */
+  get cerraria(): boolean { return this.puerta <= 0 || this.puerta < 1 && this.cerrando; }
   /** Base centre of the item in the room. Its axes stay parallel to the drawer. */
   readonly objeto = new Vector3();
   private tomaAsa = 0;
@@ -82,7 +86,7 @@ export class Usos {
       this.colocar(c, 0);
     }
     this.uso = c; this.fase = "va"; this.t = this.via = 0; this.suelta = false; this.andada.reiniciar(); this.angulo = Math.atan2(this.q.pos.x, this.q.pos.z);
-    this.desde = c === "retrete" ? this.retrete : c === "puerta" ? this.puerta : this.cajon; this.abre = this.desde < .5;
+    this.desde = c === "retrete" ? this.retrete : c === "puerta" ? this.puerta : this.cajon; this.abre = c === "puerta" ? (this.cerrando = this.cerraria) : this.desde < .5;
   }
   /** Walking away is letting go. */
   dejar(dt: number, anda: boolean): void { this.sostiene = anda ? this.sostiene + dt : 0; if (this.uso !== null && this.sostiene > .15) this.suelta = true; }

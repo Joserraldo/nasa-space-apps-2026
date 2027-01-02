@@ -11,6 +11,7 @@ Rama `feat/colonia-capitulo-2`, con `feat/c2-primera-casa` ya traída. El PR va 
 - El aro señala bien lo que no se ve. Antes, con la casa a la espalda, seguirlo la llevaba de costado sin fin.
 - Con las animaciones apagadas, las frases duran lo mismo que con ellas. Antes duraban 0,25 s.
 - Trae el caminar nuevo de María Paula (#560). Quitó la última pausa larga al volver a la casa.
+- La puerta del refugio, soltada a medias, sigue hacia donde iba. Con el sello firme ya no se ofrece «Sacar el aire».
 
 ## Comprobado
 
@@ -19,14 +20,14 @@ Rama `feat/colonia-capitulo-2`, con `feat/c2-primera-casa` ya traída. El PR va 
 - Partida entera con el código final, de la bola a "¡Misión cumplida!" y sin recargar: llanura central y pared sur con teclas, Perseverance con toque vertical.
 - `retomar-capitulo2`: cierra y vuelve cada nueve segundos en los tres sitios, y queda igual.
 - `revisar-mundo` en entrada, afuera y refugio: cámara, manos, cuerpo y errores pasan. El tiempo por cuadro en computadora no pasa en la gráfica integrada (30 a 42 ms, tope 26,3), y **tampoco pasaba antes** de estos cambios. En una dedicada va de 2,5 a 4,6 ms.
-- Pruebas: pasan 1297. Fallan las tres de `audio-carpetas`, que ya fallaban en Windows.
+- Pruebas: pasan 1299. Fallan las tres de `audio-carpetas`, que ya fallaban en Windows.
 
 ## Sin comprobar
 
 - Que lo juegue una persona, y en un teléfono de verdad.
 - Los sonidos con altavoces.
 
-- Con el caminar de #560: el teléfono virtual, `retomar-capitulo2` y `revisar-mundo` no se repitieron.
+- Con el caminar de #560: el teléfono virtual no se repitió.
 
 ## De otros
 

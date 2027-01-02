@@ -114,8 +114,8 @@ export function colonia(op: {
     });
     lugar = s; s.abrirTunel(mio === "esclusa"); s.salir(sale); if (r && en) s.retomar(r, en.x, en.z, en.rumbo);
     const ve = () => ({ ...s.estado(), limpio: s.estado().limpio });
-    /** While the seal is being looked at, the inner hatch stays shut: it is not offered. */
-    const sinTecla = (c: ReturnType<typeof s.aMano>, e: ReturnType<typeof s.estado>) => mio === "sello" && c === "adentro" && !e.uso && cerrada(e.adentro);
+    /** While the seal is being looked at, the inner hatch stays shut: it is not offered. Once it has held, nothing is: the air must not go out now. */
+    const sinTecla = (c: ReturnType<typeof s.aMano>, e: ReturnType<typeof s.estado>) => mio === "sello" && !e.uso && (firme < 0 || c === "adentro" && cerrada(e.adentro));
     if (mio === "sello") luego(1200, () => dice("tess", op.t("c2.tarea"), 7000));
     return {
       caminar: s.caminar, saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => { if (si) s.usar(); }, tocar: () => { if (!alcance.hidden) s.usar(); },
@@ -125,7 +125,7 @@ export function colonia(op: {
         if (mio === "esclusa") { const p = pasoEsclusa(e, dentro); if (p.clave === "cerrar") unaVez("esclusa.cerrar"); return p; }
         if (mio === "sello") {
           const p = pasoSello(e); if (p.clave !== "sello") { if (firme > 0) firme = 0; return p; }
-          if (firme >= 0 && selloFirme(e) && ++firme > 90) { firme = -1; responde(); }
+          if (firme >= 0 && !e.uso && selloFirme(e) && ++firme > 90) { firme = -1; responde(); }
           return p;
         }
         if (!sale) { const p = pasoLlega(e, dentro); if (p) { if (HABLADOS.has(p.clave)) unaVez(`llega.${p.clave}`); return p; } sale = true; s.salir(true); unaVez("llega.luz", "iris", 9000); }
@@ -194,7 +194,7 @@ export function colonia(op: {
     }
     return {
       caminar: s.caminar, saltar: s.saltar, pintar: s.pintar, dispose: s.dispose, usar: (si) => { if (si) s.usar(); }, tocar: (x, y) => { if (!espera) s.tocar(x, y); },
-      mano: () => { const c = s.aMano(), e = s.estado(); if (c === null || espera) return null; return e.uso !== null ? { clave: "soltar", hace: true } : { clave: typeof c === "number" ? "bolsa" : c === "puerta" ? (e.puerta < .5 ? "puerta" : "abrirPuerta") : c, hace: false }; },
+      mano: () => { const c = s.aMano(), e = s.estado(); if (c === null || espera) return null; return e.uso !== null ? { clave: "soltar", hace: true } : { clave: typeof c === "number" ? "bolsa" : c === "puerta" ? (e.cerraria ? "puerta" : "abrirPuerta") : c, hace: false }; },
       sigue() {
         const e = s.estado();
         // More than half open and let go of: it is open. Turning it again would shut her in.
@@ -232,7 +232,7 @@ export function colonia(op: {
     const p = vista.sigue(), c = vista.mano();
     alcance.hidden = !c || !!c.firme; ayuda.hidden = !c?.ayuda; if (alcance.hidden) cabe = ""; if (c) { const dicho = t(`tecla.${c.clave}`); if (que.textContent !== dicho) { que.textContent = dicho; alcance.setAttribute("aria-label", dicho); }
       // Upright on a phone the words are centred under the key, and the long ones move over so as not to go out on the left.
-      if (!alcance.hidden && cabe !== dicho) { cabe = dicho; que.style.translate = `${Math.max(0, 8 + que.offsetWidth / 2 - alcance.offsetLeft)}px`; } if (c.ayuda) texto(ayuda, t(`ayuda.${c.ayuda}`)); }
+      if (!alcance.hidden && cabe !== dicho + innerWidth) { cabe = dicho + innerWidth; que.style.translate = `${Math.max(0, 8 + que.offsetWidth / 2 - alcance.offsetLeft)}px`; } if (c.ayuda) texto(ayuda, t(`ayuda.${c.ayuda}`)); }
     viendo = { paso: p?.clave ?? null, en: p?.en ?? null, tecla: c?.clave ?? null, hace: !!c?.hace };
     if (pide || hora - guardado > CADA) recuerda();
     ahora.hidden = !p; if (p) texto(ahora, t(`paso.${p.clave}`, p.n === undefined ? undefined : { n: p.n }));
