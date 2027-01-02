@@ -96,7 +96,7 @@ export function mountJuego(): void {
   const escenario = crearEscenario3d(lienzo);
   window.addEventListener("pagehide", (e) => {
     // The browser may keep the page to come back to it with «Back», as from a NASA link: then it has to be as it was.
-    if (e.persisted) return;
+    if (e.persisted) { mezclador.voz.callar(); return; }
     escenario.dispose();
     mezclador.cerrar();
   });

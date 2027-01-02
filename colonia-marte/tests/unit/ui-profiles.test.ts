@@ -249,6 +249,18 @@ describe("what belongs to each explorer", () => {
     removeProfile(two, SAVE, "a1"); expect(readProfiles(one).activeId).toBeNull();
   });
 
+  it("follows the first explorer made in another tab, who takes what the guest did", () => {
+    const data = memory(), one = full(data, /never/), two = full(data, /never/), guest = createProfileStorage(one, SAVE);
+    guest.setItem(SAVE, "1"); createProfile(two, SAVE, "Ana", "amber", ids("a1")); guest.setItem(SAVE, "2");
+    expect(data.getItem(`${SAVE}.a1`)).toBe("2"); expect(data.getItem(SAVE)).toBeNull();
+  });
+
+  it("does not erase what an explorer has when they cannot be taken off the list", () => {
+    const base = memory(); createProfile(base, SAVE, "Ana", "amber", ids("a1")); base.setItem(`${SAVE}.a1`, "x");
+    expect(removeProfile(full(base, /profiles/), SAVE, "a1").profiles).toHaveLength(1);
+    expect(base.getItem(`${SAVE}.a1`)).toBe("x");
+  });
+
   it("erases the progress of everybody, the guest too", () => {
     const base = memory(), storage = createProfileStorage(base, SAVE);
     createProfile(base, SAVE, "Ana", "amber", ids("a1")); storage.setItem(TRIP, "a");

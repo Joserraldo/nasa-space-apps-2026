@@ -185,8 +185,8 @@ export function removeProfile(storage: Eraser, saveKey: string, id: string): Pro
   const store = readProfiles(storage);
   const profiles = store.profiles.filter(profile => profile.id !== id);
   const next = { profiles, activeId: store.activeId === id ? null : store.activeId };
+  if (!writeProfiles(storage, next)) return store;      // Still on the list: what is theirs stays.
   here.set(storage, next.activeId);
-  writeProfiles(storage, next);
   try { for (const key of [saveKey, ...OWN_KEYS]) storage.removeItem(`${key}.${id}`); storage.removeItem(BEST_PREFIX + id); } catch { /* Ignore. */ }
   return next;
 }
@@ -197,7 +197,9 @@ export function removeProfile(storage: Eraser, saveKey: string, id: string): Pro
  */
 export function createProfileStorage(base: Storage, saveKey: string): Storage {
   splitShared(base);
-  here.set(base, readProfiles(base).activeId);
+  // With nobody yet there is nothing to hold to: the first explorer, made here or in another tab, takes what the guest did.
+  const { profiles, activeId } = readProfiles(base);
+  if (profiles.length > 0) here.set(base, activeId);
   const own = new Set<string>([saveKey, ...OWN_KEYS]);
   const slot = (key: string): string => {
     if (!own.has(key)) return key;
