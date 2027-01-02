@@ -241,6 +241,9 @@ describe("what belongs to each explorer", () => {
     ana.setItem(SAVE, "ana 2"); ana.setItem(TRIP, "ana trip");
     expect(data.getItem(`${SAVE}.l1`)).toBe("leo"); expect(data.getItem(`${SAVE}.a1`)).toBe("ana 2"); expect(leo.getItem(TRIP)).toBeNull();
     expect(readProfiles(one).activeId).toBe("a1"); expect(readProfiles(two).activeId).toBe("l1");
+    // Opening it and playing is enough, without choosing anybody.
+    const three = tab(), same = createProfileStorage(three, SAVE); selectProfile(one, "a1"); same.setItem(SAVE, "leo 2");
+    expect(data.getItem(`${SAVE}.l1`)).toBe("leo 2"); expect(data.getItem(`${SAVE}.a1`)).toBe("ana 2"); selectProfile(two, "l1");
     // A new tab begins with the last one chosen, and one erased in the other tab is nobody here.
     expect(readProfiles(tab()).activeId).toBe("l1");
     removeProfile(two, SAVE, "a1"); expect(readProfiles(one).activeId).toBeNull();
