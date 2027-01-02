@@ -94,10 +94,12 @@ export function mountJuego(): void {
   document.addEventListener("visibilitychange", () => mezclador.ocultar(document.hidden));
 
   const escenario = crearEscenario3d(lienzo);
-  window.addEventListener("pagehide", () => {
+  window.addEventListener("pagehide", (e) => {
+    // The browser may keep the page to come back to it with «Back», as from a NASA link: then it has to be as it was.
+    if (e.persisted) return;
     escenario.dispose();
     mezclador.cerrar();
-  }, { once: true });
+  });
   let juego: Juego | null = null;
   /** Detiene lo que esté corriendo en la pantalla actual. */
   let salir = () => {};

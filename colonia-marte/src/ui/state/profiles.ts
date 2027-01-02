@@ -57,6 +57,12 @@ function parseProfile(value: unknown): Profile | null {
   return clean ? { id, name: clean, color } : null;
 }
 
+/**
+ * Who plays in this tab. Two tabs share the store, and the explorer chosen in the other one is not the one playing here:
+ * without this, the game of one would be saved over the game of the other. What is written is who a new tab begins with.
+ */
+const here = new WeakMap<object, string | null>();
+
 /** Validated read: anything malformed is dropped, never thrown. */
 export function readProfiles(storage: Reader): ProfileStore {
   const empty: ProfileStore = { profiles: [], activeId: null };
@@ -69,7 +75,7 @@ export function readProfiles(storage: Reader): ProfileStore {
       if (profile && !profiles.some(other => other.id === profile.id)) profiles.push(profile);
       if (profiles.length === MAX_PROFILES) break;
     }
-    const wanted = data.activeId;
+    const wanted = here.has(storage) ? here.get(storage) : data.activeId;
     const activeId = typeof wanted === "string" && profiles.some(p => p.id === wanted) ? wanted : null;
     return { profiles, activeId };
   } catch {
@@ -92,6 +98,7 @@ export function activeProfile(store: ProfileStore): Profile | null {
 export function selectProfile(storage: Writer, id: string | null): ProfileStore {
   const store = readProfiles(storage);
   const next = { ...store, activeId: store.profiles.some(profile => profile.id === id) ? id : null };
+  here.set(storage, next.activeId);
   writeProfiles(storage, next);
   return next;
 }
@@ -134,7 +141,11 @@ export function createProfile(
   let id = makeId();
   while (!ID_PATTERN.test(id) || store.profiles.some(profile => profile.id === id)) id = randomId();
   const profile: Profile = { id, name: check.name, color };
-  const write = () => writeProfiles(storage, { profiles: [...store.profiles, profile], activeId: id });
+  const write = () => {
+    const done = writeProfiles(storage, { profiles: [...store.profiles, profile], activeId: id });
+    if (done) here.set(storage, id);
+    return done;
+  };
   if (store.profiles.length === 0) adoptGuestProgress(storage, saveKey, id, write); else write();
   return { ok: true, profile };
 }
@@ -174,6 +185,7 @@ export function removeProfile(storage: Eraser, saveKey: string, id: string): Pro
   const store = readProfiles(storage);
   const profiles = store.profiles.filter(profile => profile.id !== id);
   const next = { profiles, activeId: store.activeId === id ? null : store.activeId };
+  here.set(storage, next.activeId);
   writeProfiles(storage, next);
   try { for (const key of [saveKey, ...OWN_KEYS]) storage.removeItem(`${key}.${id}`); storage.removeItem(BEST_PREFIX + id); } catch { /* Ignore. */ }
   return next;
@@ -185,6 +197,7 @@ export function removeProfile(storage: Eraser, saveKey: string, id: string): Pro
  */
 export function createProfileStorage(base: Storage, saveKey: string): Storage {
   splitShared(base);
+  here.set(base, readProfiles(base).activeId);
   const own = new Set<string>([saveKey, ...OWN_KEYS]);
   const slot = (key: string): string => {
     if (!own.has(key)) return key;
