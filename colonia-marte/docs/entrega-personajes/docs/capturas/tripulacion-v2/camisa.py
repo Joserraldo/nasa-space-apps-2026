@@ -1,0 +1,11 @@
+"""The tied shirt again, with its own solver of tripulacion-v1 (espalda_tela, camisa_tela), now over the trousers and the sweater that fell, and with the gravity of Mars. Dropping it in Blender tangled it: it starts folded on itself.
+python camisa.py <folder>      needs pantalon-alto.npz and sueter-alto.npz; writes cadera.npz (what it rests on), espalda.npz and mangas.npz"""
+import sys, subprocess, numpy as np; from pathlib import Path
+S = sys.argv[1]; V1 = Path(__file__).resolve().parent.parent/'tripulacion-v1'; OLD = np.load(str(V1/'telas'/'cadera.npz')); z0, dz, ZW = float(OLD['z0']), float(OLD['dz']), float(OLD['ZW'])
+P = np.r_[np.load(S+'/pantalon-alto.npz')['X'], (lambda q: q[(q[:, 2] < 1.0) & (np.abs(q[:, 0]) < .17)])(np.load(S+'/sueter-alto.npz')['X'])]; a = np.arctan2(P[:, 0], -(P[:, 1]+.012)) % (2*np.pi); r = np.hypot(P[:, 0], P[:, 1]+.012); ai = (a/(2*np.pi)*180).astype(int) % 180; R = np.zeros((75, 180)); C = np.cos(np.radians(2*np.arange(-12, 13)))
+for k in range(75):
+    q = np.abs(P[:, 2]-(z0-k*dz)) < .0065; f = np.full(180, np.nan); np.fmax.at(f, ai[q], r[q]); ok = ~np.isnan(f); f = np.interp(np.arange(180), np.arange(180)[ok], f[ok], period=180); f = np.max([np.roll(f, d)*c for d, c in zip(range(-12, 13), C)], 0); R[k] = np.mean([np.roll(f, d) for d in range(-3, 4)], 0)
+for _ in range(3): R[1:-1] = (R[:-2]+2*R[1:-1]+R[2:])/4
+z = z0-dz*np.arange(75); R += (.0090*np.exp(-((z-(ZW-.006))/.022)**2))[:, None]; np.savez(S+'/cadera.npz', R=R, z0=z0, dz=dz, KZ=OLD['KZ'], ZW=ZW); print('rests on: radius in front at the knot and 13 cm below', R[15, 0].round(3), R[40, 0].round(3))
+for n, args in (('espalda', ['1.3']), ('camisa', ['2.0', '.84'])):              # falls 1.6 times slower than on Earth, so it gets 1.6 times longer
+    s = (V1/f'{n}_tela.py').read_text(encoding='utf8').replace('9.81', '3.71').replace("(Path(__file__).resolve().parent/'mangas_tela.py').read_text(encoding='utf8')", f"Path(r'{V1}/mangas_tela.py').read_text(encoding='utf8').replace('9.81', '3.71')").replace('dj=dj', 'dj=.200/NS'); f = Path(S)/f'_{n}.py'; f.write_text(s, encoding='utf8'); print(subprocess.run([sys.executable, str(f), S, *args], capture_output=True, text=True).stdout.strip().split('\n')[-1], flush=True)
