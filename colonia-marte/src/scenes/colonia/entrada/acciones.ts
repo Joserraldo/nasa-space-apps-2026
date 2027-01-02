@@ -1,5 +1,6 @@
 /** What she does here with her hands: goes to the thing by herself, takes hold of it, works it and lets go. The machine (`Esclusa`) and the dust (`Polvo`) decide what comes of it. */
 import { Matrix4, Quaternion, Vector3, type Group } from "three";
+import { CUERPO } from "../../jezero/recorrido";
 import type { Caminante } from "../../personas/andar";
 import { COMODA, enRueda } from "../../personas/rueda";
 import { vuelta } from "../../personas/seguir";
@@ -30,6 +31,8 @@ const LIBRE: Record<Cual, { x: number; z: number }> = { afuera: { x: .80, z: .80
 /** Where she stands to take the edge of the open leaf, before the face she comes to: metres from the hinge and from the leaf. */
 const BORDE = { s: 1.52, n: -.25 } as const;
 /** The outer leaf she shuts from behind it, as a round vault door is shut: both palms on it, her weight on them, and walking after it. Metres from the hinge, and from the face to her. */
+/** From the hinge to where her whole body is past the free edge of the outer leaf. Turning any sooner, she walks against that edge and stays there. */
+const PUNTA = Math.abs(ESCOTILLA.afuera.gozne) + HOJA.radio + CUERPO + .04;
 const EMPUJA = { s: 1.32, n: .315, ancho: .125, alto: .80, cara: .054 } as const;
 interface Agarre { meta: Vector3; /** Under 0, an open palm. */ radio: number }
 /** The two handles of the temporary door of the tunnel (`tuberia.ts`), by hand; she stands before the middle of them. */
@@ -102,7 +105,7 @@ export class Acciones {
     if (this.atras(c)) { enHoja(c, a, s0, -ANTE, 0, _a); return { x: _a.x, z: _a.z, rumbo: deFrente(c, a, true) }; }
     if (this.uso === c && this.porBorde !== null ? this.porBorde : a > .2) { if (c === "afuera") {
         // Round its free edge, without stopping at the corners.
-        const { s, n } = this.enLaHoja(c, a); if (this.fase === "va" && a > .9 && s > .3 && (n < .20 || n < .40 && s > 1.70)) { if (n < -.12 && s < 1.86) { enHoja(c, a, 2.10, -.10, 0, _a); return { x: _a.x, z: _a.z, rumbo: .7 }; } enHoja(c, a, 1.96, .56, 0, _a); return { x: _a.x, z: _a.z, rumbo: Math.PI * .72 }; }
+        const { s, n } = this.enLaHoja(c, a); if (this.fase === "va" && a > .9 && s > .3 && (n < .20 || n < .40 && s > 1.70)) { if (n < -.12 && s < PUNTA) { enHoja(c, a, 2.10, -.10, 0, _a); return { x: _a.x, z: _a.z, rumbo: .7 }; } enHoja(c, a, 1.96, .56, 0, _a); return { x: _a.x, z: _a.z, rumbo: Math.PI * .72 }; }
         enHoja(c, a, EMPUJA.s, EMPUJA.n, 0, _a); return { x: _a.x, z: _a.z, rumbo: deFrente(c, a, false) };
       } enHoja(c, a, BORDE.s, BORDE.n, 0, _a); return { x: _a.x, z: _a.z, rumbo: deFrente(c, a, true) }; }
     /* Coming along the leaf she keeps clear of the wheel until she is before it. */ const falta = this.uso === c && this.fase === "sigue" ? Math.min(1, Math.max(0, Math.abs(this.enLaHoja(c, a).s - s0) - .05) / .15) : 0; enHoja(c, a, s0, RUEDA + COMODA + .16 * falta, 0, _a); return { x: _a.x, z: _a.z, rumbo: deFrente(c, a, false) };
