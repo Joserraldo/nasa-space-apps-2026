@@ -3,6 +3,7 @@
  * How the cloth moves is not written here nor drawn beforehand: it comes from tela.ts, frame by frame, and this file only dresses it with the fine mesh of the model.
  * Its own axes: the door looks to +z and the mouth of the cloth is at the back of the capsule.
  */
+import { hastaEscalones } from "./camino";
 import { BufferAttribute, CircleGeometry, DataTexture, DoubleSide, FloatType, Group, Matrix4, Mesh, MeshBasicMaterial, MeshDepthMaterial, NearestFilter, RGBAFormat, SphereGeometry, Vector3, type BufferGeometry, type IUniform, type Material, type MeshLambertMaterial, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -80,8 +81,8 @@ export class Casa {
     for (let i = 1; i < p.count; i++) { const c = p.getX(i), d = p.getY(i); p.setXYZ(i, .262 * Math.sign(c) * Math.abs(c) ** .6, 0, -.148 * Math.sign(d) * Math.abs(d) ** .6); }
     x.quaternion.setFromUnitVectors(Y, dir); x.position.set(dir.x * (RADIO + .075), EJE + dir.y * (RADIO + .075), z); en.add(x);
   }
-  /** Sets it on the ground, with its body folded. */
-  poner(x: number, y: number, z: number, rumbo: number): void { this.inflado.preparar(); this.raiz.position.set(x, y, z); this.raiz.rotation.y = rumbo; this.raiz.visible = this.puesta = true; this.mover(0); this.raiz.updateMatrixWorld(true); }
+  /** Sets it on the ground, with its body folded; or `llena`, as she left it: full, with its lamps on and its door shut. */
+  poner(x: number, y: number, z: number, rumbo: number, llena = false): void { if (llena) { this.inflado.llenar(); this.antes.tendida = this.antes.llena = true; this.encendida = this.tenso = 1; } else this.inflado.preparar(); this.raiz.position.set(x, y, z); this.raiz.rotation.y = rumbo; this.raiz.visible = this.puesta = true; this.mover(0); this.raiz.updateMatrixWorld(true); }
   alMundo(v: Vector3): Vector3 { return v.applyAxisAngle(Y, this.raiz.rotation.y).add(this.raiz.position); }
   aCasa(v: Vector3): Vector3 { return v.sub(this.raiz.position).applyAxisAngle(Y, -this.raiz.rotation.y); }
 
@@ -165,12 +166,15 @@ export class Casa {
   }
   valvula(salida: Vector3): Vector3 { return this.alMundo(salida.copy(AGUJA).setY(1.12)); }
   puerta(salida: Vector3): Vector3 { return this.alMundo(this.giro > .5 ? salida.set(0, 1.75, 3.1) : salida.copy(RUEDA_PUERTA)); }
+  /** Where to walk to now, from `p`, to get to the door. */
+  camino(p: Vector3, salida: Vector3): Vector3 { const q = this.aCasa(_a.copy(p)), e = hastaEscalones(q.x, q.z); return e ? this.alMundo(salida.set(e.x, .7, e.z)) : this.puerta(salida); }
   /** She is on the porch, or about to go in. */
   enPorche(p: Vector3): boolean { if (!this.puesta || !this.antes.llena) return false; const q = this.aCasa(_a.copy(p)); return Math.abs(q.x) < .75 && q.z > 2.4 && q.z < 4.85; }
   /** Through the open door one goes by the middle: whoever walks towards it aims at the opening, and not at its frame. */
   guia(p: Vector3, va: Vector3): void {
     if (!this.abierta || va.lengthSq() < 1e-4) return; const q = this.aCasa(_a.copy(p)); if (Math.abs(q.x) > .8 || q.z > 6.4 || q.z < 3.2) return;
-    const v = va.length(), r = this.raiz.rotation.y, meta = this.alMundo(_b.set(-.02, 0, Math.min(3.35, q.z - .5))).sub(p).setY(0).normalize(); if (-(va.x * Math.sin(r) + va.z * Math.cos(r)) / v > .5) va.copy(meta).multiplyScalar(v);
+    // Close to the frame and to one side she goes across first: straight in, her shoulder would be held by it.
+    const junto = q.z > 3.6 && q.z < 4 && Math.abs(q.x + .02) > .24, v = va.length(), r = this.raiz.rotation.y, meta = this.alMundo(_b.set(-.02, 0, Math.min(3.35, q.z - .5) + (junto ? .45 : 0))).sub(p).setY(0).normalize(); if (-(va.x * Math.sin(r) + va.z * Math.cos(r)) / v > .5) va.copy(meta).multiplyScalar(v);
   }
   /** She is by the lever, or on the porch before the closed door. */
   cerca(p: Vector3): 0 | 1 | 2 {

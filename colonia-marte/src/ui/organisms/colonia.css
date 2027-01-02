@@ -1,0 +1,6 @@
+/* What she is doing now, over the picture: one short line that stays. */
+.colonia__paso { position:absolute; z-index:2; left:50%; top:3vh; translate:-50% 0; margin:0; width:max-content; max-width:min(64vw,24em); text-align:center; text-wrap:balance; pointer-events:none; }
+.colonia__paso[hidden] { display:none; }
+/* The ring over what comes next: the line above already names it. */
+.colonia .llegada__rotulo { display:none; }
+@media (max-aspect-ratio:1/1) { .colonia__paso { top:max(84px,11vh); max-width:84vw; } }

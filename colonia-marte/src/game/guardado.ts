@@ -3,6 +3,7 @@ import { CLAVE_BROTE } from "../scenes/llegada/recorrido";
 import { GameStateSchema } from "../../../contracts/src/index";
 import { ColoniaSchema, recuperarColonia } from "./colonia";
 import { borrarColonia } from "./guardado-colonia";
+import { borrarRecorrido } from "./guardado-recorrido";
 import { CAPITULOS, capituloEn } from "./historia";
 import { avisoDeHecho, irisAntesDeTormenta, type Juego } from "./flujo";
 import { esHechoSala, MAXIMO_PENDIENTES } from "./hechos-sala";
@@ -69,5 +70,5 @@ export function memoriaValida(m: unknown): MemoriaTripulacion {
 
 export function borrar(almacen: Pick<Storage, "removeItem">): void {
   try { almacen.removeItem(CLAVE_PARTIDA); almacen.removeItem(CLAVE_BROTE); } catch { /* Nada que hacer. */ }
-  borrarColonia(almacen);
+  borrarColonia(almacen); borrarRecorrido(almacen);
 }

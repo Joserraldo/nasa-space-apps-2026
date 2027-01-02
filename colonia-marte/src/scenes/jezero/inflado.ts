@@ -33,8 +33,8 @@ export class Inflado {
     } else { t.aire = Math.min(t.cabe * 1.09, t.aire + dt * .6); if (pasa) this.vida = Math.min(TRABAJO, this.vida + LLENADO * dt); t.rigidez = (this.vida / TRABAJO) ** 1.7; }
     let sueltos = 0; const n = dt > .022 ? 2 : 1; for (let i = 0; i < n && dt > 0; i++) { t.paso(dt / n); sueltos += t.sueltos; } return sueltos;
   }
-  /** It is full at once, for tests and pictures. */
-  llenar(): void { this.tendida = true; this.vida = TRABAJO; this.tela.rigidez = 1; }
+  /** It is full at once: she comes back to a house filled before. */
+  llenar(): void { this.tela.extender(); this.tendida = true; this.vida = TRABAJO; this.tela.rigidez = 1; }
 }
 /** What the straps carry, to check the drawing against: newtons on each end, on each strap along the house and on each hoop, at a pressure in kPa. */
 export function cargas(kPa: number, radio = 1.72, largas = 34, entreAros = .285): { tapa: number; larga: number; aro: number } { const p = kPa * 1000, tapa = p * Math.PI * radio * radio; return { tapa, larga: tapa / largas, aro: p * radio * entreAros }; }

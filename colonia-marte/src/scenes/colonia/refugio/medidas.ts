@@ -31,7 +31,7 @@ export const TUBERIA = { y: .41, r: 1.95, radio: .021 } as const;
 export const BANCO = { fuera: .62, dentro: .34, alto: .34, respaldo: .66 } as const;
 /** The meter stands on the back of the bench, seen from all round. */
 export const MEDIDOR = { y0: .86, y1: 1.76, radio: .050 } as const;
-export const PUERTA = { y: .70, r: .56, z: 2.0 } as const;
+export const PUERTA = { y: .70, r: .56, z: 2.0, /** Its wheel, and how far she turns it to shut it. */ rueda: { r: .15, z: 1.76, gira: 1.3 * Math.PI } } as const;
 
 export interface Sitio { x: number; z: number; rumbo: number }
 /** Where she stands to work a column, facing it. */

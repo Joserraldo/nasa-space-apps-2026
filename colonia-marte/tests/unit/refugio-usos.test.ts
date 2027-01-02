@@ -44,6 +44,19 @@ let semilla = 7; const azar = () => (semilla = semilla * 48271 % 2147483647) / 2
 const rodilla = (j: ReturnType<typeof jugar>, l: Lado) => { const e = j.e; return e.P(`pierna${l}`).clone().sub(e.P(`muslo${l}`)).angleTo(e.P(`pie${l}`).clone().sub(e.P(`pierna${l}`))) * 180 / Math.PI; };
 const revisa = (p: ReturnType<typeof jugar>["peor"]) => { expect(p.salto, "salto de la palma").toBeLessThan(8); expect(p.lejos, "mano lejos").toBeLessThan(7); expect(p.codo, "codo").toBeGreaterThan(15); expect(p.alcance, "alcance").toBeLessThan(33); };
 
+describe("the shelter door, let go of", () => {
+  // Let go of at three quarters, the sign asked to shut it and the key offered to open it.
+  it.each([[0, 1], [1, 0]])("let go of half way, from %i, goes on the way it was going", (de, a) => {
+    const j = jugar(); j.poner(.1, 1.2, Math.PI); j.usos.puerta = de;
+    for (const parte of [.25, .75]) {
+      j.usos.usar(); expect(j.hasta(() => Math.abs(j.usos.puerta - de) > parte)).toBe(true);
+      j.usos.usar(); expect(j.hasta(() => j.usos.uso === null)).toBe(true);
+      expect(j.usos.puerta).toBeGreaterThan(0); expect(j.usos.puerta).toBeLessThan(1); expect(j.usos.cerraria).toBe(a === 1);
+    }
+    j.usos.usar(); expect(j.hasta(() => j.usos.uso === null)).toBe(true); expect(j.usos.puerta).toBe(a); expect(j.usos.cerraria).toBe(a === 0);
+  });
+});
+
 describe("el banco", () => {
   it("se sienta de espaldas al poste, con las rodillas dobladas y los pies en el piso, y se levanta", () => {
     const j = jugar(); j.poner(0, -1.1, 0); j.usos.usar(); expect(j.usos.uso).toBe("banco"); expect(j.hasta(() => j.usos.fase === "sentada")).toBe(true); for (let i = 0; i < 90; i++) j.paso();
@@ -218,5 +231,14 @@ describe.each(["comida", "juego"] as const)("el contenido del cajón: %s", (cosa
       expect(j.usos.cajon).toBe(1);
       revisa(j.peor);
     }
+  });
+});
+
+describe("the shelter door", () => {
+  it("is shut and opened by its wheel, with both hands on the rim and none of it in jumps", () => {
+    const j = jugar(); j.poner(.1, 1.2, Math.PI); expect(j.usos.puerta).toBe(0);
+    j.usos.usar(); expect(j.hasta(() => j.usos.uso === null)).toBe(true); expect(j.usos.puerta).toBe(1); expect(j.sucesos).toContain("traba");
+    j.usos.usar(); expect(j.hasta(() => j.usos.uso === null)).toBe(true); expect(j.usos.puerta).toBe(0); expect(j.sucesos).toContain("destraba");
+    expect(j.peor.salto).toBeLessThan(8); expect(j.peor.lejos).toBeLessThan(2);
   });
 });

@@ -35,6 +35,11 @@ const AGUJA_W = 9, AGUJA_AMORTIGUA = .3;
 /** The flow dies so gently that the needle would not bounce: the valve gives it this tap, kPa/s, as the two sides meet [D]. */
 const AGUJA_GOLPE = 6;
 const FIJO = 1 / 240;
+/**
+ * Which way she turns the valve: the air goes the way she does, in or out, however much there is by now. Only with nothing left to do that way is it the other one.
+ * One rule for her hand, for what the key says and for what comes next.
+ */
+export const haciaDonde = (presion: number, saliendo: boolean): 1 | -1 => (saliendo ? (presion - PRESION.marte > UMBRAL ? -1 : 1) : PRESION.casa - presion > UMBRAL ? 1 : -1);
 const otra = (c: Cual): Cual => (c === "afuera" ? "adentro" : "afuera");
 
 type Hoja = Puerta & { meta: 0 | 1; vel: number; girando: boolean; topado: boolean; vuelve: number; salio: boolean };
@@ -62,6 +67,11 @@ export class Esclusa {
   /** She comes in from outside: the outer leaf open, the inner one dogged and the airlock without air. */
   constructor() { this.puertas = this.hojas = { afuera: hoja(0, 1), adentro: hoja(1, 0) }; }
 
+  /** As it was left another day: at most one leaf open, and the air that goes with it. */
+  dejar(presion: number, afuera: boolean, adentro: boolean): void {
+    this.hojas.afuera = hoja(afuera ? 0 : 1, afuera ? 1 : 0); this.hojas.adentro = hoja(adentro ? 0 : 1, adentro ? 1 : 0);
+    this.presion = this.aguja = afuera ? PRESION.marte : adentro ? PRESION.casa : Math.min(PRESION.casa, Math.max(PRESION.marte, presion)); this.valvula = 0; this.volante = this.velAguja = 0;
+  }
   /** Kilopascals that push a leaf onto its seal. */
   diferencia(cual: Cual): number { return cual === "afuera" ? this.presion - PRESION.marte : PRESION.casa - this.presion; }
   /** Newtons with which the air holds a leaf shut. */

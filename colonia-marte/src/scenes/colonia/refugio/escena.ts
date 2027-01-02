@@ -5,17 +5,18 @@ import { alLugar, Ritmo, Tinta } from "../../llegada/ilustracion";
 import { grano } from "../../llegada/recursos";
 import { Orbita } from "../../personas/orbita";
 import { cargarPersona } from "../../personas/persona";
-import { Seguidora } from "../../personas/seguir";
+import { Seguidora, vuelta } from "../../personas/seguir";
 import { crearLuz, crearPintura } from "../comun/pintura";
 import { Obra } from "../entrada/obra";
 import { ManosSuaves } from "../manos";
 import { Acciones, type SucesoAccion } from "./acciones";
 import { crearBolsas } from "./bolsas";
-import { cuarto, LAMPARA } from "./cuarto";
+import { aLaVista } from "../comun/vista";
+import { cuarto, LAMPARA, rueda } from "./cuarto";
 import { avanzar, crearEstado } from "./estado";
 import { aire, borde, camino, obstaculos } from "./lugar";
 import { entra } from "./medidor";
-import { ALTO, BOLSA, CAJON, COLUMNAS, enRayo, LINTERNA, MEDIDOR, RETRETE, sitioDe } from "./medidas";
+import { ALTO, BOLSA, CAJON, COLUMNAS, enColumna, enRayo, LINTERNA, MEDIDOR, PUERTA, RETRETE, sitioDe } from "./medidas";
 import { crearEnseres } from "./enseres";
 import { Usos, type Cosa, type SucesoUso } from "./usos";
 
@@ -42,7 +43,7 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
   const previa = new Mesh(fijo.geometry, guardar(new MeshBasicMaterial({ colorWrite: false }))); previa.renderOrder = -2; fijo.add(previa);
   // The bags and she go before the walls: what they cover of them is not painted.
   fijo.renderOrder = 1;
-  const bolsas = crearBolsas(material, guardar(new MeshBasicMaterial({ color: "#4fa3d8" })), guardar), enseres = crearEnseres(material, guardar), raiz = new Group(); raiz.add(fijo, ...bolsas.map((b) => b.raiz), ...enseres.piezas); escena.add(alLugar(raiz), alLugar(enseres.luz));
+  const bolsas = crearBolsas(material, guardar(new MeshBasicMaterial({ color: "#4fa3d8" })), guardar), enseres = crearEnseres(material, guardar), raiz = new Group(); raiz.add(fijo, ...bolsas.map((b) => b.raiz), ...enseres.piezas); const obraRueda = new Obra(); rueda(obraRueda); const volante = obraRueda.malla(material, guardar); volante.position.set(0, PUERTA.y, PUERTA.rueda.z); raiz.add(volante); escena.add(alLugar(raiz), alLugar(enseres.luz));
   // The meter: a column of light as high as what comes in, over the dark glass of what is stopped.
   const alto = MEDIDOR.y1 - MEDIDOR.y0, hueco = new Mesh(guardar(new CylinderGeometry(MEDIDOR.radio - .004, MEDIDOR.radio - .004, alto, 20)), guardar(new MeshBasicMaterial({ color: "#2b3340" }))), brasa = guardar(new MeshBasicMaterial({ color: "#e8561c" })), nivel = new Mesh(guardar(new CylinderGeometry(MEDIDOR.radio, MEDIDOR.radio, 1, 24).translate(0, .5, 0)), brasa);
   hueco.position.y = (MEDIDOR.y0 + MEDIDOR.y1) / 2; nivel.position.y = MEDIDOR.y0; escena.add(alLugar(hueco), nivel);
@@ -116,7 +117,7 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
   function mostrar(dt = 1) {
     enseres.poner(usos.cajon, usos.asa, usos.linterna === "mano" ? quien.rumbo : LINTERNA.a + Math.PI, usos.linterna === "mano", dt, usos.retrete, contenido(), usos.objeto);
     estado.columnas.forEach((c, i) => bolsas[i]!.poner(c)); parte = entra(estado.columnas.map((c) => c.agua));
-    nivel.scale.y = alto * parte; corre.position.y = MEDIDOR.y0 + alto * parte; brasa.color.copy(color[0]).lerp(color[1], Math.min(1, Math.max(0, (parte - .66) / .30)));
+    volante.rotation.z = -usos.puerta * PUERTA.rueda.gira; nivel.scale.y = alto * parte; corre.position.y = MEDIDOR.y0 + alto * parte; brasa.color.copy(color[0]).lerp(color[1], Math.min(1, Math.max(0, (parte - .66) / .30)));
   }
 
   // --- walking and camera ---------------------------------------------------------------------------------------------
@@ -134,6 +135,7 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
     if (usos.uso === null || usos.fase === "va" || usos.fase === "gira") return false;
     if (usos.uso === "banco") { const a = Math.atan2(quien.pos.x, quien.pos.z); obraOjo.set(...enRayo(a + .80, 1.62, 1.02)); obraMira.set(...enRayo(a, .66, .50)); }
     else if (usos.uso === "linterna") { obraOjo.set(...enRayo(LINTERNA.a, 1.22, 1.12, .92)); obraMira.set(...enRayo(LINTERNA.a, 1.68, .68)); }
+    else if (usos.uso === "puerta") { obraOjo.set(1.0, 1.22, .92); obraMira.set(-.04, .74, 1.62); }
     else if (contenido()) {
       const a = COLUMNAS[CAJON.columna]!;
       obraOjo.set(...enRayo(a, 1.16, camara.aspect < 1 ? 1.32 : 1.10, camara.aspect < 1 ? .94 : .81));
@@ -145,10 +147,12 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
   }
   // Keep the drawer in view while moving between its contents and the hands.
   const desde = new Vector3(), hacia = new Vector3();
-  let enCajon = false;
+  let enCajon = false, rodea = false;
   function filmar(dt: number) {
     pecho.copy(quien.pos).setY(quien.pos.y + .20).lerp(quien.alMundo(aux.copy(quien.e.P("cabeza"))), .66);
-    if (corte) orbita.cortar(); vista.seguir(dt, quien.rumbo, anda, false, detras);
+    // A view that begins with a wall at her back (she comes in with the door right behind her) begins from the nearest side that has room.
+    if (corte) { orbita.cortar(); const r0 = vista.rumbo; for (let k = 2; k < 22 && detras(vista.rumbo) < 1.45; k++) vista.rumbo = r0 + (k % 2 ? -1 : 1) * (k >> 1) * Math.PI / 10; }
+    vista.seguir(dt, quien.rumbo, anda, false, detras);
     const r = vista.rumbo, cerca = orbita.paso(dt, pecho, r, vista.velocidad, camara.aspect < 1 ? 2.0 : 1.6, sitio); atras.set(Math.sin(r), 0, Math.cos(r)); ojo.copy(sitio);
     aux.copy(pecho).setY(pecho.y - .10).addScaledVector(atras, -1 * (1 - cerca * .6)).sub(ojo).normalize(); mira.lerp(aux, corte || reducir ? 1 : 1 - Math.exp(-dt * 9)).normalize(); corte = false;
     // At work she is seen from her right side, going round the bench; then from farther round, with her and the meter in the same picture.
@@ -163,9 +167,15 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
     }
     enCajon = viendoCajon;
     enObra = Math.min(1, Math.max(0, enObra + dt * 1.4 * (junto ? 1 : -1))); if (reducir) enObra = +junto;
-    aux.copy(ojo).add(mira); if (enObra > 0) { const k = suave(enObra); ojo.lerp(obraOjo, k); aux.lerp(obraMira, k); }
+    if (usos.uso === "puerta") rodea = true; else if (junto || enObra <= 0) rodea = false;
+    const r0 = Math.hypot(ojo.x, ojo.z), a0 = Math.atan2(ojo.x, ojo.z);
+    aux.copy(ojo).add(mira); if (enObra > 0) { const k = suave(enObra); ojo.lerp(obraOjo, k); aux.lerp(obraMira, k);
+      // To the door she comes from the other side of the bench: the view goes round it, and not over.
+      if (rodea) { const a = a0 + vuelta(Math.atan2(obraOjo.x, obraOjo.z), a0) * k, l = r0 + (Math.hypot(obraOjo.x, obraOjo.z) - r0) * k; ojo.x = l * Math.sin(a); ojo.z = l * Math.cos(a); } }
     // On the way from one place to the other it does not go through the bench.
-    const lejos = Math.hypot(ojo.x, ojo.z); if (enObra > 0 && lejos < .95) { const k = .95 / Math.max(lejos, .01); ojo.x *= k; ojo.z *= k; }
+    const lejos = Math.hypot(ojo.x, ojo.z); const libre = Math.min(.95, r0 + Math.max(0, .95 - r0) * suave(Math.min(1, enObra * 2))); if (enObra > 0 && lejos < libre) { const k = libre / Math.max(lejos, .01); ojo.x *= k; ojo.z *= k; }
+    // And it turns from what it was looking at to the door, for it may pass by the very place it looks at.
+    if (rodea && enObra > 0) { const k = suave(enObra), d = atras.copy(obraMira).sub(obraOjo).normalize(), g0 = Math.atan2(mira.x, mira.z), g = g0 + vuelta(Math.atan2(d.x, d.z), g0) * k, i0 = Math.asin(mira.y), n = i0 + (Math.asin(d.y) - i0) * k; aux.set(Math.sin(g) * Math.cos(n), Math.sin(n), Math.cos(g) * Math.cos(n)).add(ojo); }
     camara.position.copy(ojo); camara.lookAt(aux);
   }
   function paso(dt: number) {
@@ -196,12 +206,16 @@ export async function crearRefugio(contenedor: HTMLElement, reducir: boolean, oc
     /** Does it. Once more, or walking away, leaves it. */
     usar, tocar, sacar,
     /** `entra`: part of a storm that comes through the wall, 1 with no bags. */
-    estado: () => ({ columnas: estado.columnas.map((c) => ({ ...c })), entra: parte, uso: acciones.uso ?? usos.uso, fase: acciones.fase || usos.fase, linterna: usos.linterna, cajon: usos.cajon, retrete: usos.retrete, sentada: usos.sentada, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
+    estado: () => ({ columnas: estado.columnas.map((c) => ({ ...c })), entra: parte, uso: acciones.uso ?? usos.uso, fase: acciones.fase || usos.fase, linterna: usos.linterna, cajon: usos.cajon, puerta: usos.puerta, cerraria: usos.cerraria, retrete: usos.retrete, sentada: usos.sentada, x: quien.pos.x, z: quien.pos.z, rumbo: quien.rumbo }),
+    /** Goes on from another day. */
+    retomar(columnas: readonly { baja: number; enganchada: boolean; llave: number; agua: number }[], cerrada: boolean, x: number, z: number, rumbo: number) { estado.columnas.forEach((c, i) => Object.assign(c, columnas[i])); usos.puerta = +cerrada; this.poner(x, z, rumbo); },
     poner(x: number, z: number, rumbo: number) { quien.plantar(x, z, rumbo); manos.olvida(); vista.poner(rumbo); corte = true; },
-    paso, pintar(dt: number) { paso(dt); dibujar(); },
+    /** Place on the picture, from 0 to 1, of a column or of the way in. */
+    enPantalla: (c: number | "puerta") => aLaVista(camara, c === "puerta" ? new Vector3(0, PUERTA.y, PUERTA.rueda.z) : new Vector3(...enColumna(c, 0, .80, .1)), quien.pos),
+    paso, pintar(dt: number) { paso(dt); if (ritmo.paso(dt)) encuadrar(); dibujar(); },
     /** A free look, for tests and pictures: from `o` to `h`, in metres of the room. */
     mirar(o: readonly [number, number, number], h: readonly [number, number, number], fov = 50) { camara.position.set(...o); camara.lookAt(...h); const antes = camara.fov; camara.fov = fov; camara.updateProjectionMatrix(); camara.updateMatrixWorld(true); dibujar(); camara.fov = antes; camara.updateProjectionMatrix(); },
     banco: { camara, renderer, escena, tinta, luz, focos, quien, persona, material, acciones, usos, enseres, vista, estado, fijo },
-    dispose() { observador.disconnect(); persona.dispose(); for (const x of [...propios, ...focos]) x.dispose(); renderer.dispose(); renderer.domElement.remove(); }, reducir,
+    dispose() { observador.disconnect(); persona.dispose(); for (const x of [...propios, ...focos]) x.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); }, reducir,
   };
 }

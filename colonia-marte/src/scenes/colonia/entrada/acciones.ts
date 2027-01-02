@@ -2,19 +2,22 @@
 import { Matrix4, Quaternion, Vector3, type Group } from "three";
 import type { Caminante } from "../../personas/andar";
 import { vuelta } from "../../personas/seguir";
-import { GIRO_VALVULA, type Esclusa } from "./esclusa";
+import { GIRO_VALVULA, haciaDonde, type Esclusa } from "./esclusa";
+import { muro } from "./forma";
 import { deFrente, enHoja } from "./lugar";
 import { ARO_CASCO, enPared, ESCOTILLA, HOJA, LIMPIEZA, MAMPARO, PASO, PRESION, REJILLA, TABLERO, type Cual } from "./medidas";
 import { ALCANCE, BANDEJA, type Polvo, type Zona } from "./polvo";
 
 
-export type Cosa = Cual | "valvula" | "cepillo" | "aspiradora" | "casco";
-export type SucesoAccion = "toma" | "deja" | "cepilla" | "aspira" | "quitaCasco" | "poneCasco";
+export type Cosa = Cual | "valvula" | "cepillo" | "aspiradora" | "casco" | "tunel";
+export type SucesoAccion = "toma" | "deja" | "cepilla" | "aspira" | "quitaCasco" | "poneCasco" | "tunel";
 export interface Util { objeto: Group; lugar: Vector3; giro: Quaternion; radio: number }
 type Sitio = { x: number; z: number; rumbo: number };
 const Y = new Vector3(0, 1, 0), suave = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); }, mezcla = (a: number, b: number, t: number) => a + (b - a) * t;
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _q = new Quaternion(), _m = new Matrix4();
 /** Middle of the pressed rim of a leaf, where a hand closes round it: metres from the hinge, out of its face, and half its thickness. */
+/** Seconds after which she gives up getting somewhere, and a leaf goes on by itself. Both take less than nine. */
+const TARDA = 12;
 const FILO = { s: 1.63, n: .062, radio: .033 } as const;
 /** A place round the rim, `g` degrees from straight beyond it, an arm away. */
 const ronda = (abre: number, g: number, r = .27) => [abre, FILO.s + r * Math.cos(g * Math.PI / 180), FILO.n + r * Math.sin(g * Math.PI / 180)] as const;
@@ -27,6 +30,10 @@ const CAMINO: Record<Cual, readonly (readonly [number, number, number])[]> = {
 /** Where a hand can be: on the wheel at its own side, on the wheel at the side of the free edge, or round the rim. */
 type Asa = 0 | 1 | 2;
 interface Agarre { asa: Asa; de: Asa; u: number; meta: Vector3; radio: number }
+/** The two handles of the temporary door of the tunnel (`tuberia.ts`), by hand; she stands before the middle of them. */
+const TUNEL = { D: -.22, I: -.02, alto: .01, fuera: .082, radio: .013 } as const;
+const enTunel = (l: "D" | "I"): Vector3 => muro(Math.PI, PASO.centro)(TUNEL[l], TUNEL.alto, TUNEL.fuera).p;
+const ANTE_TUNEL: Sitio = (() => { const p = enTunel("D").add(enTunel("I")).multiplyScalar(.5); return { x: p.x, z: p.z + .29, rumbo: 0 }; })();
 /** Pushing, she goes behind the wheel as far as it goes. */
 const ANTE = .40;
 const deCara = (a: number, dentro: number): Sitio => ({ ...enPared(a, dentro), rumbo: a + Math.PI });
@@ -44,6 +51,10 @@ export class Acciones {
   /** 0 hands free, 1 holding. */
   llega = 0;
   conCasco = true;
+  /** On her way out: she shuts the inner leaf after her, drawing it by its wheel as she goes back into the airlock. */
+  saliendo = false;
+  /** Whether there is somewhere to go behind the door of the tunnel. */
+  tunel = false;
   /** Which part of her is being brushed. */
   zona: Zona | null = null;
   private fase = "";
@@ -69,17 +80,17 @@ export class Acciones {
     let mejor: Cosa | null = null, nota = 1.25; const mira = (c: Cosa, s: { x: number; z: number }, extra = 0) => { const d = ve(s.x, s.z) + extra; if (d < nota) { nota = d; mejor = c; } }, esclusa = p.z > MAMPARO.z;
     if (esclusa) {
       const af = e.puertas.afuera, cerrada = af.abre === 0 && af.seguros === 1, llena = e.presion > .97 * PRESION.casa;
-      if (af.abre > 0) { const f = enHoja("afuera", af.abre, FILO.s, 0, 0, _a); mira("afuera", { x: f.x, z: f.z }, -.35); } mira("afuera", this.junto("afuera"), cerrada ? .45 : 0); if (e.puertas.adentro.abre === 0) mira("adentro", this.junto("adentro"), cerrada && llena ? -.2 : .5);
+      if (af.abre > 0) { const f = enHoja("afuera", af.abre, FILO.s, 0, 0, _a); mira("afuera", { x: f.x, z: f.z }, -.35); } mira("afuera", this.junto("afuera"), cerrada ? .45 : 0); if (this.saliendo && e.puertas.adentro.abre > .9 && Math.abs(p.x) < .45) mira("adentro", { x: 0, z: MAMPARO.z }, -.3); if (e.puertas.adentro.abre === 0) mira("adentro", this.junto("adentro"), cerrada && llena ? -.2 : .5);
       if (e.puertas.afuera.abre === 0 && e.puertas.adentro.abre === 0) mira("valvula", VALVULA, cerrada && !llena && !e.silbando ? -.25 : .35);
       if (this.sucia) mira("cepillo", deCara(LIMPIEZA.cepillo.a, .60)); const m = this.polvo.resumen(); if (m.piso + m.bandeja > .5) mira("aspiradora", deCara(LIMPIEZA.aspiradora.a, .80));
-    } else { mira("adentro", this.junto("adentro"), .1); if (this.seguro || !this.conCasco) mira("casco", deCara(ARO_CASCO.a, .73)); }
+    } else { mira("adentro", this.junto("adentro"), .1); if (this.seguro || !this.conCasco) mira("casco", deCara(ARO_CASCO.a, .73)); if (this.tunel) mira("tunel", ANTE_TUNEL, -.1); }
     return mejor;
   }
   private get sucia(): boolean { return ZONAS.some((z) => this.polvo.nivel(z.zona) > .03); }
   /** There is air to breathe where she is, and nothing that could let it out. */
   get seguro(): boolean { const e = this.esclusa; return e.puertas.afuera.abre === 0 && e.puertas.afuera.seguros === 1 && (this.q.pos.z < MAMPARO.z || e.presion > .97 * PRESION.casa); }
   /** From the airlock the inner leaf is pushed; everywhere else she stands on the side the leaf opens to. */
-  private atras(c: Cual): boolean { return this.uso === c && this.fase !== "va" ? this.detras : c === "adentro" && this.q.pos.z > MAMPARO.z; }
+  private atras(c: Cual): boolean { return this.uso === c && this.fase !== "va" ? this.detras : c === "adentro" && (this.q.pos.z > MAMPARO.z || this.saliendo && this.esclusa.puertas.adentro.abre > .9); }
   private detras = false;
   private junto(c: Cual): Sitio {
     const a = this.esclusa.puertas[c].abre, s0 = Math.abs(ESCOTILLA[c].gozne);
@@ -92,6 +103,8 @@ export class Acciones {
     if (this.uso) { this.suelta = true; return; } const c = this.aMano(); if (!c || !this.q.apoyada) return;
     this.uso = c; this.sostiene = this.t = this.llega = this.n = this.espera = 0; this.asas = null; this.suelta = this.esta = false; this.fase = "va";
   }
+  /** Whether what she is doing can be left halfway now: not a leaf on its way, nor the helmet in the air. */
+  get puedeSoltar(): boolean { return !!this.uso && !this.suelta && !["mueve", "traba", "acaba", "pasa"].includes(this.fase) && !(this.uso === "tunel" && this.n > 0); }
   /** Walking away is letting go, if what she is doing can be left halfway. */
   dejar(dt: number, anda: boolean): void { this.sostiene = anda ? this.sostiene + dt : 0; if (this.uso && this.sostiene > .15) this.suelta = true; }
 
@@ -116,6 +129,8 @@ export class Acciones {
   /** Before her pose. Writes in `pide` the way she goes and returns the heading she keeps. */
   antes(dt: number, pide: Vector3): number | undefined {
     const q = this.q; q.manos.D = q.manos.I = null; let inclina = 0, baja = 0, encara: number | undefined; if (!this.uso) { q.inclina = q.baja = 0; return undefined; } this.t += dt;
+    // Nothing keeps her for ever: what she cannot get to, she leaves.
+    if (this.fase === "va" && this.t > TARDA) this.suelta = true;
     if (this.uso === "afuera" || this.uso === "adentro") {
       const c = this.uso, e = this.esclusa, h = e.puertas[c]; if (this.fase === "va") this.detras = this.atras(c); const s = this.junto(c), r = this.a(s, dt, this.fase === "mueve" ? .92 : .60, pide); encara = r.encara;
       if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (r.listo && this.llega >= 1) { this.fase = h.abre > 0 ? "mueve" : h.seguros > 0 ? "suelta" : "mueve"; this.n = h.abre > 0 ? -1 : 1; this.t = 0; if (this.fase === "mueve") this.mover(c); } else if (this.suelta && this.llega <= 0) this.fin(); }
@@ -126,11 +141,16 @@ export class Acciones {
       if (this.uso) { this.cambiar(c, h.abre, dt); this.enVolante(c, h.abre, h.giro); }
     } else if (this.uso === "valvula") {
       const e = this.esclusa, r = this.a(VALVULA, dt, .60, pide); encara = r.encara;
-      if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (this.llega >= 1) { const vacia = e.presion < PRESION.casa / 2; this.n = e.silbando ? 0 : vacia ? 1 : this.conCasco ? -1 : 0; e.girarValvula(this.n as -1 | 0 | 1); this.fase = "gira"; this.t = 0; } else if (this.suelta && this.llega <= 0) this.fin(); }
+      if (this.fase === "va") { this.toma(dt, r.listo && !this.suelta); if (this.llega >= 1) { const va = haciaDonde(e.presion, this.saliendo); this.n = e.silbando ? 0 : va > 0 || this.conCasco ? va : 0; e.girarValvula(this.n as -1 | 0 | 1); this.fase = "gira"; this.t = 0; } else if (this.suelta && this.llega <= 0) this.fin(); }
       else if (this.fase === "gira" && (this.t > (this.n ? 1.5 : .9) || this.suelta)) this.fase = "acaba"; else if (this.fase === "acaba") { this.toma(dt, false); if (this.llega <= 0) this.fin(); }
       if (this.uso) { const an = Math.PI * .30 - e.volante * GIRO_VALVULA * .55; this.palma("D", _a.set(TABLERO.x + .085 * Math.cos(an), TABLERO.valvula + .085 * Math.sin(an), MAMPARO.z + MAMPARO.grueso / 2 + .115), _b.set(-Math.sin(an), Math.cos(an), 0), _c.set(-.35, .1, -1), this.llega, .012); inclina = .10 * this.llega; }
+    } else if (this.uso === "tunel") {
+      const r = this.a(ANTE_TUNEL, dt, .75, pide); encara = r.encara; const suelta = this.suelta && this.n === 0; this.toma(dt, r.listo && !suelta || this.n > 0); if (suelta && this.llega <= 0) this.fin();
+      if (this.uso) { if (this.llega >= 1 && this.n === 0 && (this.espera += dt) > .35) { this.n = 1; this.ocurre("tunel"); } for (const l of ["D", "I"] as const) this.palma(l, enTunel(l), _b.set(0, 1, 0), _c.set(0, .1, -1), this.llega, TUNEL.radio); inclina = .14 * this.llega; }
     } else if (this.uso === "casco") {
-      const u = this.utiles.casco, r = this.a(deCara(ARO_CASCO.a, .73), dt, .60, pide); encara = r.encara; const quita = this.n === 0 ? this.conCasco : this.n > 0; if (this.fase === "va") { if (r.listo) { this.n = this.conCasco ? 1 : -1; this.fase = "pasa"; this.t = 0; this.lleva = null; } else if (this.suelta) this.fin(); }
+      const u = this.utiles.casco, en = deCara(ARO_CASCO.a, .73), lejos = Math.hypot(q.pos.x, q.pos.z);
+      // From along the wall the corner of the bench is in between: she comes away from the wall first.
+      const r = this.a(this.fase === "va" && lejos > 1.38 && Math.hypot(en.x - q.pos.x, en.z - q.pos.z) > .35 ? { x: q.pos.x * 1.15 / lejos, z: q.pos.z * 1.15 / lejos, rumbo: en.rumbo } : en, dt, .60, pide); if (Math.hypot(en.x - q.pos.x, en.z - q.pos.z) > .2) r.listo = false; encara = r.encara; const quita = this.n === 0 ? this.conCasco : this.n > 0; if (this.fase === "va") { if (r.listo) { this.n = this.conCasco ? 1 : -1; this.fase = "pasa"; this.t = 0; this.lleva = null; } else if (this.suelta) this.fin(); }
       if (this.fase === "pasa") { inclina = .26 * this.llega * suave((((this.n === 0 ? this.conCasco : this.n > 0) ? this.t : 3 - this.t) - 1.2) / .8);
         const DURA = 3.0, k = this.t / DURA, va = quita ? k : 1 - k, peso = suave(k / .16) * (1 - suave((k - .86) / .14)); this.llega = peso;
         const cabeza = q.alMundo(_a.set(0, 1.012, -.02)), alto = _d.copy(cabeza).setY(cabeza.y + .235), m = u.lugar, v = Math.min(1, Math.max(0, (va - .18) / .64));
@@ -214,7 +234,9 @@ export class Acciones {
   /** The leaf goes only as her hands take it: 0 when none has hold of it. */
   private llevada(dt: number, lejos: number): number {
     const m = this.asas; if (!m) return 0; let d = 1; for (const l of ["D", "I"] as const) if (m[l].u >= 1) d = Math.min(d, this.falta(l));
-    const r = Math.min(1, Math.max(0, 1.5 - d / .025)) * Math.min(1, Math.max(.15, 1.3 - lejos / .25)); this.espera = r > 0 ? 0 : this.espera + dt; return this.espera > 2 ? .10 : r;
+    const r = Math.min(1, Math.max(0, 1.5 - d / .025)) * Math.min(1, Math.max(.15, 1.3 - lejos / .25)); this.espera = r > .1 ? 0 : this.espera + dt;
+    // A hand a little off its place would hold the leaf still, or all but still. And after a while it goes to its end whatever happens: with it halfway she could not leave.
+    return Math.max(r, this.espera > 2 ? .10 : 0, Math.min(1, (this.t - TARDA) / 3));
   }
   /** Hand over hand: one lets go only while the other has hold. */
   private cambiar(c: Cual, a: number, dt: number): void {

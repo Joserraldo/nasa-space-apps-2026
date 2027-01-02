@@ -1,4 +1,4 @@
-/** Bench for the living scenes without the rest of the game: ?mundo=vital|refugio|afuera|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
+/** Bench for the living scenes without the rest of the game: ?mundo=colonia|vital|refugio|afuera|llegada|jezero|exterior|portada|poster-c1|poster-c3|retrato &lang=es|en */
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { audioSala } from "./audio";
 import { archivosRefugio, crearSonidoRefugio } from "../../src/audio/refugio";
@@ -17,10 +17,15 @@ import { crearNave } from "../../src/scenes/nave/escena";
 import { nuevoViaje } from "../../src/scenes/nave/viaje";
 import { cargarPersona } from "../../src/scenes/personas/persona";
 import { llegada } from "../../src/ui/organisms/llegada";
+import { colonia } from "../../src/ui/organisms/colonia";
+import type { Tramo } from "../../src/ui/organisms/colonia-ruta";
+import type { SitioId } from "../../src/scenes/jezero/recorrido";
 import { exterior } from "../../src/ui/organisms/exterior";
 import { crearMando } from "../../src/ui/organisms/mando";
 import { seguirMando } from "../../src/ui/organisms/como-jugar";
 const q = new URLSearchParams(location.search), mundo = q.get("mundo") ?? "llegada", textos = (q.get("lang") === "en" ? en : es) as Record<string, string>;
+/** `&sitio=cerca-de-perseverance|pie-de-la-pared-sur`: the other two places. */
+const lugar = (q.get("sitio") ?? "llanura-central") as SitioId;
 seguirMando();
 const caja = document.createElement("div");
 caja.style.cssText = "position:fixed;inset:0";
@@ -89,6 +94,11 @@ if (mundo === "llegada") {
   const v = exterior({ t: (k, vars) => (textos[k] ?? k).replace(/\{(\w+)\}/g, (_, n: string) => String(vars?.[n] ?? n)), decir: () => {}, clic: () => {}, ocurre: (s) => { if (s !== "paso") console.info(`suceso ${s}`); }, numero: (n) => n.toFixed(1).replace(".", ","), terminar: (l) => { document.title = `end ${l}`; }, pausar: () => {}, reducir: false, ...(q.has("casa") ? { desde: "llanura-central" as const } : {}) });
   caja.append(v.root);
   await v.abrir();
+} else if (mundo === "colonia") {
+  // The rest of chapter 2, from the airlock on; `&tramo=campo|esclusa|refugio|informe|sello` starts further ahead. The story is not there: it only writes down what it is told.
+  const hechos: string[] = [], v = colonia({ t: (k, vars) => (textos[k] ?? k).replace(/\{(\w+)\}/g, (_, n: string) => String(vars?.[n] ?? n)), decir: () => {}, clic: () => {}, nombre: (n) => n, avisar: (h) => { hechos.push(h.tipo); return { sigue: h.tipo !== "respuesta-leida", falta: false }; }, terminar: (h) => { document.title = `end ${h}`; }, pausar: () => {}, reducir: false, desde: (q.get("tramo") ?? "llega") as Tramo, sitio: lugar });
+  caja.append(v.root); Object.assign(window, { colonia: v, hechos });
+  await v.abrir();
 } else if (mundo === "jezero") {
   // Grey stage of the exterior: walk with the keys or by dragging. `window.jezero` is for the tests.
   const s = await crearJezero(caja, matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -122,7 +132,7 @@ if (mundo === "llegada") {
   const s = await crearAfuera(caja, matchMedia("(prefers-reduced-motion: reduce)").matches, (x, d) => {
     if (x === "senal" && muestras) (oido ??= crearSonidoAntena(muestras)).actualizar(d?.claridad ?? 0, d?.guia ?? 0);
     if (x === "suelta") { oido?.parar(); oido = null; }
-  });
+  }, q.has("casa") ? {} : undefined, lugar);
   const mando = crearMando(caja, { activo: () => true, tocar: () => s.usar(), saltar: () => s.saltar(), usar: (si) => s.usar(si) });
   let antes = performance.now();
   const cuadro = (ahora: number) => {

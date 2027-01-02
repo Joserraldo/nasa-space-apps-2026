@@ -63,6 +63,9 @@ export class Polvo {
   /** 0 as she came in, 1 with nothing left on the suit. */
   limpio(): number { let t = 0; for (const z of ZONAS) t += this.traje[z]; return Math.max(0, Math.min(1, 1 - t / this.inicial)); }
 
+  /** As it was left another day: what is missing from the suit was already taken away. */
+  dejar(limpio: number): void { for (const z of ZONAS) { const sale = this.traje[z] * limpio; this.traje[z] -= sale; this.aspirado += sale; } }
+
   /** The same object every time. */
   resumen(): Readonly<Masas> {
     const r = this.resto;

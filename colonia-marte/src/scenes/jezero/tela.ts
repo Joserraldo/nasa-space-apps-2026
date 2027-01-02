@@ -68,6 +68,8 @@ export class Tela {
     }
     this.volumen = Math.max(.4, 2 * v);
   }
+  /** As it was made: full, stretched and at rest. */
+  extender(): void { this.pos.set(this.forma); this.vel.fill(0); this.pega = []; this.atada = 0; this.suelta = 9; this.medir(); this.aire = this.volumen; }
   /** Leaves it as it travels: pleated against the capsule and tied, each pleat stuck to the next. */
   plegar(): void {
     const { pos, vel } = this;

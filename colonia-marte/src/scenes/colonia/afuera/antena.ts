@@ -14,10 +14,12 @@ export class Antena {
   private giro = new Group(); readonly alza = new Group();
   private luces: InstancedMesh;
   readonly ry: number;
+  /** Where its foot is. */
+  readonly en: { x: number; z: number };
   az: number; el: number;
-  constructor(az: number, el: number, metal: MeshLambertMaterial, plato: MeshLambertMaterial, guardar: Guardar, suelo: (x: number, z: number) => number) {
-    this.az = az; this.el = el;
-    const { en: p, mando, eje: E, radio: R } = ANTENA, y0 = suelo(p.x, p.z); this.raiz.position.set(p.x, y0, p.z);
+  constructor(az: number, el: number, metal: MeshLambertMaterial, plato: MeshLambertMaterial, guardar: Guardar, suelo: (x: number, z: number) => number, sitio: { readonly en: { x: number; z: number }; readonly mando: { x: number; z: number } } = ANTENA) {
+    this.en = sitio.en; this.az = az; this.el = el;
+    const { eje: E, radio: R } = ANTENA, { en: p, mando } = sitio, y0 = suelo(p.x, p.z); this.raiz.position.set(p.x, y0, p.z);
     const pie = new Obra(.55, (_, y) => y);
     for (let k = 0; k < 3; k++) {
       const a = k * Math.PI * 2 / 3 + 1.6, x = Math.sin(a) * .46, z = Math.cos(a) * .46, h = suelo(p.x + x, p.z + z) - y0;
