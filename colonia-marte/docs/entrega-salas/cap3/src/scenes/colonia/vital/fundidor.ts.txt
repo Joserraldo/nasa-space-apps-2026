@@ -1,0 +1,93 @@
+/** The ice as it is seen: broken blocks, the cold box on wheels, the chute with its flap, and the inside of the vessel through its window. */
+import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, RingGeometry, TorusGeometry, Vector3, type Material } from "three";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { alReves, cano, en, HECHOS, Obra, torno, type Hecho } from "../entrada/obra";
+import { caja as canteada } from "../comun/formas";
+import { CAJA_FRIA, FUNDIDOR as F, TOLVA as T, TROZO, type Hielo } from "./hielo";
+
+type Guardar = <T extends { dispose(): void }>(x: T) => T;
+const caja = (x: number, y: number, z: number, canto = .006) => canteada(x, y, z, Math.min(x, y, z) < .022 ? 0 : canto);
+const INOX: Hecho = { color: "#b4b6b8", metal: .95, gasto: .4, brillo: .8 }, CLARO: Hecho = { color: "#d8d4ca", gasto: .6, brillo: .3 }, HIELO: Hecho = { color: "#ffffff", brillo: .55 };
+const azar = (s: number) => () => (s = s * 48271 % 2147483647) / 2147483647;
+/** A block broken off with a pick: flat faces of break, worn edges white with frost, clear blue-grey faces with cracks, and the dust of Mars on it. */
+export function trozo(semilla: number, r: number, detalle = 8): { g: BufferGeometry; tono(p: Vector3, salida: number[]): void } {
+  const al = azar(semilla * 7919 + 13), planos: { n: Vector3; d: number }[] = [];
+  for (const [x, y, z, d] of [[0, 0, 1, .90], [0, 0, -1, .90], [0, -1, 0, .95], [0, 1, .15, 1], [1, .12, 0, 1.02], [-1, 0, .1, 1]] as const) { const t = z * z > .5 ? .10 : .55; planos.push({ n: new Vector3(x + (al() - .5) * t, y + (al() - .5) * t, z + (al() - .5) * .12).normalize(), d }); }
+  for (let k = 0; k < 9; k++) { const a = al() * 6.283, y = al() * 1.7 - .85, h = Math.sqrt(1 - y * y); planos.push({ n: new Vector3(Math.cos(a) * h, y, Math.sin(a) * h), d: 1.0 + al() * .20 }); }
+  const P = 48, mide = (u: Vector3) => { let s = 0, a = 0, b = 0; for (const { n, d } of planos) { const q = Math.max(0, u.dot(n) / d); s += q ** P; if (q > a) { b = a; a = q; } else if (q > b) b = q; } return { r: (s + 1.27 ** -P) ** (-1 / P), canto: b / a, cara: a }; };
+  const onda = (u: Vector3, f: number) => Math.sin(u.x * f + semilla) * Math.sin(u.y * f * 1.3 + semilla * 2) * Math.sin(u.z * f * .9 + semilla * 3);
+  const crudo = new IcosahedronGeometry(1, detalle); crudo.deleteAttribute("uv"); crudo.deleteAttribute("normal"); const g = mergeVertices(crudo, 1e-4), p = g.getAttribute("position"), u = new Vector3();
+  for (let i = 0; i < p.count; i++) { u.fromBufferAttribute(p, i).normalize(); u.multiplyScalar(r * mide(u).r * (1 + .012 * onda(u, 9) + .006 * onda(u, 21))); p.setXYZ(i, u.x, u.y, u.z); } g.computeVertexNormals();
+  return { g, tono(v, salida) { const w = v.clone().normalize(), { canto } = mide(w), borde = Math.min(1, Math.max(0, (canto - .90) / .09)), grieta = Math.max(0, 1 - Math.abs(onda(w, 5.2) + .25 * onda(w, 13)) * 16), polvo = Math.min(.75, Math.max(0, onda(w, 3.1) * 1.8 - .10 + .30 * w.y)), blanco = Math.min(1, borde * .9 + grieta * .55);
+    const c = [.52 + .40 * blanco, .69 + .24 * blanco, .76 + .19 * blanco], tierra = [.66, .36, .22]; salida[0] = c[0]! + (tierra[0]! - c[0]!) * polvo * .55; salida[1] = c[1]! + (tierra[1]! - c[1]!) * polvo * .55; salida[2] = c[2]! + (tierra[2]! - c[2]!) * polvo * .55; } };
+}
+function mallaTrozo(semilla: number, r: number, material: Material, guardar: Guardar, detalle = 8): Mesh {
+  const t = trozo(semilla, r, detalle), m = new Obra().pon(t.g, HIELO).malla(material, guardar), p = m.geometry.getAttribute("position"), c = m.geometry.getAttribute("color") as BufferAttribute, v = new Vector3(), s = [0, 0, 0];
+  for (let i = 0; i < p.count; i++) { t.tono(v.fromBufferAttribute(p, i), s); c.setXYZ(i, s[0]!, s[1]!, s[2]!); } return m;
+}
+/** Takes away the faces whose middle is in a hole. */
+function calar(g: BufferGeometry, fuera: (x: number, y: number, z: number) => boolean): BufferGeometry {
+  const q = g.index ? g.toNonIndexed() : g, p = q.getAttribute("position"), n = q.getAttribute("normal"), P: number[] = [], N: number[] = [];
+  for (let i = 0; i < p.count; i += 3) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { x += p.getX(i + k) / 3; y += p.getY(i + k) / 3; z += p.getZ(i + k) / 3; } if (fuera(x, y, z)) continue; for (let k = 0; k < 3; k++) { P.push(p.getX(i + k), p.getY(i + k), p.getZ(i + k)); N.push(n.getX(i + k), n.getY(i + k), n.getZ(i + k)); } }
+  const s = new BufferGeometry(); s.setAttribute("position", new BufferAttribute(new Float32Array(P), 3)); s.setAttribute("normal", new BufferAttribute(new Float32Array(N), 3)); return s;
+}
+const HUECO = { y0: .800, y1: T.alto - .004, x: T.ancho / 2 };
+/** In the frame of the vessel (its axis at 0, 0): the window and the way in of the chute. */
+const abierto = (x: number, y: number, z: number) => z > 0 && (Math.hypot(x, y - F.ventana) < F.luna + .012 || (Math.abs(x) < HUECO.x + .006 && y > HUECO.y0 - .006 && y < HUECO.y1 + .016));
+
+export function crearFundidor(material: Material, guardar: Guardar) {
+  const raiz = new Group(), o = new Obra(), m = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => en(x, y, z, rx, ry, rz);
+  // --- the vessel, open at the window and at the chute -----------------------------------------------------------------------
+  const r = F.r, lados: [number, number][] = []; for (let y = .44; y < 1.125; y += .02) lados.push([r, Math.min(1.12, y)]);
+  o.pon(calar(torno([[0, .30], [.05, .30], [.07, .335], [r * .8, .38], ...lados, [r * .9, 1.20], [r * .5, 1.26], [.075, 1.275], [.075, 1.33], [.10, 1.33], [.10, 1.355], [0, 1.36]], 84), abierto), INOX, m(F.x, 0, F.z));
+  for (const y of [1.0, 1.10]) o.pon(new TorusGeometry(r + .004, .010, 6, 40), HECHOS.acero, m(F.x, y, F.z, Math.PI / 2));
+  for (let k = 0; k < 5; k++) o.pon(new TorusGeometry(r + .006, .008, 5, 40), { color: "#a4623a", metal: .9, brillo: .6 }, m(F.x, .452 + k * .026, F.z, Math.PI / 2));
+  // The collar stands on a flat neck, so that it closes all round on the curved side.
+  const l = F.luna, fz = F.z + r - .030; o.pon(torno([[l, 0], [l + .034, 0], [l + .034, .070], [l + .026, .078], [l + .006, .078], [l, .070], [l, 0]], 40).rotateX(Math.PI / 2), INOX, m(F.x, F.ventana, fz));
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + .3; o.pon(new CylinderGeometry(.006, .008, .010, 6), HECHOS.acero, m(F.x + (l + .018) * Math.cos(a), F.ventana + (l + .018) * Math.sin(a), fz + .080, Math.PI / 2)); }
+  // --- the chute ---------------------------------------------------------------------------------------------------------
+  const an = T.ancho / 2, largo = Math.hypot(T.z0 - T.z1, T.y0 - T.y1), ang = Math.atan((T.y0 - T.y1) / (T.z0 - T.z1)), cy = (T.y0 + T.y1) / 2, cz = (T.z0 + T.z1) / 2;
+  o.pon(caja(T.ancho + .012, .006, largo, 0), INOX, m(F.x, cy - .003, cz, -ang)); for (const x of [-1, 1]) o.pon(caja(.006, .048, largo, 0), INOX, m(F.x + x * (an + .003), cy + .021, cz, -ang)).pon(new CylinderGeometry(.006, .006, largo - .05, 8), INOX, m(F.x + x * (an + .003), cy + .045 + .010, cz + .022, Math.PI / 2 - ang));
+  o.pon(new CylinderGeometry(.007, .007, T.ancho + .018, 8), INOX, m(F.x, T.y0 - .001, T.z0 + .002, 0, 0, Math.PI / 2));
+  // Frame of the way in, welded round the hole.
+  const pz = T.puerta, aro = .018; for (const x of [-1, 1]) o.pon(caja(aro, HUECO.y1 - HUECO.y0 + .05, .060, .003), INOX, m(F.x + x * (an + .012), (HUECO.y0 + HUECO.y1) / 2 + .003, pz - .004)); o.pon(caja(T.ancho + .042, aro, .060, .003), INOX, m(F.x, HUECO.y1 + .020, pz - .004)).pon(caja(T.ancho + .042, .014, .040, .003), INOX, m(F.x, HUECO.y0 - .018, pz - .006));
+  const puerta = new Group(); puerta.position.set(F.x, T.alto - .004, pz); puerta.add(new Obra().pon(caja(T.ancho - .006, .104, .004, 0), { ...INOX, color: "#a2a5a8" }, m(0, -.054, 0)).pon(new CylinderGeometry(.005, .005, T.ancho - .004, 8), HECHOS.acero, m(0, 0, 0, 0, 0, Math.PI / 2)).pon(caja(.05, .014, .003, 0), HECHOS.azul, m(0, -.060, .0035)).malla(material, guardar)); raiz.add(puerta);
+
+  // --- the cold box on its trolley -------------------------------------------------------------------------------------------
+  const { x: bx, z: bz, alto, lecho } = CAJA_FRIA, w = .31, d = .27, g = .024, y0 = .25, medio = (y0 + alto) / 2, h = alto - y0;
+  o.pon(caja(w, .03, d, .010), CLARO, m(bx, y0 + .015, bz)); for (const s of [-1, 1]) o.pon(caja(w, h, g, .009), CLARO, m(bx, medio, bz + s * (d - g) / 2)).pon(caja(g, h, d - g, .009), CLARO, m(bx + s * (w - g) / 2, medio, bz)).pon(caja(w + .012, .024, .012, .004), HECHOS.roja, m(bx, alto - .05, bz + s * d / 2)).pon(caja(.012, .024, d + .012, .004), HECHOS.roja, m(bx + s * w / 2, alto - .05, bz));
+  // Lid leaning back against the machines, on its two hinges, with the grey foam that keeps the cold.
+  o.pon(caja(.030, .27, d, .010), CLARO, m(bx - w / 2 - .030, alto + .115, bz, 0, 0, .14)).pon(caja(.012, .235, d - .05, .004), { color: "#8d949a", gasto: .3 }, m(bx - w / 2 - .010, alto + .118, bz, 0, 0, .14)); for (const z of [-.08, .08]) o.pon(new CylinderGeometry(.007, .007, .04, 8), HECHOS.acero, m(bx - w / 2 - .006, alto - .006, bz + z, Math.PI / 2));
+  // Trolley: four legs of tube, a shelf, wheels, and the handle to push it.
+  for (const x of [-1, 1]) for (const z of [-1, 1]) o.pon(new CylinderGeometry(.010, .010, .19, 10), HECHOS.aluminio, m(bx + x * .125, .165, bz + z * .105)).pon(caja(.028, .034, .020, .003), HECHOS.acero, m(bx + x * .125, .066, bz + z * .105)).pon(new CylinderGeometry(.034, .034, .022, 20), HECHOS.goma, m(bx + x * .125, .036, bz + z * .124, Math.PI / 2));
+  o.pon(caja(.27, .012, .23, .004), HECHOS.aluminio, m(bx, .125, bz)); o.pon(cano([[bx + .10, y0 + .03, bz + d / 2], [bx + .10, y0 + .03, bz + d / 2 + .045], [bx - .10, y0 + .03, bz + d / 2 + .045], [bx - .10, y0 + .03, bz + d / 2]], .009, .025), HECHOS.agarre);
+  // A bed of broken ice.
+  const lecho_ = new Obra(), al = azar(4021), grava: { k: number; n: number }[] = [];
+  const granos = [3, 5, 8, 11].map((k) => trozo(k, 1, 1)), partes: BufferGeometry[] = [];
+  for (let i = 0; i < 74; i++) { const k = i % 4, q = granos[k]!.g.clone(), t = .015 + al() * .013, x = bx + (al() - .5) * (w - 2 * g - .03), z = bz + (al() - .5) * (d - 2 * g - .03); q.applyMatrix4(en(x, lecho - .020 + al() * .012, z, al() * 6, al() * 6, al() * 6, t)); lecho_.pon(q, HIELO); const n = granos[k]!.g.index!.count; grava.push({ k, n }); partes.push(q); }
+  lecho_.pon(caja(w - 2 * g, .02, d - 2 * g, 0), HIELO, m(bx, lecho - .032, bz)); const ml = lecho_.malla(material, guardar), cl = ml.geometry.getAttribute("color") as BufferAttribute; { let i = 0; for (const { n } of grava) { const f = .74 + al() * .26, t = al() < .3 ? .25 : .06; for (let j = 0; j < n; j++, i++) cl.setXYZ(i, (.80 * f) * (1 - t) + .62 * t, (.90 * f) * (1 - t) + .36 * t, (.95 * f) * (1 - t) + .22 * t); } for (; i < cl.count; i++) cl.setXYZ(i, .42, .50, .55); }
+  raiz.add(ml);
+
+  // --- inside: warm light of its lamp, water, and the blocks -------------------------------------------------------------------
+  const forro = calar(alReves(new CylinderGeometry(F.dentro, F.dentro, .62, 48, 30, true).translate(0, .75, 0)), abierto), tonos = new Float32Array(forro.getAttribute("position").count * 3), pf = forro.getAttribute("position");
+  for (let i = 0; i < pf.count; i++) { const y = pf.getY(i), a = Math.max(.14, 1 - Math.abs(y - .72) * 3.2), b = .75 + .25 * Math.cos(Math.atan2(pf.getX(i), -pf.getZ(i)) * 3); tonos.set([.60 * a * b, .53 * a * b, .44 * a * b], i * 3); } forro.setAttribute("color", new BufferAttribute(tonos, 3));
+  const dentro = new Mesh(guardar(forro), guardar(new MeshBasicMaterial({ vertexColors: true }))); dentro.position.set(F.x, 0, F.z); raiz.add(dentro);
+  const agua = guardar(new MeshBasicMaterial({ color: "#3b93bd", transparent: true, opacity: .50, depthWrite: false })), cara = guardar(new MeshBasicMaterial({ color: "#a9dcec", transparent: true, opacity: .72, depthWrite: false, side: DoubleSide }));
+  const cuerpo = new Mesh(guardar(new CylinderGeometry(F.dentro - .002, F.dentro - .002, 1, 40, 1, true).translate(0, -.5, 0)), agua), tapa = new Mesh(guardar(new CylinderGeometry(F.dentro - .002, F.dentro - .002, .002, 40)), cara); cuerpo.renderOrder = 4; tapa.renderOrder = 5; cuerpo.scale.y = .20; raiz.add(cuerpo, tapa);
+  const onda = new Mesh(guardar(new TorusGeometry(1, .035, 5, 30).rotateX(Math.PI / 2)), guardar(new MeshBasicMaterial({ color: "#e6f7fb" }))); onda.visible = false; onda.renderOrder = 6; raiz.add(onda);
+  // The glass: hardly seen, but for the light of the ceiling on it.
+  const vidrio = new Mesh(guardar(new CylinderGeometry(l, l, .002, 40).rotateX(Math.PI / 2)), guardar(new MeshBasicMaterial({ color: "#dcecf0", transparent: true, opacity: .09, depthWrite: false }))), reflejo = new Mesh(guardar(new RingGeometry(l * .74, l * .84, 24, 1, 1.9, .95)), guardar(new MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: .55, depthWrite: false })));
+  vidrio.position.set(F.x, F.ventana, fz + .046); reflejo.position.set(F.x, F.ventana, fz + .049); vidrio.renderOrder = 7; reflejo.renderOrder = 8; raiz.add(vidrio, reflejo);
+  const alumbrado = guardar(new MeshBasicMaterial({ vertexColors: true, color: "#e2e6e2" })), trozos = [2, 6, 9].map((k) => { const t = mallaTrozo(k, TROZO.medio, material, guardar); raiz.add(t); return t; });
+  raiz.add(o.malla(material, guardar)); for (const x of partes) x.dispose();
+  let anillo = 1, reloj = 0;
+  return {
+    raiz, trozos,
+    chapuzon() { anillo = 0; },
+    poner(h: Hielo, dt: number) {
+      reloj += dt; puerta.rotation.x = h.puerta;
+      h.piezas.forEach((p, i) => { const t = trozos[i]!, mojado = p.donde === "cae" || p.donde === "agua"; t.visible = p.donde !== "nada"; t.position.copy(p.pos); t.scale.setScalar(Math.max(.001, p.r)); t.rotation.set(p.cabeceo, p.giro, 0); t.material = mojado ? alumbrado : material; t.castShadow = !mojado; });
+      anillo = Math.min(1, anillo + dt * 1.1); const y = h.nivel + .0012 * Math.sin(reloj * 2.1) * (h.bombea ? 1.6 : 1); cuerpo.position.set(F.x, y, F.z); tapa.position.set(F.x, y, F.z); onda.visible = anillo < 1; onda.position.set(F.x, y + .002, F.z + .02); onda.scale.setScalar(.03 + anillo * .13);
+    },
+  };
+}

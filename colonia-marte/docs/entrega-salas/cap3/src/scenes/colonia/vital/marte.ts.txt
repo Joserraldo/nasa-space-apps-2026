@@ -1,0 +1,125 @@
+/**
+ * What makes this room stand on Mars and not float in orbit: ice that is brought in and melted, air of outside turned into oxygen, and a big screen where one sees both.
+ * Equipment as it is built: the frames, gauges and red pump of Concordia and the touch screen of MELiSSA (esa.int); the gold box after MOXIE, which made oxygen from Martian air (NASA, ntrs 20230002103).
+ * Trial by Claude for María Paula, 28 dic 2026. Metres of the room.
+ */
+import { CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, SRGBColorSpace, TorusGeometry, type Material } from "three";
+import { cano, en, HECHOS, Obra, torno, type Hecho } from "../entrada/obra";
+import { caja as canteada } from "../comun/formas";
+import { tela } from "../comun/pintura";
+import { corre, type Estado, type Vista } from "./estado";
+import { enTapa } from "./cuarto";
+import { enRack, EQUIPOS, RACK, type Equipo } from "./medidas";
+import { COLORES } from "./tubos";
+import { crearFundidor } from "./fundidor";
+import { pasarHielo } from "./hielo";
+
+type Guardar = <T extends { dispose(): void }>(x: T) => T;
+const caja = (x: number, y: number, z: number, canto = .006) => canteada(x, y, z, Math.min(x, y, z) < .022 ? 0 : canto);
+const INOX: Hecho = { color: "#b4b6b8", metal: .95, gasto: .4, brillo: .8 }, ORO: Hecho = { color: "#c9973a", metal: 1, gasto: .2, brillo: .85 }, TAPA: Hecho = { color: "#d6d1c4", gasto: .6, brillo: .3 }, GRIS: Hecho = { color: "#8c9096", metal: .3, gasto: .7, brillo: .4 }, PERFIL: Hecho = { color: "#b9babd", metal: .8, gasto: .5, brillo: .5 };
+const POLVO = tela("#a8502c"), AMARILLO: Hecho = { color: "#e0b53a", gasto: .5, brillo: .2 };
+/** Middle of each machine beside the far hatch, and how far its face stands from the head. */
+const HX = -1.03, OX = 1.03, Z = -2.56, ANCHO = .46;
+/** What she cannot walk through. */
+export const BULTOS_MARTE = [{ x: HX, z: -2.50, r: .27 }, { x: OX, z: -2.50, r: .27 }, { x: -1.10, z: -2.10, r: .17 }, { x: -1.10, z: -1.96, r: .17 }] as const;
+const mz = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => en(x, y, z, rx, ry, rz);
+
+export function crearMarte(material: Material, guardar: Guardar) {
+  const raiz = new Group(), o = new Obra(), liso = (color: string) => guardar(new MeshBasicMaterial({ color }));
+  const tornillo = (x: number, y: number, z: number, r = .009) => o.pon(new CylinderGeometry(r * .7, r, .008, 6), HECHOS.acero, mz(x, y, z, Math.PI / 2));
+  const etiqueta = (x: number, y: number, z: number, h: Hecho = AMARILLO) => o.pon(caja(.062, .026, .004, 0), h, mz(x, y, z)).pon(caja(.040, .004, .002, 0), HECHOS.oscuro, mz(x, y, z + .003));
+  /** A frame of extruded bars that stands on the deck. */
+  const bastidor = (cx: number, alto: number) => {
+    const a = ANCHO / 2 - .02, z0 = Z - .14, z1 = Z + .17;
+    for (const x of [-a, a]) for (const z of [z0, z1]) o.pon(caja(.036, alto, .036, .005), PERFIL, mz(cx + x, alto / 2 + .02, z)).pon(new CylinderGeometry(.028, .032, .02, 14), HECHOS.goma, mz(cx + x, .012, z));
+    for (const y of [.10, alto]) { for (const z of [z0, z1]) o.pon(caja(a * 2, .036, .036, .005), PERFIL, mz(cx, y, z)); for (const x of [-a, a]) o.pon(caja(.036, .036, z1 - z0, .005), PERFIL, mz(cx + x, y, (z0 + z1) / 2)); }
+  };
+
+  // --- 1. the ice: a steel vessel with a thick window (fundidor.ts); what melts goes to the filters ------------------------------------------
+  const vz = Z + .01; bastidor(HX, 1.40); const fundidor = crearFundidor(material, guardar); raiz.add(fundidor.raiz);
+  // Lid with its clamp wheel: the ice goes in here.
+  o.pon(new TorusGeometry(.062, .009, 8, 26), HECHOS.roja, mz(HX, 1.405, vz, Math.PI / 2)); for (const g of [0, Math.PI / 2]) o.pon(new CylinderGeometry(.006, .006, .12, 8), HECHOS.roja, mz(HX, 1.405, vz, 0, g, Math.PI / 2)); o.pon(new CylinderGeometry(.014, .018, .06, 12), HECHOS.acero, mz(HX, 1.38, vz));
+  // The red pump at its foot and the pipe that runs on the deck to the filters, with its clamps.
+  o.pon(new CylinderGeometry(.052, .052, .15, 22), HECHOS.roja, mz(HX + .12, .235, vz + .12)).pon(new CylinderGeometry(.056, .050, .022, 22), HECHOS.oscuro, mz(HX + .12, .32, vz + .12)).pon(new CylinderGeometry(.040, .048, .05, 18), INOX, mz(HX + .12, .142, vz + .12)); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; o.pon(caja(.004, .11, .012, 0), HECHOS.roja, mz(HX + .12 + .055 * Math.sin(a), .235, vz + .12 + .055 * Math.cos(a), 0, a)); }
+  o.pon(cano([[HX, .31, vz], [HX, .20, vz], [HX + .05, .15, vz + .12], [HX + .09, .145, vz + .12]], .014, .04), INOX);
+  const llega = enRack("agua", .22, .16, 0), ras = -RACK.frente + .040, bajo = .050; const caminoAgua: [number, number, number][] = [[HX + .16, .142, vz + .12], [HX + .20, .142, vz + .15], [HX + .20, bajo, -2.29], [ras, bajo, -2.29], [ras, bajo, llega[2] + .0], [ras, .16, llega[2]], [ras - .10, .16, llega[2]]];
+  o.pon(cano(caminoAgua, .017, .05, 10), { color: "#2f3036", gasto: .3, brillo: .4 }); for (const z of [-1.75, -1.45, -1.12]) o.pon(caja(.056, .016, .022, .004), HECHOS.acero, mz(ras, bajo + .019, z)).pon(caja(.075, .010, .026, .003), HECHOS.acero, mz(ras, .010, z));
+  etiqueta(HX - .06, 1.40, Z + .191); etiqueta(HX + .12, .10, Z + .191, HECHOS.azul);
+
+  // --- 2. the air of Mars: pipe from outside, a drum that keeps the red dust, the gold box, and oxygen going to the others -----------------------
+  bastidor(OX, 1.40); const oz = Z + .02;
+  o.pon(caja(.36, .40, .30, .012), ORO, mz(OX, .92, oz)); for (const y of [.735, 1.105]) for (const x of [-.155, .155]) tornillo(OX + x, y, oz + .154, .010);
+  // Its face: a bolted lid, the radiator, and the slit where one sees that it is hot (800 degrees inside).
+  o.pon(caja(.29, .16, .014, .005), { ...ORO, color: "#d8ab4e" }, mz(OX, 1.005, oz + .155)); for (let k = 0; k < 6; k++) o.pon(caja(.29, .009, .030, .002), ORO, mz(OX, .755 + k * .021, oz + .160));
+  const ranura = liso("#ff8a3a"), calor = new Mesh(guardar(new PlaneGeometry(.20, .014)), ranura); calor.position.set(OX, .90, oz + .1535); raiz.add(calor); o.pon(caja(.224, .030, .006, .002), HECHOS.oscuro, mz(OX, .90, oz + .150));
+  // Compressor below.
+  o.pon(new CylinderGeometry(.085, .085, .26, 26), HECHOS.oscuro, mz(OX, .40, oz, 0, 0, Math.PI / 2)); for (const x of [-.10, 0, .10]) o.pon(new TorusGeometry(.087, .008, 5, 26), HECHOS.acero, mz(OX + x, .40, oz, 0, Math.PI / 2)); o.pon(caja(.30, .03, .22, .005), PERFIL, mz(OX, .29, oz)); for (const x of [-.13, .13]) o.pon(caja(.03, .16, .03, .004), PERFIL, mz(OX + x, .20, oz));
+  o.pon(caja(.38, .022, .32, .004), PERFIL, mz(OX, .705, oz)); o.pon(cano([[OX - .08, .48, oz], [OX - .08, .60, oz], [OX - .08, .70, oz]], .016, .03), HECHOS.acero);
+  // The drum of the dust, clear, with what the wind of Mars left in it.
+  const dx = OX + .09, dy = 1.175; o.pon(new CylinderGeometry(.070, .074, .024, 26), HECHOS.aluminio, mz(dx, dy, oz + .06)).pon(new CylinderGeometry(.074, .070, .028, 26), HECHOS.aluminio, mz(dx, dy + .185, oz + .06)).pon(new CylinderGeometry(.030, .030, .13, 18), tela("#e3d7c2"), mz(dx, dy + .10, oz + .06)).pon(torno([[0, 0], [.060, 0], [.060, .040], [.03, .058], [0, .060]], 24), POLVO, mz(dx, dy + .012, oz + .06));
+  for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3 + .5; o.pon(new CylinderGeometry(.004, .004, .17, 6), HECHOS.acero, mz(dx + .067 * Math.cos(a), dy + .09, oz + .06 + .067 * Math.sin(a))); }
+  const vidrio = new Mesh(guardar(new CylinderGeometry(.064, .064, .165, 26, 1, true)), guardar(new MeshBasicMaterial({ color: "#cfe3e6", transparent: true, opacity: .16, depthWrite: false }))); vidrio.position.set(dx, dy + .09, oz + .06); vidrio.renderOrder = 3; raiz.add(vidrio);
+  const fuera = enTapa(-1, 1.18, 1.72); o.pon(cano([fuera, [1.18, 1.72, -2.62], [dx, 1.66, oz + .06], [dx, 1.37, oz + .06]], .026, .07, 12), { color: "#b5613a", gasto: .5, brillo: .3 }).pon(new CylinderGeometry(.075, .080, .03, 18), HECHOS.aluminio, mz(fuera[0], fuera[1], fuera[2] + .03, Math.PI / 2));
+  o.pon(cano([[dx, 1.165, oz + .06], [dx, 1.15, oz + .06], [dx, 1.12, oz + .06]], .018, .02), HECHOS.acero);
+  // Oxygen: green, up and along the ceiling to the pipe of the other machine.
+  o.pon(cano([[OX - .10, 1.115, oz], [OX - .10, 1.62, oz], [OX - .02, 1.98, -2.36], [1.36, 2.10, -1.80], [1.36, 2.10, -1.41]], .020, .07, 10), { color: COLORES.oxigeno, gasto: .5, brillo: .4 }).pon(new CylinderGeometry(.034, .034, .05, 6), HECHOS.laton, mz(1.36, 2.10, -1.42, Math.PI / 2)).pon(new CylinderGeometry(.034, .034, .03, 6), HECHOS.laton, mz(OX - .10, 1.14, oz));
+  etiqueta(OX + .10, 1.40, Z + .191, HECHOS.roja); etiqueta(OX - .13, .10, Z + .191, { color: COLORES.oxigeno, brillo: .2 });
+
+  // --- 3. dials with a needle that moves, on the pipes that push ---------------------------------------------------------------------------
+  const esfera = liso("#f1ede0"), aguja = liso("#b8402c"), gAguja = guardar(caja(.0032, .024, .002, 0).translate(0, .010, 0)), gCara = guardar(new CylinderGeometry(.027, .027, .003, 24).rotateX(Math.PI / 2)), agujas: { m: Mesh; v: number; que: "hielo" | "agua" | "aire" }[] = [];
+  const reloj_ = (x: number, y: number, z: number, giro: number, que: "hielo" | "agua" | "aire") => {
+    const g = new Group(), c = new Obra().pon(torno([[0, -.018], [.031, -.018], [.033, -.012], [.033, .004], [.028, .006], [.028, -.002]], 26).rotateX(Math.PI / 2), HECHOS.acero).pon(new CylinderGeometry(.009, .009, .034, 10), HECHOS.laton, mz(0, -.046, -.008)); for (let k = 0; k <= 8; k++) { const a = -2.2 + k * .55; c.pon(caja(.0022, .006, .001, 0), HECHOS.goma, mz(-.022 * Math.sin(a), .022 * Math.cos(a), .0022, 0, 0, a)); }
+    const cara = new Mesh(gCara, esfera), m = new Mesh(gAguja, aguja); m.position.z = .004; g.add(c.malla(material, guardar), cara, m); g.position.set(x, y, z); g.rotation.y = giro; raiz.add(g); agujas.push({ m, v: 0, que });
+  };
+  const enCara = (e: Equipo, u: number, y: number, f: number, que: "hielo" | "agua" | "aire") => reloj_(...enRack(e, u, y, f), -EQUIPOS[e].lado * Math.PI / 2, que);
+  for (const x of [-.13, 0, .13]) reloj_(HX + x, 1.475, Z + .165, 0, "hielo"); for (const x of [-.14, -.02]) reloj_(OX + x, 1.475, Z + .165, 0, "aire"); enCara("agua", -.11, 1.735, -.13, "agua"); enCara("agua", .11, 1.735, -.13, "agua");
+
+  // --- 4. lights of each machine: a thin bar on its crown ---------------------------------------------------------------------------------
+  const barra = guardar(new PlaneGeometry(.50, .009)), agua: Equipo[] = ["orina", "salmuera", "usada", "agua", "limpia"], barras = (Object.keys(EQUIPOS) as Equipo[]).map((e) => { const m = liso("#5ce08a"), x = new Mesh(barra, m); x.position.set(...enRack(e, 0, 1.7135, .0095)); x.rotation.y = -EQUIPOS[e].lado * Math.PI / 2; raiz.add(x); return { m, e, n: agua.indexOf(e) }; });
+
+  // --- 5. the big touch screen over the hatch: the water, the air and the camera outside ---------------------------------------------------------
+  const W = 1024, H = 448, lienzo = document.createElement("canvas"); lienzo.width = W; lienzo.height = H; const g = lienzo.getContext("2d")!, tex = guardar(new CanvasTexture(lienzo)); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4;
+  const PA = 1.10, PB = PA * H / W, py = 1.80, pz = -2.60, cuelga = new Group(), marcoP = new Obra(); cuelga.position.set(0, py, pz); cuelga.rotation.x = .14;
+  marcoP.pon(caja(PA + .07, PB + .07, .045, .014), TAPA, mz(0, 0, -.026)).pon(caja(PA + .022, PB + .022, .010, .003), HECHOS.oscuro, mz(0, 0, -.003)); for (const x of [-1, 1]) for (const y of [-1, 1]) marcoP.pon(new CylinderGeometry(.006, .008, .006, 6), HECHOS.acero, mz(x * (PA / 2 + .022), y * (PB / 2 + .022), 0, Math.PI / 2));
+  for (const x of [-.36, .36]) marcoP.pon(caja(.05, .12, .30, .01), HECHOS.aluminio, mz(x, .06, -.19)); marcoP.pon(cano([[.44, -.24, -.03], [.44, -.30, -.10], [.52, -.30, -.24]], .010, .03), HECHOS.goma);
+  const pantalla = new Mesh(guardar(new PlaneGeometry(PA, PB)), guardar(new MeshBasicMaterial({ map: tex }))); pantalla.position.z = .0035; cuelga.add(marcoP.malla(material, guardar), pantalla); raiz.add(cuelga);
+  const resplandor = new PointLight("#9fd0e6", 1.3, 2.4, 1.6); resplandor.position.set(0, 1.62, -2.30); raiz.add(resplandor);
+
+  const polvo = Array.from({ length: 26 }, (_, i) => ({ x: (i * .618) % 1, y: (i * .377) % 1, v: .02 + .03 * ((i * .73) % 1) }));
+  function dibuja(t: number, e: Estado, v: Vista) {
+    const va = corre(e), mal = v.faltaElectricidad, linea = (c: string, w: number, p: readonly (readonly [number, number])[]) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = "round"; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+    g.fillStyle = "#10212b"; g.fillRect(0, 0, W, H); g.fillStyle = "#16303d"; for (const [x, w] of [[14, 596], [624, 386]] as const) { g.beginPath(); g.roundRect(x, 14, w, H - 28, 16); g.fill(); }
+    // Dots that go along a way: water that runs is seen to run.
+    const corre_ = (p: readonly (readonly [number, number])[], c: string, si: boolean) => { linea("#2b4a59", 14, p); linea(si ? c : "#3c5563", 6, p); if (!si) return; let l = 0; const s = p.slice(1).map((b, i) => { const a = p[i]!, d = Math.hypot(b[0] - a[0], b[1] - a[1]); l += d; return { a, b, d }; }); g.fillStyle = "#eafaff"; for (let q = (t * 70) % 46; q < l; q += 46) { let r = q; for (const { a, b, d } of s) { if (r <= d) { g.beginPath(); g.arc(a[0] + (b[0] - a[0]) * r / d, a[1] + (b[1] - a[1]) * r / d, 5, 0, 7); g.fill(); break; } r -= d; } } };
+    const deposito = (x: number, y: number, w: number, h: number, n: number, c: string) => { g.fillStyle = "#0c1a22"; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); g.save(); g.clip(); g.fillStyle = c; g.beginPath(); g.moveTo(x, y + h); for (let i = 0; i <= 12; i++) g.lineTo(x + w * i / 12, y + h * (1 - n) + 2.5 * Math.sin(i * .9 + t * 2)); g.lineTo(x + w, y + h); g.fill(); g.restore(); g.strokeStyle = "#8fb3c2"; g.lineWidth = 4; g.stroke(); };
+    corre_([[128, 118], [190, 118]], "#7cc4e6", e.hielo.bombea); corre_([[250, 118], [318, 118]], "#b0a44e", va); corre_([[388, 118], [468, 118]], "#46a6e0", va);
+    // Ice, used water, filters, clean water.
+    g.save(); g.translate(82, 118); g.strokeStyle = "#cfeaf4"; g.lineWidth = 6; g.lineCap = "round"; for (let k = 0; k < 6; k++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -38); g.moveTo(0, -24); g.lineTo(-10, -34); g.moveTo(0, -24); g.lineTo(10, -34); g.stroke(); } g.restore();
+    deposito(190, 66, 60, 104, v.nivelUsada, "#8f9a4e"); g.strokeStyle = va ? "#5ce08a" : "#8fb3c2"; g.lineWidth = 5; g.beginPath(); g.moveTo(320, 74); g.lineTo(386, 74); g.lineTo(364, 124); g.lineTo(364, 164); g.lineTo(342, 164); g.lineTo(342, 124); g.closePath(); g.stroke(); deposito(468, 54, 96, 128, v.nivelLimpia, "#3f95d0");
+    linea("#24414f", 3, [[40, 218], [584, 218]]);
+    // Air: the planet, the dust filter, the oxygen that comes out.
+    corre_([[126, 318], [216, 318]], "#c9703f", !mal); corre_([[330, 318], [440, 318]], "#5fce8c", !mal); g.fillStyle = "#c2623a"; g.beginPath(); g.arc(82, 318, 38, 0, 7); g.fill(); g.fillStyle = "#a44e2c"; for (const [x, y, q] of [[70, 304, 9], [96, 326, 12], [74, 336, 6]] as const) { g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); }
+    g.fillStyle = "#c9973a"; g.beginPath(); g.roundRect(216, 270, 114, 96, 10); g.fill(); g.fillStyle = mal ? "#5b4a2a" : `rgba(255,120,40,${.75 + .25 * Math.sin(t * 3)})`; g.fillRect(238, 312, 70, 12);
+    for (const [x, y, q] of [[478, 322, 24], [514, 302, 24]] as const) { g.fillStyle = mal ? "#4a6470" : "#5fce8c"; g.beginPath(); g.arc(x, y + 3 * Math.sin(t * 1.6 + x), q, 0, 7); g.fill(); g.strokeStyle = "#10212b"; g.lineWidth = 3; g.stroke(); }
+    // The camera outside: the sun is small and the dust goes by.
+    g.save(); g.beginPath(); g.roundRect(640, 30, 354, 250, 10); g.clip(); const ci = g.createLinearGradient(0, 30, 0, 230); ci.addColorStop(0, "#a9805f"); ci.addColorStop(1, "#dcae86"); g.fillStyle = ci; g.fillRect(640, 30, 354, 250); g.fillStyle = "#fff4e0"; g.beginPath(); g.arc(912, 82, 11, 0, 7); g.fill();
+    for (const [y, a, c, f] of [[186, 22, "#b9825f", .013], [208, 15, "#a0623f", .021], [236, 9, "#8a4b2d", .034]] as const) { g.fillStyle = c; g.beginPath(); g.moveTo(640, 280); for (let x = 640; x <= 994; x += 6) g.lineTo(x, y - a * Math.sin((x - 640) * f + y) - a * .4 * Math.sin((x - 640) * f * 2.7)); g.lineTo(994, 280); g.fill(); }
+    g.fillStyle = "#e9e2d6"; g.beginPath(); g.ellipse(742, 226, 42, 26, 0, Math.PI, 0); g.fill(); g.fillRect(784, 212, 40, 14); g.fillStyle = "#3b3f52"; g.beginPath(); g.moveTo(870, 226); g.lineTo(926, 226); g.lineTo(938, 204); g.lineTo(882, 204); g.fill();
+    g.fillStyle = "rgba(235,190,150,.5)"; for (const p of polvo) g.fillRect(640 + ((p.x + t * p.v) % 1) * 354, 120 + p.y * 140, 5, 2); g.restore(); g.strokeStyle = "#8fb3c2"; g.lineWidth = 3; g.beginPath(); g.roundRect(640, 30, 354, 250, 10); g.stroke();
+    // Two traces that go by: air and pressure, steady.
+    [["#5fce8c", 318, .9], ["#7cc4e6", 372, 1.4]].forEach(([c, y, f]) => { linea("#24414f", 2, [[640, +y! + 22], [994, +y! + 22]]); linea(mal ? "#ff5a3c" : String(c), 4, Array.from({ length: 60 }, (_, i) => [640 + i * 6, +y! + 7 * Math.sin(i * .35 * +f! - t * 2.2) + 3 * Math.sin(i * 1.1 - t * 3)] as const)); }); tex.needsUpdate = true;
+  }
+  raiz.add(o.malla(material, guardar));
+
+  let reloj = 0, falta = 0;
+  return {
+    raiz, fundidor,
+    paso(dt: number, e: Estado, v: Vista) {
+      reloj += dt; const va = corre(e), mal = v.faltaElectricidad; if ((falta -= dt) <= 0) { falta = .1; dibuja(reloj, e, v); }
+      agujas.forEach((a, i) => { const quiere = mal ? .02 : a.que === "hielo" ? (e.hielo.bombea ? .62 + .06 * (i % 3) : .12 + .03 * (i % 3)) : a.que === "agua" ? (va ? .68 + .05 * (i % 3) : .22 + .04 * (i % 3)) : .55 + .06 * (i % 2); a.v += (quiere - a.v) * (1 - Math.exp(-dt * 2.4)); a.m.rotation.z = 2.2 - 4.4 * (a.v + (mal ? 0 : .012 * Math.sin(reloj * (9 + i) + i))); });
+      // With the tap open the light goes from machine to machine, the way of the water.
+      for (const b of barras) { const ola = b.n >= 0 && va ? .55 + .45 * Math.max(0, Math.sin(reloj * 3.2 - b.n * 1.1)) : .75; b.m.color.set(mal ? "#ff5a3c" : b.n >= 0 && va ? "#4fb8f0" : "#5ce08a").multiplyScalar(ola); }
+      ranura.color.set(mal ? "#3a2c26" : "#ff8a3a").multiplyScalar(mal ? 1 : .85 + .15 * Math.sin(reloj * 2.3)); if (pasarHielo(e.hielo, dt, !mal) === "chapuzon") fundidor.chapuzon(); fundidor.poner(e.hielo, dt);
+    },
+  };
+}

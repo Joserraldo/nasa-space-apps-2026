@@ -1,0 +1,28 @@
+HOUSE
+  SI    weight of soil over the tube, held by the air: 17.0 against 56.5 kPa (3.3 times) 
+  SI    pull of the dome, held by the weight of the ring: 7.5 against 12.3 MN (1.6 times) 
+  NO    weight on the ground, weak soil: 23.0 against 21.0 kPa (0.9 times) 
+  SI    weight on the ground, middling soil: 23.0 against 132.0 kPa (5.7 times) 
+  SI    if the air is lost: a printed vault of 20 cm takes the soil: 0.3 against 40.8 MPa (119.8 times) - pressed only; bending and cracks not looked at
+TOWER
+  NO    weight on the ground, weak soil: 59.9 against 21.0 kPa (0.4 times) 
+  SI    weight on the ground, middling soil: 59.9 against 132.0 kPa (2.2 times) 
+  NO    gallery as one flat round room of 7.9 m: lifts its roof: 11.1 against 1.7 MN (0.2 times) 
+        so the gallery must be a closed tube bent in a ring, as the house: then nothing lifts
+  SI    wind of 30 m/s that wants to tip it: 0.0 against 99.7 MN m (3940.1 times) 
+  SI    a shake of 0.1 g of the Earth, weight against tipping: 29.6 against 99.7 MN m (3.4 times) - the shake is a guess: no such number is known for Jezero
+HANGAR
+  SI    shell of 45 cm: pressed by its own weight: 0.1 against 40.8 MPa (775.4 times) 
+  NO    weight on the ground, strip of 1 m each side: 58.2 against 21.0 kPa (0.4 times) - needs feet 3 m wide on weak soil
+  JUSTO feet of 3 m: 19.4 against 21.0 kPa (1.1 times) 
+        with air inside it would pull 734 kN/m and its flat front would fly out: without air
+GARDEN
+  NO    if the cushions only leaned on the banks: lift by metre: 452.0 against 68.5 kN/m (0.2 times) 
+        so it is a closed tube, with round ends: pull in the cloth 226 kN/m, and nothing lifts
+  NO    flat end of 8 m: push on it, against the weight of the banks: 2.6 against 1.1 MN (0.4 times) 
+COVERED WAY
+  SI    soil over it: 9.5 against 56.5 kPa (6.0 times) 
+  SI    weight on the ground: 12.0 against 21.0 kPa (1.8 times) 
+DOOR
+        opens inwards: 133 kN keep it shut. That of the hangar holds no air
+WAYS OUT: house 2 (front, covered way); tower 2 (both ways); gardens 2 each (front, covered way); hangar 2. Closing any one way leaves another

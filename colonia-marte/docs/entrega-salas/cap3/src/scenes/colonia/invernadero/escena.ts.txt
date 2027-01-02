@@ -1,0 +1,91 @@
+/** The greenhouse, so far with one tray that works. The child walks in the aisle, opens the valve and lifts the lid to see the roots. */
+import { BackSide, BasicShadowMap, Color, FrontSide, Mesh, MeshBasicMaterial, NoToneMapping, PerspectiveCamera, Scene, SphereGeometry, Vector3, WebGLRenderer, type BufferGeometry } from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { alLugar, Ritmo, Tinta } from "../../llegada/ilustracion";
+import { grano } from "../../llegada/recursos";
+import { cargarPersona } from "../../personas/persona";
+import { Seguidora, vuelta } from "../../personas/seguir";
+import { Bandeja, type SucesoBandeja } from "./bandeja";
+import { Jardin } from "./jardin";
+import { CLIMA, crearPintura, DE_ARRIBA, DoubleSide, foto, Luces, QUIETO, suelta, VIVO } from "./luz";
+import { menos } from "./menos";
+export type SucesoInvernadero = "paso" | SucesoBandeja;
+const ANDA = .80, /** Room for her in the aisle: half its length, and from the racks to the ones in front. */ PASILLO = { x: 4.1, z0: .42, z1: 2.18 } as const;
+
+export async function crearInvernadero(contenedor: HTMLElement, reducir: boolean, ocurre: (s: SucesoInvernadero) => void = () => {}, dia = 24, descuidada = false) {
+  const persona = await cargarPersona("exploradora"), quien = persona.c, renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.toneMapping = NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = BasicShadowMap; renderer.domElement.setAttribute("aria-hidden", "true"); contenedor.append(renderer.domElement);
+  const escena = new Scene(), camara = new PerspectiveCamera(42, 1, .04, 60), propios: { dispose(): void }[] = [], guardar = <T extends { dispose(): void }>(x: T): T => { propios.push(x); return x; };
+  const luces = new Luces(guardar(grano())), pintura = crearPintura(guardar, luces), tinta = guardar(new Tinta(luces.u.uGrano!.value)), ritmo = new Ritmo(); tinta.clima(CLIMA); tinta.rincon.value = .48; tinta.plano.value = .26; tinta.fuerza.value = .32; tinta.color.set("#3a1f4a"); escena.background = new Color("#3a2634"); luces.poner(escena, alLugar);
+  const base = "/models/invernadero/", bandeja = guardar(new Bandeja(luces, dia, (s) => ocurre(s))), [mb, ms] = await Promise.all([foto(pintura("#ffffff", DoubleSide, .10), `${base}bandeja`, 8), foto(pintura("#ffffff", DoubleSide), `${base}sala`, 8)]);
+  const [, sala] = await Promise.all([bandeja.cargar(`${base}bandeja.glb`, mb), new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}sala.glb`)]);
+  // The cloth body: two lengths of it, lighter than they came. The deck and the ends are in jardin.ts.
+  const tinte = (c: string) => { const m = pintura(c, DoubleSide); m.map = ms.map; m.normalMap = ms.normalMap; m.normalScale.copy(ms.normalScale); return m; }, tela = tinte("#ffe9cf"), arriba = tinte("#f2ead9");
+  sala.scene.updateMatrixWorld(true); const partes: Mesh[] = []; sala.scene.traverse((o) => { if (o instanceof Mesh && o.name !== "piso") partes.push(o); });
+  for (const o of partes) { const m = new Mesh(guardar(await menos(suelta(o.geometry as BufferGeometry, o.matrixWorld), o.name === "pared" ? .30 : .35)), o.name === "pared" ? tela : arriba); m.name = o.name; for (const x of [-3.6, 3.6]) { const k = m.clone(); k.position.x = x; escena.add(alLugar(k)); } }
+  escena.add(alLugar(bandeja.raiz), alLugar(bandeja.clara));
+  // Roots are finer than a line of ink: they are drawn after it.
+  bandeja.hebras.malla.layers.set(0);
+  const jardin = await Jardin.crear(bandeja, mb, luces, pintura, guardar); escena.add(jardin.raiz); bandeja.raiz.traverse((o) => { if ((o as Mesh).isMesh && (o as Mesh).castShadow) o.layers.enable(QUIETO); });
+
+  // --- the child ----------------------------------------------------------------------------------------------------------
+  const l = persona.luz; l.uSol.value.copy(DE_ARRIBA); l.uTras.value.set(.35, .55, -.75).normalize(); l.sol.value.setRGB(1.42, 1.06, .78); l.cielo.value.setRGB(.60, .50, .66); l.suelo.value.setRGB(.46, .30, .30); l.contra.value.setRGB(1.25, .95, .66);
+  const nada = guardar(new MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: FrontSide })), sombras = persona.sombra(nada); for (const { malla } of sombras) { malla.castShadow = true; malla.frustumCulled = malla.matrixAutoUpdate = false; escena.add(alLugar(malla)); malla.layers.enable(VIVO); }
+  escena.add(persona.raiz); quien.suelo = () => 0; quien.estorbo = (x, z) => z < PASILLO.z0 - .10 || z > PASILLO.z1 + .15 || Math.abs(x) > PASILLO.x + .2;
+
+  const vista = new Seguidora(), ojo = new Vector3(), mira = new Vector3(), ojoMeta = new Vector3(), miraMeta = new Vector3(), aux = new Vector3(), quiere = new Vector3(), fijo = new Vector3();
+  let lejosK = 1.55, corte = true, anda = false, uso: 0 | 1 | 2 | 3 = 0, llega = 0, apretada = false, junto = 0, tapa = 0, llaveK = 0, premio = 0, premioK = 0, sucia = descuidada, ancho = 42;
+  function encuadrar() { const w = contenedor.clientWidth || 1, h = contenedor.clientHeight || 1, d = Math.min(devicePixelRatio, ritmo.nivel === 2 ? 2 : 1.25); renderer.setPixelRatio(d); renderer.setSize(w, h, false); tinta.medir(w, h, d); luces.u.uTrama!.value = 3.5 * h * d / 1080; camara.aspect = w / h; ancho = camara.aspect < 1 ? 58 : 42; camara.fov = ancho; camara.updateProjectionMatrix(); }
+  const observador = new ResizeObserver(encuadrar); observador.observe(contenedor); encuadrar();
+  const cerca = (): 0 | 1 | 2 | 3 => { const p = quien.pos; if (p.z > 1.45) return 0; // Of two things at hand, the one she faces more.
+    const f = (x: number) => Math.hypot(p.x - x, p.z * .4 - .2) + .10 * Math.abs(vuelta(Math.atan2(-(x - p.x), p.z - .30), quien.rumbo)), a = f(-.44), b = f(.04); return Math.min(a, b) > .85 ? 0 : a >= b ? 2 : /* The valve first, as anyone would; open and with no water, what is under it. */ bandeja.llaveAbierta && bandeja.filtro.sucio > 0 ? 3 : 1; };
+
+  function filmar(dt: number) {
+    // While she works the view behind her comes round to the tray: when she lets go, it is already there.
+    vista.seguir(dt, uso ? 0 : quien.rumbo, anda || uso > 0, false, (r) => { const s = Math.sin(r), c = Math.cos(r), p = quien.pos; return Math.min(c > .01 ? (2.12 - p.z) / c : c < -.01 ? (p.z - .48) / -c : 9, Math.abs(s) > .01 ? (4.95 - Math.sign(s) * p.x) / Math.abs(s) : 9); });
+    const r = vista.rumbo, p = quien.pos, s = Math.sin(r), c = Math.cos(r); const atras = Math.abs(s) > .8 ? 2.25 : 1.55; lejosK += (atras - lejosK) * (corte ? 1 : Math.min(1, dt * 2.2)); ojoMeta.set(p.x + s * lejosK + c * .42, 1.42, p.z + c * Math.min(lejosK, 1.55) - s * .42); miraMeta.set(p.x - s * .9 + c * .30, .74, p.z - c * .9 - s * .30);
+    // At the tray the view comes to her shoulder, and when she lifts the lid it goes down to look under it with her.
+    junto += ((uso ? 1 : 0) - junto) * Math.min(1, dt * (uso ? 1.7 : 1.5)); tapa += ((uso === 2 ? bandeja.alza : 0) - tapa) * Math.min(1, dt * 2.6); const j = junto * junto * (3 - 2 * junto), t = tapa * tapa * (3 - 2 * tapa);
+    const v = llaveK; llaveK += ((uso === 1 ? 1 : 0) - v) * Math.min(1, dt * 3); if (j > .001) { ojoMeta.lerp(aux.set(.34 - .12 * v, 1.30 - .06 * v, 1.18 + .16 * v), j); miraMeta.lerp(aux.set(-.10 - .22 * v, .82, .02 + .10 * v), j); } if (t > .001) { ojoMeta.lerp(aux.set(.47, 1.00, .80), t); miraMeta.lerp(aux.set(-.02, .815, -.04), t); }
+    // At the strainer it goes down to it, and when she lifts the bowl it looks over her shoulder at what is inside; then the bucket.
+    const f3 = uso === 3 ? j : 0; if (f3 > .001) { const u = bandeja.filtro, g = u.puno, m = u.mirando; ojoMeta.lerp(aux.set(g.x + .44 - .16 * m, Math.max(.74, g.y + .22) - .06 * m, .98 - .22 * m), f3); miraMeta.lerp(aux.set(g.x + .02 - .07 * m, g.y - .02 + .03 * m, g.z - .02), f3); }
+    // It works again: until she walks away, the view stays on the tray, where the water comes in and the leaves get up.
+    if (sucia && bandeja.filtro.sucio === 0 && uso === 0) { sucia = false; premio = 16; } premio = anda || uso ? 0 : Math.max(0, premio - dt); premioK += ((premio > 0 ? 1 : 0) - premioK) * Math.min(1, dt * 1.3); const g2 = premioK * premioK * (3 - 2 * premioK);
+    if (g2 > .001) { ojoMeta.lerp(aux.set(.12, 1.16, 1.02), g2); miraMeta.lerp(aux.set(-.03, .87, -.02), g2); }
+    const k = corte || reducir ? 1 : 1 - Math.exp(-dt * 7); corte = false; ojo.lerp(ojoMeta, k); mira.lerp(miraMeta, k); camara.position.copy(ojo); camara.lookAt(mira);
+  }
+  function paso(dt: number) {
+    quien.mira.set(0, -.10, -1); fijo.copy(quiere); let encara: number | undefined; quien.manos.D = quien.manos.I = null; quien.baja = quien.inclina = 0; const vuelan = quien.pies.map((p) => p.vuela);
+    if (uso) {
+      const s = bandeja.sitio(uso), dx = s.p.x - quien.pos.x, dz = s.p.z - quien.pos.z, d = Math.hypot(dx, dz), listo = d < .04 && Math.abs(vuelta(s.rumbo, quien.rumbo)) < .10;
+      if (d > .025) { fijo.set(dx, 0, dz).multiplyScalar(Math.min(.50, d * 2.4) / d); if (d < .5) encara = s.rumbo; } else { fijo.set(0, 0, 0); encara = s.rumbo; }
+      if ((anda && bandeja.filtro.libre) || (uso === 1 ? hecha > .9 : uso === 3 ? !apretada && bandeja.filtro.libre && llega >= 1 : !apretada && bandeja.alza < .02 && llega >= 1)) soltando = true; const suelta = soltando; llega = Math.min(1, Math.max(0, llega + dt / .46 * (suelta ? -1 : listo || llega > 0 ? 1 : -1)));
+      bandeja.mano = llega > 0 ? uso : 0; if (uso === 1) { if (llega >= 1 && hecha === 0) { bandeja.usar(true); bandeja.usar(false); } if (llega >= 1) hecha += dt; } else bandeja.usar(apretada && llega >= 1);
+      if (llega > .2) quien.mira.lerp(quien.alCuerpo(bandeja.mira(aux)).sub(quien.e.P("cabeza")).normalize(), .9 * llega).normalize();
+      if (suelta && llega <= 0) { uso = 0; bandeja.mano = 0; bandeja.usar(false); }
+    }
+    bandeja.paso(dt); if (uso) bandeja.antesDe(quien, llega);
+    const x0 = quien.pos.x, z0 = quien.pos.z; quien.avanzar(dt, fijo, encara); const p = quien.pos; p.x = Math.max(-PASILLO.x, Math.min(PASILLO.x, p.x)); p.z = Math.max(PASILLO.z0, Math.min(PASILLO.z1, p.z)); if (Math.hypot(p.x - x0 - quien.vel.x * dt, p.z - z0 - quien.vel.z * dt) > 1e-4) quien.frenada(x0, z0, dt);
+    if (quien.pies.some((q, i) => vuelan[i] && !q.vuela)) ocurre("paso"); luces.paso(dt); persona.aplicar(dt); filmar(dt);
+  }
+  let hecha = 0, soltando = false;
+  function dibujar() { bandeja.lechugas.lejos(camara.position.length()); jardin.lejos(camara.position); luces.sigue(quien.pos.x, quien.pos.z); bandeja.hebras.malla.visible = bandeja.alza > .01; persona.raiz.updateMatrixWorld(true); for (const { malla, de } of sombras) if (de) { malla.matrix.copy(de.matrixWorld); malla.matrixWorldNeedsUpdate = true; } const [a, b] = quien.pies; tinta.pieA.copy(a!.ancla); tinta.pieB.copy(b!.ancla); if (a!.vuela) tinta.pieA.y = -99; if (b!.vuela) tinta.pieB.y = -99; bandeja.hebras.u.uPx.value = 2 * Math.tan(camara.fov * Math.PI / 360) / Math.max(1, renderer.domElement.height); if (ritmo.nivel === 0) { camara.layers.enableAll(); renderer.render(escena, camara); } else tinta.pintar(renderer, escena, camara); }
+  quien.pos.set(.9, 0, 1.5); quien.plantar(.9, 1.5, .7); vista.poner(.7);
+  if (descuidada) bandeja.descuidar();
+  // Drawn once before anyone sees it: the first picture already has its shadows.
+  paso(1 / 60); dibujar(); corte = true;
+  return {
+    /** `x` right and `y` forwards, from the stick. */
+    caminar(x: number, y: number) { anda = Math.hypot(x, y) > .15; const d = vista.leer(x, y); quiere.set(d.x, 0, -d.y); if (quiere.lengthSq() > 1) quiere.normalize(); quiere.multiplyScalar(ANDA); },
+    aMano: (): 0 | 1 | 2 | 3 => uso || cerca(), usar(si: boolean) { apretada = si; if (si && !uso) { const c = cerca(); if (c) { uso = c; llega = 0; hecha = 0; soltando = false; } } },
+    paso, pintar(dt: number) { paso(dt); if (ritmo.paso(dt)) encuadrar(); dibujar(); },
+    estado: () => ({ llave: bandeja.llaveAbierta, alza: bandeja.alza, agua: Math.min(...bandeja.lechugas.agua), entra: bandeja.pelicula.entra, sale: bandeja.pelicula.sale, tanque: bandeja.pelicula.tanque, mojada: bandeja.pelicula.mojada, sucio: bandeja.filtro.sucio, mirando: bandeja.filtro.mirando, uso, llega }),
+    banco: { bandeja, escena, camara, renderer, quien, persona, tinta, luces, vista },
+    /** For tests and pictures: the camera wherever, once. */
+    retratar(o: readonly number[], h: readonly number[], fov: number) { const f = camara.fov, m = camara.position.clone(), t = camara.quaternion.clone(); camara.fov = fov; camara.updateProjectionMatrix(); camara.position.set(o[0]!, o[1]!, o[2]!); camara.lookAt(h[0]!, h[1]!, h[2]!); camara.updateMatrixWorld(true); dibujar(); camara.fov = f; camara.updateProjectionMatrix(); camara.position.copy(m); camara.quaternion.copy(t); },
+    poner(x: number, z: number, rumbo: number) { quien.pos.set(x, 0, z); quien.plantar(x, z, rumbo); quiere.set(0, 0, 0); vista.poner(rumbo); corte = true; },
+    medidas: () => ({ triangulos: renderer.info.render.triangles, llamadas: renderer.info.render.calls }),
+    dispose() { observador.disconnect(); persona.dispose(); for (const x of propios) x.dispose(); renderer.dispose(); renderer.domElement.remove(); },
+  };
+}

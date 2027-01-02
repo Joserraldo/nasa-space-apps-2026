@@ -1,0 +1,13 @@
+/** The same piece with fewer triangles and its picture intact: where the picture is cut the points are kept apart, or it would come out torn. */
+import { BufferAttribute, BufferGeometry } from "three";
+// @ts-expect-error three brings it without types
+import { MeshoptSimplifier } from "three/addons/libs/meshopt_simplifier.module.js";
+
+type Simplifica = { ready: Promise<void>; simplify(i: Uint32Array, p: Float32Array, paso: number, n: number, error: number, f: string[]): [Uint32Array, number]; compactMesh(i: Uint32Array): [Uint32Array, number] };
+/** `parte`: how much of it to keep; it stops before if it would move more than `error` of its size. */
+export async function menos(g: BufferGeometry, parte: number, error = .004): Promise<BufferGeometry> {
+  const S = MeshoptSimplifier as Simplifica; await S.ready; const ix = g.index!, p = g.getAttribute("position"), caras = new Uint32Array(ix.count); for (let i = 0; i < ix.count; i++) caras[i] = ix.getX(i);
+  const [queda] = S.simplify(caras, new Float32Array(p.array), 3, Math.floor(ix.count * parte / 3) * 3, error, []), pasa = new Map<number, number>(), nuevo = new Uint32Array(queda.length); queda.forEach((v, i) => { let n = pasa.get(v); if (n === undefined) pasa.set(v, n = pasa.size); nuevo[i] = n; });
+  const s = new BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) { const q = new Float32Array(pasa.size * a.itemSize); for (const [v, n] of pasa) for (let c = 0; c < a.itemSize; c++) q[n * a.itemSize + c] = a.getComponent(v, c); s.setAttribute(k, new BufferAttribute(q, a.itemSize)); }
+  s.setIndex(new BufferAttribute(nuevo, 1)); return s;
+}

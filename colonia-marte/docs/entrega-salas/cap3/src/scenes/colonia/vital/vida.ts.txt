@@ -1,0 +1,85 @@
+/**
+ * What makes the room be at work: air that is seen to move, a drop that falls until she joins the hose, clean water that arrives in a cup, and the job somebody left half done.
+ * Nothing here is for show: each thing moves, answers to her, or says who works here. Trial by Claude for María Paula, 28 dic 2026.
+ */
+import { BufferAttribute, BufferGeometry, CylinderGeometry, DynamicDrawUsage, Group, Mesh, MeshBasicMaterial, SphereGeometry, SpotLight, TorusGeometry, Vector3, type Material } from "three";
+import { GRAVEDAD } from "../../../game/fisica-marte";
+import { cano, en, HECHOS, Obra, torno, type Hecho } from "../entrada/obra";
+import { caja } from "../comun/formas";
+import { tela } from "../comun/pintura";
+import { corre, type Estado } from "./estado";
+import { enchufeEn } from "./manos";
+import { ENCHUFE, enRack, EQUIPOS, RACK, type Equipo } from "./medidas";
+import { COLORES } from "./tubos";
+
+type Guardar = <T extends { dispose(): void }>(x: T) => T;
+const marco = (e: Equipo) => en(EQUIPOS[e].lado * RACK.frente, 0, EQUIPOS[e].z, 0, -EQUIPOS[e].lado * Math.PI / 2), suave = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const TAPA: Hecho = { color: "#d6d1c4", gasto: .6, brillo: .3 }, MADERA: Hecho = { color: "#a87b4c", gasto: .5, brillo: .15 }, PAPEL = tela("#efe6cf"), TINTA_: Hecho = { color: "#35506e", gasto: 0, brillo: 0 };
+/** The stool and the tray, for whoever keeps her from walking through them. */
+export const BULTOS = [{ x: 1.02, z: -.40, r: .17 }] as const;
+/** Where the drops land. */
+const PLATO = { f: .115, alto: .055, r: .085 } as const, GRIFO = { u: .245, y: 1.10, f: .075 } as const;
+
+export function crearVida(material: Material, guardar: Guardar) {
+  const raiz = new Group(), malla = (o: Obra, m: Material = material) => o.malla(m, guardar), liso = (color: string) => guardar(new MeshBasicMaterial({ color }));
+
+  // --- still pieces: what somebody left ---------------------------------------------------------------------------------
+  const o = new Obra(), limpia = new Obra(), co2 = new Obra();
+  // The place to drink: a plate with its spout, its button and a rest for the cup.
+  limpia.pon(caja(.15, .34, .02, .012), TAPA, en(GRIFO.u, 1.05, .012)).pon(cano([[GRIFO.u, GRIFO.y, .02], [GRIFO.u, GRIFO.y, GRIFO.f], [GRIFO.u, GRIFO.y - .035, GRIFO.f]], .011, .02), HECHOS.acero).pon(new CylinderGeometry(.017, .017, .014, 14), HECHOS.azul, en(GRIFO.u, GRIFO.y + .06, .026, Math.PI / 2));
+  limpia.pon(caja(.12, .012, .10, .004), HECHOS.aluminio, en(GRIFO.u, .920, .065)); for (let k = -2; k <= 2; k++) limpia.pon(caja(.09, .004, .008, 0), HECHOS.oscuro, en(GRIFO.u, .928, .065 + k * .016));
+  // The cup is clear: only its back, its foot and its rim are drawn.
+  limpia.pon(new CylinderGeometry(.036, .030, .088, 18, 1, true, Math.PI * .5, Math.PI), { color: "#c9dbe2", brillo: .9 }, en(GRIFO.u, .974, GRIFO.f).multiply(en(0, 0, 0, 0, 0, 0, 1))).pon(new TorusGeometry(.036, .0028, 6, 22), HECHOS.acero, en(GRIFO.u, 1.018, GRIFO.f, Math.PI / 2)).pon(new CylinderGeometry(.031, .031, .006, 18), HECHOS.acero, en(GRIFO.u, .932, GRIFO.f));
+  o.suma(limpia, marco("limpia"));
+  // The air filter half changed: the note with the three steps, its pencil on a string, the old one leaning, dark from use.
+  co2.pon(caja(.105, .140, .003, 0), PAPEL, en(-.17, 1.00, .012, 0, 0, .05)); for (const [y, l] of [[1.035, .06], [1.010, .072], [.985, .045]] as const) co2.pon(caja(l, .0045, .002, 0), TINTA_, en(-.165, y, .0145, 0, 0, .05)); co2.pon(caja(.05, .018, .003, 0), tela("#d9a23a"), en(-.17, 1.074, .015, 0, 0, .05));
+  co2.pon(cano([[-.115, .985, .014], [-.10, .93, .02], [-.095, .90, .02]], .0016, .01, 5), HECHOS.tela).pon(new CylinderGeometry(.004, .004, .07, 6), HECHOS.agarre, en(-.095, .865, .02));
+  co2.pon(caja(.18, .28, .035, .01), HECHOS.aluminio, en(.30, .165, .055, -.20, 0, .06)); for (let k = -4; k <= 4; k++) co2.pon(new CylinderGeometry(.010, .010, .23, 6), tela(k % 2 ? "#6a4a36" : "#7d5a42"), en(.30 + k * .0165, .168, .078, -.20, 0, .06));
+  o.suma(co2, marco("co2"));
+  // The stool where she sits to do it, with the rag, the spanner and the cup of whoever is on duty.
+  const b = BULTOS[0], s = new Obra(); s.pon(new CylinderGeometry(.155, .150, .030, 26), MADERA, en(0, .385, 0)).pon(new TorusGeometry(.105, .008, 6, 24), HECHOS.acero, en(0, .16, 0, Math.PI / 2)); for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3 + .4; s.pon(cano([[.06 * Math.cos(a), .372, .06 * Math.sin(a)], [.135 * Math.cos(a), .006, .135 * Math.sin(a)]], .010, .01, 8), HECHOS.acero); }
+  s.pon(caja(.13, .010, .10, .004), tela("#b8543c"), en(-.035, .405, .03, 0, .4)).pon(caja(.06, .012, .09, .005), tela("#a84a34"), en(-.060, .412, .02, .05, .9, .06)).pon(caja(.120, .008, .017, .003), HECHOS.acero, en(.03, .417, .035, 0, -.5)).pon(new TorusGeometry(.013, .005, 6, 14), HECHOS.acero, en(.082, .417, .063, Math.PI / 2));
+  s.pon(torno([[0, 0], [.030, 0], [.033, .01], [.033, .075], [.029, .075], [.028, .012], [0, .012]], 20), HECHOS.azul, en(.065, .400, -.065)).pon(new TorusGeometry(.019, .005, 6, 14), HECHOS.azul, en(.098, .440, -.075, 0, .3)); o.suma(s, en(b.x, 0, b.z, 0, .5));
+  // The tray under the plug.
+  const [px, , pz] = [-RACK.frente + PLATO.f, 0, ENCHUFE.colgado[0]]; o.pon(torno([[0, 0], [PLATO.r * .86, 0], [PLATO.r, PLATO.alto], [PLATO.r - .005, PLATO.alto], [PLATO.r * .82, .006], [0, .006]], 26), HECHOS.aluminio, en(px, .012, pz));
+  // The lamp clipped on the crown, that looks at the job.
+  const LAMP = new Vector3(-.92, 1.80, -.30), MIRA = new Vector3(-1.24, .70, -.34); o.pon(cano([[-1.24, 1.84, -.30], [-1.12, 1.93, -.30], [LAMP.x, 1.86, -.30]], .009, .05, 8), HECHOS.oscuro).pon(caja(.05, .06, .05, .01), HECHOS.roja, en(-1.24, 1.84, -.30)).pon(torno([[.018, .055], [.028, .05], [.062, 0], [.057, 0], [.022, .045]], 20), HECHOS.agarre, en(LAMP.x, LAMP.y, LAMP.z, 0, 0, -.28));
+  raiz.add(malla(o)); const foco = new SpotLight("#ffd9a0", 5.2, 0, .62, .75, 1.15); foco.position.copy(LAMP); foco.target.position.copy(MIRA); const bombilla = new Mesh(guardar(new SphereGeometry(.026, 12, 8)), liso("#fff2d0")); bombilla.position.copy(LAMP).add(new Vector3(-.004, .012, 0)); raiz.add(foco, foco.target, bombilla);
+
+  // --- the fan, and two strips of cloth tied to its guard: they show the air ---------------------------------------------
+  const eje = new Group(), aspas = new Group(), hel = new Obra(); eje.position.set(...enRack("trazas", 0, .49, -.006)); eje.rotation.y = -EQUIPOS.trazas.lado * Math.PI / 2; for (let k = 0; k < 7; k++) { const a = k * Math.PI * 2 / 7; hel.pon(caja(.15, .055, .008, .003), { color: "#8c9096", metal: .3, gasto: .7, brillo: .4 }, en(.085 * Math.cos(a), .085 * Math.sin(a), 0, .5, 0, a)); } aspas.add(malla(hel)); eje.add(aspas); raiz.add(eje);
+  const NUDOS = 9, LARGO = .26, ANCHO = .020, H = LARGO / (NUDOS - 1), cintas = ([[-.075, .645, "#c8553c"], [.085, .640, "#e0b04a"]] as const).map(([u, y, color], q) => {
+    const n = NUDOS * 4, g = guardar(new BufferGeometry()), idx: number[] = []; for (let i = 0; i + 1 < NUDOS; i++) { const a = i * 2, c = a + NUDOS * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3, c, c + 1, c + 2, c + 1, c + 3, c + 2); } g.setIndex(idx);
+    const pos = new BufferAttribute(new Float32Array(n * 3), 3).setUsage(DynamicDrawUsage), nor = new BufferAttribute(new Float32Array(n * 3), 3).setUsage(DynamicDrawUsage); g.setAttribute("position", pos); g.setAttribute("normal", nor);
+    const uno = new Obra().pon(new CylinderGeometry(1, 1, 1, 3), tela(color)).malla(material, guardar).geometry, cc = uno.getAttribute("color"), hh = uno.getAttribute("aHecho"), col = new Float32Array(n * 3), hec = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col.set([cc.getX(0), cc.getY(0), cc.getZ(0)], i * 3); hec.set([hh.getX(0), hh.getY(0), hh.getZ(0)], i * 3); } g.setAttribute("color", new BufferAttribute(col, 3)); g.setAttribute("aHecho", new BufferAttribute(hec, 3));
+    const m = new Mesh(g, material); m.frustumCulled = false; m.castShadow = true; raiz.add(m); const p = Array.from({ length: NUDOS }, (_, i) => new Vector3(...enRack("trazas", u, y - i * H, .022))); return { p, a: p.map((v) => v.clone()), pos, nor, fase: q * 2.3 };
+  });
+
+  // --- the drop, its tray, the cup and the lamps of the way ---------------------------------------------------------------
+  const usada = liso(COLORES.usada), clara = liso("#4fb2ec"), gota = new Mesh(guardar(new SphereGeometry(1, 12, 9)), usada), charco = new Mesh(guardar(new CylinderGeometry(PLATO.r * .84, PLATO.r * .84, .002, 24)), usada), onda = new Mesh(guardar(new TorusGeometry(1, .05, 5, 26).rotateX(Math.PI / 2)), liso("#c3cb86")); charco.position.set(px, .030, pz); raiz.add(gota, charco, onda);
+  const taza = new Mesh(guardar(new CylinderGeometry(.0335, .0295, 1, 18).translate(0, .5, 0)), clara), chorro = new Mesh(guardar(new CylinderGeometry(.0042, .0034, 1, 8).translate(0, -.5, 0)), clara), piso = enRack("limpia", GRIFO.u, .936, GRIFO.f); taza.position.set(...piso); chorro.position.set(...enRack("limpia", GRIFO.u, GRIFO.y - .038, GRIFO.f)); raiz.add(taza, chorro);
+  const punto = guardar(new SphereGeometry(.017, 14, 10)), luces = (["usada", "agua", "limpia"] as const).map((e) => { const m = liso("#4a4d52"), x = new Mesh(punto, m); x.position.set(...enRack(e, -.30, 1.775, .010)); raiz.add(x); return m; });
+
+  let reloj = 0, vel = 0, lleno = 0, cae = 0, vy = 0, anillo = 1, formada = 0; const c = new Vector3(), d = new Vector3(), viento = new Vector3(-EQUIPOS.trazas.lado, 0, 0);
+  return {
+    raiz, luces: [foco],
+    /** How full the cup is, 0 to 1: for the sounds and for the story. */ taza: () => lleno,
+    paso(dt: number, e: Estado, sinLuz: boolean) {
+      reloj += dt; const anda = corre(e) && e.agua >= 1;
+      // The fan speeds up when the water runs: the whole room goes to work.
+      vel += ((sinLuz ? 0 : anda ? 15 : 6) - vel) * (1 - Math.exp(-dt * 1.1)); aspas.rotation.z += vel * dt; const sopla = vel / 15;
+      const h = Math.min(dt, .033), pasos = 2; for (const q of cintas) {
+        for (let n = 0; n < pasos; n++) { const t = h / pasos; q.p.forEach((v, i) => { if (!i) return; const k = i / NUDOS, r = 5.2 * sopla * (.75 + .35 * Math.sin(reloj * 7.3 + q.fase + k * 5) + .2 * Math.sin(reloj * 12.7 + q.fase * 2)); d.copy(v).sub(q.a[i]!).multiplyScalar(.975); q.a[i]!.copy(v); v.add(d); v.y -= GRAVEDAD * t * t; v.addScaledVector(viento, r * t * t * 1.6); v.z += Math.sin(reloj * 5.1 + q.fase + k * 4) * .9 * sopla * t * t; });
+          for (let it = 0; it < 6; it++) for (let i = 1; i < NUDOS; i++) { const a = q.p[i - 1]!, v = q.p[i]!; d.copy(v).sub(a); const l = d.length() || 1e-6, f = (l - H) / l; if (i === 1) v.addScaledVector(d, -f); else { a.addScaledVector(d, f * .5); v.addScaledVector(d, -f * .5); } } for (const v of q.p) v.x = Math.min(v.x, RACK.frente - .021); }
+        q.p.forEach((v, i) => { const s = q.p[Math.min(i + 1, NUDOS - 1)]!, a = q.p[Math.max(0, i - 1)]!, tx = s.x - a.x, ty = s.y - a.y, l = Math.hypot(tx, ty) || 1, nx = ty / l, ny = -tx / l; for (const lado of [0, 1]) for (const cara of [0, 1]) { const j = i * 2 + lado + cara * NUDOS * 2, sg = cara ? -1 : 1; q.pos.setXYZ(j, v.x, v.y, v.z + (lado - .5) * ANCHO); q.nor.setXYZ(j, nx * sg, ny * sg, 0); } }); q.pos.needsUpdate = q.nor.needsUpdate = true;
+      }
+      // Drops fall while the plug hangs loose, at the pace of Mars; once it is joined there are none.
+      const suelta = e.toma < .05, base = .033; enchufeEn(e.toma, c); if (cae <= 0 && suelta) { formada += dt / 1.5; if (formada >= 1) { formada = 0; cae = c.y - .080; vy = 0; } } if (!suelta) formada = Math.max(0, formada - dt * 2);
+      if (cae > 0) { vy += GRAVEDAD * dt; cae -= vy * dt; if (cae <= base) { cae = 0; anillo = 0; } } const r = .0072 * (cae > 0 ? 1 : suave(0, 1, formada)); gota.visible = r > .0008; gota.scale.set(r * .92, r * 1.12, r * .92); gota.position.set(c.x + .024, cae > 0 ? cae : c.y - .066 - r, c.z); gota.position.x += (px - gota.position.x) * (cae > 0 ? 0 : 0);
+      anillo = Math.min(1, anillo + dt * 1.6); onda.visible = anillo < 1; onda.scale.set(.008 + anillo * .055, 1 - anillo, .008 + anillo * .055); onda.position.set(c.x + .024, base, pz);
+      // Clean water comes out of the spout: what she worked for.
+      const antes = lleno; lleno = anda ? Math.min(1, lleno + dt / 7) : lleno; const sale = lleno > antes && lleno < 1; taza.visible = lleno > .01; taza.scale.set(.9 + .1 * lleno, Math.max(.001, .070 * lleno), .9 + .1 * lleno); chorro.visible = sale; chorro.scale.set(1 + .12 * Math.sin(reloj * 31), GRIFO.y - .038 - .936 - .070 * lleno, 1);
+      [e.agua > .25 && e.llave > .5, anda, lleno > .12 && anda].forEach((si, i) => luces[i]!.color.set(si ? "#5ce08a" : i === 0 && !suelta ? "#f0b44a" : "#4a4d52"));
+    },
+  };
+}

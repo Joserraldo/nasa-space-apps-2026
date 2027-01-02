@@ -1,0 +1,8 @@
+ground floor 55 mSv if one never left; 6 h a day: 14
+store, 3rd floor 142 mSv if one never left; 6 h a day: 36
+gallery, by the window 159 mSv if one never left; 6 h a day: 40
+gallery, middle 157 mSv if one never left; 6 h a day: 39
+weight 3359 t; on the ground 60 kPa over 208 m2; weak soil of Viking holds 21, the other two 132 and 185 (v7)
+water on the roof 151 t; cloth 23 t; net: the air pulls 249 kN/m round the waist
+hangar shell of 45 cm: 1568 t for 26 x 50 m; with air inside it would pull 734 kN/m, 4.8 times the ring
+gardens: 432 m2; five people ask for some 40 to 50 m2 each (to be checked): 225 m2

@@ -1,0 +1,115 @@
+/**
+ * Light of the greenhouse. The lamp is a panel of 80 by 25 cm a few hands over the leaves, so what it gives to a leaf depends on how near it is: six points of it are added up,
+ * each with its distance and its angle. Its shadows are wide and soft. The aisle has a warm strip far above, and the white cloth all round sends light back.
+ */
+import { BufferAttribute, type BufferGeometry, type Matrix4, Color, DirectionalLight, DoubleSide, FrontSide, MeshLambertMaterial, SRGBColorSpace, TextureLoader, Vector3, type IUniform, type Object3D, type Side, type Texture } from "three";
+import { crearUniformes, DECLARA, PINTA, ponerClima, type Clima } from "../../llegada/ilustracion";
+
+export const CLIMA: Clima = { tinte: [1.03, .93, 1.24], saturacion: 1.22, luz: .74, lejos: [6, 26] };
+/** What the shadow map of the lamp covers, metres: across, along the aisle to it, and down. */
+const MAPA = { x: 1.6, z: 1.6, fondo: 2.2 } as const;
+export const ALTO_LAMPARA = 1.258;
+/** The racks: one every `paso` metres, `hasta` to each side of the middle, and the same ones facing them across the aisle, whose middle is at `eje`. `alta`: the lamps of the upper shelf. */
+export const FILA = { paso: 1.30, hasta: 3, eje: 1.30, alta: 1.795, piso2: 1.405 } as const;
+/** Where the light of the aisle comes from: its shadows fall to one side, where they are seen. */
+export const DE_ARRIBA = new Vector3(.34, 1, -.24).normalize();
+/** What its two maps cover, metres: the room, once; and around her, every picture. */
+const SALA = { x: 11.6, z: 5.8, fondo: 4.4 } as const, ELLA = { ancho: 2.4, fondo: 3.4 } as const;
+
+/** Layers only the shadows look at: what never moves, and her. */
+export const QUIETO = 10, VIVO = 11;
+
+export const LUZ = /* glsl */`
+  uniform vec3 uLampara, uColorLed, uColorPasillo, uCielo, uSuelo; uniform float uLed; uniform mat4 uSombraM; uniform sampler2D uSombraT; uniform float uSombraSi;
+  uniform vec3 uDeArriba; uniform mat4 uQuietaM, uVivaM; uniform sampler2D uQuietaT, uVivaT; uniform float uQuietaSi;
+  /** Share of the lamp that is seen from a point: the wider the further away is what covers it. */
+  float veLampara(vec3 p, vec3 n) {
+    if (uSombraSi < 0.5) return 1.0;
+    vec4 c = uSombraM * vec4(p + n * 0.004, 1.0); vec3 q = c.xyz / c.w; if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) return 1.0;
+    // The looks are always the same ones and each counts by how deep it is: a shadow of this lamp is a soft stain, never grain.
+    float cerca = 0.0, k = 0.0, bias = 0.0030;
+    for (int i = 0; i < 9; i++) { float r = sqrt((float(i) + 0.5) / 9.0), a = float(i) * 2.399963; float z = textureLod(uSombraT, q.xy + vec2(cos(a), sin(a)) * r * 0.040, 0.0).r; float d = q.z - z - bias; if (d > 0.0) { cerca += d; k += 1.0; } }
+    if (k < 0.5) return 1.0;
+    float radio = clamp(cerca / k * ${MAPA.fondo.toFixed(2)} * 0.42, 0.008, 0.070) / ${MAPA.x.toFixed(2)}, luz = 0.0;
+    for (int i = 0; i < 22; i++) { float r = sqrt((float(i) + 0.5) / 22.0), a = float(i) * 2.399963 + 1.0; luz += 1.0 - smoothstep(bias * 0.4, bias * 0.4 + 0.006, q.z - textureLod(uSombraT, q.xy + vec2(cos(a), sin(a)) * r * radio, 0.0).r); }
+    return luz / 22.0;
+  }
+  /** Light that comes to a point from the lamp, before shadows. \`pasa\`: how much goes through a thin leaf to its other side. */
+  vec3 deLampara(vec3 p, vec3 n, float pasa) {
+    float s = 0.0; if (uLed < 0.001) return vec3(0.0);
+    // Every tray has its own lamp: the place is folded until the nearest one is the one in the middle.
+    vec3 L = uLampara; float k = clamp(floor(p.x / ${FILA.paso.toFixed(2)} + 0.5), -${FILA.hasta.toFixed(1)}, ${FILA.hasta.toFixed(1)}); bool otra = abs(k) > 0.5 || p.z > ${FILA.eje.toFixed(2)}; p.x -= k * ${FILA.paso.toFixed(2)}; if (p.z > ${FILA.eje.toFixed(2)}) { p.z = 2.0 * ${FILA.eje.toFixed(2)} - p.z; n.z = -n.z; }
+    if (otra) L.y = ${ALTO_LAMPARA.toFixed(3)}; if (p.y > L.y - 0.02) { L.y = ${FILA.alta.toFixed(3)}; otra = true; }
+    // Under the trays it does not get; on the deck only what passes in front of them.
+    float pasaL = p.y < 0.78 ? smoothstep(0.16, 0.85, p.z) : (p.y > 1.30 && p.y < 1.40 ? 0.3 : 1.0); pasaL *= 1.0 - smoothstep(0.50, 0.60, abs(p.x));
+    for (int i = 0; i < 3; i++) for (int j = 0; j < 2; j++) { vec3 d = L + vec3((float(i) - 1.0) * 0.29, 0.0, (float(j) - 0.5) * 0.16) - p; float l2 = dot(d, d) + 0.004; d /= sqrt(l2); float c = dot(n, d); s += (max(c, 0.0) + pasa * max(-c, 0.0)) * max(d.y, 0.0) / l2; }
+    return uColorLed * uLed * min(s * 0.085, 2.8) * pasaL;
+  }
+  /** One of the two maps of the lamp of the aisle: nine looks, wider for the room than for her. */
+  float veMapa(mat4 M, sampler2D T, vec3 p, float ancho, float bias) {
+    vec3 q = (M * vec4(p, 1.0)).xyz; if (any(lessThan(q, vec3(0.002))) || any(greaterThan(q, vec3(0.998)))) return 1.0; float l = 0.0;
+    for (int i = 0; i < 16; i++) { float r = sqrt((float(i) + 0.5) / 16.0), a = float(i) * 2.399963; l += step(q.z - bias, textureLod(T, q.xy + vec2(cos(a), sin(a)) * r * ancho, 0.0).r); } return l / 16.0;
+  }
+  float veSala(vec3 p, vec3 n) { if (uQuietaSi < 0.5) return 1.0; vec3 q = p + n * 0.012; return min(veMapa(uQuietaM, uQuietaT, q, 0.0024, 0.0035), veMapa(uVivaM, uVivaT, q, 0.0065, 0.0040)); }
+  /** The aisle: a warm lamp that throws shadows, and what the cloth and the deck send back, which never goes out. */
+  vec3 delLugar(vec3 p, vec3 n) {
+    vec3 d = vec3(clamp(p.x, -4.6, 4.6), 3.1, 1.3) - p; float l2 = dot(d, d), c = max(dot(n, normalize(mix(d / sqrt(l2), uDeArriba, 0.7))), 0.0), v = c > 0.0 ? veSala(p, n) : 0.0;
+    return uColorPasillo * (c * v) * 6.4 / (l2 + 2.2) + uColorPasillo * 0.05 + mix(uSuelo, uCielo, 0.5 + 0.5 * n.y);
+  }
+  /** The panel seen in something that shines: water, a wet leaf. */
+  float reflejo(vec3 p, vec3 r, float borra) { if (r.y < 0.02) return 0.0; vec3 q = p + r * (uLampara.y - p.y) / r.y - uLampara; vec2 a = smoothstep(vec2(0.42, 0.155) + borra, vec2(0.40, 0.14) - borra, abs(q.xz)); float barra = mix(1.0, smoothstep(0.32, 0.22, abs(fract((q.z + 0.031) / 0.062) - 0.5)), clamp(1.0 - borra * 40.0, 0.0, 1.0)); return a.x * a.y * barra * uLed; }`;
+
+export type Uniformes = Record<string, IUniform>;
+export class Luces {
+  readonly sol = new DirectionalLight(new Color(1e-5, 1e-5, 1e-5), 1);
+  /** The lamp of the aisle, twice: the room, drawn once, and her, drawn in every picture. */
+  readonly quieta = new DirectionalLight(new Color(1e-5, 1e-5, 1e-5), 1); readonly viva = new DirectionalLight(new Color(1e-5, 1e-5, 1e-5), 1);
+  readonly u: Uniformes;
+  constructor(grano: Texture) {
+    this.u = { ...crearUniformes(), uGrano: { value: grano }, uLampara: { value: new Vector3(0, ALTO_LAMPARA, 0) }, uLed: { value: 1 }, uColorLed: { value: new Color("#ffe0b8").multiplyScalar(1.45) }, uColorPasillo: { value: new Color("#ffbf7d").multiplyScalar(1.62) }, uCielo: { value: new Color("#9484d2").multiplyScalar(.22) }, uSuelo: { value: new Color("#a0605a").multiplyScalar(.20) }, uSombraM: { value: this.sol.shadow.matrix }, uSombraT: { value: null }, uSombraSi: { value: 0 }, uTiempo: { value: 0 }, uDeArriba: { value: DE_ARRIBA }, uQuietaM: { value: this.quieta.shadow.matrix }, uVivaM: { value: this.viva.shadow.matrix }, uQuietaT: { value: null }, uVivaT: { value: null }, uQuietaSi: { value: 0 } };
+    ponerClima(this.u as never, CLIMA); this.u.uPapel!.value = .25;
+    const s = this.sol.shadow; this.sol.castShadow = true; s.mapSize.set(2048, 2048); Object.assign(s.camera, { left: -MAPA.x / 2, right: MAPA.x / 2, top: MAPA.z / 2, bottom: -MAPA.z / 2, near: .02, far: .02 + MAPA.fondo }); s.camera.up.set(0, 0, -1);
+    const arma = (l: DirectionalLight, x: number, z: number, fondo: number, px: readonly [number, number], capa: number) => { const q = l.shadow; l.castShadow = true; q.mapSize.set(...px); Object.assign(q.camera, { left: -x / 2, right: x / 2, top: z / 2, bottom: -z / 2, near: .02, far: fondo }); q.camera.up.set(0, 0, -1); q.camera.layers.set(capa); };
+    arma(this.quieta, SALA.x, SALA.z, 2 * SALA.fondo, [3072, 1536], QUIETO); this.quieta.shadow.autoUpdate = false; this.quieta.shadow.needsUpdate = true; arma(this.viva, ELLA.ancho, ELLA.ancho, 2 * ELLA.fondo, [768, 768], VIVO);
+    this.quieta.target.position.set(0, .9, FILA.eje); this.quieta.position.copy(this.quieta.target.position).addScaledVector(DE_ARRIBA, SALA.fondo); this.sigue(0, FILA.eje);
+  }
+  poner(escena: Object3D, capa: <T extends Object3D>(o: T) => T): void { this.lampara(ALTO_LAMPARA); escena.add(capa(this.sol), this.sol.target); for (const l of [this.quieta, this.viva]) escena.add(capa(l), l.target); this.quieta.target.updateMatrixWorld(); }
+  /** The live map goes with her. */
+  sigue(x: number, z: number): void { this.viva.target.position.set(x, .6, z); this.viva.position.copy(this.viva.target.position).addScaledVector(DE_ARRIBA, ELLA.fondo); this.viva.target.updateMatrixWorld(); }
+  /** Height of the panel over the floor. */
+  lampara(y: number): void { (this.u.uLampara!.value as Vector3).y = y; this.sol.position.set(0, y + .30, .0001); this.sol.target.position.set(0, 0, 0); this.sol.target.updateMatrixWorld(); }
+  /** Once there is a map. */
+  paso(dt: number): void { this.u.uTiempo!.value += dt; const m = this.sol.shadow.map as { depthTexture?: Texture; texture: Texture } | null; if (m) { this.u.uSombraT!.value = m.depthTexture ?? m.texture; this.u.uSombraSi!.value = 1; }
+    const mapa = (l: DirectionalLight) => { const q = l.shadow.map as { depthTexture?: Texture; texture: Texture } | null; return q ? q.depthTexture ?? q.texture : null; }, a = mapa(this.quieta), b = mapa(this.viva); if (a && b) { this.u.uQuietaT!.value = a; this.u.uVivaT!.value = b; this.u.uQuietaSi!.value = 1; } }
+}
+export const MUNDO_V = "varying vec3 vMundo;";
+/** Painted finish at the end of any material here: washes and paper tied to the place, then the air. */
+export const ACABA = /* glsl */`vec3 hasta = vMundo - cameraPosition, cara = abs(normalize(cross(dFdx(vMundo), dFdy(vMundo)) + 1e-9)); vec2 plano = cara.y > 0.6 ? vMundo.xz : cara.x > cara.z ? vMundo.zy : vMundo.xy;
+  vec3 v = pow(clamp(gl_FragColor.rgb, 0.0, 1.0), vec3(1.0 / 2.2)); ${PINTA} gl_FragColor.rgb = pow(clamp(v, 0.0, 1.0), vec3(2.2));`;
+export function crearPintura(guardar: <T extends { dispose(): void }>(x: T) => T, luces: Luces) {
+  return (color: string, lado: Side = FrontSide, brillo = 0, deObra = false, /** How much light goes through it: a leaf. */ pasa = 0): MeshLambertMaterial => {
+    const m = guardar(new MeshLambertMaterial({ color, side: lado, vertexColors: deObra }));
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, luces.u);
+      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${MUNDO_V}`).replace("#include <project_vertex>", `#include <project_vertex>
+        vec4 enMundo = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          enMundo = instanceMatrix * enMundo;
+        #endif
+        vMundo = (modelMatrix * enMundo).xyz;`);
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${MUNDO_V} uniform sampler2D uGrano;${DECLARA}\n${LUZ}`)
+        .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+          vec3 N = inverseTransformDirection(normal, viewMatrix); reflectedLight.directDiffuse = (deLampara(vMundo, N, 0.0) * veLampara(vMundo, N) + delLugar(vMundo, N)) * diffuseColor.rgb; ${pasa ? `{ vec3 h = deLampara(vMundo, N, 1.0) - deLampara(vMundo, N, 0.0) + delLugar(vMundo, -N) * 0.5; reflectedLight.directDiffuse += pow(diffuseColor.rgb, vec3(0.8)) * h * vec3(0.95, 1.0, 0.42) * ${pasa.toFixed(2)}; }` : ""}
+          ${brillo ? `{ vec3 r = reflect(normalize(vMundo - cameraPosition), N); reflectedLight.directDiffuse += vec3(${brillo.toFixed(2)}) * reflejo(vMundo, r, 0.10); }` : ""}`)
+        .replace("#include <tonemapping_fragment>", `${ACABA}\n#include <tonemapping_fragment>`);
+    };
+    m.customProgramCacheKey = () => `invernadero-${brillo}-${pasa}`;
+    return m;
+  };
+}
+export async function foto(m: MeshLambertMaterial, base: string, ancho: number): Promise<MeshLambertMaterial> {
+  const c = new TextureLoader(), [a, b] = await Promise.all([c.loadAsync(`${base}-color.webp`), c.loadAsync(`${base}-relieve.webp`)]); a.colorSpace = SRGBColorSpace; a.flipY = b.flipY = false; a.anisotropy = b.anisotropy = ancho; m.map = a; m.normalMap = b; m.normalScale.set(1, -1); m.needsUpdate = true; return m;
+}
+export { DoubleSide };
+/** A piece of a model, in place and with plain numbers: they come packed, and packed numbers cannot leave their box. */
+export function suelta(g: BufferGeometry, m: Matrix4): BufferGeometry { const q = g.clone(); for (const n of Object.keys(q.attributes)) { const a = q.getAttribute(n), f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k); q.setAttribute(n, new BufferAttribute(f, a.itemSize)); } return q.applyMatrix4(m); }

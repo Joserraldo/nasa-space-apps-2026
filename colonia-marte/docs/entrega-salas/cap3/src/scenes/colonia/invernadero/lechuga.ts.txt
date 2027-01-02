@@ -1,0 +1,119 @@
+/**
+ * Loose leaf lettuce, as the 'Waldmann's Green' that NASA Kennedy grew: ready at 28 days, about 25 cm tall, 19 plants in a square metre.
+ *
+ * Each leaf comes out 137.5 degrees round from the one before it. Its edge grows more than its middle and has no room: that is why it curls. It holds itself up by the water in it:
+ * it is a beam that its own weight bends, and the less water, the softer. How much each leaf bends is worked out here; the shape is given by the graphics card.
+ */
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshDepthMaterial, MeshLambertMaterial, Quaternion, RGBADepthPacking, Vector3 } from "three";
+import { DECLARA } from "../../llegada/ilustracion";
+import { ACABA, LUZ, type Luces } from "./luz";
+import { G } from "./pelicula";
+
+const AUREO = 137.508 * Math.PI / 180, CERCA = [28, 16] as const, LEJOS = [15, 8] as const, FONDO = [8, 4] as const, MEDIA = [22, 12] as const;
+/** `vecina`: a plant of the trays she does not work at: lighter, and shaded by its own leaves because the lamp map does not reach it. `base`: height of its lid. */
+export interface Clase { nueva: string; vieja: string; nervio: string; vecina?: boolean; base?: number }
+export const VERDE: Clase = { nueva: "#b4cf57", vieja: "#5f9c3a", nervio: "#e3ebc0" }, ROJA: Clase = { nueva: "#8a5a48", vieja: "#61253a", nervio: "#a9bf72" };
+/** Most leaves a plant can have. */ export const HOJAS = 30;
+/** Length of leaf `n` (0 is the first and lowest) on day `d`, metres. First leaves stay small; a leaf takes some ten days to be full. */
+export function largoDe(n: number, d: number): number { const edad = d - 3.5 - n * .80; return edad <= 0 ? 0 : .012 * Math.min(1, edad / 1.5) +  (.080 + .100 * Math.min(1, n / 7)) * (1 - .012 * Math.max(0, n - 9)) / (1 + Math.exp(-(edad - 8.5) / 2.1)); }
+/** Angle of the leaf from upright: the new ones close the heart, the old ones lie out. */
+export const abreDe = (n: number, d: number): number => { const edad = Math.max(0, d - 3.5 - n * .80); return .03 + .84 * (1 - Math.exp(-edad / 11)); };
+/**
+ * How far a leaf bends under its own weight, radians from base to tip. A beam of length L with weight w bends as w·L³ / 6EI; stiffness comes nearly all from the water in it.
+ * With all its water a leaf of 20 cm gives a hand's breadth; without it, nothing holds it.
+ */
+export function flecha(largo: number, abre: number, agua: number): number { const dura = .10 + 7.4 * agua ** 1.6; return Math.min(2.5, G * (largo / .2) ** 3 * Math.sin(Math.min(1.5, abre + .25)) * .52 / dura); }
+
+/** The leaf as the card draws it. `s`: 0 base, 1 tip; `t`: -1 to 1 across. */
+const HOJA = /* glsl */`
+  attribute vec4 aForma, aVida; // length, angle from upright, natural curl, sag | age 0..1, seed, turn of the blade, water
+  // Narrow at the base, widest past the middle, round at the tip.
+  float anchoDe(float s) { float q = max(0.0, (s - 0.60) / 0.402); return mix(0.095, 0.43, smoothstep(0.0, 0.60, s)) * sqrt(max(0.0025, 1.0 - q * q)); }
+  vec3 hoja(float s, float t) {
+    float L = aForma.x, sem = aVida.y * 40.0, vieja = aVida.x, r = 0.0, y = 0.0, a = aForma.y, ds = s / 8.0, x = 0.0; vec2 dir = vec2(0.0);
+    for (int i = 0; i < 8; i++) { float u = (float(i) + 0.5) * ds; a = aForma.y + aForma.z * u * u + aForma.w * (1.0 - pow(1.0 - u, 3.0)) + 0.10 * (1.0 - aVida.w) * u; dir = vec2(sin(a), cos(a)); r += dir.x * ds; y += dir.y * ds; }
+    a = aForma.y + aForma.z * s * s + aForma.w * (1.0 - pow(1.0 - s, 3.0)); dir = vec2(sin(a), cos(a)); vec2 nor = vec2(-dir.y, dir.x);
+    float borde = abs(t), an = anchoDe(s) * mix(0.80, 1.0, smoothstep(0.0, 0.5, vieja)), lado = sign(t + 1e-5);
+    // Notches and frills: the edge is longer than the way it has to go.
+    float d = 1.0 + 0.035 * sin(s * 19.0 + sem * lado) * smoothstep(0.6, 1.0, borde);
+    float cuna = mix(0.50, 0.16, smoothstep(0.0, 0.55, s)) * (1.0 - 0.4 * vieja), arco = borde * borde * an;
+    float rizo = pow(borde, 1.9) * smoothstep(0.16, 0.5, s) * mix(0.35, 1.0, smoothstep(0.1, 0.6, vieja));
+    float w1 = sin(s * 22.0 + sem * lado + 1.7 * lado), w2 = sin(s * 43.0 + sem * 1.7 - lado), w3 = sin(s * 7.0 + sem * 0.7);
+    float alza = arco * cuna + rizo * (0.070 * w1 + 0.050 * w2 + 0.030 * w3) + 0.008 * sin(s * 20.0 + borde * 5.0 + sem) * smoothstep(0.05, 0.4, borde) * smoothstep(0.2, 0.5, s);
+    float corre = rizo * 0.022 * cos(s * 22.0 + sem * lado + 1.7 * lado);
+    x = t * an * d * (1.0 - 0.16 * cuna * borde) + rizo * 0.014 * w2 * lado; r += nor.x * alza + dir.x * corre; y += nor.y * alza + dir.y * corre;
+    float g = aVida.z * s; x = x * cos(g) + (r * 0.0) ; vec3 p = vec3(x, y, r) * L;
+    p.x += L * 0.10 * aVida.z * s * s; p.z += 0.0015 + 0.0075 * smoothstep(0.0, 0.5, vieja); p.y += 0.004 + 0.010 * (1.0 - vieja);
+    return p;
+  }
+  /** What falls rests on the lid instead of going through it. */
+  vec3 posa(vec3 p) { float piso = 0.0035 + 0.012 * aVida.y, k = 0.010, h = p.y - piso; p.y = piso + 0.5 * (h + sqrt(h * h + k * k * smoothstep(0.02, 0.05, length(p.xz)))); return p; }`;
+
+export function geometria([S, T]: readonly [number, number]): BufferGeometry {
+  const p = new Float32Array((S + 1) * (T + 1) * 3), ix: number[] = []; for (let j = 0; j <= S; j++) for (let i = 0; i <= T; i++) { const s = (j / S) ** .92, t = Math.sign(i / T * 2 - 1) * Math.abs(i / T * 2 - 1) ** .82; p.set([t, s, 0], (j * (T + 1) + i) * 3); if (i < T && j < S) { const k = j * (T + 1) + i; ix.push(k, k + 1, k + T + 2, k, k + T + 2, k + T + 1); } }
+  const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(p, 3)); g.setAttribute("normal", new BufferAttribute(new Float32Array(p.length).fill(1), 3)); g.setIndex(ix); return g;
+}
+const PONE = "transformed = posa(hoja(position.y, position.x));";
+export class Lechugas {
+  readonly malla: InstancedMesh; /** Water in each plant, 0 to 1; day of its life. */ readonly agua: number[]; readonly dia: number[];
+  private readonly forma: InstancedBufferAttribute; private readonly vida: InstancedBufferAttribute;
+  private readonly cae: Float32Array; private readonly vel: Float32Array; private t = 0;
+  /** `sitios`: the holes, in the frame of the lid. */
+  constructor(readonly sitios: readonly Vector3[], luces: Luces, dias: readonly number[], clase: Clase = VERDE) {
+    const n = sitios.length * HOJAS, g = geometria(clase.vecina ? MEDIA : CERCA), g2 = geometria(clase.vecina ? FONDO : LEJOS); this.corte = clase.vecina ? 2.6 : 2.1; this.agua = sitios.map(() => 1); this.dia = [...dias]; this.cae = new Float32Array(n); this.vel = new Float32Array(n);
+    this.forma = new InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(DynamicDrawUsage); this.vida = new InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(DynamicDrawUsage); g.setAttribute("aForma", this.forma); g.setAttribute("aVida", this.vida); g2.setAttribute("aForma", this.forma); g2.setAttribute("aVida", this.vida); this.mallas = [g, g2];
+    const m = new MeshLambertMaterial({ color: "#ffffff", side: DoubleSide, alphaToCoverage: true });
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, luces.u, { uNueva: { value: new Color(clase.nueva) }, uVieja: { value: new Color(clase.vieja) }, uNervio: { value: new Color(clase.nervio) }, uBase: { value: clase.vecina ? clase.base ?? .83 : -9 }, uSeca: { value: new Color("#c9b45e") } });
+      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vMundo; varying vec2 vST; varying vec3 vN2, vTs, vTt; varying vec4 vVida; ${HOJA}`)
+        .replace("#include <begin_vertex>", `vec3 transformed; ${PONE} float e = 0.012; vec3 du = posa(hoja(min(position.y + e, 1.0), position.x)) - posa(hoja(max(position.y - e, 0.0), position.x)), dv = posa(hoja(position.y, min(position.x + 0.05, 1.0))) - posa(hoja(position.y, max(position.x - 0.05, -1.0)));
+          vN2 = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normalize(cross(du, dv) + vec3(0.0, 1e-7, 0.0))); mat3 aM = mat3(modelMatrix) * mat3(instanceMatrix); vTs = aM * du; vTt = aM * dv; vST = vec2(position.y, position.x); vVida = aVida;`)
+        .replace("#include <project_vertex>", "#include <project_vertex>\nvMundo = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vMundo; varying vec2 vST; varying vec3 vN2, vTs, vTt; varying vec4 vVida; uniform sampler2D uGrano; uniform vec3 uNueva, uVieja, uNervio, uSeca; uniform float uBase;${DECLARA}\n${LUZ}
+  /** The blade swells between its veins, metres over a leaf of 18 cm. */
+  float relieve(float s, float tt) { float t = abs(tt), q = s - t * mix(0.16, 0.30, s) + 0.012 * sin(t * 9.0 + vVida.y * 30.0 + tt * 3.0), f = abs(fract(q * 11.0) - 0.5) * 2.0, g = sin(q * 69.0) * sin(t * 26.0 + q * 9.0); return 0.0030 * (1.0 - smoothstep(0.55, 1.0, f)) * smoothstep(0.10, 0.3, s) * smoothstep(0.02, 0.12, t) + 0.0011 * g * smoothstep(0.15, 0.4, s) + 0.0035 * (1.0 - smoothstep(0.0, 0.10, t)) * (1.0 - 0.6 * s); }`)
+        .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+          float s = vST.x, t = abs(vST.y), aa = fwidth(vST.y) + 1e-4;
+          // The outline is cut finer than the mesh: small lobes, with teeth on them.
+          float fil = 1.0 - 0.036 * (0.5 + 0.5 * sin(s * 61.0 + vVida.y * 40.0 * sign(vST.y))) - 0.018 * abs(sin(s * 97.0 + vVida.y * 17.0)), corta = clamp((mix(1.0, fil, smoothstep(0.18, 0.4, s)) - t) / aa + 0.5, 0.0, 1.0); if (corta < 0.02) discard; diffuseColor.a = corta;
+          // Middle rib, wide and pale at the base; side veins that leave it forwards and fork near the edge.
+          float centro = 1.0 - smoothstep(0.0, 1.0, (t - mix(0.34, 0.022, smoothstep(0.0, 0.62, s))) / (aa + 0.05 * (1.0 - s))), q = s - t * mix(0.16, 0.30, s) + 0.012 * sin(t * 9.0 + vVida.y * 30.0 + vST.y * 3.0), f = abs(fract(q * 11.0) - 0.5) * 2.0;
+          float lateral = smoothstep(0.80 + 0.12 * t, 0.98, f) * (1.0 - 0.55 * t), red = smoothstep(0.38, 0.66, texture2D(uGrano, vec2(q * 0.55, vST.y * 0.16 + vVida.y)).r);
+          float vena = max(centro, lateral * 0.38 * (1.0 - centro)), joven = 1.0 - smoothstep(0.05, 0.62, vVida.x);
+          vec3 hojaC = mix(uVieja, uNueva, clamp(0.25 + 0.75 * joven + 0.22 * smoothstep(0.6, 1.0, t) - 0.10 * red, 0.0, 1.0)); hojaC = mix(hojaC, uSeca, (1.0 - vVida.w) * 0.55 * smoothstep(0.35, 1.0, t * 0.6 + s * 0.5) * smoothstep(0.35, 0.9, vVida.x));
+          hojaC = mix(hojaC, uNervio, vena * mix(0.92, 0.55, s)); hojaC = mix(uNervio, hojaC, smoothstep(-0.02, 0.20, s));
+          vec3 N = normalize(vN2), mira = normalize(cameraPosition - vMundo); float del = dot(N, mira) < 0.0 ? -1.0 : 1.0; N *= del;
+          // The blade swells between veins.
+          { float e = 0.012, h0 = relieve(s, vST.y), hs = relieve(s + e, vST.y) - h0, ht = relieve(s, vST.y + e * 2.0) - h0; vec3 a = normalize(vTs), b = normalize(vTt); N = normalize(N - (a * hs / e * 2.4 + b * ht / (e * 2.0) * 5.0) * del); }
+          float ve = veLampara(vMundo, N * 0.6) * (uBase > 0.0 ? mix(0.30, 1.0, smoothstep(0.0, 0.13, vMundo.y - uBase)) : 1.0); vec3 arriba = deLampara(vMundo, N, 0.0), atraves = deLampara(vMundo, N, 1.0) - arriba;
+          // Light that goes through a leaf comes out yellower.
+          vec3 luzH = arriba * mix(0.30, 1.0, ve) + delLugar(vMundo, N), pasada = (atraves * mix(0.35, 1.0, ve) + arriba * (1.0 - ve) * 0.42) * vec3(0.86, 1.0, 0.36) * mix(0.85, 0.45, vVida.x);
+          reflectedLight.directDiffuse = hojaC * luzH + pow(hojaC, vec3(0.85)) * pasada;
+          vec3 R = reflect(-mira, N); reflectedLight.directDiffuse += vec3(0.95, 1.0, 0.95) * reflejo(vMundo, R, 0.22) * (0.10 + 0.25 * pow(1.0 - max(dot(N, mira), 0.0), 4.0)) * ve * vVida.w;`)
+        .replace("#include <tonemapping_fragment>", `${ACABA}\n#include <tonemapping_fragment>`);
+    };
+    m.customProgramCacheKey = () => "lechuga";
+    this.malla = new InstancedMesh(g, m, n); this.malla.frustumCulled = false; this.malla.castShadow = true;
+    const h = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide }); h.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${HOJA}`).replace("#include <begin_vertex>", `vec3 transformed; ${PONE}`); }; h.customProgramCacheKey = () => "lechuga-sombra"; this.malla.customDepthMaterial = h;
+    const M = new Matrix4(), q = new Quaternion(), Y = new Vector3(0, 1, 0), uno = new Vector3(1, 1, 1); sitios.forEach((p, i) => { for (let k = 0; k < HOJAS; k++) this.malla.setMatrixAt(i * HOJAS + k, M.compose(p, q.setFromAxisAngle(Y, k * AUREO + i * 2.1 + .12 * Math.sin(k * 7.3 + i)), uno)); });
+    this.paso(0, 0, true);
+  }
+  /** Metres at which it changes to the lighter shape. */ private readonly corte: number;
+  private readonly mallas: readonly [BufferGeometry, BufferGeometry];
+  /** From two metres on, a quarter of the triangles is enough. */
+  lejos(metros: number): void { const cerca = this.malla.geometry === this.mallas[0]; if (cerca ? metros > this.corte : metros < this.corte - .2) this.malla.geometry = this.mallas[cerca ? 1 : 0]; }
+  /** `empuja`: how the lid speeds up, rad/s²: the leaves lag behind it. */
+  paso(dt: number, viento: number, yaMismo = false, empuja = 0): void {
+    this.t += dt; const F = this.forma.array as Float32Array, W = this.vida.array as Float32Array;
+    for (let i = 0; i < this.sitios.length; i++) {
+      const d = this.dia[i]!, agua = this.agua[i]!; for (let n = 0; n < HOJAS; n++) {
+        const k = i * HOJAS + n, o = k * 4, al = ((n * 7919 + i * 104729) % 1000) / 1000, L = largoDe(n, d) * (.90 + .2 * al), abre = abreDe(n, d) * (.92 + .16 * ((al * 7) % 1)), dura = .10 + 7.4 * agua ** 1.6, meta = flecha(L, abre, agua) + empuja * .010 * L / .2, w = Math.sqrt(30 + 26 * dura);
+        if (yaMismo || dt <= 0) { this.cae[k] = meta; this.vel[k] = 0; } else { const h = Math.min(dt, 1 / 30); this.vel[k]! += ((meta + viento * .018 * Math.sin(this.t * (2.1 + al * 2) + k) * Math.sin(this.t * .7 + i) - this.cae[k]!) * w * w * .22 - this.vel[k]! * w * .55) * h; this.cae[k]! += this.vel[k]! * h; }
+        F[o] = L; F[o + 1] = abre + this.cae[k]! * .22; F[o + 2] = .12 + .34 * Math.min(1, L / .15) * (.6 + .8 * al); F[o + 3] = this.cae[k]!;
+        W[o] = Math.min(1, Math.max(0, d - 3.5 - n * .80) / 20); W[o + 1] = al; W[o + 2] = (al - .5) * .5; W[o + 3] = agua;
+      }
+    }
+    this.forma.needsUpdate = this.vida.needsUpdate = true;
+  }
+  dispose(): void { for (const g of this.mallas) g.dispose(); (this.malla.material as MeshLambertMaterial).dispose(); this.malla.customDepthMaterial?.dispose(); }
+}

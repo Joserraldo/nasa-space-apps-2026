@@ -1,0 +1,4 @@
+"""The whole colony, one family of buildings, with the ring of ../entornos-nasa-v10. Same arguments as its exterior.py."""
+from pathlib import Path as _Q
+AQ11 = _Q(__file__).resolve().parent; AQ10 = AQ11.parent/'entornos-nasa-v10'; _v9 = AQ10.parent/'entornos-nasa-v9/exterior.py'; _z = _v9.read_text(encoding='utf8'); _z = _z.replace("_s = _v3.read_text(encoding='utf8')", "_s = _v3.read_text(encoding='utf8').replace(\"'planta de aire')\", \"'planta de aire', 'reactor', 'anillo nuevo', 'impresora')\")"); _b = "exec((AQ9/('estudios2.py' if 'estudios2' in arg else 'estudios.py' if 'estudios' in arg else 'lugar.py')).read_text(encoding='utf8'))"; assert _z.count(_b) == 1
+__file__ = str(_v9); exec(compile(_z.replace(_b, "exec((AQ10/'anillo.py').read_text(encoding='utf8')); exec((AQ11/'familia.py').read_text(encoding='utf8')); exec((AQ11/'lugar.py').read_text(encoding='utf8'))"), str(_v9), 'exec'))

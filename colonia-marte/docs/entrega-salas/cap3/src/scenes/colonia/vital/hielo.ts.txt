@@ -1,0 +1,96 @@
+/**
+ * The ice she loads with her hands: three blocks in the cold box, a chute, and the vessel where they fall, float and melt. No scene.
+ * Physics: Mars gravity; a block slides with almost no friction, falls, and floats with 0.917 of it under water; while it melts the level stays, because it already pushed aside its own weight.
+ */
+import { Vector3 } from "three";
+import { G_MARTE } from "../../personas/andar";
+
+/** Axis of the vessel, its inside radius, the level it goes back to, the window and the chute. Metres of the room. [D] */
+export const FUNDIDOR = { x: -1.03, z: -2.55, r: .185, dentro: .174, nivel: .655, ventana: .69, luna: .086 } as const;
+/** Floor of the chute: from its mouth, down to the inside of the vessel. `alto`: hinge of the flap. */
+export const TOLVA = { y0: .885, z0: -2.185, y1: .787, z1: -2.415, ancho: .150, alto: .935, puerta: -2.358 } as const;
+export const CAJA_FRIA = { x: -1.030, z: -2.03, alto: .49, lecho: .415 } as const;
+/** Half the side of a block, and half of it between her hands. */
+export const TROZO = { medio: .058, asir: .052 } as const;
+/** Seconds for a block to melt. Quicker than in truth: 1 kW needs about five minutes for 0.64 kg from -60 degrees. [D] */
+export const FUNDE = 24;
+/** Metres each second the pump lowers the level, and what a whole block adds. [C] 0,0007 m3 over the area of the vessel. */
+const BOMBEA = .0012; export const SUBE = .0007 / (Math.PI * FUNDIDOR.dentro ** 2);
+
+export type Donde = "caja" | "mano" | "tolva" | "cae" | "agua" | "nada";
+export interface Pieza { donde: Donde; pos: Vector3; /** How much is left of its size, 1 to 0. */ r: number; v: number; vz: number; giro: number; cabeceo: number }
+/** Where the blocks lie: one on top of two. The top one goes first. */
+const LUGARES: readonly (readonly [number, number, number])[] = [[-1.005, CAJA_FRIA.lecho + .148, -2.030], [-.957, CAJA_FRIA.lecho + .050, -2.034], [-1.070, CAJA_FRIA.lecho + .050, -2.026]];
+/** Where each one floats, so that they do not sit in one another. */
+const FLOTAN: readonly (readonly [number, number])[] = [[.004, .085], [-.075, -.030], [.078, -.040]];
+
+export interface Hielo { piezas: Pieza[]; /** The block in her hands, or -1, and how far it is on its way, 0 to 1. */ lleva: number; via: number; nivel: number; bombea: boolean; /** Flap of the chute: angle and speed. */ puerta: number; vp: number; /** Share of a block sent to the filters in this step. */ enviado: number }
+export const crearHielo = (): Hielo => ({ piezas: LUGARES.map((p, i) => ({ donde: "caja", pos: new Vector3(...p), r: 1, v: 0, vz: 0, giro: 0, cabeceo: 0 })), lleva: -1, via: 0, nivel: FUNDIDOR.nivel, bombea: false, puerta: 0, vp: 0, enviado: 0 });
+/** The next block to take, or -1 when the box is empty. */
+export const proximo = (h: Hielo): number => h.piezas.findIndex((p) => p.donde === "caja" || p.donde === "mano");
+const cuela = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+/** Where she lets go: over the mouth of the chute. */
+export const SUELTA = new Vector3(FUNDIDOR.x + .010, TOLVA.y0 + .092, TOLVA.z0 - .030);
+/** The block held against her chest. */
+const PECHO = new Vector3(-.885, .80, -2.09), p0 = new Vector3(), p1 = new Vector3();
+/** Middle of block `i` on its way, 0 in the box to 1 over the chute: straight up out of the box, near her chest, over. */
+export function enCamino(i: number, via: number, salida = new Vector3()): Vector3 {
+  const t = Math.min(1, Math.max(0, via)), a = LUGARES[i]!; p0.set(...a);
+  // Out of the box; against her belly; up to her chest; and out over the chute.
+  if (t < .30) { const k = cuela(t / .30); const y = p0.y + (.68 - p0.y) * k; return salida.copy(p0).lerp(p1.set(p0.x * .4 + PECHO.x * .6, .68, a[2] - .02), cuela((t / .30 - .55) / .45)).setY(y); }
+  if (t < .52) { const k = cuela((t - .30) / .22); p1.set(p0.x * .4 + PECHO.x * .6, .68, a[2] - .02); return salida.copy(p1).lerp(PECHO, k); }
+  // Up first and then out, so that it clears the edge of the chute.
+  const t2 = (t - .52) / .48, k = cuela((t2 - .28) / .72); return salida.copy(PECHO).lerp(SUELTA, k).setY(PECHO.y + (SUELTA.y - PECHO.y) * cuela(Math.min(1, t2 * 1.9)));
+}
+/** How far the block is turned when she lets go. */
+export const giroEn = (via: number): number => .42 * cuela((via - .52) / .48);
+/** How far under the block the hands are: 0 at its sides, 1 below its edges. It is lifted by its sides and then rests on the palms. */
+export const debajo = (via: number): number => cuela(via / .22) * (1 - .45 * cuela((via - .8) / .2));
+/** The place of a palm on the block: 1 right, -1 left. `aparte` metres away from it. */
+export function palmaEn(i: number, via: number, lado: 1 | -1, aparte = 0, salida = new Vector3()): Vector3 {
+  const g = giroEn(via), b = debajo(via) * .85, d = lado * Math.cos(b) * (TROZO.asir + aparte); enCamino(i, via, salida); salida.x += Math.sin(g) * d; salida.z -= Math.cos(g) * d; salida.y -= Math.sin(b) * (TROZO.asir + aparte); return salida;
+}
+export function tomar(h: Hielo, i: number): void { h.lleva = i; h.via = 0; h.piezas[i]!.donde = "mano"; }
+/** Back in the box. */
+export function guardar(h: Hielo): void { const p = h.piezas[h.lleva]; if (p) { p.donde = "caja"; enCamino(h.lleva, 0, p.pos); p.giro = 0; } h.lleva = -1; h.via = 0; }
+export function echar(h: Hielo): void { const p = h.piezas[h.lleva]; if (p) { p.donde = "tolva"; p.v = p.vz = 0; enCamino(h.lleva, 1, p.pos); p.giro = -giroEn(1); } h.lleva = -1; h.via = 0; }
+
+const PEND = (TOLVA.y0 - TOLVA.y1) / (TOLVA.z0 - TOLVA.z1), ANG = Math.atan(PEND), ROCE = .05;
+export const piso = (z: number): number => TOLVA.y0 + (z - TOLVA.z0) * PEND;
+/** One step. Says "chapuzon" when a block meets the water. */
+export function pasarHielo(h: Hielo, dt: number, luz = true): "chapuzon" | null {
+  let ocurre: "chapuzon" | null = null, empuja = 0; const G = G_MARTE, R = FUNDIDOR;
+  if (h.lleva >= 0) { const p = h.piezas[h.lleva]!; enCamino(h.lleva, h.via, p.pos); p.giro = -giroEn(h.via); }
+  h.piezas.forEach((p, i) => {
+    const m = TROZO.medio * p.r;
+    if (p.donde === "tolva") {
+      const base = piso(p.pos.z) + m / Math.cos(ANG) * .96;
+      if (p.pos.y > base + .001 && p.vz === 0) { p.v -= G * dt; p.pos.y = Math.max(base, p.pos.y + p.v * dt); }
+      else {
+        p.vz += G * (Math.sin(ANG) - ROCE * Math.cos(ANG)) * dt; p.pos.z -= p.vz * Math.cos(ANG) * dt; p.pos.y = piso(p.pos.z) + m / Math.cos(ANG) * .96; p.v = -p.vz * Math.sin(ANG);
+        p.pos.x += (R.x - p.pos.x) * Math.min(1, dt * 6); p.giro *= Math.exp(-dt * 7); p.cabeceo += (-ANG - p.cabeceo) * Math.min(1, dt * 14);
+        if (p.pos.z < TOLVA.z1) { p.donde = "cae"; p.vz *= Math.cos(ANG); }
+      }
+      empuja = Math.max(empuja, (TOLVA.puerta + .004 - (p.pos.z - m)) / .10);
+    } else if (p.donde === "cae" || p.donde === "agua") {
+      const reposo = h.nivel - .834 * m, [fx, fz] = FLOTAN[i]!, bajo = p.pos.y - m < h.nivel;
+      // From here on it holds its share of the level, as ice or as water.
+      if (p.donde === "cae" && bajo) { p.donde = "agua"; ocurre = "chapuzon"; h.nivel += SUBE; }
+      if (p.donde === "agua") {
+        // Weight against what it pushes aside, and the drag of the water.
+        const hundido = Math.min(1, Math.max(0, (h.nivel - (p.pos.y - m)) / (2 * m || 1))); p.v += (G * (hundido / .917 - 1) - p.v * 5.5 * hundido) * dt;
+        const k = 1 - Math.exp(-dt * 2.2); p.pos.x += (R.x + fx - p.pos.x) * k; p.pos.z += (R.z + fz - p.pos.z) * k; p.cabeceo += (.10 * Math.sin(i * 2 + p.pos.y * 90) - p.cabeceo) * k; p.giro += dt * .10 * (i % 2 ? 1 : -1);
+        if (luz) p.r = Math.max(0, p.r - dt / FUNDE); if (p.r < .06) { p.donde = "nada"; p.r = 0; }
+        if (Math.abs(p.pos.y - reposo) < 1e-4 && Math.abs(p.v) < 1e-3) p.v = 0;
+      } else { p.v -= G * dt; p.pos.z = Math.max(R.z + fz * .3, p.pos.z - p.vz * dt); empuja = Math.max(empuja, .8 * (p.pos.z - m < TOLVA.puerta && p.pos.y + m > TOLVA.y1 ? 1 : 0)); }
+      p.pos.y += p.v * dt; if (p.donde === "agua" && p.pos.y < .46 + m) { p.pos.y = .46 + m; p.v = 0; }
+    }
+  });
+  // The pump works while there is melted water over the mark.
+  const hielo = h.piezas.reduce((s, p) => s + (p.donde === "agua" ? p.r ** 3 : 0), 0), sobra = h.nivel - R.nivel - hielo * SUBE;
+  h.enviado = 0; h.bombea = luz && (h.bombea ? sobra > 1e-5 : sobra > (hielo > 0 ? SUBE * .25 : 1e-5)); if (h.bombea) { const q = Math.min(sobra, BOMBEA * dt); h.nivel -= q; h.enviado = q / SUBE; }
+  // The flap: a plate that hangs from its hinge; the block opens it and its own weight shuts it.
+  const abre = Math.min(1.15, Math.max(0, empuja) * 1.15);
+  if (abre > h.puerta) { h.vp = (abre - h.puerta) / Math.max(dt, 1e-4) * .3; h.puerta = Math.min(abre, h.puerta + dt * 9); } else { h.vp += (-1.5 * G / .115 * Math.sin(h.puerta) - h.vp * 2.2) * dt; h.puerta += h.vp * dt; if (h.puerta < 0) { h.puerta = 0; h.vp = Math.abs(h.vp) > .3 ? -h.vp * .3 : 0; } h.puerta = Math.min(1.2, h.puerta); }
+  return ocurre;
+}

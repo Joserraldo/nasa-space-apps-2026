@@ -1,0 +1,10 @@
+"""The tower, asked as the ring was: dose where one works, weight on the ground, pull in its net."""
+import sys, numpy as np; from math import *; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parent.parent/'entornos-nasa-v10')); from dosis import casa; import seccion as SE
+D = .2; ax = np.arange(-13, 13, D)+D/2; az = np.arange(-.4, 23, D)+D/2; X, Y, Z = np.meshgrid(ax, ax, az, indexing='ij'); R = np.hypot(X, Y); OR = (-13, -13, -.4); c = np.polyfit([0, 4, 8, 11.5, 15], [10.6, 8.7, 7.0, 6.35, 7.0], 4); RB = np.polyval(c, np.clip(Z, 0, 15)); U = SE.u_de(np.arctan2(Y, X) % (2*pi)); ZG = 15.; Rg = 7.0; RIN = 4.4
+g = np.zeros(X.shape); cu = (np.abs(U) < SE.UM) & (R > 7.4) & (Z < SE.arco(np.clip(np.abs(U)/SE.UM, 0, 1), 4.2)); m = (Z < ZG) & (R < RB) & (R > RIN) & ~cu; g[m] = 1.7
+g[(Z > ZG-.5) & (Z < ZG+.3) & (R < Rg+.5) & (R > 1.2)] = .5; g[(Z > ZG+3.3) & (R < Rg+2.3) & (Z < ZG+3.45+1.75*(1-np.clip((R-4.9)/4.4, 0, 1)**1.9)) & (R > 4.9)] = 1.7; g[(R < 4.9) & (Z > ZG+3.3) & (Z < ZG+5.3)] = 1.0; [g.__setitem__((R < RIN) & (abs(Z-z) < .1), .3) for z in (1, 4.4, 7.8, 11.2)]
+for n, p in (('ground floor', (0, 0, 2)), ('store, 3rd floor', (0, 0, 9)), ('gallery, by the window', (Rg-.6, 0, ZG+1.5)), ('gallery, middle', (2, 0, ZG+1.5))): print(n, round(casa(g, p, D, OR)), 'mSv if one never left; 6 h a day:', round(casa(g, p, D, OR)*6/24))
+t = g[(Z > 0)].sum()*D**3; pie = pi*10.6**2-8*.8*pi/8*(10.6**2-7.4**2); print(f'weight {t:.0f} t; on the ground {t*3.71/pie:.0f} kPa over {pie:.0f} m2; weak soil of Viking holds 21, the other two 132 and 185 (v7)'); print(f'water on the roof {pi*4.9**2*2:.0f} t; cloth {2*pi*RIN*15*.0388+4*pi*7*2*.0388:.0f} t; net: the air pulls {56.5*RIN:.0f} kN/m round the waist'); sys.stdout.flush()
+# the hangar: only its own shell
+L = 50; s = 41.; e = .45; T_ = L*s*e*1.7; print(f'hangar shell of {e*100:.0f} cm: {T_:.0f} t for 26 x {L} m; with air inside it would pull {56.5*13:.0f} kN/m, {13/2.7:.1f} times the ring')
+gr = 2*(8*27); print(f'gardens: {gr} m2; five people ask for some 40 to 50 m2 each (to be checked): {5*45} m2')

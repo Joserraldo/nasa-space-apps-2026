@@ -1,0 +1,94 @@
+/** Draws the water: the film in the tray, the streams, the hose, the tank with its waves and the drops. How much there is and how fast it goes comes from pelicula.ts. */
+import { BufferAttribute, BufferGeometry, CatmullRomCurve3, CylinderGeometry, DataTexture, DoubleSide, FloatType, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, Matrix4, Mesh, PlaneGeometry, Quaternion, RedFormat, ShaderMaterial, SphereGeometry, TubeGeometry, Vector3, type BufferAttribute as BA, type IUniform } from "three";
+import { DECLARA } from "../../llegada/ilustracion";
+import { ACABA, LUZ, type Luces } from "./luz";
+import { CAUDAL, CELDAS, G, GOTA, HILO, LARGO, type Pelicula } from "./pelicula";
+export const PICO = new Vector3(-.436, .819, .175), CAE = new Vector3(.237, .330, 0);
+/** Tank: middle of its floor, half sizes inside. */
+const TANQUE = { x: .06, y: .143, z: 0, a: .304, b: .179, frente: .1845 } as const;
+const MANGA = [[-0.4310, 0.2400, -0.0300], [-0.4302, 0.2667, -0.0300], [-0.4282, 0.2933, -0.0268], [-0.4224, 0.3181, -0.0113], [-0.4128, 0.3433, 0.0140], [-0.3934, 0.3816, 0.0496], [-0.3631, 0.4333, 0.0968], [-0.3412, 0.4809, 0.1397], [-0.3317, 0.5225, 0.1763], [-0.3300, 0.5550, 0.2050], [-0.3366, 0.5726, 0.2221], [-0.3488, 0.5812, 0.2313], [-0.3624, 0.5864, 0.2356], [-0.3782, 0.5873, 0.2351], [-0.3860, 0.5880, 0.2350]] as const;
+const NX = 36, NZ = 20;
+const COMUN = (cabeza: string, cuerpo: string) => `${cabeza} varying vec3 vMundo; uniform sampler2D uGrano; uniform float uTiempo;${DECLARA}\n${LUZ}\n${cuerpo}`;
+export class Agua {
+  readonly raiz = new Group(); readonly clara = new Group();
+  private readonly hondo = new DataTexture(new Float32Array(CELDAS), CELDAS, 1, RedFormat, FloatType);
+  private readonly u: Record<string, IUniform>; private readonly olas = new Float32Array(NX * NZ); private readonly olasV = new Float32Array(NX * NZ);
+  private readonly tapa: Mesh; private readonly frente: Mesh; private readonly chorros: { m: Mesh; u: Record<string, IUniform> }[] = [];
+  private readonly gotas: InstancedMesh; private readonly tono: InstancedBufferAttribute; private readonly vuelan: { p: Vector3; v: Vector3; r: number; en: number; turbia: boolean }[] = []; private readonly burbujas: InstancedMesh; private junta = 0; private anda = 0; private propios: { dispose(): void }[] = [];
+  constructor(private readonly p: Pelicula, private readonly luces: Luces, piso: { alto: number; cae: number }) {
+    const g = <T extends { dispose(): void }>(x: T): T => { this.propios.push(x); return x; }; this.hondo.magFilter = this.hondo.minFilter = LinearFilter; g(this.hondo);
+    this.u = { tH: { value: this.hondo }, uAnda: { value: 0 }, uEntra: { value: 0 }, uSucio: { value: 0 } };
+    const capa = (vertexShader: string, fragmentShader: string, mas: Record<string, IUniform> = {}) => g(new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { ...luces.u, ...this.u, ...mas }, vertexShader, fragmentShader }));
+    // --- film: it follows the floor of the tray, and the ribs of the floor stand out of it
+    const film = g(new PlaneGeometry(.93, .355, 96, 28)); film.rotateX(-Math.PI / 2);
+    const ONDAS = `float onda(vec2 q, float v) { float f0 = fract(uTiempo * 0.9), f1 = fract(f0 + 0.5), a = texture2D(uGrano, vec2(q.x - v * f0 * 1.1, q.y) * vec2(3.1, 6.3)).r, b = texture2D(uGrano, vec2(q.x - v * f1 * 1.1, q.y + 0.37) * vec2(3.1, 6.3)).r; return mix(a, b, abs(2.0 * f0 - 1.0)); }`;
+    const m = new Mesh(film, capa(/* glsl */`uniform sampler2D tH; uniform float uEntra; varying vec3 vMundo; varying float vH; void main() { vec3 p = position; float u = (p.x + ${(LARGO / 2).toFixed(2)}) / ${LARGO.toFixed(2)}, h = texture2D(tH, vec2(clamp(u, 0.012, 0.988), 0.5)).r; h = mix(h, max(h, 0.0030 * uEntra), smoothstep(0.0, -0.03, u)); vH = h; p.y = ${piso.alto.toFixed(4)} - ${piso.cae.toFixed(4)} * p.x + h + 0.0004; vMundo = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+      COMUN("varying float vH; uniform float uAnda;", `${ONDAS}
+      void main() {
+        if (vH < 0.00006) discard; float corre = clamp(vH / 0.0012, 0.0, 1.0), va = 0.05 * corre * corre, e = 0.004, a = onda(vMundo.xz, va), bx = onda(vMundo.xz + vec2(e, 0.0), va), bz = onda(vMundo.xz + vec2(0.0, e), va);
+        // Where it goes over roots and ribs it wrinkles.
+        vec3 N = normalize(vec3((a - bx) * 1.5 * corre, 1.0, (a - bz) * 1.5 * corre)), mira = normalize(cameraPosition - vMundo), R = reflect(-mira, N); float fr = 0.03 + 0.97 * pow(1.0 - max(dot(N, mira), 0.0), 5.0), ve = veLampara(vMundo, vec3(0.0, 1.0, 0.0));
+        vec3 l = deLampara(vMundo, N, 0.0) * ve + delLugar(vMundo, N), c = vec3(0.40, 0.72, 0.80) * l * (0.86 + 0.55 * (a - 0.45) * corre); float brillo = reflejo(vMundo, R, 0.03) * mix(0.10, 1.0, ve) * (0.16 + fr);
+        float chispa = smoothstep(0.60, 0.80, a) * corre * (0.10 + 0.5 * fr); gl_FragColor = vec4(c + vec3(1.0, 0.98, 0.98) * brillo + fr * delLugar(vMundo, R) * 1.1 + chispa, 1.0); ${ACABA} gl_FragColor.a = clamp(smoothstep(0.00006, 0.0004, vH) * (0.24 + 0.16 * corre + fr * 0.6) + brillo + chispa, 0.0, 0.96);
+        #include <colorspace_fragment>
+      }`))); m.frustumCulled = false; m.renderOrder = 2; this.raiz.add(m);
+    // --- streams: thinner the faster they fall
+    const VIDRIO = COMUN("varying vec3 vN; varying float vA; uniform float uAnda;", `void main() { vec3 N = normalize(vN), mira = normalize(cameraPosition - vMundo), R = reflect(-mira, N); float fr = 0.04 + 0.96 * pow(1.0 - abs(dot(N, mira)), 3.0); vec3 l = delLugar(vMundo, N) + deLampara(vMundo, N, 0.6) * 0.8; float b = reflejo(vMundo, R, 0.18); gl_FragColor = vec4(vec3(0.62, 0.80, 0.84) * l + b * 0.8 + fr * 0.35, 1.0); ${ACABA} gl_FragColor.a = clamp((0.26 + 0.55 * fr + b * 0.5) * vA, 0.0, 0.95);
+      #include <colorspace_fragment>
+    }`);
+    for (const [en, alto, r0] of [[PICO, .066, .0085], [CAE, .2, .0125]] as const) {
+      const cu = g(new CylinderGeometry(1, 1, 1, 14, 22, true)); cu.translate(0, -.5, 0); const u = { uQ: { value: 0 }, uAlto: { value: alto }, uR0: { value: r0 } };
+      const k = new Mesh(cu, capa(/* glsl */`uniform float uQ, uAlto, uR0, uTiempo; varying vec3 vMundo, vN; varying float vA; void main() { float y = -position.y * uAlto, v0 = uQ / (3.1416 * uR0 * uR0), r = sqrt(uQ / (3.1416 * sqrt(v0 * v0 + ${(2 * G).toFixed(2)} * y))); float tarda = uTiempo * 9.0 - sqrt(y) * 34.0; r *= 1.0 + 0.10 * sin(tarda * 2.3) * smoothstep(0.0, 0.06, y); vec3 p = vec3(position.x * r + 0.0012 * sin(tarda) * y / 0.06, -y, position.z * r + 0.0009 * cos(tarda * 1.3) * y / 0.06); vA = smoothstep(0.0, 3e-6, uQ); vN = normalize(vec3(position.x, 0.12, position.z)); vMundo = (modelMatrix * vec4(p, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vMundo, 1.0); }`, VIDRIO, u));
+      k.position.copy(en); k.frustumCulled = false; k.renderOrder = 3; this.raiz.add(k); this.chorros.push({ m: k, u });
+    }
+    // --- hose: clear, full of water, with the bubbles that show which way it goes
+    const tubo = g(new TubeGeometry(new CatmullRomCurve3(MANGA.map((q) => new Vector3(...q))), 90, .0110, 14));
+    const manga = new Mesh(tubo, capa(/* glsl */`varying vec3 vMundo, vN; varying vec2 vT; void main() { vT = uv; vN = normal; vMundo = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vMundo, 1.0); }`,
+      COMUN("varying vec3 vN; varying vec2 vT; uniform float uAnda;", `void main() { vec3 N = normalize(vN), mira = normalize(cameraPosition - vMundo), R = reflect(-mira, N); float c = abs(dot(N, mira)), fr = pow(1.0 - c, 2.5), s = vT.x * 0.62 - uAnda, k = floor(s * 26.0), az = fract(sin(k * 12.9898) * 43758.5453); vec2 q = vec2((fract(s * 26.0) - 0.5) / 26.0, (abs(fract(vT.y - az + 0.5) - 0.5)) * 0.069); float bur = smoothstep(0.0026 + 0.002 * az, 0.0016 + 0.002 * az, length(q)) * step(0.45, fract(az * 7.0));
+        vec3 l = delLugar(vMundo, N) + deLampara(vMundo, N, 0.4); gl_FragColor = vec4(mix(vec3(0.50, 0.74, 0.79), vec3(0.95), 0.55 * bur + 0.5 * fr) * l + 0.35 * reflejo(vMundo, R, 0.2) + 0.05, 1.0); ${ACABA} gl_FragColor.a = 0.42 + 0.35 * fr + 0.35 * bur;
+        #include <colorspace_fragment>
+      }`))); manga.renderOrder = 3; this.clara.add(manga);
+    // --- tank: a surface with waves, and what is seen through the window
+    const sup = g(new PlaneGeometry(TANQUE.a * 2, TANQUE.b * 2, NX - 1, NZ - 1)); sup.rotateX(-Math.PI / 2); const V = /* glsl */`varying vec3 vMundo, vN; void main() { vN = normal; vMundo = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vMundo, 1.0); }`;
+    this.tapa = new Mesh(sup, capa(V, COMUN("varying vec3 vN;", `void main() { vec3 N = normalize(vN), mira = normalize(cameraPosition - vMundo); if (dot(N, mira) < 0.0) N = -N; float fr = 0.03 + 0.97 * pow(1.0 - max(dot(N, mira), 0.0), 4.0); vec3 R = reflect(-mira, N); gl_FragColor = vec4(vec3(0.36, 0.62, 0.68) * (delLugar(vMundo, N) * 1.2 + 0.10) + fr * vec3(0.55, 0.62, 0.66) + 0.5 * smoothstep(0.985, 1.0, dot(R, normalize(vec3(0.1, 0.5, 0.85)))), 1.0); ${ACABA} gl_FragColor.a = 0.50 + 0.45 * fr;
+      #include <colorspace_fragment>
+    }`)));
+    this.tapa.position.set(TANQUE.x, 0, TANQUE.z); this.tapa.frustumCulled = false; this.tapa.renderOrder = 2; this.raiz.add(this.tapa);
+    const fr = new BufferGeometry(), fp = new Float32Array(NX * 2 * 3), fi: number[] = []; for (let i = 0; i < NX; i++) { const x = TANQUE.x - TANQUE.a + 2 * TANQUE.a * i / (NX - 1); fp.set([x, TANQUE.y, TANQUE.frente - .006, x, TANQUE.y, TANQUE.frente - .006], i * 6); if (i < NX - 1) fi.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); } fr.setAttribute("position", new BufferAttribute(fp, 3)); fr.setIndex(fi); g(fr);
+    this.frente = new Mesh(fr, capa(/* glsl */`varying vec3 vMundo; void main() { vMundo = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`, COMUN("uniform float uNivel;", `void main() { float y = (uNivel - vMundo.y), rayo = texture2D(uGrano, vec2(vMundo.x * 0.9 + uTiempo * 0.012, uTiempo * 0.02)).r; vec3 l = delLugar(vMundo, vec3(0.0, 0.3, 0.95)) + 0.05; gl_FragColor = vec4(mix(vec3(0.42, 0.70, 0.75), vec3(0.22, 0.48, 0.57), smoothstep(0.0, 0.16, y)) * l * (0.9 + 0.35 * rayo * smoothstep(0.14, 0.0, y)) + vec3(0.32, 0.36, 0.36) * smoothstep(0.004, 0.0, y), 1.0); ${ACABA} gl_FragColor.a = 0.50 + 0.18 * smoothstep(0.0, 0.16, y);
+      #include <colorspace_fragment>
+    }`), { uNivel: this.nivelU })); this.frente.frustumCulled = false; this.frente.renderOrder = 4; this.clara.add(this.frente);
+    // --- drops and bubbles
+    const bola = g(new SphereGeometry(1, 12, 8)), VG = /* glsl */`varying vec3 vMundo, vN; varying float vA; void main() { vA = 1.0; vN = normalize(normal); vMundo = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vMundo, 1.0); }`;
+    // Drops of the strainer are brown; the rest are clear.
+    this.tono = new InstancedBufferAttribute(new Float32Array(60), 1); const suya = g(bola.clone()); suya.setAttribute("aTurbia", this.tono);
+    this.gotas = new InstancedMesh(suya, capa(`attribute float aTurbia; varying float vTurbia; ${VG.replace("vA = 1.0;", "vA = 1.0; vTurbia = aTurbia;")}`, `varying float vTurbia; ${VIDRIO.replace("vec3(0.62, 0.80, 0.84) * l", "mix(vec3(0.62, 0.80, 0.84), vec3(0.46, 0.29, 0.12), vTurbia) * l").replace("(0.26 + 0.55 * fr", "(0.26 + 0.5 * vTurbia + 0.55 * fr")}`), 60); this.burbujas = new InstancedMesh(bola, capa(VG, VIDRIO), 26); for (const x of [this.gotas, this.burbujas]) { x.frustumCulled = false; x.renderOrder = 3; this.raiz.add(x); }
+    this.subir();
+  }
+  private readonly nivelU = { value: .28 };
+  get nivel(): number { return TANQUE.y + this.p.tanque / (4 * TANQUE.a * TANQUE.b); }
+  /** A drop that lets go of something. */
+  gota(en: Vector3, vol = GOTA, turbia = false): void { if (this.vuelan.length < 60) this.vuelan.push({ p: en.clone(), v: new Vector3(), r: Math.cbrt(vol * 3 / (4 * Math.PI)), en: 0, turbia }); }
+  /** Something touches the water of the tank. */
+  private golpe(x: number, z: number, f: number): void { const i = (x - TANQUE.x + TANQUE.a) / (2 * TANQUE.a) * (NX - 1), j = (z - TANQUE.z + TANQUE.b) / (2 * TANQUE.b) * (NZ - 1); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const u = Math.round(i) + a, w = Math.round(j) + b; if (u >= 0 && w >= 0 && u < NX && w < NZ) this.olasV[w * NX + u]! -= f * Math.exp(-(a * a + b * b) * .6); } }
+  /** `piso(x, z)`: what is under a falling drop. */
+  paso(dt: number, piso: (x: number, z: number, y: number) => number): void {
+    const p = this.p, u = this.u; (this.hondo.image.data as Float32Array).set(p.h); this.hondo.needsUpdate = true; this.anda += dt * p.entra / 3.2e-4 * .9; u.uAnda!.value = this.anda; u.uEntra!.value = p.entra / CAUDAL; u.uSucio!.value = p.sucio;
+    const nivel = this.nivel, corre = p.sale > HILO; this.nivelU.value = nivel; this.chorros[0]!.u.uQ!.value = p.entra; this.chorros[0]!.m.visible = p.entra > 2e-7; this.chorros[1]!.u.uQ!.value = corre ? p.sale : 0; this.chorros[1]!.m.visible = corre; this.chorros[1]!.u.uAlto!.value = CAE.y - nivel;
+    if (corre) this.golpe(CAE.x + .006 * Math.sin(this.anda * 91), CAE.z, dt * 5.5 * p.sale / CAUDAL * (1 + .7 * Math.sin((u.uAnda!.value as number) * 200))); else if (p.sale > 1e-9) { this.junta += p.sale * dt; if (this.junta > GOTA) { this.junta -= GOTA; this.gota(CAE); } }
+    for (let k = this.vuelan.length - 1; k >= 0; k--) { const q = this.vuelan[k]!; q.en += dt; q.v.y -= G * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < nivel && Math.abs(q.p.x - TANQUE.x) < TANQUE.a && Math.abs(q.p.z) < TANQUE.b) { this.golpe(q.p.x, q.p.z, .10); this.vuelan.splice(k, 1); } else if (q.p.y < piso(q.p.x, q.p.z, q.p.y) || q.en > 2) this.vuelan.splice(k, 1); }
+    // The waves of a pool 14 cm deep, on Mars.
+    const c2 = G * Math.max(.02, nivel - TANQUE.y), dx = 2 * TANQUE.a / (NX - 1), n = 3, h = Math.min(dt, 1 / 30) / n, O = this.olas, W = this.olasV;
+    for (let s = 0; s < n; s++) { for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const o = j * NX + i, a = O[o]!; W[o]! += (((O[j * NX + Math.max(0, i - 1)]! + O[j * NX + Math.min(NX - 1, i + 1)]! + O[Math.max(0, j - 1) * NX + i]! + O[Math.min(NZ - 1, j + 1) * NX + i]! - 4 * a) / (dx * dx)) * c2 - W[o]! * 2.4) * h; } for (let o = 0; o < O.length; o++) O[o]! += W[o]! * h; }
+    let media = 0; for (const x of O) media += x; media /= O.length; for (let o = 0; o < O.length; o++) O[o]! -= media; this.subir();
+    const M = new Matrix4(), q0 = new Quaternion(), e = new Vector3(), v = new Vector3(); for (let k = 0; k < 60; k++) { const g = this.vuelan[k]; if (g) { const est = Math.min(.25, g.v.length() * .16); this.tono.setX(k, g.turbia ? 1 : 0); this.gotas.setMatrixAt(k, M.compose(g.p, q0, e.set(g.r * (1 - est * .4), g.r * (1 + est), g.r * (1 - est * .4)))); } else this.gotas.setMatrixAt(k, M.makeScale(0, 0, 0)); } this.gotas.instanceMatrix.needsUpdate = this.tono.needsUpdate = true;
+    const fuerza = corre ? Math.min(1, p.sale / CAUDAL) : 0; for (let k = 0; k < 26; k++) { const t = ((u.uAnda!.value as number) * 3.1 + k * .381) % 1, al = (k * 7919 % 100) / 100, sube = t < .25 ? 1 - t * 3.4 : .15 + (t - .25) * 1.133, r = (.0011 + .0022 * al) * fuerza; v.set(CAE.x + (al - .5) * .06 * (1 + t), nivel - .052 * (1 - sube) - .002, CAE.z + (((k * 31) % 17) / 17 - .5) * .06 * (1 + t)); this.burbujas.setMatrixAt(k, M.compose(v, q0, e.setScalar(Math.max(1e-6, r)))); } this.burbujas.instanceMatrix.needsUpdate = true;
+  }
+  private subir(): void {
+    const y = this.nivel, P = this.tapa.geometry.getAttribute("position") as BA, N = this.tapa.geometry.getAttribute("normal") as BA, F = this.frente.geometry.getAttribute("position") as BA, dx = 2 * TANQUE.a / (NX - 1), dz = 2 * TANQUE.b / (NZ - 1), O = this.olas;
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const o = j * NX + i; P.setY(o, y + O[o]!); const gx = (O[j * NX + Math.min(NX - 1, i + 1)]! - O[j * NX + Math.max(0, i - 1)]!) / (2 * dx), gz = (O[Math.min(NZ - 1, j + 1) * NX + i]! - O[Math.max(0, j - 1) * NX + i]!) / (2 * dz), m = Math.hypot(gx, 1, gz); N.setXYZ(o, -gx / m, 1 / m, -gz / m); }
+    for (let i = 0; i < NX; i++) F.setY(i * 2 + 1, y + O[(NZ - 1) * NX + i]!); P.needsUpdate = N.needsUpdate = F.needsUpdate = true;
+  }
+  dispose(): void { for (const x of this.propios) x.dispose(); this.gotas.dispose(); this.burbujas.dispose(); }
+}
+
